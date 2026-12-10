@@ -289,6 +289,30 @@ window.FOE.locales.en = {
     "more": "The full game guide will be expanded in a later step."
   },
   "battle": {
+    "hud": {
+      "waitHint": "Done here? Choose Wait, or click the hero again.",
+      "noTargets": "No enemy in reach from here.",
+      "selected": "Selected",
+      "on": "ON",
+      "off": "OFF",
+      "fateShort": "Fate Dice",
+      "attackWith": "Attack: {name}",
+      "chosen": "Chosen attack: {name}",
+      "cellAttackable": "can be attacked",
+      "cellTargets": "from here you reach {list}",
+      "time": {
+        "dawn": "Dawn: no time-of-day bonuses.",
+        "day": "Day: light heroes get +10 hit and +10% damage.",
+        "dusk": "Dusk: no time-of-day bonuses.",
+        "night": "Night: dark heroes get +10 hit and +10% damage, thieves +15 avoid. Bows −1 range."
+      },
+      "weather": {
+        "clear": "",
+        "rain": "Rain: wind and water +25% damage, fire −25%. Bows −1 range.",
+        "fog": "Fog: −15 hit at a distance of 2 tiles or more.",
+        "snow": ""
+      }
+    },
     "gridLabel": "Battle map",
     "sideLabel": "Battle panel",
     "help": "Arrow keys or WASD move the cursor. Enter selects, Esc undoes. Z shows the Danger Zone, N selects the next hero and E ends the turn.",
@@ -367,7 +391,7 @@ window.FOE.locales.en = {
     "hint": {
       "idle": "Select a hero on the map. Select an enemy to see how far it reaches.",
       "wait": "Please wait…",
-      "move": "Choose a blue tile to move to, or an enemy in red to attack right away.",
+      "move": "Choose a blue tile to move to, or an enemy with an icon above it to attack right away. Click the hero to stay put, or outside to cancel.",
       "target": "Choose a target. Choose the same target again, press Enter or Attack to strike.",
       "heal": "Choose a wounded friend. Choose them again or press Enter to heal.",
       "over": "The battle is over."

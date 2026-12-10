@@ -1,364 +1,751 @@
 /**
- * battleRenderer.js – Ritar stridskartan på en canvas (konceptbild 5, 8 och 15).
+ * battleRenderer.js – Ritar stridsscenen på en canvas (konceptbild 5, 8 och 15).
  *
- * Rakt ovanifrån med lätt 3/4-perspektiv (designbeslut fråga 15): träd, murar och
- * berg sticker upp över rutan ovanför. Terrängen målas en gång per strid till en
- * bakgrundsduk (seedad slump, inga bildfiler). Varje bildruta ritar sedan ovanpå:
- * element-rutor, kistor, markeringar (blå förflyttning, röd attack, grön läkning,
- * Danger Zone), väg-pil, enheter med HP-mätare, markör och flytande siffror.
+ * Rakt ovanifrån med lätt 3/4-perspektiv (designbeslut fråga 15). Canvasen täcker
+ * hela stridsytan: själva kartan ligger i mitten och omges av skog, stenar och
+ * stigar som bara är dekor (som i konceptbilderna, där panelerna ligger ovanpå
+ * skogen runt slagfältet).
  *
- * Enheterna är samma målade helfigurer (40x56) som på truppskärmen. Fiender
- * ritas med fiendemallarnas utseende och vänds mot vänster.
+ * Bakgrunden (mark, stigar, vatten, träd, murar, ruiner, berg, dagsljus och väder)
+ * målas en gång per strid och storlek, i full skärmupplösning: mjuk, detaljerad
+ * pixelgrafik utan bildfiler. Varje bildruta ritar sedan ovanpå: element-rutor,
+ * kistor, markeringar (blå förflyttning, röd attack, grön läkning, Danger Zone),
+ * väg-pil, "spöke" på rutan man pekar på, enheter med HP-mätare, ikoner över
+ * fiender som går att anfalla, siktmarkering, markör, regn och flytande siffror.
+ *
+ * Koordinater: "logiska" pixlar där en ruta är 48x48 och kartan börjar MT pixlar
+ * ned (plats för figurer och träd i översta raden). layout() bestämmer skala och
+ * placering i fönstret.
  *
  * Mönster (inställningen Färgblindmönster): prickar på förflyttning, streck på
- * attack, rutnät på Danger Zone, och små formmärken på fiender och allierade.
+ * attack, rutnät på Danger Zone, och formmärken på fiender och allierade.
  */
 (function (FOE) {
   'use strict';
 
   const R = FOE.renderer;
   const D = FOE.data;
-  const TS = 48;          // rutstorlek i logiska pixlar
-  const MT = 14;          // marginal ovanför kartan för figurer och träd i översta raden
-  const K = 2;            // intern upplösning (skarpare text, jämnare skalning)
+  const TS = 48;
+  const MT = 14;
   const FW = 40;
   const FH = 56;
+  const TAU = Math.PI * 2;
 
-  const C = {
-    grass: ['#477029', '#5d8c37', '#76a646', '#9cc95e'],
-    dirt: ['#86643a', '#a8834f', '#c4a06a', '#d8b884'],
-    stone: ['#4a4842', '#6e6c64', '#8f8b80', '#aeaaa0', '#cac6ba'],
-    water: ['#24508a', '#3a74b8', '#5c98d8', '#cfe6f5'],
-    wood: ['#4a2e14', '#6a421e', '#8a5a2e', '#b07a42'],
-    pine: ['#1e3a1c', '#2f5a2a', '#3f7a34', '#5a9a44'],
-    leaf: ['#2a4e22', '#3c6e2c', '#4f8a38', '#6aa848'],
-    rock: ['#4e4436', '#6a5c4a', '#8a7a64', '#a8987c', '#d8ccb4'],
-    outline: '#1a120c',
+  const PAL = {
+    outline: '#120e08',
+    grass: ['#27451b', '#335a22', '#3f6c29', '#4d7f31', '#64983d', '#86b550', '#a8cf6a'],
+    dirt: ['#4e3520', '#6b4b2c', '#87623a', '#a07a4a', '#b9945f', '#d2b27c'],
+    stone: ['#34332f', '#4a4843', '#64615a', '#7f7b71', '#9b968a', '#b8b3a5', '#d6d1c2'],
+    moss: ['#2f4a22', '#456a2e', '#5f8a3a'],
+    canopy: ['#142a14', '#1f3f1c', '#2d5a26', '#3f7731', '#5a9640', '#7db352'],
+    pine: ['#0f2219', '#173326', '#214a35', '#2d6044', '#417a55', '#5f9a6a'],
+    bark: ['#2a1a0e', '#4a3019', '#6b4624', '#8a6034'],
+    water: ['#173a63', '#215083', '#2f68a3', '#4a88c2', '#7fb4e0', '#d4ecfa'],
+    rock: ['#3e362c', '#5a4e40', '#776854', '#94836a', '#b3a286', '#d4c6a8'],
   };
-  const SIDE_COLOR = { player: '#4aa0ff', enemy: '#ff5a46', ally: '#5ad05a' };
-  const HP_COLOR = { player: '#58c8ff', enemy: '#ff6a50', ally: '#6ae06a' };
+  const SIDE = { player: '#58b4ff', enemy: '#ff5a46', ally: '#62dd62' };
+  const HP_FILL = { player: ['#9ee2ff', '#3a9ae0'], enemy: ['#ffb09a', '#d63c28'], ally: ['#b4f5a4', '#3aa03a'] };
 
-  const rect = (ctx, x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x, y, w, h); };
+  const rnd32 = (seed) => R.mulberry32(seed >>> 0);
+  const circle = (g, x, y, r) => { g.beginPath(); g.arc(x, y, Math.max(0, r), 0, TAU); g.fill(); };
+  const ellipse = (g, x, y, rx, ry) => { g.beginPath(); g.ellipse(x, y, Math.max(0, rx), Math.max(0, ry), 0, 0, TAU); g.fill(); };
+  function roundRect(g, x, y, w, h, r) {
+    g.beginPath();
+    g.moveTo(x + r, y);
+    g.arcTo(x + w, y, x + w, y + h, r);
+    g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r);
+    g.arcTo(x, y, x + w, y, r);
+    g.closePath();
+  }
 
   /* ======================================================================
-     Terräng
+     Mark
      ====================================================================== */
-  function paintGrass(ctx, x, y, rnd, dense = 14) {
-    rect(ctx, x, y, TS, TS, C.grass[1]);
-    // svaga fläckar för att bryta upp ytan
-    for (let i = 0; i < 3; i++) {
-      ctx.fillStyle = rnd() < 0.5 ? 'rgb(255 255 200 / 0.05)' : 'rgb(0 30 0 / 0.07)';
-      ctx.fillRect(x + Math.floor(rnd() * 34), y + Math.floor(rnd() * 34), 10 + Math.floor(rnd() * 10), 6 + Math.floor(rnd() * 8));
-    }
-    for (let i = 0; i < dense; i++) {
-      const px = x + 1 + Math.floor(rnd() * (TS - 3));
-      const py = y + 2 + Math.floor(rnd() * (TS - 4));
-      const c = rnd();
-      ctx.fillStyle = c < 0.45 ? C.grass[0] : c < 0.85 ? C.grass[2] : C.grass[3];
-      ctx.fillRect(px, py, 1, 2);
-      ctx.fillRect(px + 1, py - 1, 1, 2);
-    }
-    if (rnd() < 0.18) {
-      const fx = x + 4 + Math.floor(rnd() * 38);
-      const fy = y + 4 + Math.floor(rnd() * 38);
-      ctx.fillStyle = ['#f4e26a', '#f0f0f0', '#c890e8', '#ff9a7a'][Math.floor(rnd() * 4)];
-      ctx.fillRect(fx, fy, 2, 2);
-    }
+  function tuft(g, x, y, rnd, tones = PAL.grass) {
+    const c = rnd();
+    g.fillStyle = c < 0.35 ? tones[1] : c < 0.75 ? tones[3] : c < 0.93 ? tones[4] : tones[5];
+    g.fillRect(x, y, 1, 2.6);
+    g.fillRect(x - 1.3, y + 0.9, 1, 1.8);
+    g.fillRect(x + 1.3, y + 0.6, 1, 2.1);
   }
 
-  function paintRoad(ctx, x, y, rnd, conn) {
-    paintGrass(ctx, x, y, rnd, 8);
-    const w = 30;
-    const o = (TS - w) / 2;
-    const dirt = (rx, ry, rw, rh) => {
-      rect(ctx, rx, ry, rw, rh, C.dirt[1]);
-    };
-    dirt(x + o, y + o, w, w);
-    if (conn.n) dirt(x + o, y, w, o);
-    if (conn.s) dirt(x + o, y + o + w, w, o);
-    if (conn.w) dirt(x, y + o, o, w);
-    if (conn.e) dirt(x + o + w, y + o, o, w);
-    // mörkare kant mot gräset och lite grus
-    ctx.fillStyle = C.dirt[0];
-    if (!conn.n) ctx.fillRect(x + o, y + o, w, 2);
-    if (!conn.s) ctx.fillRect(x + o, y + o + w - 2, w, 2);
-    if (!conn.w) ctx.fillRect(x + o, y + o, 2, w);
-    if (!conn.e) ctx.fillRect(x + o + w - 2, y + o, 2, w);
-    for (let i = 0; i < 10; i++) {
-      const px = x + o + 2 + Math.floor(rnd() * (w - 4));
-      const py = y + o + 2 + Math.floor(rnd() * (w - 4));
-      ctx.fillStyle = rnd() < 0.5 ? C.dirt[0] : C.dirt[2];
-      ctx.fillRect(px, py, 2, 1);
+  function paintGround(g, ext, rnd) {
+    const area = ext.w * ext.h;
+    g.fillStyle = PAL.grass[2];
+    g.fillRect(ext.x, ext.y, ext.w, ext.h);
+    // mjuka fläckar i två skalor
+    for (let i = 0; i < area / 2600; i++) {
+      const r = 14 + rnd() * 40;
+      g.fillStyle = rnd() < 0.5 ? 'rgb(140 190 80 / 0.10)' : 'rgb(15 40 10 / 0.13)';
+      ellipse(g, ext.x + rnd() * ext.w, ext.y + rnd() * ext.h, r * 1.5, r);
     }
-    // grästuvor som växer in över vägkanten
-    for (let i = 0; i < 4; i++) {
-      ctx.fillStyle = C.grass[2];
-      ctx.fillRect(x + o + Math.floor(rnd() * w), y + o + (rnd() < 0.5 ? 1 : w - 3), 2, 2);
+    for (let i = 0; i < area / 900; i++) {
+      const r = 4 + rnd() * 9;
+      g.fillStyle = rnd() < 0.5 ? 'rgb(160 210 90 / 0.12)' : 'rgb(20 50 15 / 0.14)';
+      ellipse(g, ext.x + rnd() * ext.w, ext.y + rnd() * ext.h, r * 1.4, r);
     }
-  }
-
-  function pine(ctx, cx, by, s, rnd) {
-    rect(ctx, cx - 2, by - 6, 4, 6, C.wood[1]);
-    rect(ctx, cx - 1, by - 6, 1, 6, C.wood[2]);
-    const layers = [[s, 13], [s * 0.78, 12], [s * 0.52, 11]];
-    let top = by - 5;
-    for (const [w, h] of layers) {
-      const half = Math.round(w / 2);
-      ctx.beginPath();
-      ctx.moveTo(cx - half - 1, top + 1);
-      ctx.lineTo(cx, top - h - 1);
-      ctx.lineTo(cx + half + 1, top + 1);
-      ctx.closePath();
-      ctx.fillStyle = C.outline;
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(cx - half, top);
-      ctx.lineTo(cx, top - h);
-      ctx.lineTo(cx + half, top);
-      ctx.closePath();
-      ctx.fillStyle = C.pine[1];
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(cx - half + 2, top - 1);
-      ctx.lineTo(cx - 1, top - h + 2);
-      ctx.lineTo(cx - 1, top - 1);
-      ctx.closePath();
-      ctx.fillStyle = C.pine[2];
-      ctx.fill();
-      ctx.fillStyle = C.pine[0];
-      ctx.fillRect(cx + 1, top - 3, half - 2, 2);
-      top -= h - 5;
-    }
-    ctx.fillStyle = C.pine[3];
-    ctx.fillRect(cx - 2, top - 2, 1, 1);
-    if (rnd() < 0.5) ctx.fillRect(cx - 4, by - 14, 1, 1);
-  }
-
-  function leafTree(ctx, cx, by, s, rnd) {
-    rect(ctx, cx - 2, by - 8, 4, 8, C.wood[1]);
-    rect(ctx, cx - 1, by - 8, 1, 7, C.wood[2]);
-    const blobs = [[0, -16, s * 0.5], [-s * 0.32, -11, s * 0.36], [s * 0.32, -11, s * 0.36], [0, -9, s * 0.4]];
-    for (const pass of [0, 1, 2]) {
-      for (const [dx, dy, r] of blobs) {
-        ctx.beginPath();
-        const rr = pass === 0 ? r + 1 : pass === 1 ? r : r * 0.55;
-        ctx.arc(Math.round(cx + dx - (pass === 2 ? r * 0.25 : 0)), Math.round(by + dy - (pass === 2 ? r * 0.3 : 0)), rr, 0, Math.PI * 2);
-        ctx.fillStyle = pass === 0 ? C.outline : pass === 1 ? C.leaf[1] : C.leaf[2];
-        ctx.fill();
+    // grässtrån
+    for (let i = 0; i < area / 38; i++) tuft(g, ext.x + rnd() * ext.w, ext.y + rnd() * ext.h, rnd);
+    // blomklungor och småsten
+    for (let i = 0; i < area / 2400; i++) {
+      const x = ext.x + rnd() * ext.w;
+      const y = ext.y + rnd() * ext.h;
+      const col = ['#f4e46a', '#f6f2ea', '#c99ae8', '#ff9f80', '#9fd0ff'][Math.floor(rnd() * 5)];
+      for (let k = 0; k < 3 + rnd() * 4; k++) {
+        const fx = x + (rnd() - 0.5) * 9;
+        const fy = y + (rnd() - 0.5) * 6;
+        g.fillStyle = PAL.grass[1];
+        g.fillRect(fx, fy + 1, 1, 1.4);
+        g.fillStyle = col;
+        g.fillRect(fx - 0.6, fy - 0.6, 1.6, 1.6);
       }
     }
-    ctx.fillStyle = C.leaf[3];
-    for (let i = 0; i < 4; i++) ctx.fillRect(Math.round(cx - s * 0.3 + rnd() * s * 0.4), Math.round(by - 22 + rnd() * 10), 1, 1);
-    ctx.fillStyle = C.leaf[0];
-    for (let i = 0; i < 4; i++) ctx.fillRect(Math.round(cx + rnd() * s * 0.35), Math.round(by - 12 + rnd() * 6), 2, 1);
-  }
-
-  function paintForest(ctx, x, y, rnd) {
-    paintGrass(ctx, x, y, rnd, 10);
-    // skugga under träden
-    ctx.fillStyle = 'rgb(20 40 10 / 0.35)';
-    ctx.beginPath();
-    ctx.ellipse(x + 24, y + 38, 21, 8, 0, 0, Math.PI * 2);
-    ctx.fill();
-    const kind = rnd() < 0.7 ? pine : leafTree;
-    const trees = [[12 + rnd() * 4, 34 + rnd() * 3, 20], [32 + rnd() * 4, 30 + rnd() * 3, 22], [22 + rnd() * 4, 46, 22]];
-    for (const [tx, ty, s] of trees) kind(ctx, Math.round(x + tx), Math.round(y + ty), s, rnd);
-  }
-
-  function paintMountain(ctx, x, y, rnd) {
-    paintGrass(ctx, x, y, rnd, 6);
-    const j = () => Math.round(rnd() * 3);
-    const peak = [[x + 2, y + 44], [x + 10, y + 22 + j()], [x + 18, y + 6 + j()], [x + 26, y + 18 + j()], [x + 34, y + 2 + j()], [x + 46, y + 44]];
-    ctx.beginPath();
-    peak.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
-    ctx.closePath();
-    ctx.fillStyle = C.rock[2];
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = C.outline;
-    ctx.stroke();
-    // ljus vänstersida, mörk högersida
-    ctx.fillStyle = C.rock[3];
-    ctx.beginPath();
-    ctx.moveTo(x + 4, y + 43); ctx.lineTo(x + 18, y + 8); ctx.lineTo(x + 20, y + 43); ctx.closePath(); ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(x + 26, y + 43); ctx.lineTo(x + 34, y + 4); ctx.lineTo(x + 36, y + 43); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = C.rock[1];
-    ctx.beginPath();
-    ctx.moveTo(x + 36, y + 43); ctx.lineTo(x + 34, y + 4); ctx.lineTo(x + 45, y + 43); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = C.rock[4];
-    ctx.fillRect(x + 32, y + 6, 4, 2);
-    ctx.fillRect(x + 17, y + 9, 3, 2);
-    ctx.fillStyle = C.rock[0];
-    for (let i = 0; i < 4; i++) ctx.fillRect(x + 10 + Math.floor(rnd() * 28), y + 26 + Math.floor(rnd() * 14), 3, 1);
-  }
-
-  function paintWater(ctx, x, y, rnd, conn) {
-    rect(ctx, x, y, TS, TS, C.water[1]);
-    ctx.fillStyle = 'rgb(0 20 60 / 0.18)';
-    ctx.fillRect(x, y + 24, TS, 24);
-    for (let i = 0; i < 6; i++) {
-      ctx.fillStyle = rnd() < 0.6 ? C.water[2] : C.water[0];
-      ctx.fillRect(x + 3 + Math.floor(rnd() * 36), y + 4 + Math.floor(rnd() * 40), 5 + Math.floor(rnd() * 6), 1);
-    }
-    ctx.fillStyle = C.water[3];
-    if (!conn.n) ctx.fillRect(x, y, TS, 2);
-    if (!conn.s) ctx.fillRect(x, y + TS - 2, TS, 2);
-    if (!conn.w) ctx.fillRect(x, y, 2, TS);
-    if (!conn.e) ctx.fillRect(x + TS - 2, y, 2, TS);
-    ctx.fillStyle = C.water[0];
-    if (!conn.n) ctx.fillRect(x, y + 2, TS, 2);
-  }
-
-  function paintWall(ctx, x, y, rnd, conn) {
-    const topH = 16;
-    rect(ctx, x, y, TS, TS, C.stone[2]);
-    // framsida med tegel
-    rect(ctx, x, y + topH, TS, TS - topH, C.stone[1]);
-    ctx.fillStyle = C.stone[0];
-    for (let row = 0; row < 4; row++) {
-      const yy = y + topH + row * 8;
-      ctx.fillRect(x, yy, TS, 1);
-      for (let bx = (row % 2) * 6; bx < TS; bx += 12) ctx.fillRect(x + bx, yy, 1, 8);
-    }
-    ctx.fillStyle = C.stone[2];
-    for (let row = 0; row < 4; row++) for (let bx = (row % 2) * 6 + 2; bx < TS - 2; bx += 12) ctx.fillRect(x + bx, y + topH + row * 8 + 2, 6, 1);
-    // ovansida
-    rect(ctx, x, y, TS, topH, C.stone[3]);
-    ctx.fillStyle = C.stone[4];
-    ctx.fillRect(x + 2, y + 2, TS - 4, 2);
-    ctx.fillStyle = C.stone[2];
-    for (let i = 0; i < 5; i++) ctx.fillRect(x + 2 + Math.floor(rnd() * 40), y + 5 + Math.floor(rnd() * 9), 4, 1);
-    // mossa
-    ctx.fillStyle = C.grass[0];
-    for (let i = 0; i < 5; i++) ctx.fillRect(x + Math.floor(rnd() * 44), y + topH + Math.floor(rnd() * 28), 3, 2);
-    // kontur där muren slutar
-    ctx.fillStyle = C.outline;
-    if (!conn.n) ctx.fillRect(x, y, TS, 2);
-    if (!conn.w) ctx.fillRect(x, y, 2, TS);
-    if (!conn.e) ctx.fillRect(x + TS - 2, y, 2, TS);
-    ctx.fillRect(x, y + topH - 1, TS, 2);
-    if (!conn.s) ctx.fillRect(x, y + TS - 2, TS, 2);
-  }
-
-  function flagstones(ctx, x, y, rnd, base) {
-    rect(ctx, x, y, TS, TS, base[2]);
-    ctx.fillStyle = base[1];
-    for (let row = 0; row < 4; row++) {
-      const yy = y + row * 12;
-      ctx.fillRect(x, yy, TS, 1);
-      const off = Math.floor(rnd() * 10);
-      for (let bx = off; bx < TS; bx += 14 + Math.floor(rnd() * 6)) ctx.fillRect(x + bx, yy, 1, 12);
-    }
-    ctx.fillStyle = base[3];
-    for (let i = 0; i < 8; i++) ctx.fillRect(x + 2 + Math.floor(rnd() * 42), y + 2 + Math.floor(rnd() * 42), 3, 1);
-  }
-
-  function paintRuin(ctx, x, y, rnd) {
-    flagstones(ctx, x, y, rnd, C.stone);
-    // sprickor och mossa
-    ctx.fillStyle = C.stone[0];
-    let cx = x + 8 + Math.floor(rnd() * 30);
-    let cy = y + 6;
-    for (let i = 0; i < 9; i++) { ctx.fillRect(cx, cy, 1, 4); cx += rnd() < 0.5 ? 1 : -1; cy += 4; }
-    ctx.fillStyle = C.grass[1];
-    for (let i = 0; i < 9; i++) ctx.fillRect(x + Math.floor(rnd() * 44), y + Math.floor(rnd() * 44), 3 + Math.floor(rnd() * 3), 2);
-    ctx.fillStyle = C.grass[2];
-    for (let i = 0; i < 5; i++) ctx.fillRect(x + Math.floor(rnd() * 44), y + Math.floor(rnd() * 44), 1, 2);
-    if (rnd() < 0.5) {
-      // avbruten pelarstump
-      const px = x + 6 + Math.floor(rnd() * 26);
-      rect(ctx, px - 1, y + 13, 14, 16, C.outline);
-      rect(ctx, px, y + 18, 12, 10, C.stone[1]);
-      rect(ctx, px, y + 14, 12, 5, C.stone[3]);
-      rect(ctx, px + 2, y + 15, 6, 1, C.stone[4]);
+    for (let i = 0; i < area / 3000; i++) {
+      const x = ext.x + rnd() * ext.w;
+      const y = ext.y + rnd() * ext.h;
+      g.fillStyle = 'rgb(0 0 0 / 0.25)';
+      ellipse(g, x + 0.8, y + 0.9, 2.4, 1.3);
+      g.fillStyle = PAL.stone[4];
+      ellipse(g, x, y, 2.2, 1.4);
+      g.fillStyle = PAL.stone[6];
+      g.fillRect(x - 1.2, y - 1, 1.2, 0.8);
     }
   }
 
-  function paintFort(ctx, x, y, rnd) {
-    flagstones(ctx, x, y, rnd, [C.stone[0], C.stone[1], C.stone[3], C.stone[4]]);
-    // krenelerad bröstvärn överst
-    rect(ctx, x, y, TS, 10, C.stone[1]);
-    rect(ctx, x, y, TS, 3, C.stone[3]);
-    ctx.fillStyle = C.outline;
-    ctx.fillRect(x, y + 10, TS, 2);
-    for (let bx = 4; bx < TS; bx += 12) {
-      rect(ctx, x + bx, y - 3, 6, 5, C.stone[3]);
-      ctx.fillStyle = C.outline;
-      ctx.fillRect(x + bx - 1, y - 4, 8, 1);
-    }
-    // fana
-    rect(ctx, x + 38, y - 10, 2, 22, C.wood[0]);
-    rect(ctx, x + 40, y - 9, 8, 9, '#a83232');
-    rect(ctx, x + 40, y - 9, 8, 2, '#e0b040');
-    rect(ctx, x + 43, y - 6, 2, 2, '#e0b040');
+  /** Jordfläckar i gräset (bara utseende). */
+  function dirtPatch(g, x, y, r, rnd) {
+    const blobs = [];
+    for (let i = 0; i < 5; i++) blobs.push([x + (rnd() - 0.5) * r * 1.6, y + (rnd() - 0.5) * r * 0.9, r * (0.45 + rnd() * 0.35)]);
+    g.fillStyle = PAL.dirt[1];
+    for (const [bx, by, br] of blobs) ellipse(g, bx, by, br * 1.25 + 1, br + 1);
+    g.fillStyle = PAL.dirt[3];
+    for (const [bx, by, br] of blobs) ellipse(g, bx, by, br * 1.25, br);
+    g.fillStyle = PAL.dirt[4];
+    for (const [bx, by, br] of blobs) ellipse(g, bx - br * 0.2, by - br * 0.25, br * 0.7, br * 0.5);
+    for (let i = 0; i < r; i++) tuft(g, x + (rnd() - 0.5) * r * 2.2, y + (rnd() - 0.5) * r * 1.3, rnd);
   }
 
-  function paintPuddle(ctx, x, y, rnd) {
-    paintGrass(ctx, x, y, rnd, 8);
-    ctx.fillStyle = C.outline;
-    ctx.beginPath(); ctx.ellipse(x + 24, y + 26, 19, 12, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = C.water[1];
-    ctx.beginPath(); ctx.ellipse(x + 24, y + 26, 18, 11, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = C.water[2];
-    ctx.beginPath(); ctx.ellipse(x + 20, y + 23, 9, 4, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = C.water[3];
-    ctx.fillRect(x + 15, y + 21, 6, 1);
-    ctx.fillRect(x + 28, y + 29, 4, 1);
-  }
-
-  function paintBridge(ctx, x, y, rnd, conn) {
-    paintWater(ctx, x, y, rnd, conn);
-    const vertical = conn.n || conn.s ? !(conn.e || conn.w) : false;
-    for (let i = 0; i < 6; i++) {
-      const c = i % 2 ? C.wood[2] : C.wood[3];
-      if (vertical) { rect(ctx, x + 6, y + i * 8, 36, 7, c); rect(ctx, x + 6, y + i * 8 + 7, 36, 1, C.wood[0]); }
-      else { rect(ctx, x + i * 8, y + 6, 7, 36, c); rect(ctx, x + i * 8 + 7, y + 6, 1, 36, C.wood[0]); }
-    }
-    ctx.fillStyle = C.wood[0];
-    if (vertical) { ctx.fillRect(x + 4, y, 2, TS); ctx.fillRect(x + 42, y, 2, TS); }
-    else { ctx.fillRect(x, y + 4, TS, 2); ctx.fillRect(x, y + 42, TS, 2); }
-  }
-
-  const SAME = { road: ['road', 'bridge', 'chest'], water: ['water', 'bridge'], wall: ['wall'], bridge: ['road', 'bridge'] };
-
-  function paintTerrain(b, seed) {
-    const cv = document.createElement('canvas');
-    cv.width = b.w * TS;
-    cv.height = b.h * TS + MT;
-    const ctx = cv.getContext('2d');
-    ctx.imageSmoothingEnabled = false;
-    rect(ctx, 0, 0, cv.width, MT, '#2e4a1e');
-    const tile = (x, y) => (x < 0 || y < 0 || x >= b.w || y >= b.h ? null : b.tiles[y * b.w + x]);
-    const connFor = (x, y, id) => {
-      const same = SAME[id] || [id];
-      return { n: same.includes(tile(x, y - 1)) || (id === 'water' && tile(x, y - 1) === null), s: same.includes(tile(x, y + 1)) || (id === 'water' && tile(x, y + 1) === null), w: same.includes(tile(x - 1, y)) || (id === 'water' && tile(x - 1, y) === null), e: same.includes(tile(x + 1, y)) || (id === 'water' && tile(x + 1, y) === null) };
+  /* ---------- Stigar och vatten: organiska former av överlappande cirklar ---------- */
+  function pathCircles(set, w, h, rnd, { base, jitter, extend }) {
+    const has = (x, y) => set.has(`${x},${y}`);
+    const out = [];
+    const cx = (x) => x * TS + TS / 2;
+    const cy = (y) => MT + y * TS + TS / 2;
+    const run = (x0, y0, x1, y1) => {
+      const steps = 6;
+      for (let i = 0; i <= steps; i++) {
+        const k = i / steps;
+        out.push({ x: x0 + (x1 - x0) * k + (rnd() - 0.5) * jitter, y: y0 + (y1 - y0) * k + (rnd() - 0.5) * jitter, r: base * (0.85 + rnd() * 0.3) });
+      }
     };
-    // Rita rad för rad uppifrån: höga saker i en rad överlappar raden ovanför (3/4-vy)
-    for (let y = 0; y < b.h; y++) {
-      for (let x = 0; x < b.w; x++) {
-        const id = tile(x, y);
-        const rnd = R.mulberry32((seed * 31 + y * 977 + x * 131) >>> 0);
-        const px = x * TS;
-        const py = y * TS + MT;
-        switch (id) {
-          case 'road': paintRoad(ctx, px, py, rnd, connFor(x, y, 'road')); break;
-          case 'forest': paintForest(ctx, px, py, rnd); break;
-          case 'mountain': paintMountain(ctx, px, py, rnd); break;
-          case 'water': paintWater(ctx, px, py, rnd, connFor(x, y, 'water')); break;
-          case 'wall': paintWall(ctx, px, py, rnd, connFor(x, y, 'wall')); break;
-          case 'ruin': paintRuin(ctx, px, py, rnd); break;
-          case 'fort': paintFort(ctx, px, py, rnd); break;
-          case 'puddle': paintPuddle(ctx, px, py, rnd); break;
-          case 'bridge': paintBridge(ctx, px, py, rnd, connFor(x, y, 'bridge')); break;
-          default: paintGrass(ctx, px, py, rnd); break;
+    for (const key of set) {
+      const [x, y] = key.split(',').map(Number);
+      out.push({ x: cx(x) + (rnd() - 0.5) * jitter, y: cy(y) + (rnd() - 0.5) * jitter, r: base * (0.9 + rnd() * 0.25) });
+      if (has(x + 1, y)) run(cx(x), cy(y), cx(x + 1), cy(y));
+      if (has(x, y + 1)) run(cx(x), cy(y), cx(x), cy(y + 1));
+      // vid kartkanten fortsätter stigen ut i dekoren
+      if (extend) {
+        if (x === 0) run(cx(x), cy(y), cx(x) - TS * extend, cy(y) + (rnd() - 0.5) * 20);
+        if (x === w - 1) run(cx(x), cy(y), cx(x) + TS * extend, cy(y) + (rnd() - 0.5) * 20);
+        if (y === 0) run(cx(x), cy(y), cx(x) + (rnd() - 0.5) * 20, cy(y) - TS * extend);
+        if (y === h - 1) run(cx(x), cy(y), cx(x) + (rnd() - 0.5) * 20, cy(y) + TS * extend);
+      }
+    }
+    return out;
+  }
+
+  function paintRoads(g, set, w, h, rnd) {
+    if (!set.size) return;
+    const cs = pathCircles(set, w, h, rnd, { base: 15, jitter: 6, extend: 4 });
+    g.fillStyle = 'rgb(30 20 8 / 0.35)';
+    for (const c of cs) circle(g, c.x + 0.6, c.y + 1.4, c.r + 2.6);
+    g.fillStyle = PAL.dirt[1];
+    for (const c of cs) circle(g, c.x, c.y, c.r + 1.6);
+    g.fillStyle = PAL.dirt[3];
+    for (const c of cs) circle(g, c.x, c.y, c.r);
+    g.fillStyle = PAL.dirt[4];
+    for (const c of cs) circle(g, c.x - 1.5, c.y - 2, c.r * 0.55);
+    // hjulspår, grus och småsten
+    for (const c of cs) {
+      if (rnd() < 0.5) {
+        g.fillStyle = 'rgb(70 45 20 / 0.35)';
+        g.fillRect(c.x - 6, c.y - 4 + rnd() * 2, 7 + rnd() * 6, 0.9);
+        g.fillRect(c.x - 4, c.y + 4 + rnd() * 2, 7 + rnd() * 6, 0.9);
+      }
+      for (let i = 0; i < 4; i++) {
+        const px = c.x + (rnd() - 0.5) * c.r * 1.4;
+        const py = c.y + (rnd() - 0.5) * c.r * 1.4;
+        g.fillStyle = rnd() < 0.5 ? PAL.dirt[2] : PAL.dirt[5];
+        g.fillRect(px, py, 1.6, 1.1);
+      }
+    }
+    // grästuvor som växer in över kanten
+    for (const c of cs) {
+      for (let i = 0; i < 3; i++) {
+        const a = rnd() * TAU;
+        tuft(g, c.x + Math.cos(a) * (c.r + 0.5), c.y + Math.sin(a) * (c.r + 0.5) - 1, rnd);
+      }
+    }
+  }
+
+  function paintWater(g, set, w, h, rnd) {
+    if (!set.size) return;
+    const cs = pathCircles(set, w, h, rnd, { base: 26, jitter: 4, extend: 3 });
+    g.fillStyle = PAL.dirt[0];
+    for (const c of cs) circle(g, c.x, c.y, c.r + 4);
+    g.fillStyle = PAL.dirt[2];
+    for (const c of cs) circle(g, c.x, c.y, c.r + 2.4);
+    g.fillStyle = PAL.water[1];
+    for (const c of cs) circle(g, c.x, c.y, c.r);
+    g.fillStyle = PAL.water[2];
+    for (const c of cs) circle(g, c.x - 2, c.y - 3, c.r * 0.7);
+    g.fillStyle = 'rgb(255 255 255 / 0.10)';
+    for (const c of cs) circle(g, c.x - 4, c.y - 6, c.r * 0.35);
+    for (const c of cs) {
+      if (rnd() < 0.6) {
+        g.fillStyle = rnd() < 0.5 ? PAL.water[4] : PAL.water[5];
+        g.fillRect(c.x + (rnd() - 0.5) * c.r, c.y + (rnd() - 0.5) * c.r, 5 + rnd() * 6, 0.9);
+      }
+    }
+  }
+
+  function paintPuddle(g, x, y, rnd) {
+    const cx = x + TS / 2 + (rnd() - 0.5) * 6;
+    const cy = y + TS / 2 + 2 + (rnd() - 0.5) * 4;
+    const blobs = [[0, 0, 15, 9], [-8 + rnd() * 4, -3, 9, 6], [9 - rnd() * 4, 3, 9, 6]];
+    g.fillStyle = PAL.dirt[1];
+    for (const [dx, dy, rx, ry] of blobs) ellipse(g, cx + dx, cy + dy, rx + 2, ry + 2);
+    g.fillStyle = PAL.water[1];
+    for (const [dx, dy, rx, ry] of blobs) ellipse(g, cx + dx, cy + dy, rx, ry);
+    g.fillStyle = PAL.water[3];
+    for (const [dx, dy, rx, ry] of blobs) ellipse(g, cx + dx - 1, cy + dy - 1.5, rx * 0.6, ry * 0.5);
+    g.fillStyle = PAL.water[5];
+    g.fillRect(cx - 8, cy - 3, 6, 1);
+    g.fillRect(cx + 3, cy + 2, 4, 0.9);
+    g.fillRect(cx - 2, cy - 5, 2, 0.8);
+  }
+
+  /* ---------- Stengolv (ruin och fort) ---------- */
+  function flagstones(g, x, y, rnd, tones, open) {
+    g.fillStyle = tones[1];
+    g.fillRect(x, y, TS, TS);
+    let yy = 0;
+    while (yy < TS) {
+      const rh = Math.min(TS - yy, 9 + Math.floor(rnd() * 6));
+      let xx = -Math.floor(rnd() * 10);
+      while (xx < TS) {
+        const rw = 10 + Math.floor(rnd() * 10);
+        const sx = Math.max(0, xx);
+        const sw = Math.min(TS, xx + rw) - sx;
+        if (sw > 1) {
+          const tone = rnd();
+          g.fillStyle = tone < 0.3 ? tones[3] : tone < 0.8 ? tones[4] : tones[5];
+          g.fillRect(x + sx + 0.7, y + yy + 0.7, sw - 1.4, rh - 1.4);
+          g.fillStyle = tones[6] || tones[5];
+          g.fillRect(x + sx + 0.7, y + yy + 0.7, sw - 1.4, 0.8);
+          g.fillStyle = tones[2];
+          g.fillRect(x + sx + 0.7, y + yy + rh - 1.5, sw - 1.4, 0.8);
+        }
+        xx += rw;
+      }
+      yy += rh;
+    }
+    // mossa och gräs i fogarna
+    for (let i = 0; i < 10; i++) {
+      g.fillStyle = PAL.moss[Math.floor(rnd() * 3)];
+      g.fillRect(x + rnd() * 44, y + rnd() * 44, 2 + rnd() * 3, 1.2);
+    }
+    for (let i = 0; i < 4; i++) tuft(g, x + 2 + rnd() * 44, y + 2 + rnd() * 42, rnd);
+    // mjuka kanter mot gräset
+    if (open) {
+      for (const [side, ok] of Object.entries(open)) {
+        if (!ok) continue;
+        for (let i = 0; i < 9; i++) {
+          const k = rnd() * TS;
+          const px = side === 'w' ? x + rnd() * 3 : side === 'e' ? x + TS - rnd() * 3 : x + k;
+          const py = side === 'n' ? y + rnd() * 3 : side === 's' ? y + TS - rnd() * 3 : y + k;
+          tuft(g, px, py, rnd);
         }
       }
     }
-    // Översta marginalen: trädkronor och buskar utanför kartan
-    const rnd = R.mulberry32(seed + 99);
-    for (let x = 0; x < b.w; x++) {
-      if (rnd() < 0.6) pine(ctx, x * TS + 10 + Math.floor(rnd() * 28), MT + 2, 16, rnd);
+    // spricka
+    if (rnd() < 0.6) {
+      g.strokeStyle = 'rgb(20 18 14 / 0.55)';
+      g.lineWidth = 0.7;
+      g.beginPath();
+      let cx = x + 8 + rnd() * 30;
+      let cy = y + 4;
+      g.moveTo(cx, cy);
+      for (let i = 0; i < 6; i++) { cx += (rnd() - 0.5) * 7; cy += 3 + rnd() * 4; g.lineTo(cx, cy); }
+      g.stroke();
+    }
+  }
+
+  /* ======================================================================
+     Höga föremål (ritas i radordning så att de överlappar raden ovanför)
+     ====================================================================== */
+  function shadowBlob(g, x, y, rx, ry, a = 0.35) {
+    g.fillStyle = `rgb(8 20 6 / ${a})`;
+    ellipse(g, x, y, rx, ry);
+  }
+
+  function leafTree(g, cx, by, r, rnd) {
+    shadowBlob(g, cx + r * 0.35, by + 1, r * 1.15, r * 0.42);
+    // stam och rötter
+    const th = r * 0.95;
+    g.fillStyle = PAL.outline;
+    g.fillRect(cx - 3.4, by - th - 1, 6.8, th + 1.5);
+    g.fillStyle = PAL.bark[2];
+    g.fillRect(cx - 2.6, by - th, 5.2, th);
+    g.fillStyle = PAL.bark[1];
+    g.fillRect(cx + 0.6, by - th, 2, th);
+    g.fillStyle = PAL.bark[3];
+    g.fillRect(cx - 2.2, by - th, 1, th - 2);
+    g.fillStyle = PAL.bark[1];
+    g.fillRect(cx - 5, by - 1.6, 3, 1.8);
+    g.fillRect(cx + 2.2, by - 1.4, 3.2, 1.6);
+    // krona
+    const ccy = by - th - r * 0.72;
+    const blobs = [[0, -r * 0.18, r * 0.62]];
+    const n = 7;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * TAU + rnd() * 0.5;
+      blobs.push([Math.cos(a) * r * 0.48, Math.sin(a) * r * 0.36, r * (0.4 + rnd() * 0.14)]);
+    }
+    g.fillStyle = PAL.outline;
+    for (const [dx, dy, br] of blobs) circle(g, cx + dx, ccy + dy, br + 1.3);
+    g.fillStyle = PAL.canopy[1];
+    for (const [dx, dy, br] of blobs) circle(g, cx + dx, ccy + dy, br);
+    g.fillStyle = PAL.canopy[2];
+    for (const [dx, dy, br] of blobs) circle(g, cx + dx - br * 0.14, ccy + dy - br * 0.16, br * 0.84);
+    g.fillStyle = PAL.canopy[3];
+    for (const [dx, dy, br] of blobs) if (dx <= r * 0.2 && dy <= r * 0.1) circle(g, cx + dx - br * 0.28, ccy + dy - br * 0.3, br * 0.56);
+    g.fillStyle = PAL.canopy[4];
+    for (const [dx, dy, br] of blobs) if (dx <= 0 && dy <= 0) circle(g, cx + dx - br * 0.38, ccy + dy - br * 0.42, br * 0.3);
+    // bladklungor
+    for (let i = 0; i < r * 1.6; i++) {
+      const a = rnd() * TAU;
+      const d = rnd() * r * 0.85;
+      const lx = cx + Math.cos(a) * d;
+      const ly = ccy + Math.sin(a) * d * 0.8;
+      const lit = lx < cx && ly < ccy;
+      g.fillStyle = lit ? PAL.canopy[5] : PAL.canopy[0];
+      g.fillRect(lx, ly, lit ? 1.5 : 1.7, lit ? 1 : 1.2);
+    }
+  }
+
+  function pineTree(g, cx, by, h, rnd) {
+    const w = h * 0.52;
+    shadowBlob(g, cx + w * 0.4, by + 0.5, w * 0.8, w * 0.28);
+    g.fillStyle = PAL.outline;
+    g.fillRect(cx - 2.2, by - 7, 4.4, 7.5);
+    g.fillStyle = PAL.bark[2];
+    g.fillRect(cx - 1.5, by - 7, 3, 7);
+    const tiers = 4;
+    for (let i = 0; i < tiers; i++) {
+      const k = i / tiers;
+      const tw = w * (1 - k * 0.68);
+      const base = by - 5 - h * k * 0.78;
+      const top = base - h * 0.42;
+      const jag = (side) => {
+        const pts = [];
+        const steps = 4;
+        for (let s = 0; s <= steps; s++) {
+          const t2 = s / steps;
+          const px = cx + side * tw / 2 * (1 - t2);
+          const py = base - (base - top) * t2;
+          pts.push([px + (s % 2 ? side * 1.6 : 0), py + (s % 2 ? 1.4 : 0)]);
+        }
+        return pts;
+      };
+      const left = jag(-1);
+      const right = jag(1).reverse();
+      const poly = [...left, ...right];
+      g.fillStyle = PAL.outline;
+      g.beginPath();
+      poly.forEach(([px, py], j) => (j ? g.lineTo(px, py + 1.2) : g.moveTo(px - 1, py + 1.2)));
+      g.closePath();
+      g.fill();
+      g.fillStyle = PAL.pine[2];
+      g.beginPath();
+      poly.forEach(([px, py], j) => (j ? g.lineTo(px, py) : g.moveTo(px, py)));
+      g.closePath();
+      g.fill();
+      // mörk högersida
+      g.fillStyle = PAL.pine[1];
+      g.beginPath();
+      g.moveTo(cx, top + 1);
+      right.forEach(([px, py]) => g.lineTo(px, py));
+      g.lineTo(cx, base);
+      g.closePath();
+      g.fill();
+      // ljus vänsterkant
+      g.fillStyle = PAL.pine[4];
+      g.beginPath();
+      g.moveTo(cx - 0.5, top + 2);
+      g.lineTo(cx - tw * 0.36, base - 1.5);
+      g.lineTo(cx - tw * 0.18, base - 1.5);
+      g.closePath();
+      g.fill();
+      g.fillStyle = PAL.pine[0];
+      g.fillRect(cx - tw * 0.4, base - 0.6, tw * 0.8, 0.8);
+    }
+    g.fillStyle = PAL.pine[5];
+    for (let i = 0; i < 5; i++) g.fillRect(cx - w * 0.3 + rnd() * w * 0.3, by - 8 - rnd() * h * 0.8, 1.2, 0.9);
+  }
+
+  function bush(g, cx, by, r, rnd) {
+    shadowBlob(g, cx + 1.5, by + 0.5, r * 1.2, r * 0.4, 0.3);
+    const blobs = [[0, -r * 0.6, r * 0.7], [-r * 0.6, -r * 0.4, r * 0.55], [r * 0.6, -r * 0.4, r * 0.55]];
+    g.fillStyle = PAL.outline;
+    for (const [dx, dy, br] of blobs) circle(g, cx + dx, by + dy, br + 1);
+    g.fillStyle = PAL.canopy[2];
+    for (const [dx, dy, br] of blobs) circle(g, cx + dx, by + dy, br);
+    g.fillStyle = PAL.canopy[4];
+    for (const [dx, dy, br] of blobs) circle(g, cx + dx - br * 0.3, by + dy - br * 0.35, br * 0.45);
+    if (rnd() < 0.3) {
+      g.fillStyle = '#d84a4a';
+      for (let i = 0; i < 3; i++) g.fillRect(cx + (rnd() - 0.5) * r * 1.4, by - r * (0.3 + rnd() * 0.6), 1.3, 1.3);
+    }
+  }
+
+  function boulder(g, cx, by, r, rnd) {
+    shadowBlob(g, cx + r * 0.4, by, r * 1.1, r * 0.4, 0.35);
+    const pts = [];
+    for (let i = 0; i < 7; i++) {
+      const a = Math.PI + (i / 6) * Math.PI;
+      pts.push([cx + Math.cos(a) * r * (0.85 + rnd() * 0.25), by - 1 + Math.sin(a) * r * (0.75 + rnd() * 0.2)]);
+    }
+    g.fillStyle = PAL.outline;
+    g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.lineWidth = 2; g.strokeStyle = PAL.outline; g.stroke();
+    g.fillStyle = PAL.stone[3];
+    g.fill();
+    g.fillStyle = PAL.stone[5];
+    g.beginPath(); g.moveTo(pts[1][0] + 1, pts[1][1] + 1); g.lineTo(pts[3][0], pts[3][1] + 1); g.lineTo(cx - r * 0.1, by - r * 0.2); g.closePath(); g.fill();
+    g.fillStyle = PAL.stone[2];
+    g.beginPath(); g.moveTo(pts[4][0], pts[4][1]); g.lineTo(pts[6][0], pts[6][1]); g.lineTo(cx + r * 0.2, by - 1); g.closePath(); g.fill();
+    g.fillStyle = PAL.moss[1];
+    g.fillRect(cx - r * 0.5, by - r * 0.9, r * 0.5, 1.2);
+  }
+
+  function mountain(g, x, y, rnd) {
+    const by = y + TS - 2;
+    shadowBlob(g, x + 28, by, 24, 6, 0.4);
+    const peaks = [
+      { cx: x + 16 + rnd() * 4, h: 40 + rnd() * 8, w: 20 },
+      { cx: x + 32 + rnd() * 4, h: 30 + rnd() * 10, w: 17 },
+    ];
+    for (const p of peaks) {
+      const top = by - p.h;
+      const ridge = [[p.cx - p.w, by], [p.cx - p.w * 0.55, by - p.h * 0.45 + rnd() * 3], [p.cx - p.w * 0.2, top + 4 + rnd() * 3], [p.cx, top], [p.cx + p.w * 0.3, top + 6 + rnd() * 3], [p.cx + p.w * 0.6, by - p.h * 0.5], [p.cx + p.w, by]];
+      g.fillStyle = PAL.outline;
+      g.beginPath(); ridge.forEach(([px, py], i) => (i ? g.lineTo(px, py) : g.moveTo(px, py))); g.closePath();
+      g.lineWidth = 2; g.strokeStyle = PAL.outline; g.stroke();
+      g.fillStyle = PAL.rock[2];
+      g.fill();
+      // ljus sida
+      g.fillStyle = PAL.rock[4];
+      g.beginPath(); g.moveTo(p.cx, top); g.lineTo(ridge[1][0] + 2, ridge[1][1]); g.lineTo(p.cx - p.w * 0.5, by); g.lineTo(p.cx - 2, by - p.h * 0.3); g.closePath(); g.fill();
+      g.fillStyle = PAL.rock[5];
+      g.beginPath(); g.moveTo(p.cx, top); g.lineTo(ridge[2][0] + 1, ridge[2][1] + 2); g.lineTo(p.cx - 1, top + p.h * 0.35); g.closePath(); g.fill();
+      // skuggsida
+      g.fillStyle = PAL.rock[1];
+      g.beginPath(); g.moveTo(p.cx + 1, top + 2); g.lineTo(ridge[5][0], ridge[5][1]); g.lineTo(p.cx + p.w, by); g.lineTo(p.cx + 3, by); g.closePath(); g.fill();
+      // skrevor
+      g.strokeStyle = PAL.rock[0];
+      g.lineWidth = 0.8;
+      for (let i = 0; i < 3; i++) {
+        g.beginPath();
+        const sx = p.cx + (rnd() - 0.5) * p.w;
+        g.moveTo(sx, by - p.h * (0.2 + rnd() * 0.4));
+        g.lineTo(sx + (rnd() - 0.5) * 5, by - 2);
+        g.stroke();
+      }
+    }
+    for (let i = 0; i < 6; i++) tuft(g, x + 4 + rnd() * 40, by - rnd() * 4, rnd);
+  }
+
+  function wallBlock(g, x, y, rnd, conn) {
+    const H = 20;
+    const top = y - H;
+    // framsida (syns bara om rutan nedanför inte också är mur)
+    if (!conn.s) {
+      const fy = y + TS - H;
+      g.fillStyle = PAL.stone[2];
+      g.fillRect(x, fy, TS, H);
+      for (let row = 0; row < 3; row++) {
+        const yy = fy + row * 6.7;
+        let bx = row % 2 ? -6 : 0;
+        while (bx < TS) {
+          const bw = 11 + Math.floor(rnd() * 5);
+          const sx = Math.max(0, bx);
+          const sw = Math.min(TS, bx + bw) - sx;
+          g.fillStyle = rnd() < 0.5 ? PAL.stone[3] : PAL.stone[4];
+          g.fillRect(x + sx + 0.6, yy + 0.6, sw - 1.2, 5.5);
+          g.fillStyle = PAL.stone[5];
+          g.fillRect(x + sx + 0.6, yy + 0.6, sw - 1.2, 0.8);
+          bx += bw;
+        }
+      }
+      g.fillStyle = 'rgb(0 0 0 / 0.25)';
+      g.fillRect(x, fy + H - 5, TS, 5);
+      for (let i = 0; i < 4; i++) {
+        g.fillStyle = PAL.moss[Math.floor(rnd() * 3)];
+        g.fillRect(x + rnd() * 42, fy + rnd() * 4, 3 + rnd() * 4, 1.4);
+      }
+      shadowBlob(g, x + TS / 2 + 4, y + TS + 1, TS * 0.55, 3, 0.3);
+    }
+    // ovansida (rutans fotavtryck lyft H pixlar)
+    g.fillStyle = PAL.stone[3];
+    g.fillRect(x, top, TS, TS);
+    for (let i = 0; i < 7; i++) {
+      g.fillStyle = rnd() < 0.5 ? PAL.stone[4] : PAL.stone[5];
+      g.fillRect(x + 2 + rnd() * 36, top + 2 + rnd() * 40, 6 + rnd() * 6, 4 + rnd() * 3);
+    }
+    for (let i = 0; i < 5; i++) {
+      g.fillStyle = PAL.moss[Math.floor(rnd() * 3)];
+      g.fillRect(x + rnd() * 42, top + rnd() * 42, 3 + rnd() * 3, 1.6);
+    }
+    g.fillStyle = PAL.outline;
+    if (!conn.n) g.fillRect(x, top, TS, 1.4);
+    if (!conn.w) g.fillRect(x, top, 1.4, TS + (conn.s ? 0 : H));
+    if (!conn.e) g.fillRect(x + TS - 1.4, top, 1.4, TS + (conn.s ? 0 : H));
+    if (!conn.s) g.fillRect(x, y + TS - H - 0.7, TS, 1.4);
+    if (!conn.s) g.fillRect(x, y + TS - 1, TS, 1.4);
+    g.fillStyle = PAL.stone[6];
+    if (!conn.n) g.fillRect(x + 1.4, top + 1.4, TS - 2.8, 0.8);
+  }
+
+  function column(g, cx, by, h, rnd) {
+    shadowBlob(g, cx + 5, by, 10, 3, 0.35);
+    const w = 11;
+    g.fillStyle = PAL.outline;
+    g.fillRect(cx - w / 2 - 1, by - h - 1, w + 2, h + 1.5);
+    g.fillStyle = PAL.stone[4];
+    g.fillRect(cx - w / 2, by - h, w, h);
+    g.fillStyle = PAL.stone[5];
+    g.fillRect(cx - w / 2 + 1.5, by - h, 2, h);
+    g.fillStyle = PAL.stone[2];
+    g.fillRect(cx + w / 2 - 3, by - h, 3, h);
+    g.fillStyle = PAL.stone[3];
+    for (let i = 1; i < 4; i++) g.fillRect(cx - w / 2, by - h + (h / 4) * i, w, 0.8);
+    // avbruten topp
+    g.fillStyle = PAL.stone[6];
+    g.beginPath();
+    g.moveTo(cx - w / 2, by - h);
+    g.lineTo(cx - 1, by - h - 3 - rnd() * 2);
+    g.lineTo(cx + 2, by - h - 1);
+    g.lineTo(cx + w / 2, by - h - 2.5);
+    g.lineTo(cx + w / 2, by - h + 1);
+    g.lineTo(cx - w / 2, by - h + 1);
+    g.closePath();
+    g.fill();
+    g.fillStyle = PAL.moss[1];
+    g.fillRect(cx - w / 2, by - 4, w * 0.6, 1.6);
+  }
+
+  function rubble(g, cx, by, rnd) {
+    for (let i = 0; i < 4; i++) {
+      const x = cx + (rnd() - 0.5) * 16;
+      const y = by - rnd() * 6;
+      const s = 2.5 + rnd() * 3;
+      g.fillStyle = PAL.outline;
+      g.fillRect(x - 0.6, y - s - 0.6, s * 1.4 + 1.2, s + 1.2);
+      g.fillStyle = PAL.stone[4];
+      g.fillRect(x, y - s, s * 1.4, s);
+      g.fillStyle = PAL.stone[5];
+      g.fillRect(x, y - s, s * 1.4, 0.9);
+    }
+  }
+
+  function fortPieces(g, x, y, rnd) {
+    // låg bröstvärn längs bakkanten och en fana
+    const H = 10;
+    for (let bx = 0; bx < TS; bx += 12) {
+      const w = 9;
+      g.fillStyle = PAL.outline;
+      g.fillRect(x + bx + 1, y - H - 1, w + 2, H + 5);
+      g.fillStyle = PAL.stone[4];
+      g.fillRect(x + bx + 2, y - H, w, H + 3);
+      g.fillStyle = PAL.stone[5];
+      g.fillRect(x + bx + 2, y - H, w, 2.5);
+      g.fillStyle = PAL.stone[2];
+      g.fillRect(x + bx + 2, y + 1, w, 2);
+    }
+    g.fillStyle = PAL.outline;
+    g.fillRect(x + 39, y - 26, 2.6, 30);
+    g.fillStyle = PAL.bark[2];
+    g.fillRect(x + 39.5, y - 26, 1.6, 30);
+    g.fillStyle = '#a32c2c';
+    g.beginPath(); g.moveTo(x + 41, y - 25); g.lineTo(x + 52, y - 22.5); g.lineTo(x + 41, y - 17); g.closePath(); g.fill();
+    g.fillStyle = '#e0b040';
+    g.fillRect(x + 42, y - 23, 3, 2);
+  }
+
+  /* ======================================================================
+     Bakgrund
+     ====================================================================== */
+  const TALL = new Set(['forest', 'mountain', 'wall']);
+
+  function paintBackground(b, seed, ext, view) {
+    const { dpr, s, ox, oy } = view;
+    const cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.round(view.cssW * dpr));
+    cv.height = Math.max(1, Math.round(view.cssH * dpr));
+    const g = cv.getContext('2d');
+    g.setTransform(dpr * s, 0, 0, dpr * s, dpr * ox, dpr * oy);
+    const rnd = rnd32(seed * 7919 + 17);
+    const mapW = b.w * TS;
+    const mapH = b.h * TS;
+    const tile = (x, y) => (x < 0 || y < 0 || x >= b.w || y >= b.h ? null : b.tiles[y * b.w + x]);
+
+    paintGround(g, ext, rnd);
+
+    // jordfläckar: några i dekoren och enstaka på gräsrutor
+    for (let i = 0; i < (ext.w * ext.h) / 26000; i++) {
+      const x = ext.x + rnd() * ext.w;
+      const y = ext.y + rnd() * ext.h;
+      if (x > -10 && x < mapW + 10 && y > MT - 10 && y < MT + mapH + 10) continue;
+      dirtPatch(g, x, y, 8 + rnd() * 10, rnd);
+    }
+    for (let y = 0; y < b.h; y++) {
+      for (let x = 0; x < b.w; x++) {
+        if (tile(x, y) === 'grass' && rnd() < 0.09) dirtPatch(g, x * TS + 24 + (rnd() - 0.5) * 16, MT + y * TS + 26 + (rnd() - 0.5) * 12, 6 + rnd() * 5, rnd);
+      }
+    }
+
+    // stigar och vatten
+    const roads = new Set();
+    const water = new Set();
+    for (let y = 0; y < b.h; y++) {
+      for (let x = 0; x < b.w; x++) {
+        const id = tile(x, y);
+        if (id === 'road' || id === 'bridge') roads.add(`${x},${y}`);
+        if (id === 'water' || id === 'bridge') water.add(`${x},${y}`);
+      }
+    }
+    paintWater(g, water, b.w, b.h, rnd);
+    paintRoads(g, new Set([...roads].filter((k) => !water.has(k))), b.w, b.h, rnd);
+
+    // golv: ruiner, fort, pölar, broar
+    for (let y = 0; y < b.h; y++) {
+      for (let x = 0; x < b.w; x++) {
+        const id = tile(x, y);
+        const px = x * TS;
+        const py = MT + y * TS;
+        const r2 = rnd32(seed * 31 + y * 977 + x * 131);
+        const stoneLike = (tx, ty) => ['ruin', 'fort', 'wall'].includes(tile(tx, ty));
+        const open = { n: !stoneLike(x, y - 1), s: !stoneLike(x, y + 1), w: !stoneLike(x - 1, y), e: !stoneLike(x + 1, y) };
+        if (id === 'ruin') flagstones(g, px, py, r2, PAL.stone, open);
+        if (id === 'fort') flagstones(g, px, py, r2, ['#2e2c28', '#4a4740', '#5e5a52', '#8a857a', '#a39d90', '#bdb7a8', '#dcd6c6'], open);
+        if (id === 'puddle') paintPuddle(g, px, py, r2);
+        if (id === 'bridge') {
+          const vertical = ['water', 'bridge'].includes(tile(x - 1, y)) && ['water', 'bridge'].includes(tile(x + 1, y));
+          for (let i = 0; i < 6; i++) {
+            g.fillStyle = PAL.outline;
+            if (vertical) g.fillRect(px + 4, py + i * 8, 40, 7.5); else g.fillRect(px + i * 8, py + 4, 7.5, 40);
+            g.fillStyle = i % 2 ? PAL.bark[3] : '#a87c48';
+            if (vertical) g.fillRect(px + 5, py + i * 8 + 0.7, 38, 6); else g.fillRect(px + i * 8 + 0.7, py + 5, 6, 38);
+          }
+        }
+      }
+    }
+
+    // svagt rutnät över spelplanen (konceptbild 8)
+    g.strokeStyle = 'rgb(255 255 230 / 0.07)';
+    g.lineWidth = 0.6;
+    g.beginPath();
+    for (let x = 0; x <= b.w; x++) { g.moveTo(x * TS, MT); g.lineTo(x * TS, MT + mapH); }
+    for (let y = 0; y <= b.h; y++) { g.moveTo(0, MT + y * TS); g.lineTo(mapW, MT + y * TS); }
+    g.stroke();
+
+    // höga föremål i radordning: kartans terräng + dekor runt kartan
+    const objs = [];
+    for (let y = 0; y < b.h; y++) {
+      for (let x = 0; x < b.w; x++) {
+        const id = tile(x, y);
+        const px = x * TS;
+        const py = MT + y * TS;
+        const r2 = rnd32(seed * 131 + y * 7717 + x * 313);
+        if (id === 'forest') {
+          const kind = r2() < 0.55 ? 'pine' : 'leaf';
+          const spots = [[12 + r2() * 6, 22 + r2() * 4], [32 + r2() * 6, 18 + r2() * 4], [22 + r2() * 6, 40 + r2() * 4]];
+          if (r2() < 0.4) spots.push([40 + r2() * 4, 38 + r2() * 4]);
+          for (const [sx, sy] of spots) {
+            const k = r2() < 0.25 ? (kind === 'pine' ? 'leaf' : 'pine') : kind;
+            const size = k === 'pine' ? 30 + r2() * 12 : 11 + r2() * 4;
+            objs.push({ by: py + sy, draw: () => (k === 'pine' ? pineTree(g, px + sx, py + sy, size, r2) : leafTree(g, px + sx, py + sy, size, r2)) });
+          }
+        } else if (id === 'mountain') {
+          objs.push({ by: py + TS - 2, draw: () => mountain(g, px, py, r2) });
+        } else if (id === 'wall') {
+          const same = (tx, ty) => tile(tx, ty) === 'wall';
+          objs.push({ by: py + TS, draw: () => wallBlock(g, px, py, r2, { n: same(x, y - 1), s: same(x, y + 1), w: same(x - 1, y), e: same(x + 1, y) }) });
+        } else if (id === 'ruin') {
+          const roll = r2();
+          if (roll < 0.35) objs.push({ by: py + 30, draw: () => column(g, px + 12 + r2() * 22, py + 30, 18 + r2() * 10, r2) });
+          else if (roll < 0.7) objs.push({ by: py + 40, draw: () => rubble(g, px + 24, py + 40, r2) });
+        } else if (id === 'fort') {
+          objs.push({ by: py + 2, draw: () => fortPieces(g, px, py, r2) });
+        } else if (id === 'grass' && r2() < 0.06) {
+          objs.push({ by: py + 30, draw: () => bush(g, px + 12 + r2() * 24, py + 30, 5 + r2() * 2, r2) });
+        }
+      }
+    }
+    // dekor: skog runt kartan, med glest avstånd närmast kanten
+    const step = 20;
+    for (let y = Math.floor(ext.y / step) * step; y < ext.y + ext.h + 60; y += step) {
+      for (let x = Math.floor(ext.x / step) * step; x < ext.x + ext.w + step; x += step) {
+        const jx = x + (rnd() - 0.5) * step;
+        const jy = y + (rnd() - 0.5) * step;
+        const inside = jx > -18 && jx < mapW + 18 && jy > MT - 4 && jy < MT + mapH + 44;
+        if (inside) continue;
+        const roll = rnd();
+        if (roll < 0.5) {
+          const pine = rnd() < 0.45;
+          const size = pine ? 34 + rnd() * 16 : 13 + rnd() * 6;
+          objs.push({ by: jy, draw: () => (pine ? pineTree(g, jx, jy, size, rnd) : leafTree(g, jx, jy, size, rnd)) });
+        } else if (roll < 0.58) {
+          objs.push({ by: jy, draw: () => bush(g, jx, jy, 5 + rnd() * 3, rnd) });
+        } else if (roll < 0.61) {
+          objs.push({ by: jy, draw: () => boulder(g, jx, jy, 5 + rnd() * 4, rnd) });
+        }
+      }
+    }
+    objs.sort((a, c) => a.by - c.by);
+    for (const o of objs) o.draw();
+
+    // tona ned dekoren så att spelplanen syns tydligt
+    g.save();
+    g.beginPath();
+    g.rect(ext.x - 10, ext.y - 10, ext.w + 20, ext.h + 20);
+    roundRect(g, -2, MT - 2, mapW + 4, mapH + 4, 6);
+    g.fillStyle = 'rgb(6 12 6 / 0.30)';
+    g.fill('evenodd');
+    g.restore();
+    const vg = g.createRadialGradient(mapW / 2, MT + mapH / 2, Math.min(mapW, mapH) * 0.45, mapW / 2, MT + mapH / 2, Math.max(ext.w, ext.h) * 0.75);
+    vg.addColorStop(0, 'rgb(0 0 0 / 0)');
+    vg.addColorStop(1, 'rgb(0 0 0 / 0.45)');
+    g.fillStyle = vg;
+    g.fillRect(ext.x, ext.y, ext.w, ext.h);
+
+    // tid på dygnet och väder (inte i högkontrast)
+    if (!view.highContrast) {
+      const tint = {
+        dawn: [['rgb(255 190 160 / 0.10)', 'rgb(255 220 200 / 0.06)']],
+        dusk: [['rgb(255 140 60 / 0.16)', 'rgb(110 50 140 / 0.20)']],
+        night: [['rgb(10 20 70 / 0.42)', 'rgb(10 15 50 / 0.48)']],
+      }[b.timeOfDay];
+      if (tint) {
+        const lg = g.createLinearGradient(0, ext.y, 0, ext.y + ext.h);
+        lg.addColorStop(0, tint[0][0]);
+        lg.addColorStop(1, tint[0][1]);
+        g.fillStyle = lg;
+        g.fillRect(ext.x, ext.y, ext.w, ext.h);
+      }
+      const wx = { rain: 'rgb(20 35 60 / 0.22)', fog: 'rgb(220 226 232 / 0.20)', snow: 'rgb(230 240 255 / 0.18)' }[b.weather];
+      if (wx) { g.fillStyle = wx; g.fillRect(ext.x, ext.y, ext.w, ext.h); }
     }
     return cv;
   }
@@ -407,6 +794,87 @@
     return spriteCache.get(key);
   }
 
+  /* ---------- Ikoner (svärd, båge, magi, läkning) ---------- */
+  function iconSword(g, cx, cy, s, color = '#f2f4f8') {
+    g.save();
+    g.translate(cx, cy);
+    g.rotate(-Math.PI / 4);
+    g.fillStyle = PAL.outline;
+    g.fillRect(-1.6 * s, -6.5 * s, 3.2 * s, 10 * s);
+    g.fillRect(-4 * s, 2.4 * s, 8 * s, 2.4 * s);
+    g.fillRect(-1.4 * s, 4 * s, 2.8 * s, 4 * s);
+    g.fillStyle = color;
+    g.fillRect(-0.9 * s, -6 * s, 1.8 * s, 8.6 * s);
+    g.fillStyle = '#9aa4b4';
+    g.fillRect(0.1 * s, -5.5 * s, 0.8 * s, 8 * s);
+    g.fillStyle = '#e0b040';
+    g.fillRect(-3.4 * s, 2.9 * s, 6.8 * s, 1.4 * s);
+    g.fillStyle = '#7a4a1e';
+    g.fillRect(-0.8 * s, 4.4 * s, 1.6 * s, 3.2 * s);
+    g.restore();
+  }
+
+  function iconBow(g, cx, cy, s) {
+    g.save();
+    g.translate(cx, cy);
+    g.lineCap = 'round';
+    g.strokeStyle = PAL.outline;
+    g.lineWidth = 3 * s;
+    g.beginPath(); g.arc(-1.5 * s, 0, 6 * s, -1.2, 1.2); g.stroke();
+    g.strokeStyle = '#c08a4a';
+    g.lineWidth = 1.6 * s;
+    g.beginPath(); g.arc(-1.5 * s, 0, 6 * s, -1.2, 1.2); g.stroke();
+    g.strokeStyle = '#f2f4f8';
+    g.lineWidth = 0.7 * s;
+    g.beginPath(); g.moveTo(0.7 * s, -5.6 * s); g.lineTo(0.7 * s, 5.6 * s); g.stroke();
+    g.strokeStyle = PAL.outline;
+    g.lineWidth = 2.2 * s;
+    g.beginPath(); g.moveTo(-5 * s, 0); g.lineTo(5.5 * s, 0); g.stroke();
+    g.strokeStyle = '#f2f4f8';
+    g.lineWidth = 1 * s;
+    g.beginPath(); g.moveTo(-5 * s, 0); g.lineTo(5 * s, 0); g.stroke();
+    g.fillStyle = '#f2f4f8';
+    g.beginPath(); g.moveTo(7 * s, 0); g.lineTo(4 * s, -2 * s); g.lineTo(4 * s, 2 * s); g.closePath(); g.fill();
+    g.restore();
+  }
+
+  function iconMagic(g, cx, cy, s) {
+    g.save();
+    g.translate(cx, cy);
+    g.fillStyle = PAL.outline;
+    g.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * TAU - Math.PI / 2;
+      const r = i % 2 ? 2.8 * s : 7 * s;
+      g.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    g.closePath();
+    g.fill();
+    g.fillStyle = '#c8a8ff';
+    g.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * TAU - Math.PI / 2;
+      const r = i % 2 ? 1.8 * s : 5.6 * s;
+      g.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    g.closePath();
+    g.fill();
+    g.fillStyle = '#fff';
+    g.fillRect(-0.8 * s, -0.8 * s, 1.6 * s, 1.6 * s);
+    g.restore();
+  }
+
+  function iconHeal(g, cx, cy, s) {
+    g.fillStyle = PAL.outline;
+    g.fillRect(cx - 2.4 * s, cy - 6 * s, 4.8 * s, 12 * s);
+    g.fillRect(cx - 6 * s, cy - 2.4 * s, 12 * s, 4.8 * s);
+    g.fillStyle = '#7cf08a';
+    g.fillRect(cx - 1.4 * s, cy - 5 * s, 2.8 * s, 10 * s);
+    g.fillRect(cx - 5 * s, cy - 1.4 * s, 10 * s, 2.8 * s);
+  }
+
+  const ICONS = { sword: iconSword, bow: iconBow, magic: iconMagic, heal: iconHeal };
+
   /* ======================================================================
      Vyn
      ====================================================================== */
@@ -415,43 +883,94 @@
       this.canvas = canvas;
       this.ctx = canvas.getContext('2d');
       this.b = null;
+      this.seed = 1;
       this.bg = null;
       this.overlay = {};
-      this.anims = new Map();      // bid → { x, y } pixelposition under animation
+      this.anims = new Map();      // bid → { x, y } logisk position under animation
       this.flashes = new Map();    // bid → sluttid
       this.fades = new Map();      // bid → { start, dur }
       this.floaters = [];
       this.pulses = [];
+      this.drops = [];
       this.reducedMotion = false;
       this.patterns = false;
       this.highContrast = false;
       this.running = false;
       this.raf = 0;
-      this.t = 0;
+      this.cssW = 0;
+      this.cssH = 0;
+      this.dpr = 1;
+      this.s = 1;
+      this.ox = 0;
+      this.oy = 0;
+      this.bgKey = '';
     }
 
     setBattle(b, seed = 1) {
       this.b = b;
-      this.bg = paintTerrain(b, seed);
-      this.canvas.width = this.bg.width * K;
-      this.canvas.height = this.bg.height * K;
+      this.seed = seed;
+      this.bgKey = '';
       this.anims.clear();
       this.fades.clear();
       this.floaters = [];
+      this.pulses = [];
+    }
+
+    /** Kartans storlek i logiska pixlar (inklusive marginalen ovanför). */
+    get logicalWidth() { return this.b ? this.b.w * TS : 0; }
+    get logicalHeight() { return this.b ? this.b.h * TS + MT : 0; }
+
+    /**
+     * Storlek och placering. stage = { width, height } i CSS-pixlar, area = rektangeln
+     * där kartan ska få plats (resten fylls med dekor).
+     */
+    layout(stage, area) {
+      if (!this.b) return;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const lw = this.logicalWidth;
+      const lh = this.logicalHeight;
+      const s = Math.max(0.3, Math.min(area.width / lw, area.height / lh));
+      this.cssW = Math.max(1, Math.round(stage.width));
+      this.cssH = Math.max(1, Math.round(stage.height));
+      this.dpr = dpr;
+      this.s = s;
+      this.ox = Math.round(area.x + (area.width - lw * s) / 2);
+      this.oy = Math.round(area.y + (area.height - lh * s) / 2);
+      this.canvas.width = Math.round(this.cssW * dpr);
+      this.canvas.height = Math.round(this.cssH * dpr);
+      this.canvas.style.width = `${this.cssW}px`;
+      this.canvas.style.height = `${this.cssH}px`;
+      const key = `${this.cssW}x${this.cssH}@${dpr}|${s.toFixed(4)}|${this.ox},${this.oy}|${this.highContrast}`;
+      if (key !== this.bgKey) {
+        this.bgKey = key;
+        const ext = { x: -this.ox / s, y: -this.oy / s, w: this.cssW / s, h: this.cssH / s };
+        this.bg = paintBackground(this.b, this.seed, ext, this);
+        this.makeDrops();
+      }
       this.draw();
     }
 
-    get logicalWidth() { return this.bg ? this.bg.width : 0; }
-    get logicalHeight() { return this.bg ? this.bg.height : 0; }
+    /** Spelplanens rektangel i CSS-pixlar (för rutnätet ovanpå). */
+    mapRect() {
+      return { x: this.ox, y: this.oy + MT * this.s, width: this.logicalWidth * this.s, height: (this.logicalHeight - MT) * this.s };
+    }
 
-    /** Kopiera en ruta av terrängen (panelen med terränginfo). */
+    /** En rutas rektangel i CSS-pixlar. */
+    tileRect(x, y) {
+      const ts = TS * this.s;
+      return { x: this.ox + x * ts, y: this.oy + (MT + y * TS) * this.s, width: ts, height: ts };
+    }
+
+    /** Kopiera en ruta av bakgrunden (terrängpanelen). */
     drawTileThumb(canvas, x, y) {
       if (!this.bg) return;
-      canvas.width = TS;
-      canvas.height = TS;
-      const ctx = canvas.getContext('2d');
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(this.bg, x * TS, y * TS + MT, TS, TS, 0, 0, TS, TS);
+      canvas.width = 96;
+      canvas.height = 96;
+      const g = canvas.getContext('2d');
+      const r = this.tileRect(x, y);
+      const d = this.dpr;
+      // ta med lite av rutan ovanför så att träd och murar syns
+      g.drawImage(this.bg, (r.x) * d, (r.y - r.height * 0.25) * d, r.width * d, r.height * 1.25 * d, 0, 0, 96, 96);
     }
 
     setOverlay(o) { this.overlay = o || {}; }
@@ -459,9 +978,8 @@
     start() {
       if (this.running) return;
       this.running = true;
-      const loop = (t) => {
+      const loop = () => {
         if (!this.running) return;
-        this.t = t;
         this.draw();
         this.raf = requestAnimationFrame(loop);
       };
@@ -471,6 +989,15 @@
     stop() {
       this.running = false;
       cancelAnimationFrame(this.raf);
+    }
+
+    makeDrops() {
+      this.drops = [];
+      const b = this.b;
+      if (!b || !['rain', 'snow'].includes(b.weather)) return;
+      const rnd = rnd32(this.seed + 5);
+      const n = Math.round((this.cssW * this.cssH) / (b.weather === 'rain' ? 2600 : 3800));
+      for (let i = 0; i < n; i++) this.drops.push({ x: rnd() * this.cssW, y: rnd() * this.cssH, v: 0.6 + rnd() * 0.6, l: 8 + rnd() * 10 });
     }
 
     /* ----- Animationer ----- */
@@ -500,8 +1027,8 @@
 
     async lunge(bu, target, ms) {
       if (this.reducedMotion || ms <= 0) return;
-      const dx = Math.sign(target.x - bu.x) * 10;
-      const dy = Math.sign(target.y - bu.y) * 10;
+      const dx = Math.sign(target.x - bu.x) * 12;
+      const dy = Math.sign(target.y - bu.y) * 12;
       await this.tween(ms, (k) => {
         const s = Math.sin(k * Math.PI);
         this.anims.set(bu.bid, { x: bu.x * TS + dx * s, y: bu.y * TS + dy * s });
@@ -530,194 +1057,260 @@
       this.pulses.push({ tiles, color, t0: performance.now(), dur: ms });
     }
 
-    /** Ruta under en punkt i fönstret, eller null. */
-    tileFromPoint(clientX, clientY) {
-      const r = this.canvas.getBoundingClientRect();
-      const sx = (clientX - r.left) / r.width * this.logicalWidth;
-      const sy = (clientY - r.top) / r.height * this.logicalHeight - MT;
-      const x = Math.floor(sx / TS);
-      const y = Math.floor(sy / TS);
-      if (!this.b || x < 0 || y < 0 || x >= this.b.w || y >= this.b.h) return null;
-      return { x, y };
-    }
-
     /* ----- Ritning ----- */
     draw() {
-      const { ctx, b } = this;
+      const { ctx: g, b } = this;
       if (!b || !this.bg) return;
       const now = performance.now();
-      ctx.setTransform(K, 0, 0, K, 0, 0);
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(this.bg, 0, 0);
-      ctx.translate(0, MT);
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.imageSmoothingEnabled = true;
+      g.drawImage(this.bg, 0, 0);
+      const k = this.dpr * this.s;
+      g.setTransform(k, 0, 0, k, this.dpr * this.ox, this.dpr * (this.oy + MT * this.s));
+      g.imageSmoothingEnabled = false;
       this.drawFx(now);
       this.drawChests();
       this.drawOverlays(now);
       this.drawPath();
+      this.drawArrow(now);
+      this.drawGhost();
       this.drawUnits(now);
-      this.drawTint();
+      this.drawBadges(now);
       this.drawCursor(now);
       this.drawPulses(now);
       this.drawFloaters(now);
+      g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      this.drawWeather(now);
     }
 
     drawFx(now) {
-      const { ctx, b } = this;
-      for (const [k, fx] of Object.entries(b.fx)) {
-        const i = Number(k);
+      const { ctx: g, b } = this;
+      for (const [key, fx] of Object.entries(b.fx)) {
+        const i = Number(key);
         const x = (i % b.w) * TS;
         const y = Math.floor(i / b.w) * TS;
         switch (fx.type) {
           case 'wet':
-            ctx.fillStyle = 'rgb(70 140 230 / 0.30)';
-            ctx.fillRect(x, y, TS, TS);
-            ctx.fillStyle = 'rgb(220 240 255 / 0.7)';
-            ctx.fillRect(x + 8, y + 14, 8, 1);
-            ctx.fillRect(x + 26, y + 32, 10, 1);
+            g.fillStyle = 'rgb(70 140 230 / 0.28)';
+            roundRect(g, x + 2, y + 2, TS - 4, TS - 4, 8); g.fill();
+            g.fillStyle = 'rgb(220 240 255 / 0.75)';
+            g.fillRect(x + 8, y + 14, 8, 1);
+            g.fillRect(x + 26, y + 32, 10, 1);
             break;
           case 'burning': {
             const f = this.reducedMotion ? 0 : Math.floor(now / 120) % 3;
-            ctx.fillStyle = 'rgb(120 110 100 / 0.45)';
-            ctx.fillRect(x, y, TS, TS);
+            g.fillStyle = 'rgb(60 40 30 / 0.45)';
+            roundRect(g, x + 2, y + 2, TS - 4, TS - 4, 8); g.fill();
             for (let n = 0; n < 4; n++) {
               const fx0 = x + 6 + n * 10;
               const h = 12 + ((n + f) % 3) * 4;
-              ctx.fillStyle = '#e8501e';
-              ctx.beginPath(); ctx.moveTo(fx0, y + 40); ctx.lineTo(fx0 + 4, y + 40 - h); ctx.lineTo(fx0 + 8, y + 40); ctx.fill();
-              ctx.fillStyle = '#ffd040';
-              ctx.beginPath(); ctx.moveTo(fx0 + 2, y + 40); ctx.lineTo(fx0 + 4, y + 40 - h * 0.55); ctx.lineTo(fx0 + 6, y + 40); ctx.fill();
+              g.fillStyle = '#e8501e';
+              g.beginPath(); g.moveTo(fx0, y + 40); g.quadraticCurveTo(fx0 + 1, y + 40 - h * 0.6, fx0 + 4, y + 40 - h); g.quadraticCurveTo(fx0 + 7, y + 40 - h * 0.6, fx0 + 8, y + 40); g.fill();
+              g.fillStyle = '#ffd040';
+              g.beginPath(); g.moveTo(fx0 + 2, y + 40); g.lineTo(fx0 + 4, y + 40 - h * 0.55); g.lineTo(fx0 + 6, y + 40); g.fill();
             }
             break;
           }
           case 'lit': {
-            const g = ctx.createRadialGradient(x + 24, y + 24, 2, x + 24, y + 24, 26);
-            g.addColorStop(0, 'rgb(255 240 160 / 0.55)');
-            g.addColorStop(1, 'rgb(255 220 120 / 0)');
-            ctx.fillStyle = g;
-            ctx.fillRect(x, y, TS, TS);
-            ctx.fillStyle = '#fff6c0';
-            ctx.fillRect(x + 10, y + 10, 2, 2);
-            ctx.fillRect(x + 36, y + 16, 2, 2);
-            ctx.fillRect(x + 22, y + 38, 2, 2);
+            const gr = g.createRadialGradient(x + 24, y + 24, 2, x + 24, y + 24, 26);
+            gr.addColorStop(0, 'rgb(255 240 160 / 0.6)');
+            gr.addColorStop(1, 'rgb(255 220 120 / 0)');
+            g.fillStyle = gr;
+            g.fillRect(x, y, TS, TS);
+            g.fillStyle = '#fff6c0';
+            g.fillRect(x + 10, y + 10, 2, 2);
+            g.fillRect(x + 36, y + 16, 2, 2);
+            g.fillRect(x + 22, y + 38, 2, 2);
             break;
           }
           case 'shadow':
-            ctx.fillStyle = 'rgb(70 30 110 / 0.40)';
-            ctx.fillRect(x, y, TS, TS);
-            ctx.strokeStyle = 'rgb(180 120 255 / 0.6)';
-            ctx.lineWidth = 1;
-            ctx.beginPath(); ctx.arc(x + 24, y + 24, 10, 0.5, 4.5); ctx.stroke();
+            g.fillStyle = 'rgb(70 30 110 / 0.42)';
+            roundRect(g, x + 2, y + 2, TS - 4, TS - 4, 8); g.fill();
+            g.strokeStyle = 'rgb(190 130 255 / 0.65)';
+            g.lineWidth = 1;
+            g.beginPath(); g.arc(x + 24, y + 24, 10, 0.5, 4.5); g.stroke();
             break;
           case 'stone':
-            rect(ctx, x + 7, y + 3, 34, 42, C.outline);
-            rect(ctx, x + 8, y + 16, 32, 28, C.rock[1]);
-            rect(ctx, x + 8, y + 4, 32, 13, C.rock[3]);
-            rect(ctx, x + 10, y + 6, 12, 2, C.rock[4]);
-            ctx.fillStyle = C.rock[0];
-            ctx.fillRect(x + 14, y + 24, 1, 12); ctx.fillRect(x + 28, y + 20, 1, 16);
+            boulder(g, x + 24, y + 42, 16, rnd32(i + 3));
             break;
+          default:
         }
       }
     }
 
     drawChests() {
-      const { ctx, b } = this;
+      const { ctx: g, b } = this;
       for (const [key, c] of Object.entries(b.chests)) {
         const [cx, cy] = key.split(',').map(Number);
         const x = cx * TS + 10;
-        const y = cy * TS + 16;
-        rect(ctx, x - 1, y - 1, 30, 22, C.outline);
+        const y = cy * TS + 18;
+        shadowBlob(g, x + 16, y + 21, 16, 4, 0.4);
+        g.fillStyle = PAL.outline;
+        g.fillRect(x - 1, y - 1, 30, 22);
         if (c.opened) {
-          rect(ctx, x, y + 6, 28, 14, C.wood[1]);
-          rect(ctx, x + 2, y + 6, 24, 5, '#20140a');
-          rect(ctx, x, y - 6, 28, 7, C.wood[2]);
-          rect(ctx, x - 1, y - 7, 30, 1, C.outline);
+          g.fillStyle = PAL.bark[1];
+          g.fillRect(x, y + 6, 28, 14);
+          g.fillStyle = '#1a0f06';
+          g.fillRect(x + 2, y + 6, 24, 5);
+          g.fillStyle = PAL.outline;
+          g.fillRect(x - 1, y - 8, 30, 8);
+          g.fillStyle = PAL.bark[3];
+          g.fillRect(x, y - 7, 28, 6);
         } else {
-          rect(ctx, x, y, 28, 20, C.wood[2]);
-          rect(ctx, x, y, 28, 7, C.wood[3]);
-          rect(ctx, x, y + 7, 28, 2, C.outline);
-          rect(ctx, x + 4, y, 3, 20, '#e0b040');
-          rect(ctx, x + 21, y, 3, 20, '#e0b040');
-          rect(ctx, x + 12, y + 8, 4, 5, '#ffe38a');
-          rect(ctx, x + 13, y + 10, 2, 2, C.outline);
+          g.fillStyle = PAL.bark[2];
+          g.fillRect(x, y, 28, 20);
+          g.fillStyle = PAL.bark[3];
+          g.fillRect(x, y, 28, 7);
+          g.fillStyle = '#c08a4a';
+          g.fillRect(x + 1, y + 1, 26, 1.2);
+          g.fillStyle = PAL.outline;
+          g.fillRect(x, y + 7, 28, 1.6);
+          g.fillStyle = '#e0b040';
+          g.fillRect(x + 4, y, 3, 20);
+          g.fillRect(x + 21, y, 3, 20);
+          g.fillStyle = '#ffe38a';
+          g.fillRect(x + 12, y + 8, 4, 5);
+          g.fillStyle = PAL.outline;
+          g.fillRect(x + 13, y + 10, 2, 2);
         }
       }
     }
 
-    drawTileSet(set, fill, border, pattern) {
+    /** Rutor i konceptbildernas stil: rundade, genomskinliga, med lysande kant. */
+    drawTileSet(set, fill, border, pattern, { glow = true, inset = 2.5 } = {}) {
       if (!set || !set.size) return;
-      const { ctx, b } = this;
+      const { ctx: g, b } = this;
+      g.save();
       for (const i of set) {
-        const x = (i % b.w) * TS;
-        const y = Math.floor(i / b.w) * TS;
-        ctx.fillStyle = fill;
-        ctx.fillRect(x + 1, y + 1, TS - 2, TS - 2);
-        ctx.strokeStyle = border;
-        ctx.lineWidth = 2;
-        ctx.strokeRect(x + 2, y + 2, TS - 4, TS - 4);
+        const x = (i % b.w) * TS + inset;
+        const y = Math.floor(i / b.w) * TS + inset;
+        const w = TS - inset * 2;
+        roundRect(g, x, y, w, w, 5);
+        g.fillStyle = fill;
+        g.fill();
+        if (glow && !this.highContrast) {
+          g.strokeStyle = border.replace(/\/ [\d.]+\)/, '/ 0.35)');
+          g.lineWidth = 4;
+          g.stroke();
+        }
+        g.strokeStyle = border;
+        g.lineWidth = 1.6;
+        g.stroke();
         if (this.patterns && pattern) {
-          ctx.fillStyle = border;
+          g.fillStyle = border;
           if (pattern === 'dots') {
-            for (let py = 8; py < TS - 4; py += 10) for (let px = 8; px < TS - 4; px += 10) ctx.fillRect(x + px, y + py, 2, 2);
+            for (let py = 9; py < TS - 6; py += 10) for (let px = 9; px < TS - 6; px += 10) g.fillRect(x - inset + px, y - inset + py, 2, 2);
           } else if (pattern === 'stripes') {
-            ctx.save();
-            ctx.beginPath(); ctx.rect(x + 2, y + 2, TS - 4, TS - 4); ctx.clip();
-            ctx.lineWidth = 2;
-            ctx.strokeStyle = border;
-            for (let d = -TS; d < TS; d += 8) { ctx.beginPath(); ctx.moveTo(x + d, y + TS); ctx.lineTo(x + d + TS, y); ctx.stroke(); }
-            ctx.restore();
+            g.save();
+            roundRect(g, x, y, w, w, 5);
+            g.clip();
+            g.lineWidth = 1.6;
+            g.strokeStyle = border;
+            for (let d = -TS; d < TS; d += 8) { g.beginPath(); g.moveTo(x + d, y + w); g.lineTo(x + d + w, y); g.stroke(); }
+            g.restore();
           } else if (pattern === 'grid') {
-            for (let d = 6; d < TS; d += 12) { ctx.fillRect(x + d, y + 2, 1, TS - 4); ctx.fillRect(x + 2, y + d, TS - 4, 1); }
+            for (let d = 8; d < TS - 4; d += 12) { g.fillRect(x - inset + d, y, 1, w); g.fillRect(x, y - inset + d, w, 1); }
           } else if (pattern === 'plus') {
-            ctx.fillRect(x + 20, y + 23, 8, 2); ctx.fillRect(x + 23, y + 20, 2, 8);
+            g.fillRect(x - inset + 20, y - inset + 23, 8, 2); g.fillRect(x - inset + 23, y - inset + 20, 2, 8);
           }
         }
       }
+      g.restore();
     }
 
     drawOverlays(now) {
       const o = this.overlay;
-      this.drawTileSet(o.danger, 'rgb(255 80 40 / 0.20)', 'rgb(255 110 60 / 0.55)', 'grid');
-      this.drawTileSet(o.starts, 'rgb(70 140 255 / 0.30)', 'rgb(170 210 255 / 0.95)', 'dots');
-      this.drawTileSet(o.move, 'rgb(64 130 255 / 0.36)', 'rgb(150 200 255 / 0.85)', 'dots');
-      this.drawTileSet(o.attack, 'rgb(230 60 40 / 0.36)', 'rgb(255 140 120 / 0.85)', 'stripes');
-      this.drawTileSet(o.heal, 'rgb(70 200 90 / 0.36)', 'rgb(160 255 170 / 0.85)', 'plus');
-      if (o.targets && o.targets.size) {
-        // pulserande ram runt möjliga mål
-        const a = this.reducedMotion ? 1 : 0.6 + 0.4 * Math.sin(now / 160);
-        this.drawTileSet(o.targets, `rgb(255 70 50 / ${0.25 * a})`, `rgb(255 220 120 / ${a})`, null);
+      this.drawTileSet(o.danger, 'rgb(255 70 30 / 0.18)', 'rgb(255 120 70 / 0.6)', 'grid', { glow: false });
+      this.drawTileSet(o.starts, 'rgb(70 140 255 / 0.30)', 'rgb(170 215 255 / 0.95)', 'dots');
+      this.drawTileSet(o.move, 'rgb(60 140 255 / 0.30)', 'rgb(140 205 255 / 0.95)', 'dots');
+      this.drawTileSet(o.attack, 'rgb(235 70 40 / 0.30)', 'rgb(255 120 90 / 0.95)', 'stripes');
+      this.drawTileSet(o.heal, 'rgb(70 200 90 / 0.30)', 'rgb(150 255 160 / 0.95)', 'plus');
+      // räckvidd från rutan man pekar på
+      if (o.previewRange && o.previewRange.size) {
+        const { ctx: g, b } = this;
+        g.save();
+        g.setLineDash([4, 3]);
+        g.strokeStyle = 'rgb(255 170 120 / 0.95)';
+        g.lineWidth = 1.4;
+        for (const i of o.previewRange) {
+          roundRect(g, (i % b.w) * TS + 6, Math.floor(i / b.w) * TS + 6, TS - 12, TS - 12, 4);
+          g.stroke();
+        }
+        g.restore();
+      }
+      // vald enhets ruta: gul glöd (konceptbild 8)
+      if (o.selected != null) {
+        const u = FOE.battle.byBid(this.b, o.selected);
+        if (u && u.x >= 0) {
+          this.drawTileSet(new Set([u.y * this.b.w + u.x]), 'rgb(120 220 255 / 0.30)', 'rgb(255 230 140 / 1)', null);
+        }
       }
     }
 
     drawPath() {
       const path = this.overlay.path;
       if (!path || path.length < 2) return;
-      const { ctx } = this;
+      const { ctx: g } = this;
       const pts = path.map((p) => [p.x * TS + TS / 2, p.y * TS + TS / 2]);
-      for (const [w, c] of [[10, C.outline], [6, '#ffd060']]) {
-        ctx.strokeStyle = c;
-        ctx.lineWidth = w;
-        ctx.lineJoin = 'round';
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-        ctx.stroke();
+      g.save();
+      g.lineJoin = 'round';
+      g.lineCap = 'round';
+      for (const [w, c] of [[9, 'rgb(10 20 40 / 0.6)'], [5, '#8fd0ff'], [2, '#e8f6ff']]) {
+        g.strokeStyle = c;
+        g.lineWidth = w;
+        g.beginPath();
+        pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+        g.stroke();
       }
-      const [ex, ey] = pts[pts.length - 1];
-      const [px, py] = pts[pts.length - 2];
-      const ang = Math.atan2(ey - py, ex - px);
-      ctx.save();
-      ctx.translate(ex, ey);
-      ctx.rotate(ang);
-      ctx.fillStyle = C.outline;
-      ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-6, -10); ctx.lineTo(-6, 10); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#ffd060';
-      ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(-4, -6); ctx.lineTo(-4, 6); ctx.closePath(); ctx.fill();
-      ctx.restore();
+      g.restore();
+    }
+
+    /** Pil från anfallaren till målet (konceptbild 5). */
+    drawArrow(now) {
+      const a = this.overlay.arrow;
+      if (!a) return;
+      const { ctx: g } = this;
+      const x0 = a.from.x * TS + TS / 2;
+      const y0 = a.from.y * TS + TS / 2;
+      const x1 = a.to.x * TS + TS / 2;
+      const y1 = a.to.y * TS + TS / 2;
+      const ang = Math.atan2(y1 - y0, x1 - x0);
+      const len = Math.hypot(x1 - x0, y1 - y0);
+      const start = 16;
+      const end = len - 16;
+      if (end <= start) return;
+      const bob = this.reducedMotion ? 0 : Math.sin(now / 180) * 1.5;
+      g.save();
+      g.translate(x0, y0);
+      g.rotate(ang);
+      for (const [w, c] of [[8, PAL.outline], [5, '#ff4a32']]) {
+        g.strokeStyle = c;
+        g.lineWidth = w;
+        g.lineCap = 'round';
+        g.beginPath(); g.moveTo(start, 0); g.lineTo(end - 6 + bob, 0); g.stroke();
+      }
+      g.fillStyle = PAL.outline;
+      g.beginPath(); g.moveTo(end + 4 + bob, 0); g.lineTo(end - 8 + bob, -9); g.lineTo(end - 8 + bob, 9); g.closePath(); g.fill();
+      g.fillStyle = '#ff4a32';
+      g.beginPath(); g.moveTo(end + 1 + bob, 0); g.lineTo(end - 6 + bob, -6); g.lineTo(end - 6 + bob, 6); g.closePath(); g.fill();
+      g.restore();
+    }
+
+    /** Genomskinlig hjälte på rutan man pekar på i förflyttningsläget. */
+    drawGhost() {
+      const gh = this.overlay.ghost;
+      if (!gh) return;
+      const u = FOE.battle.byBid(this.b, gh.bid);
+      if (!u) return;
+      const { ctx: g } = this;
+      g.save();
+      g.globalAlpha = 0.55;
+      g.drawImage(spriteFor(u).normal, Math.round(gh.x * TS + (TS - FW) / 2), Math.round(gh.y * TS + TS - FH - 4));
+      g.restore();
     }
 
     drawUnits(now) {
-      const { ctx, b } = this;
+      const { ctx: g, b } = this;
       const list = b.units.filter((u) => (u.alive || this.fades.has(u.bid)) && !u.escaped && u.x >= 0);
       const posOf = (u) => this.anims.get(u.bid) || { x: u.x * TS, y: u.y * TS };
       list.sort((a, c) => posOf(a).y - posOf(c).y);
@@ -730,163 +1323,217 @@
           alpha = Math.max(0, 1 - (now - fade.start) / fade.dur);
           if (alpha <= 0 && !u.alive) continue;
         }
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        // skugga och sidomarkering
-        ctx.fillStyle = 'rgb(0 0 0 / 0.35)';
-        ctx.beginPath(); ctx.ellipse(p.x + 24, p.y + 42, 15, 5, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = SIDE_COLOR[u.side];
-        ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.ellipse(p.x + 24, p.y + 42, 15, 5, 0, 0, Math.PI * 2); ctx.stroke();
-        if (this.overlay.selected === u.bid) {
-          ctx.strokeStyle = '#ffe38a';
-          ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.ellipse(p.x + 24, p.y + 42, 18, 7, 0, 0, Math.PI * 2); ctx.stroke();
-        }
+        g.save();
+        g.globalAlpha = alpha;
+        // skugga och färgring under fötterna
+        g.fillStyle = 'rgb(0 0 0 / 0.4)';
+        ellipse(g, p.x + 24, p.y + 41, 15, 5);
+        g.strokeStyle = SIDE[u.side];
+        g.lineWidth = 1.6;
+        g.beginPath(); g.ellipse(p.x + 24, p.y + 41, 15, 5, 0, 0, TAU); g.stroke();
         const s = spriteFor(u);
         const done = showActed && u.side === b.phase && u.acted && u.side !== 'enemy';
         const img = done || (u.stun && u.side === 'enemy') ? s.gray : s.normal;
         const sx = Math.round(p.x + (TS - FW) / 2);
         const sy = Math.round(p.y + TS - FH - 4);
-        if (u.side === 'enemy') {
-          ctx.save();
-          ctx.translate(sx + FW, sy);
-          ctx.scale(-1, 1);
-          ctx.drawImage(img, 0, 0);
-          ctx.restore();
-        } else {
-          ctx.drawImage(img, sx, sy);
-        }
+        const blit = (im) => {
+          if (u.side === 'enemy') {
+            g.save();
+            g.translate(sx + FW, sy);
+            g.scale(-1, 1);
+            g.drawImage(im, 0, 0);
+            g.restore();
+          } else g.drawImage(im, sx, sy);
+        };
+        blit(img);
         const flash = this.flashes.get(u.bid);
         if (flash && flash > now) {
-          ctx.globalAlpha = alpha * 0.7;
-          if (u.side === 'enemy') {
-            ctx.save();
-            ctx.translate(sx + FW, sy);
-            ctx.scale(-1, 1);
-            ctx.drawImage(s.white, 0, 0);
-            ctx.restore();
-          } else ctx.drawImage(s.white, sx, sy);
-          ctx.globalAlpha = alpha;
+          g.globalAlpha = alpha * 0.75;
+          blit(s.white);
+          g.globalAlpha = alpha;
         }
-        // HP-mätare
+        // HP-mätare (konceptbild 5)
         const max = FOE.battle.maxHp(u);
         const pct = Math.max(0, Math.min(1, u.u.hp / max));
-        rect(ctx, p.x + 6, p.y + TS - 6, 36, 5, C.outline);
-        rect(ctx, p.x + 7, p.y + TS - 5, 34, 3, '#3a1a14');
-        rect(ctx, p.x + 7, p.y + TS - 5, Math.round(34 * pct), 3, HP_COLOR[u.side]);
+        const [hi, lo] = HP_FILL[u.side];
+        g.fillStyle = PAL.outline;
+        g.fillRect(p.x + 7, p.y + TS - 5, 34, 5);
+        g.fillStyle = '#2a1a16';
+        g.fillRect(p.x + 8, p.y + TS - 4, 32, 3);
+        g.fillStyle = lo;
+        g.fillRect(p.x + 8, p.y + TS - 4, 32 * pct, 3);
+        g.fillStyle = hi;
+        g.fillRect(p.x + 8, p.y + TS - 4, 32 * pct, 1.2);
         // status
-        if (u.boss) this.drawCrown(p.x + 2, p.y - 4);
-        if (u.stun) this.drawStatus(p.x + 34, p.y - 2, 'z', '#ffe38a');
-        if (u.dropped) this.drawStatus(p.x + 34, p.y - 2, '!', '#ff9a8a');
+        if (u.boss) this.drawCrown(p.x + 2, p.y - 6);
+        if (u.stun) this.drawStatus(p.x + 34, p.y - 4, 'z', '#ffe38a');
+        if (u.dropped) this.drawStatus(p.x + 34, p.y - 4, '!', '#ff9a8a');
         if (u.loot) this.drawStatus(p.x + 2, p.y + 4, '$', '#ffe38a');
-        if (this.patterns && u.side !== 'player') this.drawSideMark(p.x + 38, p.y + 30, u.side);
-        ctx.restore();
+        if (this.patterns && u.side !== 'player') this.drawSideMark(p.x + 40, p.y + 30, u.side);
+        g.restore();
+      }
+    }
+
+    /** Ikoner över fiender som kan anfallas (och vänner som kan helas). */
+    drawBadges(now) {
+      const o = this.overlay;
+      if (!o.badges || !o.badges.size) return;
+      const { ctx: g, b } = this;
+      for (const [bid, info] of o.badges) {
+        const u = FOE.battle.byBid(b, bid);
+        if (!u || !u.alive || u.x < 0) continue;
+        const big = info.focus;
+        const bob = this.reducedMotion ? 0 : Math.sin(now / 200 + bid) * (big ? 2.2 : 1.2);
+        const cx = u.x * TS + TS / 2;
+        const cy = u.y * TS - 12 + bob - (big ? 6 : 0);
+        const r = big ? 11 : 8.5;
+        const ring = info.kind === 'heal' ? '#7cf08a' : big ? '#ffd060' : '#ff8a6a';
+        g.save();
+        if (big && !this.highContrast) {
+          const pulse = this.reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(now / 160);
+          g.fillStyle = `rgb(255 80 50 / ${0.18 + 0.2 * pulse})`;
+          circle(g, cx, cy, r + 6);
+        }
+        g.fillStyle = PAL.outline;
+        circle(g, cx, cy, r + 1.6);
+        const gr = g.createLinearGradient(0, cy - r, 0, cy + r);
+        gr.addColorStop(0, '#2a3c5c');
+        gr.addColorStop(1, '#121c2e');
+        g.fillStyle = gr;
+        circle(g, cx, cy, r);
+        g.strokeStyle = ring;
+        g.lineWidth = big ? 2 : 1.4;
+        g.beginPath(); g.arc(cx, cy, r - 0.6, 0, TAU); g.stroke();
+        // liten pil nedåt mot enheten
+        g.fillStyle = ring;
+        g.beginPath(); g.moveTo(cx - 3.5, cy + r - 0.5); g.lineTo(cx + 3.5, cy + r - 0.5); g.lineTo(cx, cy + r + 4); g.closePath(); g.fill();
+        (ICONS[info.kind] || iconSword)(g, cx, cy, big ? 1.05 : 0.8);
+        g.restore();
       }
     }
 
     drawCrown(x, y) {
-      const { ctx } = this;
-      ctx.fillStyle = C.outline;
-      ctx.fillRect(x - 1, y + 2, 14, 8);
-      ctx.fillStyle = '#e0b040';
-      ctx.fillRect(x, y + 5, 12, 4);
-      ctx.fillRect(x, y + 3, 2, 2); ctx.fillRect(x + 5, y + 2, 2, 3); ctx.fillRect(x + 10, y + 3, 2, 2);
-      ctx.fillStyle = '#ff6a50';
-      ctx.fillRect(x + 5, y + 6, 2, 2);
+      const { ctx: g } = this;
+      g.fillStyle = PAL.outline;
+      g.fillRect(x - 1, y + 2, 14, 8);
+      g.fillStyle = '#e0b040';
+      g.fillRect(x, y + 5, 12, 4);
+      g.fillRect(x, y + 3, 2, 2); g.fillRect(x + 5, y + 2, 2, 3); g.fillRect(x + 10, y + 3, 2, 2);
+      g.fillStyle = '#ff6a50';
+      g.fillRect(x + 5, y + 6, 2, 2);
     }
 
     drawStatus(x, y, ch, color) {
-      const { ctx } = this;
-      ctx.fillStyle = C.outline;
-      ctx.fillRect(x - 1, y - 1, 12, 12);
-      ctx.fillStyle = color;
-      ctx.fillRect(x, y, 10, 10);
-      ctx.fillStyle = C.outline;
-      ctx.font = 'bold 9px "Courier New", monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(ch, x + 5, y + 5.5);
+      const { ctx: g } = this;
+      g.fillStyle = PAL.outline;
+      g.fillRect(x - 1, y - 1, 12, 12);
+      g.fillStyle = color;
+      g.fillRect(x, y, 10, 10);
+      g.fillStyle = PAL.outline;
+      g.font = 'bold 9px "Courier New", monospace';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(ch, x + 5, y + 5.5);
     }
 
     /** Formmärke för färgblinda: triangel = fiende, cirkel = allierad. */
     drawSideMark(x, y, side) {
-      const { ctx } = this;
-      ctx.fillStyle = C.outline;
-      ctx.strokeStyle = C.outline;
-      ctx.beginPath();
-      if (side === 'enemy') { ctx.moveTo(x, y - 5); ctx.lineTo(x + 6, y + 5); ctx.lineTo(x - 6, y + 5); ctx.closePath(); }
-      else ctx.arc(x, y, 5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = SIDE_COLOR[side];
-      ctx.beginPath();
-      if (side === 'enemy') { ctx.moveTo(x, y - 3); ctx.lineTo(x + 4, y + 4); ctx.lineTo(x - 4, y + 4); ctx.closePath(); }
-      else ctx.arc(x, y, 3.5, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    /** Skymning och natt (stängs av i högkontrastläget). */
-    drawTint() {
-      if (this.highContrast) return;
-      const { ctx, b } = this;
-      const tint = { dusk: 'rgb(255 120 50 / 0.14)', night: 'rgb(20 30 90 / 0.32)', dawn: 'rgb(255 200 160 / 0.08)' }[b.timeOfDay];
-      if (!tint) return;
-      ctx.fillStyle = tint;
-      ctx.fillRect(0, -MT, b.w * TS, b.h * TS + MT);
+      const { ctx: g } = this;
+      g.fillStyle = PAL.outline;
+      g.beginPath();
+      if (side === 'enemy') { g.moveTo(x, y - 5); g.lineTo(x + 6, y + 5); g.lineTo(x - 6, y + 5); g.closePath(); }
+      else g.arc(x, y, 5, 0, TAU);
+      g.fill();
+      g.fillStyle = SIDE[side];
+      g.beginPath();
+      if (side === 'enemy') { g.moveTo(x, y - 3); g.lineTo(x + 4, y + 4); g.lineTo(x - 4, y + 4); g.closePath(); }
+      else g.arc(x, y, 3.5, 0, TAU);
+      g.fill();
     }
 
     drawCursor(now) {
       const c = this.overlay.cursor;
       if (!c) return;
-      const { ctx } = this;
+      const { ctx: g } = this;
       const x = c.x * TS;
       const y = c.y * TS;
-      const o = this.reducedMotion ? 0 : Math.round((Math.sin(now / 180) + 1) * 1.5);
-      const L = 12;
-      for (const [w, col] of [[5, C.outline], [3, '#ffe38a']]) {
-        ctx.strokeStyle = col;
-        ctx.lineWidth = w;
-        ctx.lineCap = 'square';
-        ctx.beginPath();
-        ctx.moveTo(x - o, y + L - o); ctx.lineTo(x - o, y - o); ctx.lineTo(x + L - o, y - o);
-        ctx.moveTo(x + TS - L + o, y - o); ctx.lineTo(x + TS + o, y - o); ctx.lineTo(x + TS + o, y + L - o);
-        ctx.moveTo(x + TS + o, y + TS - L + o); ctx.lineTo(x + TS + o, y + TS + o); ctx.lineTo(x + TS - L + o, y + TS + o);
-        ctx.moveTo(x + L - o, y + TS + o); ctx.lineTo(x - o, y + TS + o); ctx.lineTo(x - o, y + TS - L + o);
-        ctx.stroke();
+      const o = this.reducedMotion ? 0 : (Math.sin(now / 180) + 1) * 1.2;
+      const L = 11;
+      g.save();
+      g.lineCap = 'square';
+      for (const [w, col] of [[4.5, PAL.outline], [2.4, '#ffe38a']]) {
+        g.strokeStyle = col;
+        g.lineWidth = w;
+        g.beginPath();
+        g.moveTo(x - o, y + L - o); g.lineTo(x - o, y - o); g.lineTo(x + L - o, y - o);
+        g.moveTo(x + TS - L + o, y - o); g.lineTo(x + TS + o, y - o); g.lineTo(x + TS + o, y + L - o);
+        g.moveTo(x + TS + o, y + TS - L + o); g.lineTo(x + TS + o, y + TS + o); g.lineTo(x + TS - L + o, y + TS + o);
+        g.moveTo(x + L - o, y + TS + o); g.lineTo(x - o, y + TS + o); g.lineTo(x - o, y + TS - L + o);
+        g.stroke();
       }
+      g.restore();
     }
 
     drawPulses(now) {
-      const { ctx, b } = this;
+      const { ctx: g, b } = this;
       this.pulses = this.pulses.filter((p) => now - p.t0 < p.dur);
       for (const p of this.pulses) {
         const k = (now - p.t0) / p.dur;
-        ctx.globalAlpha = 1 - k;
-        ctx.fillStyle = p.color;
-        for (const i of p.tiles) ctx.fillRect((i % b.w) * TS, Math.floor(i / b.w) * TS, TS, TS);
-        ctx.globalAlpha = 1;
+        g.globalAlpha = 1 - k;
+        g.fillStyle = p.color;
+        for (const i of p.tiles) { roundRect(g, (i % b.w) * TS + 1, Math.floor(i / b.w) * TS + 1, TS - 2, TS - 2, 6); g.fill(); }
+        g.globalAlpha = 1;
       }
     }
 
     drawFloaters(now) {
-      const { ctx } = this;
+      const { ctx: g } = this;
       this.floaters = this.floaters.filter((f) => now - f.t0 < f.dur);
       for (const f of this.floaters) {
         const k = (now - f.t0) / f.dur;
         const rise = this.reducedMotion ? 0 : k * 18;
-        const size = f.kind === 'crit' ? 20 : f.kind === 'info' ? 11 : 15;
-        ctx.font = `900 ${size}px "Courier New", ui-monospace, monospace`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
+        const size = f.kind === 'crit' ? 20 : f.kind === 'info' ? 11 : 16;
+        g.font = `900 ${size}px "Trebuchet MS", "Segoe UI", system-ui, sans-serif`;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
         const x = f.x * TS + TS / 2;
-        const y = f.y * TS + 8 - rise;
-        ctx.globalAlpha = k > 0.75 ? (1 - k) * 4 : 1;
-        ctx.lineWidth = 4;
-        ctx.strokeStyle = C.outline;
-        ctx.strokeText(f.text, x, y);
-        ctx.fillStyle = { damage: '#ffffff', crit: '#ffb040', miss: '#c8c8d8', heal: '#8aff8a', info: '#ffe38a' }[f.kind] || '#fff';
-        ctx.fillText(f.text, x, y);
-        ctx.globalAlpha = 1;
+        const y = f.y * TS + 6 - rise;
+        g.globalAlpha = k > 0.75 ? (1 - k) * 4 : 1;
+        g.lineWidth = 4;
+        g.lineJoin = 'round';
+        g.strokeStyle = PAL.outline;
+        g.strokeText(f.text, x, y);
+        g.fillStyle = { damage: '#ffffff', crit: '#ffb040', miss: '#c8c8d8', heal: '#8aff8a', info: '#ffe38a' }[f.kind] || '#fff';
+        g.fillText(f.text, x, y);
+        g.globalAlpha = 1;
+      }
+    }
+
+    /** Regn och snö över hela scenen (CSS-pixlar). */
+    drawWeather(now) {
+      if (!this.drops.length || this.reducedMotion || this.highContrast) return;
+      const { ctx: g, b } = this;
+      const H = this.cssH;
+      const W = this.cssW;
+      if (b.weather === 'rain') {
+        g.strokeStyle = 'rgb(200 220 255 / 0.35)';
+        g.lineWidth = 1;
+        g.beginPath();
+        for (const d of this.drops) {
+          const y = (d.y + now * 0.9 * d.v) % (H + 20) - 20;
+          const x = (d.x - now * 0.12 * d.v) % W;
+          const xx = x < 0 ? x + W : x;
+          g.moveTo(xx, y);
+          g.lineTo(xx - d.l * 0.25, y + d.l);
+        }
+        g.stroke();
+      } else {
+        g.fillStyle = 'rgb(255 255 255 / 0.8)';
+        for (const d of this.drops) {
+          const y = (d.y + now * 0.05 * d.v) % H;
+          const x = (d.x + Math.sin(now / 900 + d.l) * 10 + W) % W;
+          g.fillRect(x, y, 2, 2);
+        }
       }
     }
   }

@@ -21,7 +21,7 @@
   const AI = FOE.battleAI;
   const D = FOE.data;
   const R = FOE.renderer;
-  const { BattleView, portraitDef, TILE, MARGIN_TOP } = FOE.battleRenderer;
+  const { BattleView, portraitDef, TILE } = FOE.battleRenderer;
   const { audio } = FOE;
 
   const $ = (sel, root = document) => root.querySelector(sel);
@@ -91,9 +91,6 @@
     const grid = $('#battle-grid');
     grid.textContent = '';
     cells = [];
-    const H = view.logicalHeight;
-    grid.style.top = `${(MARGIN_TOP / H) * 100}%`;
-    grid.style.height = `${((b.h * TILE) / H) * 100}%`;
     grid.style.gridTemplateColumns = `repeat(${b.w}, 1fr)`;
     grid.style.gridTemplateRows = `repeat(${b.h}, 1fr)`;
     for (let y = 0; y < b.h; y++) {
@@ -112,8 +109,130 @@
       }
       grid.appendChild(row);
     }
-    $('#battle-board').style.setProperty('--aspect', `${view.logicalWidth} / ${view.logicalHeight}`);
-    $('#battle-board').style.setProperty('--aspect-num', String(view.logicalWidth / view.logicalHeight));
+  }
+
+  const isWide = () => window.matchMedia('(min-width: 900px)').matches;
+
+  /**
+   * Scenens storlek och kartans plats. På breda skärmar fyller scenen hela ytan och
+   * kartan läggs till höger om vänsterspalten och ovanför knappraden (dekoren syns
+   * under panelerna). På smala skärmar är scenen lika bred som skärmen och panelerna
+   * ligger under kartan.
+   */
+  function layoutStage() {
+    if (!b || !view || $('#screen-battle').hidden) return;
+    const stage = $('#battle-stage');
+    let W;
+    let H;
+    let area;
+    if (isWide()) {
+      stage.style.height = '';
+      W = stage.clientWidth;
+      H = stage.clientHeight;
+      const left = Math.min(300, Math.round(W * 0.3));
+      area = { x: left, y: 10, width: W - left - 12, height: H - 10 - 62 };
+    } else {
+      W = $('#battle-root').clientWidth;
+      const pad = 6;
+      const w = W - pad * 2;
+      const h = w * (view.logicalHeight / view.logicalWidth);
+      H = Math.round(h + pad * 2);
+      stage.style.height = `${H}px`;
+      area = { x: pad, y: pad, width: w, height: h };
+    }
+    if (W <= 0 || H <= 0) return;
+    view.layout({ width: W, height: H }, area);
+    const r = view.mapRect();
+    Object.assign($('#battle-grid').style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.width}px`, height: `${r.height}px` });
+    positionFloats();
+  }
+
+  /**
+   * Placera prognosen och ordermenyn så att ingen av dem skymmer striden,
+   * varandra eller den vänstra HUD-kolumnen. Prognosen provas först på den
+   * sida av kartan som ligger längst från striden, sedan på den andra.
+   */
+  function positionFloats() {
+    if (!b || !view || !view.cssW) return;
+    const box = $('#battle-actions');
+    const fc = $('#forecast');
+    if (!isWide()) {
+      $('#screen-battle').style.setProperty('--sheet-h', `${box.hidden ? 0 : box.offsetHeight}px`);
+      return;
+    }
+    const s = sel();
+    const target = ui.target ? B.byBid(b, ui.target) : null;
+    const map = view.mapRect();
+    const W = view.cssW;
+    const H = view.cssH;
+    const minLeft = Math.min(300, Math.round(W * 0.3)) + 4;
+    const hits = (a, r) => a.left < r.right && a.right > r.left && a.top < r.bottom && a.bottom > r.top;
+    const tileBox = (u) => {
+      const r = view.tileRect(u.x, u.y);
+      return { left: r.x, right: r.x + r.width, top: r.y - 14, bottom: r.y + r.height };
+    };
+    const fighters = [s, target].filter(Boolean).map(tileBox);
+    const menuOn = !box.hidden && !box.classList.contains('is-docked') && !!s;
+
+    const fcAt = (low) => {
+      const w = fc.offsetWidth;
+      const h = fc.offsetHeight;
+      const top = low ? Math.max(8, map.y - 6) : Math.min(H - h - 8, map.y + map.height - h + 6);
+      const left = Math.max(minLeft, Math.min(W - w - 8, map.x + (map.width - w) / 2));
+      return { left, right: left + w, top, bottom: top + h, low };
+    };
+
+    const menuAt = (fcBox) => {
+      const tr = view.tileRect(s.x, s.y);
+      const w = box.offsetWidth;
+      const h = box.offsetHeight;
+      const cy = tr.y + tr.height / 2 - h / 2;
+      const rightPos = tr.x + tr.width + 14;
+      const leftPos = tr.x - w - 14;
+      const xs = target && target.x > s.x ? [leftPos, rightPos] : [rightPos, leftPos];
+      if (fcBox) xs.push(fcBox.right + 10, fcBox.left - 10 - w);
+      let fallback = null;
+      for (const x of xs) {
+        const left = Math.max(minLeft, Math.min(W - w - 8, x));
+        let lo = 8;
+        let hi = H - 8;
+        if (fcBox && left < fcBox.right && left + w > fcBox.left) {
+          if (fcBox.low) lo = fcBox.bottom + 8; else hi = fcBox.top - 8;
+        }
+        const top = Math.max(lo, Math.min(hi - h, cy));
+        const r = { left, right: left + w, top, bottom: top + h };
+        const fits = hi - lo >= h;
+        const clear = !fighters.some((f) => hits(r, f));
+        if (fits && clear) return { ...r, ok: true };
+        if (fits && !fallback) fallback = { ...r, ok: false };
+      }
+      return fallback || { left: Math.max(minLeft, Math.min(W - w - 8, xs[0])), top: Math.max(8, Math.min(H - h - 8, cy)), ok: false };
+    };
+
+    let fcBox = null;
+    let menu = null;
+    if (!fc.hidden) {
+      const prefLow = Math.max(s?.y ?? 0, target?.y ?? 0) >= b.h * 0.6;
+      const tries = [fcAt(prefLow), fcAt(!prefLow)];
+      let best = null;
+      for (const f of tries) {
+        const fcClear = !fighters.some((x) => hits(f, x));
+        const m = menuOn ? menuAt(f) : null;
+        const score = (fcClear ? 2 : 0) + (!m || m.ok ? 1 : 0);
+        if (!best || score > best.score) best = { f, m, score };
+        if (score === 3) break;
+      }
+      fcBox = best.f;
+      menu = best.m;
+      fc.style.left = `${fcBox.left}px`;
+      fc.style.top = `${fcBox.top}px`;
+    } else if (menuOn) {
+      menu = menuAt(null);
+    }
+    if (menu) {
+      box.style.left = `${menu.left}px`;
+      box.style.top = `${Math.max(8, menu.top)}px`;
+    }
   }
 
   const cellAt = (x, y) => cells[y * b.w + x];
@@ -145,6 +264,7 @@
 
   function updateCells(over) {
     const focusIdx = ui.cursor.y * b.w + ui.cursor.x;
+    const reach = ui.mode === 'move' && sel() ? reachInfo(sel()) : null;
     cells.forEach((cell, i) => {
       const x = i % b.w;
       const y = Math.floor(i / b.w);
@@ -154,6 +274,11 @@
       parts.push(terrainLine(x, y));
       if (over.starts?.has(i)) parts.push(t('battle.cell.start'));
       if (over.move?.has(i)) parts.push(t('battle.cell.move'));
+      if (reach && bu && reach.attackable.has(bu.bid)) parts.push(t('battle.hud.cellAttackable'));
+      if (reach && over.move?.has(i)) {
+        const list = reach.targetsFrom.get(i) || [];
+        if (list.length) parts.push(t('battle.hud.cellTargets', { list: list.map((bid) => unitName(B.byBid(b, bid))).join(', ') }));
+      }
       if (over.targets?.has(i)) parts.push(t('battle.cell.target'));
       else if (over.attack?.has(i)) parts.push(t('battle.cell.attack'));
       if (over.heal?.has(i)) parts.push(t('battle.cell.heal'));
@@ -184,19 +309,107 @@
     return out;
   }
 
+  /** Ikon över mål: svärd (närstrid), båge, magi eller läkning. */
+  function badgeKind(bu) {
+    const w = B.weaponOf(bu);
+    if (!w) return 'sword';
+    if (w.type === 'bow') return 'bow';
+    if (D.MAGIC_TYPES.includes(w.type)) return 'magic';
+    if (w.type === 'staff') return 'heal';
+    return 'sword';
+  }
+
+  /**
+   * Räckvidd för vald enhet (cache i ui.reach): rutor den kan gå till, och för varje
+   * ruta vilka fiender den når att anfalla och vilka vänner den kan hela därifrån.
+   */
+  function reachInfo(s) {
+    if (!ui.reach) ui.reach = B.reachable(b, s);
+    const reach = ui.reach;
+    if (!reach.targetsFrom) {
+      reach.targetsFrom = new Map();
+      reach.healFrom = new Map();
+      reach.attackable = new Set();
+      reach.healable = new Set();
+      const r = B.attackRange(b, s);
+      const sr = B.staffRange(b, s);
+      const foes = B.units(b).filter((u) => B.isFoe(u, s));
+      const hurt = B.units(b).filter((u) => u !== s && !B.isFoe(u, s) && u.u.hp < B.maxHp(u));
+      for (const i of reach.stops) {
+        const p = B.posOf(b, i);
+        const atk = r ? foes.filter((f) => B.inRange(r, B.dist(p, f))).map((f) => f.bid) : [];
+        const heal = sr ? hurt.filter((f) => B.inRange(sr, B.dist(p, f))).map((f) => f.bid) : [];
+        reach.targetsFrom.set(i, atk);
+        reach.healFrom.set(i, heal);
+        atk.forEach((bid) => reach.attackable.add(bid));
+        heal.forEach((bid) => reach.healable.add(bid));
+      }
+    }
+    return reach;
+  }
+
+  /** Närmaste ruta varifrån s når foe. Lika långt: helst där fienden inte kan slå tillbaka, sedan bäst terräng. */
+  function bestAttackSpot(s, foe, reach) {
+    const r = B.attackRange(b, s);
+    if (!r) return null;
+    const fr = B.attackRange(b, foe);
+    const here = B.idxOf(b, s.x, s.y);
+    let best = null;
+    for (const i of reach.stops) {
+      const p = B.posOf(b, i);
+      const d = B.dist(p, foe);
+      if (!B.inRange(r, d)) continue;
+      const cost = i === here ? -1 : reach.nodes.get(i).cost;
+      const safe = fr && B.inRange(fr, d) ? 0 : 1;
+      const avoid = B.terrainBonus(b, s, p).avoid;
+      const score = -cost * 1000 + safe * 100 + avoid;
+      if (!best || score > best.score) best = { score, i, p };
+    }
+    return best;
+  }
+
   function overlays() {
-    const o = { cursor: ui.mode === 'busy' || ui.mode === 'over' ? null : ui.cursor, selected: ui.sel };
+    const o = { cursor: ui.mode === 'busy' || ui.mode === 'over' ? null : ui.cursor, selected: ui.sel, badges: new Map() };
     if (ui.danger) o.danger = B.dangerZone(b);
     if (b.phase === 'prep') o.starts = idxSet(B.startTiles(b).map((p) => B.idxOf(b, p.x, p.y)));
     const s = sel();
     if (ui.mode === 'move' && s) {
-      const reach = ui.reach || (ui.reach = B.reachable(b, s));
+      const reach = reachInfo(s);
       o.move = idxSet(reach.stops);
       const fr = fringe(s, reach.stops);
       if (B.staffRange(b, s) && !B.attackRange(b, s)) o.heal = fr;
       else o.attack = fr;
+      const kind = badgeKind(s);
+      const here = B.idxOf(b, s.x, s.y);
       const ci = B.idxOf(b, ui.cursor.x, ui.cursor.y);
-      if (o.move.has(ci) && ci !== B.idxOf(b, s.x, s.y)) o.path = B.pathTo(b, reach.nodes, ci);
+      const onStop = reach.stops.includes(ci);
+      const focusAtk = onStop ? reach.targetsFrom.get(ci) : [];
+      const focusHeal = onStop ? reach.healFrom.get(ci) : [];
+      for (const bid of reach.attackable) o.badges.set(bid, { kind, focus: focusAtk.includes(bid) });
+      for (const bid of reach.healable) o.badges.set(bid, { kind: 'heal', focus: focusHeal.includes(bid) });
+      if (onStop && ci !== here) {
+        o.path = B.pathTo(b, reach.nodes, ci);
+        o.ghost = { bid: s.bid, x: ui.cursor.x, y: ui.cursor.y };
+        const r = B.attackRange(b, s) || B.staffRange(b, s);
+        if (r) o.previewRange = idxSet(B.tilesInRange(b, ui.cursor.x, ui.cursor.y, r));
+      }
+      // Pekar man på en fiende som går att nå: visa vart hjälten går och pilen mot målet
+      const hover = B.unitAt(b, ui.cursor.x, ui.cursor.y);
+      if (hover && reach.attackable.has(hover.bid)) {
+        const spot = bestAttackSpot(s, hover, reach);
+        if (spot) {
+          o.badges.set(hover.bid, { kind, focus: true });
+          if (spot.i !== here) {
+            o.path = B.pathTo(b, reach.nodes, spot.i);
+            o.ghost = { bid: s.bid, x: spot.p.x, y: spot.p.y };
+          }
+          o.arrow = { from: spot.p, to: hover };
+        }
+      }
+    }
+    if (ui.mode === 'command' && s) {
+      for (const u of B.attackTargets(b, s)) o.badges.set(u.bid, { kind: badgeKind(s), focus: false });
+      for (const u of B.healTargets(b, s)) o.badges.set(u.bid, { kind: 'heal', focus: false });
     }
     if (ui.inspect && ui.mode === 'idle') {
       const e = B.byBid(b, ui.inspect);
@@ -208,11 +421,16 @@
       }
     }
     if ((ui.mode === 'target' || ui.mode === 'heal') && s) {
-      const r = ui.mode === 'heal' ? B.staffRange(b, s) : B.attackRange(b, s);
+      const heal = ui.mode === 'heal';
+      const r = heal ? B.staffRange(b, s) : B.attackRange(b, s);
       const tiles = idxSet(B.tilesInRange(b, s.x, s.y, r));
-      if (ui.mode === 'heal') o.heal = tiles; else o.attack = tiles;
-      const list = ui.mode === 'heal' ? B.healTargets(b, s) : B.attackTargets(b, s);
+      if (heal) o.heal = tiles; else o.attack = tiles;
+      const list = heal ? B.healTargets(b, s) : B.attackTargets(b, s);
       o.targets = idxSet(list.map((u) => B.idxOf(b, u.x, u.y)));
+      const kind = heal ? 'heal' : badgeKind(s);
+      for (const u of list) o.badges.set(u.bid, { kind, focus: u.bid === ui.target });
+      const tg = ui.target ? B.byBid(b, ui.target) : null;
+      if (tg && !heal) o.arrow = { from: { x: s.x, y: s.y }, to: { x: tg.x, y: tg.y } };
     }
     if (ui.prepPick) o.selected = ui.prepPick;
     return o;
@@ -224,6 +442,7 @@
     const o = overlays();
     view.setOverlay(o);
     renderHeader();
+    renderHint();
     renderTerrain();
     renderUnitCard();
     renderTurnOrder();
@@ -236,6 +455,7 @@
       if (playerTurn) $(id).removeAttribute('aria-disabled');
       else $(id).setAttribute('aria-disabled', 'true');
     }
+    positionFloats();
   }
 
   function renderHeader() {
@@ -247,6 +467,28 @@
     $('#battle-objective').textContent = t(`battle.objective.${def.objective.type}`, { boss: unitName(b.units.find((u) => u.boss) || { kind: 'enemy', ref: 'varn' }) })
       + ((def.protect || []).filter((r) => r !== 'aldric').length ? ` ${t('battle.objective.protect', { names: def.protect.filter((r) => r !== 'aldric').map((r) => D.ROSTER_BY_ID[r].name).join(', ') })}` : '');
     $('#battle-clock').textContent = `${t(`times.${b.timeOfDay}`)} · ${t(`weather.${b.weather}`)}`;
+    const fx = [];
+    const tk = `battle.hud.time.${b.timeOfDay}`;
+    if (tRaw(tk)) fx.push(t(tk));
+    const wk = `battle.hud.weather.${b.weather}`;
+    if (tRaw(wk)) fx.push(t(wk));
+    $('#battle-weather').textContent = fx.join(' ');
+  }
+
+  /** Kort instruktion under fasbanderollen: vad man kan göra just nu. */
+  function renderHint() {
+    let key = '';
+    let params = {};
+    switch (ui.mode) {
+      case 'prep': key = ui.prepPick ? 'battle.prep.pickTile' : 'battle.prep.swapHint'; params = { name: ui.prepPick ? unitName(B.byBid(b, ui.prepPick)) : '' }; break;
+      case 'idle': key = b.phase === 'player' ? 'battle.hint.idle' : ''; break;
+      case 'move': key = 'battle.hint.move'; break;
+      case 'command': key = 'battle.hud.waitHint'; break;
+      case 'target': key = 'battle.hint.target'; break;
+      case 'heal': key = 'battle.hint.heal'; break;
+      default:
+    }
+    $('#battle-hint').textContent = key ? t(key, params) : '';
   }
 
   function renderTerrain() {
@@ -348,16 +590,30 @@
     }
   }
 
-  function actionButton(label, onClick, { kbd, primary, disabled, danger } = {}) {
+  const CMD_ICON = { attack: '⚔\uFE0E', heal: '✚', item: '◆', trade: '⇄', chest: '▣', wait: '◷', undo: '↶', stay: '●', back: '↩' };
+
+  function actionButton(label, onClick, { kbd, primary, disabled, danger, icon, key, id } = {}) {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = `btn btn--small${primary ? ' btn--primary' : ''}${danger ? ' btn--danger' : ''}`;
-    btn.textContent = label;
+    btn.className = `cmd-btn${primary ? ' cmd-btn--primary' : ''}${danger ? ' cmd-btn--danger' : ''}`;
+    if (key) btn.dataset.key = key;
+    if (id) btn.id = id;
+    if (icon) {
+      const i = document.createElement('span');
+      i.className = 'cmd-btn__icon';
+      i.setAttribute('aria-hidden', 'true');
+      i.textContent = icon;
+      btn.appendChild(i);
+    }
+    const l = document.createElement('span');
+    l.className = 'cmd-btn__label';
+    l.textContent = label;
+    btn.appendChild(l);
     if (kbd) {
       const k = document.createElement('kbd');
       k.className = 'kbd-hint';
       k.textContent = kbd;
-      btn.append(' ', k);
+      btn.appendChild(k);
     }
     if (disabled) btn.setAttribute('aria-disabled', 'true');
     btn.addEventListener('click', () => {
@@ -367,85 +623,186 @@
     return btn;
   }
 
+  /** Kommandon efter förflyttning. Finns inget att anfalla eller hela står Vänta först. */
   function commandsFor(bu) {
     const list = [];
-    const targets = B.attackTargets(b, bu);
-    if (targets.length) list.push('attack');
-    if (targets.length && bu.fate > 0) list.push('fate');
+    if (B.attackTargets(b, bu).length) list.push('attack');
     if (B.healTargets(b, bu).length) list.push('heal');
+    if (!list.length) list.push('wait');
     if (B.usableItems(bu).some((i) => i.usable)) list.push('item');
     if (B.tradePartners(b, bu).length) list.push('trade');
     if (B.chestAt(b, bu.x, bu.y)) list.push('chest');
-    list.push('wait');
+    if (!list.includes('wait')) list.push('wait');
     return list;
   }
+
+  const choiceName = (s, id) => (id === 'element' ? t(`battle.strike.${s.element}`) : t(`battle.choice.${id}`));
 
   function renderActions() {
     const box = $('#battle-actions');
     const head = $('#battle-actions-title');
     const body = $('#battle-actions-body');
+    const focusKey = box.contains(document.activeElement) ? document.activeElement.dataset.key : null;
     body.textContent = '';
+    box.classList.remove('is-docked');
     const s = sel();
-    const hint = (key, params) => {
+    const hint = (text) => {
       const p = document.createElement('p');
       p.className = 'battle-actions__hint';
-      p.textContent = t(key, params);
+      p.textContent = text;
       body.appendChild(p);
     };
-    box.hidden = false;
+    const group = (label) => {
+      const g = document.createElement('div');
+      g.className = 'cmd-list';
+      g.setAttribute('role', 'group');
+      if (label) g.setAttribute('aria-label', label);
+      body.appendChild(g);
+      return g;
+    };
+    let show = true;
     switch (ui.mode) {
-      case 'prep': renderPrep(head, body); return;
-      case 'idle':
-        head.textContent = t('battle.actions.title');
-        hint(b.phase === 'player' ? 'battle.hint.idle' : 'battle.hint.wait');
-        return;
-      case 'move':
-        head.textContent = unitName(s);
-        hint('battle.hint.move');
-        body.appendChild(actionButton(t('battle.cmd.stay'), () => toCommand(), { kbd: 'Enter' }));
-        body.appendChild(actionButton(t('common.back'), cancel, { kbd: 'Esc' }));
-        return;
+      case 'prep':
+        box.classList.add('is-docked');
+        renderPrep(head, body);
+        break;
       case 'command': {
         head.textContent = unitName(s);
-        const menu = document.createElement('div');
-        menu.className = 'battle-actions__menu';
-        menu.setAttribute('role', 'group');
-        menu.setAttribute('aria-label', t('battle.actions.commands'));
-        for (const c of commandsFor(s)) {
-          const label = c === 'fate' ? t('battle.cmd.fate', { count: s.fate }) : t(`battle.cmd.${c}`);
-          menu.appendChild(actionButton(label, () => runCommand(c), { primary: c === 'attack' }));
-        }
-        menu.appendChild(actionButton(t('battle.cmd.undo'), cancel, { kbd: 'Esc', danger: true }));
-        body.appendChild(menu);
-        return;
+        const cmds = commandsFor(s);
+        const g = group(t('battle.actions.commands'));
+        cmds.forEach((c, i) => {
+          g.appendChild(actionButton(t(`battle.cmd.${c}`), () => runCommand(c), { primary: i === 0, icon: CMD_ICON[c], key: c }));
+        });
+        if (!s.traded) g.appendChild(actionButton(t('battle.cmd.undo'), cancel, { kbd: 'Esc', icon: CMD_ICON.undo, danger: true, key: 'undo' }));
+        if (!cmds.includes('attack') && B.attackRange(b, s)) hint(t('battle.hud.noTargets'));
+        hint(t('battle.hud.waitHint'));
+        break;
       }
       case 'target':
-        head.textContent = t('battle.actions.chooseTarget');
-        hint('battle.hint.target');
-        body.appendChild(actionButton(t('common.back'), cancel, { kbd: 'Esc' }));
-        return;
-      case 'heal':
+        renderAttackMenu(head, body, s);
+        break;
+      case 'heal': {
         head.textContent = t('battle.actions.chooseHeal');
-        hint('battle.hint.heal');
-        if (ui.target) body.appendChild(actionButton(t('battle.cmd.confirmHeal'), confirmHeal, { kbd: 'Enter', primary: true }));
-        body.appendChild(actionButton(t('common.back'), cancel, { kbd: 'Esc' }));
-        return;
+        hint(t('battle.hint.heal'));
+        const g = group();
+        if (ui.target) g.appendChild(actionButton(t('battle.cmd.confirmHeal'), confirmHeal, { kbd: 'Enter', primary: true, icon: CMD_ICON.heal, key: 'confirmHeal' }));
+        g.appendChild(actionButton(t('common.back'), cancel, { kbd: 'Esc', icon: CMD_ICON.back, key: 'back' }));
+        break;
+      }
       case 'items': {
         head.textContent = t('battle.cmd.item');
+        const g = group();
         for (const e of B.usableItems(s)) {
           const qty = e.item.qty > 1 ? ` ×${e.item.qty}` : '';
-          body.appendChild(actionButton(`${itemName(e.item.id)}${qty}`, () => useItem(e.index), { disabled: !e.ok }));
+          g.appendChild(actionButton(`${itemName(e.item.id)}${qty}`, () => useItem(e.index), { disabled: !e.ok, icon: CMD_ICON.item, key: `item${e.index}` }));
         }
-        body.appendChild(actionButton(t('common.back'), cancel, { kbd: 'Esc' }));
-        return;
+        g.appendChild(actionButton(t('common.back'), cancel, { kbd: 'Esc', icon: CMD_ICON.back, key: 'back' }));
+        break;
       }
-      case 'trade': renderTrade(head, body, s); return;
-      case 'busy':
-      case 'over':
-        head.textContent = t(`battle.phases.${b.phase}`);
-        hint(ui.mode === 'over' ? 'battle.hint.over' : 'battle.hint.wait');
-        return;
+      case 'trade':
+        renderTrade(head, body, s);
+        break;
+      default:
+        show = false;
     }
+    box.hidden = !show;
+    if (focusKey) body.querySelector(`[data-key="${focusKey}"]`)?.focus();
+  }
+
+  /** "Välj attack" bredvid hjälten (konceptbild 8): attackval, Ödets Tärning och Anfall. */
+  function renderAttackMenu(head, body, s) {
+    const target = ui.target ? B.byBid(b, ui.target) : null;
+    head.textContent = t('battle.fc.chooseAttack');
+    if (!target) {
+      const p = document.createElement('p');
+      p.className = 'battle-actions__hint';
+      p.textContent = t('battle.hint.target');
+      body.appendChild(p);
+      body.appendChild(actionButton(t('common.back'), cancel, { kbd: 'Esc', icon: CMD_ICON.back, key: 'back' }));
+      return;
+    }
+    const choices = document.createElement('div');
+    choices.className = 'attack-choices';
+    choices.id = 'fc-choices';
+    choices.setAttribute('role', 'radiogroup');
+    choices.setAttribute('aria-label', t('battle.fc.chooseAttack'));
+    B.attackChoices(b, s, target).forEach((c, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'attack-choice';
+      btn.dataset.key = `choice-${c.id}`;
+      btn.dataset.choice = c.id;
+      btn.setAttribute('role', 'radio');
+      btn.setAttribute('aria-checked', String(ui.choice === c.id));
+      btn.tabIndex = ui.choice === c.id ? 0 : -1;
+      if (!c.ok) btn.setAttribute('aria-disabled', 'true');
+      const preview = B.forecast(b, s, target, { choice: c.id }).attacker;
+      const num = document.createElement('span');
+      num.className = 'attack-choice__num';
+      num.setAttribute('aria-hidden', 'true');
+      num.textContent = String(i + 1);
+      const title = document.createElement('span');
+      title.className = 'attack-choice__title';
+      title.textContent = choiceName(s, c.id);
+      const tag = document.createElement('span');
+      tag.className = 'attack-choice__tag';
+      tag.setAttribute('aria-hidden', 'true');
+      tag.textContent = t('battle.hud.selected');
+      const desc = document.createElement('span');
+      desc.className = 'attack-choice__desc';
+      desc.textContent = c.ok
+        ? t(`battle.choiceDesc.${c.id}`, { dmg: preview.dmg, hit: preview.hit, element: t(`elements.${s.element}`) })
+        : t(`battle.choiceBlocked.${c.reason}`);
+      btn.append(num, title, tag, desc);
+      btn.addEventListener('click', () => chooseAttack(c.id));
+      choices.appendChild(btn);
+    });
+    body.appendChild(choices);
+
+    // Ödets Tärning som en tydlig av/på-knapp
+    const fateCost = 1 + (ui.choice === 'element' ? 1 : 0);
+    const canFate = s.fate >= fateCost;
+    if (!canFate && ui.fate) ui.fate = false;
+    const fate = document.createElement('button');
+    fate.type = 'button';
+    fate.className = 'fate-toggle';
+    fate.id = 'fc-fate';
+    fate.dataset.key = 'fate';
+    fate.setAttribute('aria-pressed', String(ui.fate));
+    if (!canFate) fate.setAttribute('aria-disabled', 'true');
+    fate.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><path d="M8 1l6 4v6l-6 4-6-4V5z" fill="#c98a3e"/><path d="M8 4l4 7H4z" fill="#ecbf72"/></svg>';
+    const strong = document.createElement('strong');
+    strong.className = 'fate-toggle__title';
+    strong.textContent = t('battle.fc.fate', { count: s.fate });
+    const small = document.createElement('small');
+    small.className = 'fate-toggle__desc';
+    const min = B.fateCritMin(b, s);
+    small.textContent = t('battle.fc.fateDesc', { min, below: min - 1 });
+    const state = document.createElement('span');
+    state.className = 'fate-toggle__state';
+    state.setAttribute('aria-hidden', 'true');
+    state.textContent = t(ui.fate ? 'battle.hud.on' : 'battle.hud.off');
+    const sw = document.createElement('span');
+    sw.className = 'fate-toggle__switch';
+    sw.setAttribute('aria-hidden', 'true');
+    const kbd = document.createElement('kbd');
+    kbd.className = 'kbd-hint';
+    kbd.textContent = 'F';
+    const ctl = document.createElement('span');
+    ctl.className = 'fate-toggle__ctl';
+    ctl.append(state, sw, kbd);
+    fate.append(strong, ctl, small);
+    fate.addEventListener('click', () => {
+      if (fate.getAttribute('aria-disabled') === 'true') { audio.play('cancel'); announce(t('battle.say.noFate')); return; }
+      toggleFate();
+    });
+    body.appendChild(fate);
+
+    const row = document.createElement('div');
+    row.className = 'cmd-list';
+    row.appendChild(actionButton(t('battle.hud.attackWith', { name: choiceName(s, ui.choice) }) + (ui.fate ? ` + ${t('battle.hud.fateShort')}` : ''), confirmAttack, { kbd: 'Enter', primary: true, icon: CMD_ICON.attack, key: 'confirm', id: 'fc-confirm' }));
+    row.appendChild(actionButton(t('common.back'), cancel, { kbd: 'Esc', icon: CMD_ICON.back, key: 'back', id: 'fc-cancel' }));
+    body.appendChild(row);
   }
 
   function renderPrep(head, body) {
@@ -466,6 +823,7 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'prep-hero';
+      btn.dataset.key = `prep-${id}`;
       btn.setAttribute('aria-pressed', String(on));
       const required = def.required.includes(id);
       if (required) btn.setAttribute('aria-disabled', 'true');
@@ -493,9 +851,9 @@
     hint.textContent = t(ui.prepPick ? 'battle.prep.pickTile' : 'battle.prep.swapHint', { name: ui.prepPick ? unitName(B.byBid(b, ui.prepPick)) : '' });
     body.appendChild(hint);
     const row = document.createElement('div');
-    row.className = 'battle-actions__row battle-actions__row--sticky';
-    row.appendChild(actionButton(t('battle.prep.convoy'), () => ctx.openConvoy()));
-    row.appendChild(actionButton(t('battle.prep.start'), startFromPrep, { primary: true }));
+    row.className = 'cmd-list';
+    row.appendChild(actionButton(t('battle.prep.start'), startFromPrep, { primary: true, icon: CMD_ICON.attack, key: 'start' }));
+    row.appendChild(actionButton(t('battle.prep.convoy'), () => ctx.openConvoy(), { icon: CMD_ICON.item, key: 'convoy' }));
     body.appendChild(row);
   }
 
@@ -507,7 +865,7 @@
       const row = document.createElement('div');
       row.className = 'battle-actions__row';
       for (const p of partners) {
-        const btn = actionButton(unitName(p), () => { ui.tradeWith = p.bid; render(); });
+        const btn = actionButton(unitName(p), () => { ui.tradeWith = p.bid; render(); }, { key: `with-${p.bid}` });
         btn.setAttribute('aria-pressed', String(p.bid === ui.tradeWith));
         row.appendChild(btn);
       }
@@ -519,7 +877,7 @@
     for (const [from, to] of [[s, other], [other, s]]) {
       const col = document.createElement('div');
       col.className = 'trade__col';
-      const h = document.createElement('h4');
+      const h = document.createElement('h5');
       h.textContent = unitName(from);
       col.appendChild(h);
       from.u.consumables.forEach((item, index) => {
@@ -541,12 +899,12 @@
             announce(t('battle.trade.full', { name: unitName(to) }));
           }
           render();
-        }));
+        }, { key: `give-${from.bid}-${index}` }));
       });
       cols.appendChild(col);
     }
     body.appendChild(cols);
-    body.appendChild(actionButton(t('common.back'), cancel, { kbd: 'Esc' }));
+    body.appendChild(actionButton(t('common.back'), cancel, { kbd: 'Esc', icon: CMD_ICON.back, key: 'back' }));
   }
 
   /* ---------- Stridsprognos (konceptbild 5 och 8) ---------- */
@@ -574,7 +932,6 @@
     $('#fc-b-hit').textContent = d ? pct(d.hit) : '–';
     $('#fc-a-crit').textContent = pct(a.crit);
     $('#fc-b-crit').textContent = d ? pct(d.crit) : '–';
-    // Vapentriangeln: pil och text
     const tri = $('#fc-triangle');
     const wa = B.weaponOf(s)?.type;
     const wb = B.weaponOf(target)?.type;
@@ -584,46 +941,12 @@
       : a.triangle < 0
         ? t('battle.fc.disadvantage', { a: t(`weaponTypes.${wb}`), b: t(`weaponTypes.${wa}`) })
         : t('battle.fc.neutral');
+    $('#fc-chosen').textContent = `${t('battle.hud.chosen', { name: choiceName(s, ui.choice) })}${ui.fate ? ` · ${t('battle.hud.fateShort')}` : ''}`;
     const notes = [];
     if (!d) notes.push(t('battle.fc.noCounter', { name: unitName(target) }));
     if (a.effective) notes.push(t('battle.fc.effective'));
     if (d?.first) notes.push(t('battle.fc.vantage', { name: unitName(target) }));
     $('#fc-notes').textContent = notes.join(' ');
-
-    // Attackval
-    const choices = $('#fc-choices');
-    choices.textContent = '';
-    B.attackChoices(b, s, target).forEach((c, i) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'attack-choice';
-      btn.setAttribute('role', 'radio');
-      btn.setAttribute('aria-checked', String(ui.choice === c.id));
-      btn.tabIndex = ui.choice === c.id ? 0 : -1;
-      if (!c.ok) btn.setAttribute('aria-disabled', 'true');
-      const preview = B.forecast(b, s, target, { choice: c.id }).attacker;
-      const title = document.createElement('span');
-      title.className = 'attack-choice__title';
-      title.textContent = `${i + 1}. ${c.id === 'element' ? t(`battle.strike.${s.element}`) : t(`battle.choice.${c.id}`)}`;
-      const desc = document.createElement('span');
-      desc.className = 'attack-choice__desc';
-      desc.textContent = c.ok
-        ? t(`battle.choiceDesc.${c.id}`, { dmg: preview.dmg, hit: preview.hit, element: t(`elements.${s.element}`) })
-        : t(`battle.choiceBlocked.${c.reason}`);
-      btn.append(title, desc);
-      btn.addEventListener('click', () => chooseAttack(c.id));
-      choices.appendChild(btn);
-    });
-
-    const fate = $('#fc-fate');
-    const fateCost = 1 + (ui.choice === 'element' ? 1 : 0);
-    const canFate = s.fate >= fateCost;
-    if (!canFate && ui.fate) ui.fate = false;
-    fate.setAttribute('aria-pressed', String(ui.fate));
-    if (canFate) fate.removeAttribute('aria-disabled');
-    else fate.setAttribute('aria-disabled', 'true');
-    $('#fc-fate-label').textContent = t('battle.fc.fate', { count: s.fate });
-    $('#fc-fate-desc').textContent = t('battle.fc.fateDesc', { min: B.fateCritMin(b, s), below: B.fateCritMin(b, s) - 1 });
   }
 
   function renderHealForecast(box, s, target) {
@@ -640,8 +963,8 @@
     $('#fc-a-dmg').textContent = `+${amount}`;
     $('#fc-triangle').dataset.state = 'none';
     $('#fc-triangle span').textContent = t('battle.fc.heal', { amount });
+    $('#fc-chosen').textContent = '';
     $('#fc-notes').textContent = '';
-    $('#fc-choices').textContent = '';
   }
 
   /* ---------- Markören ---------- */
@@ -718,11 +1041,18 @@
         if (bu && bu.side === 'player' && !bu.acted) { deselect(); return selectUnit(bu); }
         if (bu && B.isFoe(bu, s)) return moveAndAttack(s, bu, reach);
         if (reach.stops.includes(i)) return moveTo(s, x, y, reach);
+        if (bu && bu.side !== 'player') { audio.play('cancel'); announce(t('battle.say.outOfReach', { name: unitName(bu) })); return; }
+        // klick utanför räckvidden: släpp hjälten
+        deselect();
         audio.play('cancel');
+        render();
         return;
       }
       case 'command':
-        if (bu && B.attackTargets(b, s).includes(bu)) { ui.mode = 'target'; ui.target = bu.bid; render(); }
+        // klick på hjälten igen = vänta
+        if (bu === s) return runCommand('wait');
+        if (bu && B.attackTargets(b, s).includes(bu)) { ui.mode = 'target'; ui.target = bu.bid; ui.choice = 'standard'; ui.fate = false; render(); return; }
+        if (bu && B.healTargets(b, s).includes(bu)) { ui.mode = 'heal'; ui.target = bu.bid; render(); return; }
         return;
       case 'target':
         if (bu && B.attackTargets(b, s).includes(bu)) {
@@ -779,24 +1109,16 @@
     toCommand();
   }
 
-  /** Klick på en fiende i rött: gå till närmaste ruta varifrån den kan anfallas och öppna prognosen. */
+  /** Klick på en fiende som går att nå: gå till närmaste ruta varifrån den kan anfallas och välj attack. */
   async function moveAndAttack(s, foe, reach) {
-    const r = B.attackRange(b, s);
-    if (!r) { audio.play('cancel'); return; }
-    let best = null;
-    for (const i of reach.stops) {
-      const p = B.posOf(b, i);
-      if (!B.inRange(r, B.dist(p, foe))) continue;
-      const cost = reach.nodes.get(i).cost;
-      const tb = B.terrainBonus(b, s, p);
-      const score = (p.x === s.x && p.y === s.y ? 100 : 0) - cost + tb.avoid / 20;
-      if (!best || score > best.score) best = { score, p };
-    }
-    if (!best) { audio.play('cancel'); announce(t('battle.say.outOfReach', { name: unitName(foe) })); return; }
-    if (best.p.x !== s.x || best.p.y !== s.y) await moveTo(s, best.p.x, best.p.y, reach);
+    const spot = bestAttackSpot(s, foe, reachInfo(s));
+    if (!spot) { audio.play('cancel'); announce(t('battle.say.outOfReach', { name: unitName(foe) })); return; }
+    if (spot.p.x !== s.x || spot.p.y !== s.y) await moveTo(s, spot.p.x, spot.p.y, reach);
     else toCommand();
     ui.mode = 'target';
     ui.target = foe.bid;
+    ui.choice = 'standard';
+    ui.fate = false;
     ui.cursor = { x: foe.x, y: foe.y };
     render();
     focusCursor();
@@ -820,6 +1142,7 @@
       case 'fate': {
         ui.mode = 'target';
         ui.fate = c === 'fate';
+        ui.choice = 'standard';
         const targets = B.attackTargets(b, s);
         ui.target = targets[0]?.bid || null;
         if (targets[0]) ui.cursor = { x: targets[0].x, y: targets[0].y };
@@ -893,11 +1216,13 @@
     const target = B.byBid(b, ui.target);
     const c = B.attackChoices(b, s, target).find((x) => x.id === id);
     if (!c || !c.ok) { audio.play('cancel'); announce(t(`battle.choiceBlocked.${c?.reason || 'range'}`)); return; }
+    const inMenu = $('#battle-actions').contains(document.activeElement);
     ui.choice = id;
     audio.play('toggle');
     const fc = B.forecast(b, s, target, { choice: id });
-    announce(t('battle.say.choice', { name: id === 'element' ? t(`battle.strike.${s.element}`) : t(`battle.choice.${id}`), dmg: fc.attacker.dmg, hit: fc.attacker.hit }));
+    announce(t('battle.say.choice', { name: choiceName(s, id), dmg: fc.attacker.dmg, hit: fc.attacker.hit }));
     render();
+    if (inMenu) $('#battle-actions [aria-checked="true"]')?.focus();
   }
 
   function toggleFate() {
@@ -1476,22 +1801,22 @@
       setCursor(bu.x, bu.y, { focus: true });
       if (b.phase === 'player' && bu.side === 'player' && !bu.acted && (ui.mode === 'idle' || ui.mode === 'move')) { deselect(); selectUnit(bu); }
     });
-    $('#fc-fate').addEventListener('click', toggleFate);
-    $('#fc-confirm').addEventListener('click', confirmAttack);
-    $('#fc-cancel').addEventListener('click', cancel);
-    $('#fc-choices').addEventListener('keydown', (e) => {
-      const list = [...$('#fc-choices').querySelectorAll('[role="radio"]')];
-      const i = list.indexOf(document.activeElement);
-      if (i < 0) return;
-      const k = e.key;
+    $('#battle-actions').addEventListener('keydown', (e) => {
+      const radio = e.target.closest('[role="radio"]');
+      if (!radio) return;
+      const list = [...$('#battle-actions').querySelectorAll('[role="radio"]')];
+      const i = list.indexOf(radio);
       let n = null;
-      if (k === 'ArrowDown' || k === 'ArrowRight') n = (i + 1) % list.length;
-      if (k === 'ArrowUp' || k === 'ArrowLeft') n = (i - 1 + list.length) % list.length;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') n = (i + 1) % list.length;
+      if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') n = (i - 1 + list.length) % list.length;
       if (n == null) return;
       e.preventDefault();
-      const ids = B.attackChoices(b, sel(), B.byBid(b, ui.target)).map((c) => c.id);
-      chooseAttack(ids[n]);
-      $('#fc-choices').querySelectorAll('[role="radio"]')[n]?.focus();
+      chooseAttack(list[n].dataset.choice);
+    });
+    let resizeTimer = 0;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => { if (b && !$('#screen-battle').hidden) { layoutStage(); render(); } }, 120);
     });
     bindMenu();
   }
@@ -1514,8 +1839,9 @@
     ui.prepPick = null;
     applyView();
     view.setBattle(b, [...b.id].reduce((s, c) => s + c.charCodeAt(0), 0));
-    view.start();
     buildGrid();
+    layoutStage();
+    view.start();
     const def = D.BATTLES[b.id];
     const first = B.units(b).find((u) => u.side === 'player') || b.units[0];
     ui.cursor = { x: first.x, y: first.y };
@@ -1566,5 +1892,5 @@
     }
   }
 
-  FOE.battleScreen = { init, open, close, render: () => { if (b && !$('#screen-battle').hidden) { applyView(); render(); } }, applyView, refreshFromRoster };
+  FOE.battleScreen = { init, open, close, render: () => { if (b && !$('#screen-battle').hidden) { applyView(); layoutStage(); render(); } }, applyView, refreshFromRoster };
 })(window.FOE = window.FOE || {});

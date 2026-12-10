@@ -289,6 +289,30 @@ window.FOE.locales.sv = {
     "more": "Den fullständiga spelguiden byggs ut i ett senare steg."
   },
   "battle": {
+    "hud": {
+      "waitHint": "Klar här? Välj Vänta, eller klicka på hjälten igen.",
+      "noTargets": "Ingen fiende inom räckhåll härifrån.",
+      "selected": "Vald",
+      "on": "PÅ",
+      "off": "AV",
+      "fateShort": "Ödets Tärning",
+      "attackWith": "Anfall: {name}",
+      "chosen": "Vald attack: {name}",
+      "cellAttackable": "kan anfallas",
+      "cellTargets": "härifrån når du {list}",
+      "time": {
+        "dawn": "Gryning: inga bonusar för tiden på dygnet.",
+        "day": "Dag: ljushjältar får +10 träff och +10 % skada.",
+        "dusk": "Skymning: inga bonusar för tiden på dygnet.",
+        "night": "Natt: mörkerhjältar får +10 träff och +10 % skada, tjuvar +15 undvikande. Bågar −1 räckvidd."
+      },
+      "weather": {
+        "clear": "",
+        "rain": "Regn: vind och vatten +25 % skada, eld −25 %. Bågar −1 räckvidd.",
+        "fog": "Dimma: −15 träff på 2 rutors avstånd eller mer.",
+        "snow": ""
+      }
+    },
     "gridLabel": "Stridskarta",
     "sideLabel": "Stridspanel",
     "help": "Piltangenter eller WASD flyttar markören. Enter väljer, Esc ångrar. Z visar Danger Zone, N väljer nästa hjälte och E avslutar turen.",
@@ -367,7 +391,7 @@ window.FOE.locales.sv = {
     "hint": {
       "idle": "Välj en hjälte på kartan. Välj en fiende för att se hur långt den når.",
       "wait": "Vänta…",
-      "move": "Välj en blå ruta att gå till, eller en fiende i rött för att anfalla direkt.",
+      "move": "Välj en blå ruta att gå till, eller en fiende med en ikon över sig för att anfalla direkt. Klicka på hjälten för att stanna kvar, eller utanför för att avbryta.",
       "target": "Välj ett mål. Välj samma mål igen, tryck Enter eller Anfall för att slå till.",
       "heal": "Välj en skadad vän. Välj samma vän igen eller tryck Enter för att hela.",
       "over": "Striden är över."

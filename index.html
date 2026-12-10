@@ -261,126 +261,122 @@
       </div>
     </section>
 
-    <!-- ===================== Strid (konceptbild 5, 8 och 14) ===================== -->
+    <!-- ===================== Strid (konceptbild 5, 8, 14 och 15) ===================== -->
     <section id="screen-battle" class="screen screen--battle" aria-labelledby="battle-title" hidden>
       <div class="battle" id="battle-root" data-phase="player">
-        <header class="battle__top">
-          <h2 id="battle-title" class="phase-banner" tabindex="-1"><span id="battle-phase">Spelarens fas</span><span class="phase-banner__sep" aria-hidden="true"> – </span><span id="battle-turn"></span></h2>
-          <div class="battle__info">
-            <p class="battle__name" id="battle-name"></p>
-            <p class="battle__objective" id="battle-objective"></p>
-            <p class="battle__clock" id="battle-clock"></p>
-          </div>
-        </header>
-
-        <div class="battle__body">
-          <div class="battle__stage">
-            <div class="battle__board" id="battle-board">
-              <canvas id="battle-canvas" class="battle__canvas" aria-hidden="true"></canvas>
-              <div class="battle__grid" id="battle-grid" role="grid" aria-labelledby="battle-grid-label" aria-describedby="battle-help"></div>
-              <p class="phase-splash" id="phase-splash" aria-hidden="true" hidden></p>
-              <div class="fate-overlay" id="fate-overlay" aria-hidden="true" hidden>
-                <div class="d20 d20--big" id="fate-die" data-state="idle">
-                  <svg viewBox="0 0 32 32" shape-rendering="crispEdges">
-                    <polygon class="d20__body" points="16,1 30,9 30,23 16,31 2,23 2,9"/>
-                    <polygon class="d20__face" points="16,6 26,22 6,22"/>
-                    <path class="d20__edges" d="M16 1 16 6M30 9 26 22M2 9 6 22M16 31 26 22M16 31 6 22M30 23 26 22M2 23 6 22M30 9 16 6M2 9 16 6" />
-                    <text class="d20__value" id="fate-value" x="16" y="19.5" text-anchor="middle">20</text>
-                  </svg>
-                </div>
-                <p class="fate-overlay__label" id="fate-label"></p>
+        <!-- Scenen: kartan och dekoren runt den -->
+        <div class="battle__stage" id="battle-stage">
+          <canvas id="battle-canvas" class="battle__canvas" aria-hidden="true"></canvas>
+          <h3 id="battle-grid-label" class="visually-hidden" data-i18n="battle.gridLabel">Stridskarta</h3>
+          <p id="battle-help" class="visually-hidden" data-i18n="battle.help">Piltangenter eller WASD flyttar markören. Enter väljer, Esc ångrar. Z visar Danger Zone, N väljer nästa hjälte och E avslutar turen.</p>
+          <div class="battle__grid" id="battle-grid" role="grid" aria-labelledby="battle-grid-label" aria-describedby="battle-help"></div>
+          <p class="phase-splash" id="phase-splash" aria-hidden="true" hidden></p>
+          <div class="fate-overlay" id="fate-overlay" aria-hidden="true" hidden>
+            <div class="fate-overlay__card">
+              <div class="d20 d20--big" id="fate-die" data-state="idle">
+                <svg viewBox="0 0 32 32" shape-rendering="crispEdges">
+                  <polygon class="d20__body" points="16,1 30,9 30,23 16,31 2,23 2,9"/>
+                  <polygon class="d20__face" points="16,6 26,22 6,22"/>
+                  <path class="d20__edges" d="M16 1 16 6M30 9 26 22M2 9 6 22M16 31 26 22M16 31 6 22M30 23 26 22M2 23 6 22M30 9 16 6M2 9 16 6" />
+                  <text class="d20__value" id="fate-value" x="16" y="19.5" text-anchor="middle">20</text>
+                </svg>
               </div>
-              <div class="levelup" id="levelup" aria-hidden="true" hidden>
-                <p class="levelup__title" id="levelup-title"></p>
-                <ul class="levelup__gains" id="levelup-gains" role="list"></ul>
+              <p class="fate-overlay__label" id="fate-label"></p>
+            </div>
+          </div>
+          <div class="levelup hud-panel" id="levelup" aria-hidden="true" hidden>
+            <p class="levelup__title" id="levelup-title"></p>
+            <ul class="levelup__gains" id="levelup-gains" role="list"></ul>
+          </div>
+        </div>
+
+        <!-- Order bredvid hjälten (konceptbild 8): kommandon, attackval, föremål, byte, förberedelser -->
+        <section class="hud-panel battle-actions" id="battle-actions" aria-labelledby="battle-actions-title" hidden>
+          <h4 class="hud-title battle-actions__title" id="battle-actions-title"></h4>
+          <div class="battle-actions__body" id="battle-actions-body"></div>
+        </section>
+
+        <!-- Stridsprognos (konceptbild 5 och 8) -->
+        <section class="hud-panel forecast" id="forecast" aria-labelledby="fc-title" data-kind="attack" hidden>
+          <h4 id="fc-title" class="visually-hidden" data-i18n="battle.fc.title">Stridsprognos</h4>
+          <div class="forecast__head">
+            <div class="forecast__side forecast__side--a"><canvas id="fc-a-face" aria-hidden="true"></canvas><span id="fc-a-name"></span></div>
+            <span class="forecast__vs" aria-hidden="true">vs</span>
+            <div class="forecast__side forecast__side--b"><span id="fc-b-name"></span><canvas id="fc-b-face" aria-hidden="true"></canvas></div>
+          </div>
+          <div class="forecast__body">
+            <table class="forecast__table">
+              <thead class="visually-hidden">
+                <tr><th scope="col" data-i18n="battle.fc.value">Värde</th><th scope="col" data-i18n="battle.fc.attacker">Anfallare</th><th scope="col" data-i18n="battle.fc.defender">Försvarare</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row" data-i18n="stats.hp">HP</th><td id="fc-a-hp"></td><td id="fc-b-hp"></td></tr>
+                <tr><th scope="row" data-i18n="battle.fc.damage">Skada</th><td id="fc-a-dmg"></td><td id="fc-b-dmg"></td></tr>
+                <tr><th scope="row" data-i18n="battle.fc.hit">Träff</th><td id="fc-a-hit"></td><td id="fc-b-hit"></td></tr>
+                <tr><th scope="row" data-i18n="battle.fc.crit">Crit</th><td id="fc-a-crit"></td><td id="fc-b-crit"></td></tr>
+              </tbody>
+            </table>
+            <div class="forecast__meta">
+              <p class="forecast__triangle" id="fc-triangle" data-state="none"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><path class="tri-up" d="M8 2l6 7h-4v5H6V9H2z"/><path class="tri-down" d="M8 14l6-7h-4V2H6v5H2z"/><path class="tri-none" d="M2 7h12v2H2z"/></svg><span></span></p>
+              <p class="forecast__chosen" id="fc-chosen"></p>
+              <p class="forecast__notes" id="fc-notes"></p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Vänsterspalten (konceptbild 5 och 15) -->
+        <div class="battle__hud" id="battle-hud">
+          <header class="battle__top">
+            <h2 id="battle-title" class="phase-banner" tabindex="-1"><span id="battle-phase">Spelarens fas</span><span class="phase-banner__sep" aria-hidden="true"> – </span><span id="battle-turn"></span></h2>
+            <div class="hud-panel battle__info">
+              <p class="battle__name" id="battle-name"></p>
+              <p class="battle__objective" id="battle-objective"></p>
+              <p class="battle__clock" id="battle-clock"></p>
+              <p class="battle__weather" id="battle-weather"></p>
+            </div>
+          </header>
+
+          <p class="hud-hint" id="battle-hint" aria-live="off"></p>
+
+          <h3 id="battle-side-label" class="visually-hidden" data-i18n="battle.sideLabel">Stridspanel</h3>
+          <section class="hud-panel terrain-card" aria-labelledby="terrain-name">
+            <canvas id="terrain-thumb" class="terrain-card__thumb" width="96" height="96" aria-hidden="true"></canvas>
+            <div>
+              <h4 class="terrain-card__name" id="terrain-name"></h4>
+              <p class="terrain-card__stats" id="terrain-stats"></p>
+            </div>
+          </section>
+
+          <section class="turn-order" aria-labelledby="turn-order-label">
+            <h4 class="turn-order__label" id="turn-order-label"></h4>
+            <ol class="turn-order__list" id="turn-order"></ol>
+          </section>
+
+          <section class="hud-panel battle-unit" id="battle-unit" aria-labelledby="bu-name" hidden>
+            <div class="battle-unit__head">
+              <canvas id="bu-face" class="battle-unit__face" width="68" height="68" aria-hidden="true"></canvas>
+              <div class="battle-unit__id">
+                <h4 class="battle-unit__name" id="bu-name"></h4>
+                <p class="battle-unit__class" id="bu-class"></p>
+                <div class="hp-bar" id="bu-hp" role="meter" aria-labelledby="bu-hp-label" aria-valuemin="0" aria-valuemax="1" aria-valuenow="1">
+                  <span class="hp-bar__fill" id="bu-hp-fill"></span>
+                  <span class="hp-bar__label" id="bu-hp-label"></span>
+                </div>
               </div>
             </div>
-            <h3 id="battle-grid-label" class="visually-hidden" data-i18n="battle.gridLabel">Stridskarta</h3>
-            <p id="battle-help" class="battle__help" data-i18n="battle.help">Piltangenter eller WASD flyttar markören. Enter väljer, Esc ångrar. Z visar Danger Zone, N väljer nästa hjälte och E avslutar turen.</p>
-          </div>
+            <ul class="battle-unit__stats" id="bu-stats" role="list"></ul>
+            <p class="battle-unit__weapon" id="bu-weapon"><canvas id="bu-weapon-icon" width="16" height="16" aria-hidden="true"></canvas><span id="bu-weapon-name"></span></p>
+            <p class="battle-unit__status" id="bu-status"></p>
+          </section>
 
-          <aside class="battle__side" aria-labelledby="battle-side-label">
-            <h3 id="battle-side-label" class="visually-hidden" data-i18n="battle.sideLabel">Stridspanel</h3>
-
-            <section class="panel terrain-card" aria-labelledby="terrain-name">
-              <canvas id="terrain-thumb" class="terrain-card__thumb" width="48" height="48" aria-hidden="true"></canvas>
-              <div>
-                <h4 class="terrain-card__name" id="terrain-name"></h4>
-                <p class="terrain-card__stats" id="terrain-stats"></p>
-              </div>
-            </section>
-
-            <section class="turn-order" aria-labelledby="turn-order-label">
-              <h4 class="turn-order__label" id="turn-order-label"></h4>
-              <ol class="turn-order__list" id="turn-order"></ol>
-            </section>
-
-            <section class="panel battle-unit" id="battle-unit" aria-labelledby="bu-name" hidden>
-              <div class="battle-unit__head">
-                <canvas id="bu-face" class="battle-unit__face" width="68" height="68" aria-hidden="true"></canvas>
-                <div>
-                  <h4 class="battle-unit__name" id="bu-name"></h4>
-                  <p class="battle-unit__class" id="bu-class"></p>
-                </div>
-              </div>
-              <div class="hp-bar" id="bu-hp" role="meter" aria-labelledby="bu-hp-label" aria-valuemin="0" aria-valuemax="1" aria-valuenow="1">
-                <span class="hp-bar__fill" id="bu-hp-fill"></span>
-                <span class="hp-bar__label" id="bu-hp-label"></span>
-              </div>
-              <ul class="battle-unit__stats" id="bu-stats" role="list"></ul>
-              <p class="battle-unit__weapon" id="bu-weapon"><canvas id="bu-weapon-icon" width="16" height="16" aria-hidden="true"></canvas><span id="bu-weapon-name"></span></p>
-              <p class="battle-unit__status" id="bu-status"></p>
-            </section>
-
-            <section class="panel forecast" id="forecast" aria-labelledby="fc-title" data-kind="attack" hidden>
-              <h4 id="fc-title" class="forecast__title" data-i18n="battle.fc.title">Stridsprognos</h4>
-              <div class="forecast__head">
-                <div class="forecast__side forecast__side--a"><canvas id="fc-a-face" aria-hidden="true"></canvas><span id="fc-a-name"></span></div>
-                <span class="forecast__vs" aria-hidden="true">vs</span>
-                <div class="forecast__side forecast__side--b"><span id="fc-b-name"></span><canvas id="fc-b-face" aria-hidden="true"></canvas></div>
-              </div>
-              <table class="forecast__table">
-                <thead class="visually-hidden">
-                  <tr><th scope="col" data-i18n="battle.fc.value">Värde</th><th scope="col" data-i18n="battle.fc.attacker">Anfallare</th><th scope="col" data-i18n="battle.fc.defender">Försvarare</th></tr>
-                </thead>
-                <tbody>
-                  <tr><th scope="row" data-i18n="stats.hp">HP</th><td id="fc-a-hp"></td><td id="fc-b-hp"></td></tr>
-                  <tr><th scope="row" data-i18n="battle.fc.damage">Skada</th><td id="fc-a-dmg"></td><td id="fc-b-dmg"></td></tr>
-                  <tr><th scope="row" data-i18n="battle.fc.hit">Träff</th><td id="fc-a-hit"></td><td id="fc-b-hit"></td></tr>
-                  <tr><th scope="row" data-i18n="battle.fc.crit">Crit</th><td id="fc-a-crit"></td><td id="fc-b-crit"></td></tr>
-                </tbody>
-              </table>
-              <p class="forecast__triangle" id="fc-triangle" data-state="none"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><path class="tri-up" d="M8 2l6 7h-4v5H6V9H2z"/><path class="tri-down" d="M8 14l6-7h-4V2H6v5H2z"/><path class="tri-none" d="M2 7h12v2H2z"/></svg><span></span></p>
-              <p class="forecast__notes" id="fc-notes"></p>
-              <div class="attack-only">
-                <h5 id="fc-choices-label" class="forecast__sub" data-i18n="battle.fc.chooseAttack">Välj attack</h5>
-                <div class="attack-choices" id="fc-choices" role="radiogroup" aria-labelledby="fc-choices-label"></div>
-                <button type="button" class="fate-btn" id="fc-fate" aria-pressed="false">
-                  <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><path d="M8 1l6 4v6l-6 4-6-4V5z" fill="#c98a3e"/><path d="M8 4l4 7H4z" fill="#ecbf72"/></svg>
-                  <span class="fate-btn__text"><strong id="fc-fate-label"></strong><small id="fc-fate-desc"></small></span>
-                  <kbd class="kbd-hint">F</kbd>
-                </button>
-                <div class="forecast__actions">
-                  <button type="button" class="btn btn--primary" id="fc-confirm"><span data-i18n="battle.cmd.confirmAttack">Anfall</span> <kbd class="kbd-hint">Enter</kbd></button>
-                  <button type="button" class="btn btn--small" id="fc-cancel"><span data-i18n="common.back">Tillbaka</span> <kbd class="kbd-hint">Esc</kbd></button>
-                </div>
-              </div>
-            </section>
-
-            <section class="panel battle-actions" id="battle-actions" aria-labelledby="battle-actions-title">
-              <h4 class="battle-actions__title" id="battle-actions-title"></h4>
-              <div class="battle-actions__body" id="battle-actions-body"></div>
-            </section>
-
-            <p class="gm-note battle__gm"><canvas class="gm-note__sprite" id="battle-gm-sprite" width="16" height="16" aria-hidden="true"></canvas><span id="battle-gm-text"></span></p>
-          </aside>
+          <p class="gm-note battle__gm"><canvas class="gm-note__sprite" id="battle-gm-sprite" width="16" height="16" aria-hidden="true"></canvas><span id="battle-gm-text"></span></p>
         </div>
 
         <footer class="battle__bar">
-          <button type="button" class="btn btn--small btn--wood" id="btn-danger" aria-pressed="false"><span data-i18n="battle.danger">Danger Zone</span> <kbd class="kbd-hint">Z</kbd></button>
-          <button type="button" class="btn btn--small btn--blue" id="btn-next-unit"><span data-i18n="battle.nextUnit">Nästa hjälte</span> <kbd class="kbd-hint">N</kbd></button>
-          <button type="button" class="btn btn--small btn--green" id="btn-end-turn"><span data-i18n="battle.endTurn">Avsluta turen</span> <kbd class="kbd-hint">E</kbd></button>
-          <button type="button" class="btn btn--small" id="btn-battle-menu" aria-haspopup="dialog"><span data-i18n="battle.menu.open">Meny</span> <kbd class="kbd-hint">Esc</kbd></button>
+          <button type="button" class="hud-btn" id="btn-danger" aria-pressed="false"><span data-i18n="battle.danger">Danger Zone</span> <kbd class="kbd-hint">Z</kbd></button>
+          <button type="button" class="hud-btn" id="btn-next-unit"><span data-i18n="battle.nextUnit">Nästa hjälte</span> <kbd class="kbd-hint">N</kbd></button>
+          <button type="button" class="hud-btn hud-btn--gold" id="btn-end-turn"><span data-i18n="battle.endTurn">Avsluta turen</span> <kbd class="kbd-hint">E</kbd></button>
+          <button type="button" class="hud-btn" id="btn-battle-menu" aria-haspopup="dialog"><span data-i18n="battle.menu.open">Meny</span> <kbd class="kbd-hint">Esc</kbd></button>
         </footer>
       </div>
     </section>
