@@ -1,0 +1,545 @@
+/**
+ * game.js – Spelets datamodell (gameState) och regler som inte kräver strid:
+ * karaktärer, stats, XP/level up, klassbyte, vapenranker, utrustning,
+ * skills, förrådskista och validering av sparfiler.
+ *
+ * gameState är rena JSON-data så att den kan sparas i localStorage och
+ * exporteras som .json utan omvandling.
+ */
+(function (FOE) {
+  'use strict';
+
+  const D = FOE.data;
+  const {
+    CLASSES, ITEMS, SKILLS, ROSTER_BY_ID, STAT_KEYS, CAPS, LEVELS, RANKS, RANK_EXP,
+    SLOT_OF, EQUIP_SLOTS, CONSUMABLE_SLOTS, CONVOY_CAPACITY, STARTING_PARTY, MAX_ACTIVE_PARTY,
+    MELEE_TYPES, MAGIC_TYPES, UPGRADE, ELEMENTS,
+  } = D;
+
+  const SAVE_FORMAT = 'fates-of-eldoria-save';
+  const SAVE_VERSION = 1;
+  const MODES = Object.freeze(['classic', 'casual']);
+  const TIMES = Object.freeze(['dawn', 'day', 'dusk', 'night']);
+  const WEATHERS = Object.freeze(['clear', 'rain', 'fog', 'snow']);
+  /** Element-skills låses upp när karaktären når den här nivån. */
+  const ELEMENT_SKILL_LEVEL = 5;
+
+  /* ---------- Föremål ---------- */
+  function makeItem(state, id, qty = 1) {
+    const def = ITEMS[id];
+    if (!def) throw new Error(`Okänt föremål: ${id}`);
+    const item = { uid: state.nextUid++, id };
+    if (def.category === 'weapon') {
+      item.uses = def.uses;
+      item.plus = 0;
+    }
+    if (def.stack) item.qty = qty;
+    return item;
+  }
+
+  /** Lägg ett föremål i förrådskistan. Förbrukningsvaror staplas. Returnerar false om kistan är full. */
+  function convoyAdd(state, item) {
+    const def = ITEMS[item.id];
+    if (def.stack) {
+      const stack = state.convoy.find((c) => c.id === item.id);
+      if (stack) {
+        stack.qty = Math.min(def.stack, stack.qty + (item.qty || 1));
+        return true;
+      }
+    }
+    if (state.convoy.length >= CONVOY_CAPACITY) return false;
+    state.convoy.push(item);
+    return true;
+  }
+
+  function convoyTake(state, uid) {
+    const i = state.convoy.findIndex((c) => c.uid === uid);
+    return i < 0 ? null : state.convoy.splice(i, 1)[0];
+  }
+
+  function addMaterial(state, id, qty = 1) {
+    if (ITEMS[id]?.category !== 'material') throw new Error(`Inte ett material: ${id}`);
+    state.materials[id] = Math.min(ITEMS[id].stack, (state.materials[id] || 0) + qty);
+  }
+
+  /** Effektiva vapenvärden inklusive uppgradering (+1 … +5). */
+  function weaponStats(item) {
+    const def = ITEMS[item.id];
+    const plus = item.plus || 0;
+    return {
+      ...def,
+      mt: def.mt + plus * UPGRADE.perLevel.mt,
+      crit: def.crit + plus * UPGRADE.perLevel.crit,
+    };
+  }
+
+  /* ---------- Vapenranker ---------- */
+  const rankIndex = (rank) => RANKS.indexOf(rank);
+
+  function rankOf(exp) {
+    let rank = 'E';
+    for (const r of RANKS) if (exp >= RANK_EXP[r]) rank = r;
+    return rank;
+  }
+
+  function rankProgress(exp) {
+    const rank = rankOf(exp);
+    const next = RANKS[rankIndex(rank) + 1];
+    if (!next) return { rank, next: null, pct: 100 };
+    const from = RANK_EXP[rank];
+    const to = RANK_EXP[next];
+    return { rank, next, pct: Math.floor(((exp - from) / (to - from)) * 100) };
+  }
+
+  /** Ge vapen-EXP. Returnerar den nya ranken om den höjdes, annars null. */
+  function addWeaponExp(unit, type, amount) {
+    if (!(type in unit.weaponExp)) return null;
+    const before = rankOf(unit.weaponExp[type]);
+    unit.weaponExp[type] = Math.min(RANK_EXP.S, unit.weaponExp[type] + amount);
+    const after = rankOf(unit.weaponExp[type]);
+    return after !== before ? after : null;
+  }
+
+  /* ---------- Karaktärer ---------- */
+  function createUnit(state, charId) {
+    const def = ROSTER_BY_ID[charId];
+    if (!def) throw new Error(`Okänd karaktär: ${charId}`);
+    const cls = CLASSES[def.classId];
+
+    const weaponExp = {};
+    for (const type of cls.weapons) weaponExp[type] = RANK_EXP[def.ranks[type] || 'E'];
+
+    const unit = {
+      id: def.id,
+      classId: def.classId,
+      level: def.level,
+      xp: 0,
+      stats: { ...def.base },
+      hp: def.base.hp,
+      weaponExp,
+      equipment: Object.fromEntries(EQUIP_SLOTS.map((s) => [s, null])),
+      consumables: Array(CONSUMABLE_SLOTS).fill(null),
+      skills: { slotA: def.startSkills?.[0] || null, slotB: def.startSkills?.[1] || null },
+      unlockedSkills: [...(def.startSkills || [])],
+      paragon: 0,
+      alive: true,
+    };
+
+    for (const [slot, itemId] of Object.entries(def.equipment)) {
+      const item = makeItem(state, itemId);
+      const check = canEquip(unit, ITEMS[itemId]);
+      if (!check.ok) throw new Error(`${charId} kan inte bära ${itemId}: ${check.reason}`);
+      unit.equipment[slot] = item;
+    }
+    def.consumables.forEach((itemId, i) => { unit.consumables[i] = makeItem(state, itemId, ITEMS[itemId].stack ? 2 : 1); });
+    return unit;
+  }
+
+  const classOf = (unit) => CLASSES[unit.classId];
+  const tierOf = (unit) => classOf(unit).tier;
+
+  /** Alla aktiva skill-id:n för en enhet (signatur + Slot A/B). */
+  function activeSkills(unit) {
+    const def = ROSTER_BY_ID[unit.id];
+    return [def.signature, unit.skills.slotA, unit.skills.slotB].filter(Boolean);
+  }
+
+  /** Stats inklusive utrustning och statiska skill-bonusar. */
+  function getStats(unit) {
+    const out = { ...unit.stats, mov: classOf(unit).mov };
+    const add = (bonus) => {
+      if (!bonus) return;
+      for (const [k, v] of Object.entries(bonus)) if (k in out) out[k] += v;
+    };
+    for (const slot of EQUIP_SLOTS) {
+      const item = unit.equipment[slot];
+      if (item) add(ITEMS[item.id].bonus);
+    }
+    for (const id of activeSkills(unit)) add(SKILLS[id].stats);
+    for (const k of Object.keys(out)) out[k] = Math.max(0, out[k]);
+    out.hp = Math.max(1, out.hp);
+    return out;
+  }
+
+  /** Härledda stridsvärden (utan terräng och motståndare): attack, träff, crit, undvikande. */
+  function getDerived(unit) {
+    const s = getStats(unit);
+    const weaponItem = unit.equipment.weapon;
+    const w = weaponItem ? weaponStats(weaponItem) : null;
+    const extra = { hit: 0, avoid: 0, crit: 0, damage: 0 };
+    for (const id of activeSkills(unit)) {
+      const eff = SKILLS[id].effect;
+      if (eff && !eff.when && eff.bonus) for (const k of Object.keys(extra)) extra[k] += eff.bonus[k] || 0;
+    }
+    const isStaff = w?.type === 'staff';
+    const isMagic = w && MAGIC_TYPES.includes(w.type);
+    return {
+      stats: s,
+      weapon: w,
+      attack: !w || isStaff ? null : (isMagic ? s.mag : s.str) + w.mt + extra.damage,
+      hit: !w || isStaff ? null : w.hit + s.skl * 2 + Math.floor(s.lck / 2) + extra.hit,
+      crit: !w || isStaff ? null : w.crit + Math.floor(s.skl / 2) + extra.crit,
+      avoid: s.spd * 2 + s.lck + extra.avoid,
+      critAvoid: s.lck,
+      range: w ? (w.rangeMagHalf ? [1, Math.max(1, Math.floor(s.mag / 2))] : w.range) : null,
+      heal: isStaff && w.heal ? w.heal + Math.floor(s.mag / 2) : null,
+    };
+  }
+
+  /* ---------- XP, level up och klassbyte ---------- */
+  function maxLevelFor(unit) {
+    return tierOf(unit) === 1 ? LEVELS.TIER1_MAX_LEVEL : LEVELS.MAX_LEVEL;
+  }
+
+  /** Tier 1 på nivå 20 får ingen XP förrän klassbytet (designbeslut §1 rad 5). */
+  function isLevelCapped(unit) {
+    return unit.level >= maxLevelFor(unit);
+  }
+
+  function xpBonusPct(unit) {
+    return EQUIP_SLOTS.reduce((sum, slot) => {
+      const item = unit.equipment[slot];
+      return sum + (item ? ITEMS[item.id].xpBonus || 0 : 0);
+    }, 0);
+  }
+
+  /** Slå tillväxt för en level up. Garanterar minst +1 i någon stat. */
+  function rollGrowth(unit, rng = Math.random) {
+    const def = ROSTER_BY_ID[unit.id];
+    const caps = CAPS[tierOf(unit)];
+    const gains = {};
+    for (const k of STAT_KEYS) {
+      const g = def.growth[k];
+      let inc = Math.floor(g / 100) + (rng() * 100 < g % 100 ? 1 : 0);
+      inc = Math.min(inc, caps[k] - unit.stats[k]);
+      if (inc > 0) gains[k] = inc;
+    }
+    if (Object.keys(gains).length === 0) {
+      const best = [...STAT_KEYS]
+        .filter((k) => unit.stats[k] < caps[k])
+        .sort((a, b) => def.growth[b] - def.growth[a])[0];
+      if (best) gains[best] = 1;
+    }
+    for (const [k, v] of Object.entries(gains)) unit.stats[k] += v;
+    if (gains.hp) unit.hp += gains.hp;
+    return gains;
+  }
+
+  /**
+   * Ge XP. 100 XP = 1 level. Returnerar { gained, levels: [{level, gains}], capped }.
+   */
+  function gainXp(unit, amount, rng = Math.random) {
+    const result = { gained: 0, levels: [], capped: false };
+    if (isLevelCapped(unit)) {
+      unit.xp = 0;
+      result.capped = true;
+      return result;
+    }
+    const gained = Math.max(0, Math.floor(amount * (1 + xpBonusPct(unit) / 100)));
+    result.gained = gained;
+    unit.xp += gained;
+    while (unit.xp >= LEVELS.XP_PER_LEVEL && !isLevelCapped(unit)) {
+      unit.xp -= LEVELS.XP_PER_LEVEL;
+      unit.level += 1;
+      result.levels.push({ level: unit.level, gains: rollGrowth(unit, rng) });
+    }
+    if (isLevelCapped(unit)) {
+      unit.xp = 0;
+      result.capped = true;
+    }
+    return result;
+  }
+
+  function promotionOptions(unit) {
+    const cls = classOf(unit);
+    if (cls.tier !== 1 || unit.level < LEVELS.PROMOTION_MIN_LEVEL) return [];
+    return cls.promotesTo.slice();
+  }
+
+  /**
+   * Klassbyte till Tier 2. Nivån hoppar till 21 (Tier 2 nivå 1): den som byter
+   * tidigt avstår resterande Tier 1-nivåer, som i Fire Emblem.
+   * Master Seal dras av av anroparen (Lägret/Battle Prep).
+   */
+  function promote(unit, targetId) {
+    if (!promotionOptions(unit).includes(targetId)) throw new Error(`${unit.id} kan inte bli ${targetId}`);
+    const target = CLASSES[targetId];
+    const caps = CAPS[2];
+    const gains = {};
+    for (const k of STAT_KEYS) {
+      const inc = Math.min(target.promo[k], caps[k] - unit.stats[k]);
+      if (inc > 0) {
+        unit.stats[k] += inc;
+        gains[k] = inc;
+      }
+    }
+    unit.hp = unit.stats.hp;
+    unit.classId = targetId;
+    unit.level = LEVELS.TIER1_MAX_LEVEL + 1;
+    unit.xp = 0;
+    for (const type of target.weapons) if (!(type in unit.weaponExp)) unit.weaponExp[type] = RANK_EXP.E;
+    return gains;
+  }
+
+  /* ---------- Utrustning ---------- */
+  const classHas = (cls, types) => cls.weapons.some((w) => types.includes(w));
+
+  /** Kan enheten bära föremålet? { ok, reason } där reason är en i18n-nyckel under equip.reasons. */
+  function canEquip(unit, def) {
+    const cls = classOf(unit);
+    switch (def.category) {
+      case 'weapon': {
+        if (!cls.weapons.includes(def.type)) return { ok: false, reason: 'wrongType' };
+        const rank = rankOf(unit.weaponExp[def.type] ?? 0);
+        if (rankIndex(rank) < rankIndex(def.rank)) return { ok: false, reason: 'rankTooLow', rank: def.rank };
+        return { ok: true };
+      }
+      case 'shield':
+        return classHas(cls, MELEE_TYPES) ? { ok: true } : { ok: false, reason: 'noShield' };
+      case 'focus':
+        return classHas(cls, [...MAGIC_TYPES, 'staff']) ? { ok: true } : { ok: false, reason: 'noFocus' };
+      case 'armor':
+        return !def.heavy || classHas(cls, MELEE_TYPES) ? { ok: true } : { ok: false, reason: 'tooHeavy' };
+      case 'ring':
+      case 'necklace':
+      case 'consumable':
+        return { ok: true };
+      default:
+        return { ok: false, reason: 'notEquippable' };
+    }
+  }
+
+  /** Ta ett föremål ur förrådskistan och utrusta det. Det gamla går tillbaka till kistan. */
+  function equipFromConvoy(state, unit, uid) {
+    const item = state.convoy.find((c) => c.uid === uid);
+    if (!item) return { ok: false, reason: 'missing' };
+    const def = ITEMS[item.id];
+    const slot = SLOT_OF[def.category];
+    if (!slot) return { ok: false, reason: 'notEquippable' };
+    const check = canEquip(unit, def);
+    if (!check.ok) return check;
+    convoyTake(state, uid);
+    const old = unit.equipment[slot];
+    unit.equipment[slot] = item;
+    if (old) convoyAdd(state, old);
+    if (slot === 'armor' || slot === 'shield' || slot === 'ring' || slot === 'necklace') clampHp(unit);
+    return { ok: true, slot };
+  }
+
+  function unequip(state, unit, slot) {
+    const item = unit.equipment[slot];
+    if (!item) return { ok: false, reason: 'empty' };
+    if (!convoyAdd(state, item)) return { ok: false, reason: 'convoyFull' };
+    unit.equipment[slot] = null;
+    clampHp(unit);
+    return { ok: true };
+  }
+
+  /** Lägg en förbrukningsvara (hela stapeln) i en av de 3 platserna. */
+  function equipConsumable(state, unit, uid, index) {
+    const item = state.convoy.find((c) => c.uid === uid);
+    if (!item || ITEMS[item.id].category !== 'consumable') return { ok: false, reason: 'notEquippable' };
+    if (index < 0 || index >= CONSUMABLE_SLOTS) return { ok: false, reason: 'notEquippable' };
+    convoyTake(state, uid);
+    const old = unit.consumables[index];
+    unit.consumables[index] = item;
+    if (old) convoyAdd(state, old);
+    return { ok: true };
+  }
+
+  function unequipConsumable(state, unit, index) {
+    const item = unit.consumables[index];
+    if (!item) return { ok: false, reason: 'empty' };
+    if (!convoyAdd(state, item)) return { ok: false, reason: 'convoyFull' };
+    unit.consumables[index] = null;
+    return { ok: true };
+  }
+
+  function clampHp(unit) {
+    unit.hp = Math.min(unit.hp, getStats(unit).hp);
+  }
+
+  /* ---------- Skills ---------- */
+  /** Är en utbytbar skill upplåst för enheten? Returnerar { unlocked, unlock }. */
+  function skillStatus(unit, skillId) {
+    const sk = SKILLS[skillId];
+    if (!sk || sk.signature) return { unlocked: false, unlock: null };
+    const u = sk.unlock;
+    let unlocked = unit.unlockedSkills.includes(skillId);
+    const element = ROSTER_BY_ID[unit.id].element;
+    if (u.type === 'level') unlocked ||= unit.level >= u.level;
+    if (u.type === 'promotion') unlocked ||= tierOf(unit) === 2;
+    if (u.type === 'element') unlocked ||= (u.element === 'any' || u.element === element) && unit.level >= ELEMENT_SKILL_LEVEL;
+    return { unlocked, unlock: u };
+  }
+
+  /** Utbytbara skills som visas för enheten (element-skills för andra element döljs). */
+  function skillList(unit) {
+    const element = ROSTER_BY_ID[unit.id].element;
+    return Object.entries(SKILLS)
+      .filter(([, sk]) => !sk.signature)
+      .filter(([, sk]) => sk.unlock.type !== 'element' || sk.unlock.element === 'any' || sk.unlock.element === element)
+      .map(([id, sk]) => ({ id, category: sk.category, ...skillStatus(unit, id) }));
+  }
+
+  function equipSkill(unit, slot, skillId) {
+    if (slot !== 'slotA' && slot !== 'slotB') return { ok: false, reason: 'badSlot' };
+    if (!skillStatus(unit, skillId).unlocked) return { ok: false, reason: 'locked' };
+    const other = slot === 'slotA' ? 'slotB' : 'slotA';
+    if (unit.skills[other] === skillId) unit.skills[other] = unit.skills[slot];
+    unit.skills[slot] = skillId;
+    clampHp(unit);
+    return { ok: true };
+  }
+
+  function unequipSkill(unit, slot) {
+    unit.skills[slot] = null;
+    clampHp(unit);
+    return { ok: true };
+  }
+
+  /* ---------- Spelstatus ---------- */
+  function createNewGame({ mode = 'casual' } = {}) {
+    if (!MODES.includes(mode)) throw new Error(`Okänt spelläge: ${mode}`);
+    const now = new Date().toISOString();
+    const state = {
+      version: SAVE_VERSION,
+      createdAt: now,
+      updatedAt: now,
+      playtimeSec: 0,
+      mode,
+      gold: 500,
+      day: 1,
+      timeOfDay: 'day',
+      currentWeather: 'clear',
+      location: 'oakhaven',
+      nextUid: 1,
+      roster: {},
+      party: [],
+      fallen: [],
+      convoy: [],
+      materials: {},
+      supports: {},
+      flags: {},
+      buffs: [],
+      stats: { battles: 0, victories: 0 },
+    };
+    for (const id of STARTING_PARTY) recruit(state, id);
+
+    // Startförråd i förrådskistan
+    [['potion', 3], ['door_key', 1], ['iron_lance', 1], ['iron_sword', 1], ['wooden_shield', 1], ['guard_ring', 1], ['luck_charm', 1]]
+      .forEach(([id, qty]) => convoyAdd(state, makeItem(state, id, qty)));
+    [['iron_ore', 4], ['herbs', 3], ['glowing_coal', 2]].forEach(([id, qty]) => addMaterial(state, id, qty));
+    return state;
+  }
+
+  /** Lägg till en karaktär i rostern. Hamnar i aktiva truppen om det finns plats. */
+  function recruit(state, charId) {
+    if (state.roster[charId]) return state.roster[charId];
+    const unit = createUnit(state, charId);
+    state.roster[charId] = unit;
+    if (state.party.length < MAX_ACTIVE_PARTY) state.party.push(charId);
+    return unit;
+  }
+
+  function supportKey(a, b) {
+    return [a, b].sort().join('_');
+  }
+
+  /** Gryning → Dag → Skymning → Natt → (nytt dygn). Används från steg 4. */
+  function advanceTime(state) {
+    const i = TIMES.indexOf(state.timeOfDay);
+    state.timeOfDay = TIMES[(i + 1) % TIMES.length];
+    if (state.timeOfDay === 'dawn') state.day += 1;
+  }
+
+  /* ---------- Validering av sparfiler ---------- */
+  /**
+   * Kontrollera att ett inläst objekt är en giltig spelstatus.
+   * Returnerar { ok, errors } – errors är tekniska beskrivningar (engelska, för loggen).
+   */
+  function validateGame(g) {
+    const errors = [];
+    const err = (m) => { if (errors.length < 20) errors.push(m); };
+    const isInt = (n, min = 0, max = Number.MAX_SAFE_INTEGER) => Number.isInteger(n) && n >= min && n <= max;
+    const isObj = (o) => o && typeof o === 'object' && !Array.isArray(o);
+
+    if (!isObj(g)) return { ok: false, errors: ['game is not an object'] };
+    if (!isInt(g.version, 1, SAVE_VERSION)) err(`unsupported version ${g.version}`);
+    if (!MODES.includes(g.mode)) err('invalid mode');
+    if (!isInt(g.gold, 0, 9999999)) err('invalid gold');
+    if (!isInt(g.day, 1)) err('invalid day');
+    if (!TIMES.includes(g.timeOfDay)) err('invalid timeOfDay');
+    if (!WEATHERS.includes(g.currentWeather)) err('invalid currentWeather');
+    if (!isInt(g.nextUid, 1)) err('invalid nextUid');
+    if (!isInt(g.playtimeSec ?? 0)) err('invalid playtimeSec');
+    if (!isObj(g.roster)) return { ok: false, errors: [...errors, 'roster missing'] };
+    if (!Array.isArray(g.party) || !Array.isArray(g.convoy) || !isObj(g.materials)) err('party/convoy/materials missing');
+    if (errors.length) return { ok: false, errors };
+
+    const uids = new Set();
+    const checkItem = (item, where, allowed) => {
+      if (!isObj(item) || !ITEMS[item.id]) { err(`${where}: unknown item`); return; }
+      const def = ITEMS[item.id];
+      if (allowed && !allowed.includes(def.category)) err(`${where}: wrong category ${def.category}`);
+      if (!isInt(item.uid, 1) || item.uid >= g.nextUid || uids.has(item.uid)) err(`${where}: bad uid`);
+      uids.add(item.uid);
+      if (def.category === 'weapon' && (!isInt(item.uses, 0, def.uses) || !isInt(item.plus ?? 0, 0, UPGRADE.maxPlus))) err(`${where}: bad weapon state`);
+      if (def.stack && !isInt(item.qty, 1, def.stack)) err(`${where}: bad quantity`);
+    };
+
+    for (const [id, u] of Object.entries(g.roster)) {
+      const where = `roster.${id}`;
+      if (!ROSTER_BY_ID[id] || !isObj(u) || u.id !== id) { err(`${where}: unknown character`); continue; }
+      const cls = CLASSES[u.classId];
+      if (!cls) { err(`${where}: unknown class`); continue; }
+      const [minL, maxL] = cls.tier === 1 ? [1, LEVELS.TIER1_MAX_LEVEL] : [LEVELS.TIER1_MAX_LEVEL + 1, LEVELS.MAX_LEVEL];
+      if (!isInt(u.level, minL, maxL)) err(`${where}: level out of range`);
+      if (!isInt(u.xp, 0, LEVELS.XP_PER_LEVEL - 1)) err(`${where}: bad xp`);
+      if (!isObj(u.stats) || STAT_KEYS.some((k) => !isInt(u.stats[k], 0, CAPS[cls.tier][k]))) err(`${where}: bad stats`);
+      if (!isInt(u.hp, 0, 999)) err(`${where}: bad hp`);
+      if (!isObj(u.weaponExp) || Object.entries(u.weaponExp).some(([t, e]) => !D.WEAPON_TYPES.includes(t) || !isInt(e, 0, RANK_EXP.S))) err(`${where}: bad weaponExp`);
+      if (!isObj(u.equipment)) { err(`${where}: equipment missing`); continue; }
+      for (const slot of EQUIP_SLOTS) {
+        const item = u.equipment[slot];
+        if (item == null) continue;
+        const allowed = Object.keys(SLOT_OF).filter((c) => SLOT_OF[c] === slot);
+        checkItem(item, `${where}.${slot}`, allowed);
+      }
+      if (!Array.isArray(u.consumables) || u.consumables.length !== CONSUMABLE_SLOTS) err(`${where}: bad consumables`);
+      else u.consumables.forEach((item, i) => { if (item != null) checkItem(item, `${where}.consumables[${i}]`, ['consumable']); });
+      if (!isObj(u.skills)) err(`${where}: skills missing`);
+      else for (const slot of ['slotA', 'slotB']) {
+        const s = u.skills[slot];
+        if (s != null && (!SKILLS[s] || SKILLS[s].signature)) err(`${where}: bad skill ${s}`);
+      }
+      if (!Array.isArray(u.unlockedSkills) || u.unlockedSkills.some((s) => !SKILLS[s])) err(`${where}: bad unlockedSkills`);
+      if (typeof u.alive !== 'boolean') err(`${where}: bad alive flag`);
+    }
+
+    if (g.party.length > MAX_ACTIVE_PARTY || new Set(g.party).size !== g.party.length || g.party.some((id) => !g.roster[id])) err('invalid party');
+    if (g.convoy.length > CONVOY_CAPACITY) err('convoy over capacity');
+    g.convoy.forEach((item, i) => checkItem(item, `convoy[${i}]`));
+    for (const [id, qty] of Object.entries(g.materials)) {
+      if (ITEMS[id]?.category !== 'material' || !isInt(qty, 0, ITEMS[id].stack)) err(`materials.${id}: invalid`);
+    }
+    if (g.supports && (!isObj(g.supports) || Object.values(g.supports).some((v) => !isInt(v, 0, 999)))) err('invalid supports');
+    return { ok: errors.length === 0, errors };
+  }
+
+  /** Uppgradera äldre sparfiler till aktuell version (inga äldre versioner finns ännu). */
+  function migrate(g) {
+    return g;
+  }
+
+  FOE.game = {
+    SAVE_FORMAT, SAVE_VERSION, MODES, TIMES, WEATHERS, ELEMENT_SKILL_LEVEL, ELEMENTS,
+    makeItem, convoyAdd, convoyTake, addMaterial, weaponStats,
+    rankOf, rankProgress, addWeaponExp,
+    createUnit, classOf, tierOf, activeSkills, getStats, getDerived,
+    maxLevelFor, isLevelCapped, gainXp, rollGrowth, promotionOptions, promote,
+    canEquip, equipFromConvoy, unequip, equipConsumable, unequipConsumable,
+    skillStatus, skillList, equipSkill, unequipSkill,
+    createNewGame, recruit, supportKey, advanceTime, validateGame, migrate,
+  };
+})(window.FOE = window.FOE || {});

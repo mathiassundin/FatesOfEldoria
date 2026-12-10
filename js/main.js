@@ -1,5 +1,5 @@
 /**
- * main.js – Initiering, inställningar, titelskärm och PWA-registrering.
+ * main.js – Uppstart, skärmar, inställningar, sparfunktion och PWA-registrering.
  *
  * Alla skript är vanliga <script>-filer (inga ES-moduler, ingen fetch) så att
  * spelet startar direkt genom att öppna index.html – ingen server eller
@@ -9,12 +9,12 @@
 'use strict';
 
 const { t, tRaw, setLanguage, detectLanguage, getLanguage } = FOE.i18n;
-const { loadSettings, saveSettings } = FOE.storage;
+const storage = FOE.storage;
 const { audio } = FOE;
-const { TitleScene, GameMasterPortrait } = FOE.renderer;
+const { TitleScene, GameMasterPortrait, getSprites, drawItemIcon } = FOE.renderer;
 const { rollDie, travelOutcome, animateD20 } = FOE.dice;
 
-const APP_VERSION = '0.1.0';
+const APP_VERSION = '0.2.0';
 const isHosted = location.protocol === 'http:' || location.protocol === 'https:';
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -23,9 +23,12 @@ const systemReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)'
 
 const state = {
   screen: 'title',
-  settings: loadSettings(),
+  settings: storage.loadSettings(),
+  game: null,          // gameState (js/game.js) eller null
   rolling: false,
-  speech: null, // funktion som returnerar spelledarens aktuella replik (översätts om vid språkbyte)
+  speech: null,        // funktion som returnerar spelledarens aktuella replik (översätts om vid språkbyte)
+  partySpeech: null,
+  playClock: performance.now(),
 };
 
 let scene;
@@ -65,35 +68,140 @@ function applySettings() {
 
 function updateSetting(key, value) {
   state.settings[key] = value;
-  saveSettings(state.settings);
+  storage.saveSettings(state.settings);
   applySettings();
 }
 
+/** Byt språk och översätt allt dynamiskt innehåll. */
+function changeLanguage(lang) {
+  setLanguage(lang);
+  applySettings();
+  renderSpeech();
+  renderMenu();
+  renderSavePanel();
+  if (state.screen === 'party') FOE.partyScreen.render();
+}
+
+/* ---------- Spelstatus och auto-save ---------- */
+function persist() {
+  if (!state.game) return false;
+  const now = performance.now();
+  state.game.playtimeSec += Math.floor((now - state.playClock) / 1000);
+  state.playClock = now;
+  return storage.saveGame(state.game);
+}
+
+function loadSavedGame() {
+  const r = storage.loadGame();
+  if (r.ok) state.game = r.game;
+  else if (r.reason !== 'noSave') console.warn('[save] Kunde inte läsa sparfilen:', r.reason);
+  return r;
+}
+
+/* ---------- Bekräftelsedialog ---------- */
+function confirmDialog(message) {
+  const dialog = $('#confirm-dialog');
+  $('#confirm-message').textContent = message;
+  dialog.returnValue = '';
+  dialog.showModal();
+  dialog.querySelector('button[value="no"]').focus();
+  return new Promise((resolve) => {
+    dialog.addEventListener('close', () => resolve(dialog.returnValue === 'yes'), { once: true });
+  });
+}
+
+/* ---------- Flikar (WAI-ARIA tabs) ---------- */
+function bindTabs(tablist, onSelect) {
+  const tabs = () => [...tablist.querySelectorAll('[role="tab"]')];
+  tablist.addEventListener('click', (e) => {
+    const tab = e.target.closest('[role="tab"]');
+    if (tab) onSelect(tab, { focus: false });
+  });
+  tablist.addEventListener('keydown', (e) => {
+    const list = tabs();
+    const i = list.indexOf(document.activeElement);
+    if (i < 0) return;
+    const key = e.key.toLowerCase();
+    let next = null;
+    if (key === 'arrowdown' || key === 'arrowright' || key === 's' || key === 'd') next = (i + 1) % list.length;
+    if (key === 'arrowup' || key === 'arrowleft' || key === 'w' || key === 'a') next = (i - 1 + list.length) % list.length;
+    if (key === 'home') next = 0;
+    if (key === 'end') next = list.length - 1;
+    if (next == null) return;
+    e.preventDefault();
+    onSelect(list[next], { focus: true });
+  });
+}
+
+function selectTab(tablist, tab, { focus }) {
+  for (const t2 of tablist.querySelectorAll('[role="tab"]')) {
+    const on = t2 === tab;
+    t2.setAttribute('aria-selected', String(on));
+    t2.tabIndex = on ? 0 : -1;
+    document.getElementById(t2.getAttribute('aria-controls')).hidden = !on;
+  }
+  if (focus) tab.focus();
+}
+
+/* ---------- Inställningsdialogen (konceptbild 9) ---------- */
 function fillSettingsForm(form) {
   const s = state.settings;
   for (const el of form.elements) {
-    if (!el.name || !(el.name in s)) continue;
+    if (!el.name) continue;
+    if (el.name === 'language') { el.checked = el.value === getLanguage(); continue; }
+    if (!(el.name in s)) continue;
     if (el.type === 'checkbox') el.checked = s[el.name];
     else if (el.type === 'radio') el.checked = s[el.name] === el.value;
-    else if (el.name === 'language') el.value = getLanguage();
     else el.value = s[el.name];
   }
-  form.querySelectorAll('output[data-for]').forEach((out) => {
-    out.textContent = `${s[out.dataset.for]}%`;
-  });
+  form.querySelectorAll('output[data-for]').forEach((out) => { out.textContent = `${s[out.dataset.for]}%`; });
+}
+
+function formatTime(iso) {
+  try {
+    return new Intl.DateTimeFormat(getLanguage(), { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
+  } catch {
+    return iso;
+  }
+}
+
+function renderSavePanel() {
+  $('#storage-warning').hidden = storage.canStore;
+  const g = state.game;
+  $('#save-summary').textContent = g
+    ? t('save.summary', { mode: t(`modes.${g.mode}`), day: g.day, heroes: Object.keys(g.roster).length, gold: g.gold })
+    : t('save.noSave');
+  const when = storage.lastSavedAt();
+  $('#save-time').textContent = g && when ? t('save.lastSaved', { time: formatTime(when) }) : '';
+  const del = $('[data-action="delete-save"]');
+  del.toggleAttribute('hidden', !g);
+  const exp = $('[data-action="export"]');
+  if (g) exp.removeAttribute('aria-disabled');
+  else exp.setAttribute('aria-disabled', 'true');
 }
 
 function bindSettingsDialog() {
   const dialog = $('#settings-dialog');
   const form = $('#settings-form');
+  const tablist = $('.settings__tabs');
+  let snapshot = null;
+
+  bindTabs(tablist, (tab, opts) => { selectTab(tablist, tab, opts); audio.play('click'); });
 
   form.addEventListener('input', (e) => {
     const el = e.target;
     if (!el.name) return;
+    if (el.name === 'language') {
+      updateSetting('language', el.value);
+      changeLanguage(el.value);
+      audio.play('toggle');
+      return;
+    }
     switch (el.type) {
       case 'checkbox':
         updateSetting(el.name, el.checked);
-        audio.play('toggle');
+        audio.play(el.name === 'diceSoundEnabled' && el.checked ? 'diceLand' : 'toggle');
+        if (el.name === 'voiceEnabled' && el.checked) audio.speak(t('settings.voice'));
         break;
       case 'radio':
         updateSetting(el.name, el.value);
@@ -107,27 +215,102 @@ function bindSettingsDialog() {
         break;
       }
       default:
-        if (el.name === 'language') {
-          updateSetting('language', el.value);
-          setLanguage(el.value);
-          applySettings(); // översätt dynamiska etiketter
-          renderSpeech();
-        } else {
-          updateSetting(el.name, el.value);
-        }
+        updateSetting(el.name, el.value);
     }
   });
 
-  dialog.addEventListener('close', () => {
+  /** Stäng utan att spara: återställ inställningarna som de var när dialogen öppnades. */
+  function back() {
+    const changedSomething = snapshot && JSON.stringify(snapshot) !== JSON.stringify(state.settings);
+    if (changedSomething) {
+      const langBefore = getLanguage();
+      state.settings = { ...snapshot };
+      storage.saveSettings(state.settings);
+      applySettings();
+      const lang = state.settings.language ?? detectLanguage();
+      if (lang !== langBefore) changeLanguage(lang);
+    }
+    dialog.close();
     audio.play('cancel');
+    if (changedSomething) announce(t('settings.reverted'));
+  }
+
+  function saveAndClose() {
+    storage.saveSettings(state.settings);
+    persist();
+    dialog.close();
+    audio.play('confirm');
     announce(t('settings.saved'));
+  }
+
+  dialog.addEventListener('cancel', (e) => { e.preventDefault(); back(); });
+
+  form.addEventListener('click', async (e) => {
+    const btn = e.target.closest('button[data-action]');
+    if (!btn) return;
+    switch (btn.dataset.action) {
+      case 'back': back(); break;
+      case 'save-close': saveAndClose(); break;
+      case 'export': exportSave(); break;
+      case 'import': $('#import-file').click(); break;
+      case 'delete-save': await deleteSave(); break;
+    }
   });
 
-  return () => {
+  return (tabId = 'stab-audio') => {
+    snapshot = { ...state.settings };
     fillSettingsForm(form);
+    renderSavePanel();
+    selectTab(tablist, document.getElementById(tabId), { focus: false });
     dialog.showModal();
+    document.getElementById(tabId).focus();
     audio.play('confirm');
   };
+}
+
+/* ---------- Export / import / radera ---------- */
+function exportSave() {
+  if (!state.game) {
+    audio.play('cancel');
+    announce(t('save.exportNone'), { assertive: true });
+    return;
+  }
+  persist();
+  const file = storage.exportGame(state.game);
+  audio.play('confirm');
+  announce(t('save.exported', { file }));
+}
+
+async function importSave(file) {
+  const r = await storage.importGameFile(file);
+  if (!r.ok) {
+    audio.play('fumble');
+    announce(t(`save.errors.${r.reason}`), { assertive: true });
+    return;
+  }
+  if (state.game && !(await confirmDialog(t('save.importConfirm')))) return;
+  state.game = r.game;
+  state.playClock = performance.now();
+  persist();
+  audio.play('levelUp');
+  announce(t('save.imported'));
+  renderMenu();
+  renderSavePanel();
+  if (state.screen === 'party') FOE.partyScreen.render();
+  say(() => t('gm.imported'));
+  sayParty(() => t('gm.imported'));
+}
+
+async function deleteSave() {
+  if (!state.game) return;
+  if (!(await confirmDialog(t('save.deleteConfirm')))) return;
+  storage.deleteSave();
+  state.game = null;
+  audio.play('cancel');
+  announce(t('save.deleted'));
+  renderMenu();
+  renderSavePanel();
+  if (state.screen === 'party') showScreen('title');
 }
 
 /* ---------- Spelledaren ---------- */
@@ -135,19 +318,28 @@ function say(producer) {
   state.speech = producer;
   renderSpeech();
   gm?.talk(1200);
+  if (state.screen === 'title') audio.speak(producer());
+}
+
+function sayParty(producer) {
+  state.partySpeech = producer;
+  renderSpeech();
+  if (state.screen === 'party') audio.speak(producer());
 }
 
 function renderSpeech() {
   if (state.speech) $('#gm-speech').textContent = state.speech();
+  if (state.partySpeech) $('#party-gm-text').textContent = state.partySpeech();
 }
 
 function greet() {
   const lines = tRaw('gm.greetings');
   const index = Math.floor(Math.random() * (Array.isArray(lines) ? lines.length : 1));
-  say(() => {
+  state.speech = () => {
     const list = tRaw('gm.greetings');
     return Array.isArray(list) ? list[index] : String(list);
-  });
+  };
+  renderSpeech();
 }
 
 function bindGmPanel() {
@@ -194,9 +386,34 @@ async function rollTravelDie() {
   btn.removeAttribute('aria-disabled');
 }
 
+/* ---------- Skärmar ---------- */
+function showScreen(name) {
+  state.screen = name;
+  document.body.dataset.screen = name;
+  $('#screen-title').hidden = name !== 'title';
+  $('#screen-party').hidden = name !== 'party';
+  $('#btn-to-title').hidden = name === 'title';
+
+  if (name === 'title') {
+    scene.start();
+    requestAnimationFrame(layoutScene);
+    renderMenu();
+  } else {
+    scene.stop();
+  }
+  if (name === 'party') FOE.partyScreen.render();
+  $('#main').scrollTop = 0;
+}
+
+function renderMenu() {
+  const hasGame = !!state.game;
+  $('#menu-continue').hidden = !hasGame;
+  $('[data-action="new-game"]').classList.toggle('btn--primary', !hasGame);
+}
+
 /* ---------- Titelskärm ---------- */
 function layoutScene() {
-  if (!scene) return;
+  if (!scene || state.screen !== 'title') return;
   const canvasRect = scene.canvas.getBoundingClientRect();
   const overlayRect = $('.title-overlay').getBoundingClientRect();
   const panelRect = $('#gm-panel').getBoundingClientRect();
@@ -207,33 +424,56 @@ function layoutScene() {
   scene.setGroundY(top + (bottom - top) * 0.7);
 }
 
+function bindNewGameDialog() {
+  const dialog = $('#newgame-dialog');
+  dialog.addEventListener('close', () => {
+    if (dialog.returnValue !== 'start') { audio.play('cancel'); return; }
+    const mode = new FormData($('#newgame-form')).get('mode') || 'casual';
+    state.game = FOE.game.createNewGame({ mode });
+    state.playClock = performance.now();
+    persist();
+    audio.play('levelUp');
+    announce(t('newGame.started', { mode: t(`modes.${mode}`) }));
+    sayParty(() => t('gm.newGame'));
+    showScreen('party');
+    FOE.partyScreen.selectHero(state.game.party[0], { silent: true });
+    $('#party-title').focus();
+  });
+  return () => {
+    $('#newgame-overwrite').hidden = !state.game;
+    dialog.returnValue = '';
+    dialog.showModal();
+    audio.play('confirm');
+  };
+}
+
+function continueGame() {
+  if (!state.game) return;
+  audio.play('confirm');
+  sayParty(() => t('gm.welcomeBack'));
+  showScreen('party');
+  $('#party-title').focus();
+}
+
 function bindMainMenu() {
   const menu = $('.main-menu');
   const openSettings = bindSettingsDialog();
+  const openNewGame = bindNewGameDialog();
 
   menu.addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-action]');
     if (!btn) return;
     switch (btn.dataset.action) {
-      case 'new-game':
-        audio.play('confirm');
-        say(() => t('gm.notYetWritten'));
-        announce(t('gm.notYetWritten'));
-        break;
-      case 'codex':
-        audio.play('confirm');
-        say(() => t('gm.codexSoon'));
-        announce(t('gm.codexSoon'));
-        break;
-      case 'settings':
-        openSettings();
-        break;
+      case 'continue': continueGame(); break;
+      case 'new-game': openNewGame(); break;
+      case 'codex': openSettings('stab-guide'); break;
+      case 'settings': openSettings(); break;
     }
   });
 
   // Piltangenter (och W/S) flyttar fokus i menyn
   menu.addEventListener('keydown', (e) => {
-    const buttons = [...menu.querySelectorAll('button')];
+    const buttons = [...menu.querySelectorAll('li:not([hidden]) button')];
     const i = buttons.indexOf(document.activeElement);
     if (i < 0) return;
     const key = e.key.toLowerCase();
@@ -249,12 +489,32 @@ function bindMainMenu() {
     }
   });
 
-  $('#btn-settings').addEventListener('click', openSettings);
+  $('#btn-settings').addEventListener('click', () => openSettings());
+  $('#btn-guide').addEventListener('click', () => openSettings('stab-guide'));
+  $('#btn-to-title').addEventListener('click', () => {
+    persist();
+    audio.play('cancel');
+    showScreen('title');
+    $('.main-menu button:not([hidden])')?.focus();
+  });
   $('#btn-mute').addEventListener('click', () => {
     updateSetting('muted', !state.settings.muted);
     if (!state.settings.muted) audio.play('confirm');
   });
   $('#btn-roll').addEventListener('click', rollTravelDie);
+  $('#import-file').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (file) importSave(file); // ingen fil = spelaren avbröt filväljaren
+  });
+
+  // Esc på truppskärmen leder tillbaka till huvudmenyn (dialoger hanterar sin egen Esc)
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && state.screen === 'party' && !document.querySelector('dialog[open]')) {
+      e.preventDefault();
+      $('#btn-to-title').click();
+    }
+  });
 }
 
 /* ---------- Ljud: lås upp vid första gesten ---------- */
@@ -272,13 +532,16 @@ function bindAudioUnlock() {
 function bindLifecycle() {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
+      persist();
       audio.suspend();
       scene?.stop();
     } else {
+      state.playClock = performance.now();
       audio.resume();
       if (state.screen === 'title') scene?.start();
     }
   });
+  window.addEventListener('pagehide', () => persist());
 
   systemReducedMotion.addEventListener('change', applySettings);
 
@@ -337,20 +600,35 @@ function boot() {
   gm.reducedMotion = prefersReducedMotion();
   gm.startIdle();
 
+  // Spelledarens lilla porträtt på truppskärmen och ikonerna i spelguiden
+  const partyGm = $('#party-gm-sprite').getContext('2d');
+  partyGm.imageSmoothingEnabled = false;
+  partyGm.drawImage(getSprites().gm.idle.canvas, 0, 0);
+  document.querySelectorAll('canvas[data-item-icon]').forEach((c) => drawItemIcon(c, c.dataset.itemIcon));
+
+  const loaded = loadSavedGame();
+
+  FOE.partyScreen.init({
+    getGame: () => state.game,
+    onChange: persist,
+    announce,
+  });
+  sayParty(() => t('gm.party'));
+
   applySettings();
   bindMainMenu();
   bindGmPanel();
   bindAudioUnlock();
   bindLifecycle();
 
-  scene.start();
-  layoutScene();
+  showScreen('title');
   greet();
+  if (!loaded.ok && loaded.reason !== 'noSave') say(() => t('gm.loadFailed'));
   audio.playMusic('campfire'); // startar när ljudet låsts upp av en användargest
   enablePwa();
 }
 
-FOE.app = { APP_VERSION, announce, state };
+FOE.app = { APP_VERSION, announce, state, persist, showScreen };
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
 else boot();

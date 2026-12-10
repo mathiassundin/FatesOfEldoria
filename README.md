@@ -15,6 +15,10 @@ Specifikation (båda gäller, tillägget kompletterar grunddokumentet):
 
 Därför används inga ES-moduler och ingen `fetch()`, som webbläsare blockerar för lokala filer. Alla skript är vanliga `<script defer>` som delar namnrymden `window.FOE`, och språktexterna ligger i `locales/*.js`.
 
+### Sparfil
+
+Spelet sparas automatiskt i webbläsarens `localStorage` efter varje händelse, med en backup av förra sparningen. Under **Inställningar → Spara** kan äventyret exporteras som en `.json`-fil och importeras igen, t.ex. på en annan enhet. Det fungerar även när spelet öppnas som lokal fil.
+
 ### Installera som app (valfritt)
 
 Webbläsare tillåter bara PWA-installation för sidor som ligger på en webbadress. Lägger man upp mappen på t.ex. GitHub Pages kopplar `main.js` automatiskt in `manifest.json` och `sw.js`. Då kan spelet installeras på hemskärmen och fungerar offline. När spelet öppnas som lokal fil hoppas detta över, eftersom spelet då redan körs helt lokalt.
@@ -22,18 +26,25 @@ Webbläsare tillåter bara PWA-installation för sidor som ligger på en webbadr
 ## Struktur
 
 ```
-index.html            Semantiska landmärken, aria-live-regioner, inställningsdialog
-manifest.json, sw.js  PWA (används endast när spelet ligger på en webbadress)
-css/main.css          Tema-variabler, högkontrast, minska rörelse, komponenter
-css/responsive.css    Mobile-first: porträtt, landskap, desktop
-js/main.js            Uppstart, inställningar, titelskärm, PWA-registrering
-js/i18n.js            sv/en med automatisk detektering (språk → tidszon)
-js/storage.js         localStorage med validering av inställningar
-js/audio.js           Syntade ljudeffekter + chiptune-sequencer
-js/renderer.js        Pixel-art-motor: sprites som teckenmatriser, titelscen
-js/dice.js            D20 (krypto-slump), resetabell, tärningsanimation
-locales/sv.js, en.js  Alla texter ("Fates of Eldoria" översätts aldrig)
-icons/*.svg           Pixel-art-ikoner som SVG-rektanglar
+index.html              Semantiska landmärken, aria-live-regioner, dialoger
+manifest.json, sw.js    PWA (används endast när spelet ligger på en webbadress)
+css/main.css            Trä/pergament-tema, högkontrast, minska rörelse, komponenter
+css/responsive.css      Mobile-first: porträtt, landskap, desktop
+js/main.js              Uppstart, skärmar, inställningar, sparfil, PWA-registrering
+js/i18n.js              sv/en med automatisk detektering (språk → tidszon)
+js/storage.js           localStorage: inställningar, autosave + backup, export/import
+js/audio.js             Syntade ljudeffekter, röst-bleeps, chiptune-sequencer
+js/renderer.js          Pixel-art-motor: sprites, titelscen, porträtt, föremålsikoner
+js/dice.js              D20 (krypto-slump), resetabell, tärningsanimation
+js/game.js              gameState: enheter, stats, XP, uppgradering, utrustning, skills
+js/partyScreen.js       Truppskärmen: hjältar, stats, utrustning, förråd, skills
+js/data/classes.js      Klasser i Tier 1/2, stat-tak, nivåer
+js/data/items.js        Vapen, sköldar, rustningar, smycken, förbrukningsvaror, material, recept
+js/data/skills.js       Signatur-skills och utbytbara skills
+js/data/roster.js       De 25 hjältarna
+locales/sv.js, en.js    Gränssnittstexter ("Fates of Eldoria" översätts aldrig)
+locales/data.*.js       Namn och beskrivningar för klasser, föremål, skills och hjältar
+icons/*.svg             Pixel-art-ikoner som SVG-rektanglar
 ```
 
 **Nya skriptfiler** behöver läggas till på två ställen: som `<script defer>` i `index.html` (i beroendeordning, `main.js` sist) och i `PRECACHE` i `sw.js`. Höj `CACHE_VERSION` i `sw.js` och `APP_VERSION` i `js/main.js` vid varje release.
@@ -41,9 +52,11 @@ icons/*.svg           Pixel-art-ikoner som SVG-rektanglar
 ## Status
 
 - [x] **Steg 1 – Grund & vision:** teknisk grund, pixel-art-motor, ljudmotor, i18n, PWA, responsiv layout, WCAG-bas, titelskärm med spelledare och D20
-- [ ] Världskarta & Pen-and-Paper-läge (sektion 4)
-- [ ] Stridssystem (sektion 5)
-- [ ] Progression, roster & crafting (sektion 6)
-- [ ] Dungeons, raids & sidouppdrag (sektion 7)
-- [ ] Spelguide/Codex (sektion 8.2)
-- [ ] Sparfiler: auto-save, export/import (sektion 9)
+- [x] **Steg 2 – Speldata & tema:** 25 hjältar, klasser i Tier 1/2, vapen, vapenranker, skills, föremål och recept, truppskärm med utrustning och skills, sparfil med autosave och export/import, trä- och pergamenttema
+- [ ] Steg 3 – Stridsmotor (sektion 5)
+- [ ] Steg 4 – Världskarta & Pen-and-Paper-läge (sektion 4)
+- [ ] Steg 5 – Oakhaven: smedja, marknad, gille, taverna (sektion 6)
+- [ ] Steg 6 – Lägret
+- [ ] Steg 7 – Krogspel
+- [ ] Steg 8 – Dungeons, raids & endgame (sektion 7)
+- [ ] Steg 9 – Story, sidouppdrag & spelguide (sektion 8.2)

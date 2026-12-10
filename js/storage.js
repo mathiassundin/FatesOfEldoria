@@ -1,15 +1,21 @@
 /**
  * storage.js – Beständig lagring i localStorage.
  *
- * Steg 1: inställningar. Senare steg bygger ut med auto-save av spelstatus
- * samt export/import av .json-filer med validering.
+ * - Inställningar (foe.settings) med typkontroll.
+ * - Spelstatus: auto-save (foe.save.auto) efter varje händelse, med en
+ *   reservkopia (foe.save.backup) av föregående sparning.
+ * - Export till nedladdningsbar .json och import med validering.
+ *   Båda fungerar från file:// (Blob-länk respektive FileReader, ingen fetch).
  */
 (function (FOE) {
   'use strict';
 
   const PREFIX = 'foe.';
   const SETTINGS_KEY = 'settings';
-  const SETTINGS_VERSION = 1;
+  const SAVE_KEY = 'save.auto';
+  const BACKUP_KEY = 'save.backup';
+  const SETTINGS_VERSION = 2;
+  const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 
   const DEFAULT_SETTINGS = Object.freeze({
     version: SETTINGS_VERSION,
@@ -18,6 +24,8 @@
     sfxVolume: 70,             // 0–100
     bgmEnabled: true,
     bgmVolume: 45,             // 0–100
+    voiceEnabled: true,        // röst-bleeps i dialoger
+    diceSoundEnabled: true,    // tärningsljud
     muted: false,              // snabb-mute i toppfältet
     animationSpeed: 'normal',  // 'normal' | 'fast' | 'skip'
     highContrast: false,
@@ -59,6 +67,11 @@
     }
   }
 
+  function remove(key) {
+    if (canStore) localStorage.removeItem(PREFIX + key);
+  }
+
+  /* ---------- Inställningar ---------- */
   /** Säkerställ att varje värde har rätt typ/intervall; okända nycklar kastas. */
   function sanitizeSettings(input) {
     const out = { ...DEFAULT_SETTINGS };
@@ -71,7 +84,7 @@
     };
     const oneOf = (k, allowed) => { if (allowed.includes(input[k])) out[k] = input[k]; };
 
-    ['sfxEnabled', 'bgmEnabled', 'muted', 'highContrast', 'colorblindPatterns'].forEach(bool);
+    ['sfxEnabled', 'bgmEnabled', 'voiceEnabled', 'diceSoundEnabled', 'muted', 'highContrast', 'colorblindPatterns'].forEach(bool);
     ['sfxVolume', 'bgmVolume'].forEach(vol);
     oneOf('animationSpeed', ['normal', 'fast', 'skip']);
     oneOf('reduceMotion', ['system', 'on', 'off']);
@@ -87,5 +100,106 @@
     return writeJSON(SETTINGS_KEY, sanitizeSettings(settings));
   }
 
-  FOE.storage = { SETTINGS_VERSION, DEFAULT_SETTINGS, readJSON, writeJSON, sanitizeSettings, loadSettings, saveSettings };
+  /* ---------- Spelstatus ---------- */
+  /** Packa spelstatus i ett sparkuvert med format och version. */
+  function wrap(game) {
+    return { format: FOE.game.SAVE_FORMAT, version: FOE.game.SAVE_VERSION, savedAt: new Date().toISOString(), game };
+  }
+
+  /**
+   * Packa upp och validera ett sparkuvert.
+   * Returnerar { ok: true, game } eller { ok: false, reason } där reason är en i18n-nyckel under save.errors.
+   */
+  function unwrap(envelope) {
+    if (!envelope || typeof envelope !== 'object' || envelope.format !== FOE.game.SAVE_FORMAT) return { ok: false, reason: 'notASave' };
+    if (!Number.isInteger(envelope.version) || envelope.version > FOE.game.SAVE_VERSION) return { ok: false, reason: 'tooNew' };
+    const game = FOE.game.migrate(envelope.game);
+    const result = FOE.game.validateGame(game);
+    if (!result.ok) {
+      console.warn('[storage] Ogiltig sparfil:', result.errors);
+      return { ok: false, reason: 'invalid' };
+    }
+    return { ok: true, game, savedAt: envelope.savedAt };
+  }
+
+  function hasSave() {
+    return readJSON(SAVE_KEY) != null;
+  }
+
+  /** Läs auto-save. Faller tillbaka på reservkopian om den senaste är trasig. */
+  function loadGame() {
+    for (const key of [SAVE_KEY, BACKUP_KEY]) {
+      const env = readJSON(key);
+      if (!env) continue;
+      const r = unwrap(env);
+      if (r.ok) return r;
+    }
+    return { ok: false, reason: hasSave() ? 'invalid' : 'noSave' };
+  }
+
+  function saveGame(game) {
+    if (!canStore) return false;
+    game.updatedAt = new Date().toISOString();
+    const previous = localStorage.getItem(PREFIX + SAVE_KEY);
+    if (previous) {
+      try { localStorage.setItem(PREFIX + BACKUP_KEY, previous); } catch { /* full lagring – hoppa över reservkopian */ }
+    }
+    return writeJSON(SAVE_KEY, wrap(game));
+  }
+
+  function deleteSave() {
+    remove(SAVE_KEY);
+    remove(BACKUP_KEY);
+  }
+
+  /** Tidpunkt för senaste auto-save (ISO-sträng) eller null. */
+  function lastSavedAt() {
+    return readJSON(SAVE_KEY)?.savedAt ?? null;
+  }
+
+  /* ---------- Export / import (.json) ---------- */
+  function exportFileName(game) {
+    const d = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    return `fates-of-eldoria-${game.mode}-dag${game.day}-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.json`;
+  }
+
+  /** Ladda ned spelstatus som .json. Fungerar även från file://. */
+  function exportGame(game) {
+    const blob = new Blob([JSON.stringify(wrap(game), null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = exportFileName(game);
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return a.download;
+  }
+
+  /** Läs och validera en vald .json-fil. Löser upp till samma format som unwrap(). */
+  function importGameFile(file) {
+    return new Promise((resolve) => {
+      if (!file) return resolve({ ok: false, reason: 'noFile' });
+      if (file.size > MAX_IMPORT_BYTES) return resolve({ ok: false, reason: 'tooLarge' });
+      const reader = new FileReader();
+      reader.onerror = () => resolve({ ok: false, reason: 'unreadable' });
+      reader.onload = () => {
+        let data;
+        try {
+          data = JSON.parse(String(reader.result));
+        } catch {
+          return resolve({ ok: false, reason: 'notJson' });
+        }
+        resolve(unwrap(data));
+      };
+      reader.readAsText(file);
+    });
+  }
+
+  FOE.storage = {
+    SETTINGS_VERSION, DEFAULT_SETTINGS, canStore, readJSON, writeJSON, sanitizeSettings, loadSettings, saveSettings,
+    hasSave, loadGame, saveGame, deleteSave, lastSavedAt, exportGame, importGameFile, unwrap,
+  };
 })(window.FOE = window.FOE || {});

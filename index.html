@@ -5,20 +5,28 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Fates of Eldoria</title>
   <meta name="description" content="Fates of Eldoria – a turn-based tactical pixel RPG with dice, a Game Master and permadeath.">
-  <meta name="theme-color" content="#1a1c2c">
+  <meta name="theme-color" content="#2e1e14">
   <meta name="color-scheme" content="dark">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" href="css/responsive.css">
   <!-- Vanliga skript (inga moduler/fetch): spelet startar direkt från index.html utan server.
-       manifest.json + sw.js kopplas in av main.js endast när spelet ligger på en webbadress. -->
+       Ordningen spelar roll. manifest.json + sw.js kopplas in av main.js endast när spelet ligger på en webbadress. -->
   <script defer src="locales/sv.js"></script>
+  <script defer src="locales/data.sv.js"></script>
   <script defer src="locales/en.js"></script>
+  <script defer src="locales/data.en.js"></script>
   <script defer src="js/i18n.js"></script>
+  <script defer src="js/data/classes.js"></script>
+  <script defer src="js/data/items.js"></script>
+  <script defer src="js/data/skills.js"></script>
+  <script defer src="js/data/roster.js"></script>
+  <script defer src="js/game.js"></script>
   <script defer src="js/storage.js"></script>
   <script defer src="js/audio.js"></script>
   <script defer src="js/renderer.js"></script>
   <script defer src="js/dice.js"></script>
+  <script defer src="js/partyScreen.js"></script>
   <script defer src="js/main.js"></script>
 </head>
 <body data-screen="title">
@@ -29,8 +37,22 @@
   <div id="live-assertive" class="visually-hidden" aria-live="assertive" aria-atomic="true"></div>
 
   <header class="topbar">
-    <span class="topbar__brand" aria-hidden="true">Fates of Eldoria</span>
+    <div class="topbar__start">
+      <button type="button" id="btn-to-title" class="icon-btn" hidden
+              data-i18n-aria-label="topbar.toTitle" aria-label="Till huvudmenyn">
+        <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false" shape-rendering="crispEdges">
+          <path d="M6 3h2v2H7v1h7v4H7v1h1v2H6v-1H5v-1H4v-1H3V9H2V7h1V6h1V5h1V4h1z"/>
+        </svg>
+      </button>
+      <span class="topbar__brand" aria-hidden="true">Fates of Eldoria</span>
+    </div>
     <div class="topbar__actions">
+      <button type="button" id="btn-guide" class="icon-btn"
+              data-i18n-aria-label="topbar.openGuide" aria-label="Öppna spelguiden">
+        <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false" shape-rendering="crispEdges">
+          <path d="M1 3h5l2 1 2-1h5v10h-5l-2 1-2-1H1zM2 4v8h4l1 1V5L6 4zm7 1v8l1-1h4V4h-4zM3 6h3v1H3zm0 2h3v1H3zm7-2h3v1h-3zm0 2h3v1h-3z"/>
+        </svg>
+      </button>
       <button type="button" id="btn-mute" class="icon-btn" aria-pressed="false"
               data-i18n-aria-label="settings.muteAll" aria-label="Stäng av allt ljud">
         <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false" shape-rendering="crispEdges">
@@ -48,23 +70,37 @@
   </header>
 
   <main id="main" tabindex="-1">
+    <!-- ===================== Titelskärm ===================== -->
     <section id="screen-title" class="screen screen--title" aria-labelledby="game-title">
       <canvas id="title-scene" class="scene-canvas" role="img"
               data-i18n-aria-label="title.sceneDescription"
-              aria-label="Tre hjältar vilar vid en lägereld under stjärnhimlen, med Oakhavens slott i bakgrunden."></canvas>
+              aria-label="Tre hjältar vilar vid en lägereld i skymningen, med Oakhavens slott i bakgrunden."></canvas>
 
       <div class="title-overlay">
         <hgroup class="logo">
-          <h1 id="game-title" class="logo__title">
-            <span class="logo__fates">Fates of</span>
-            <span class="logo__eldoria">Eldoria</span>
-          </h1>
+          <svg class="logo__crest" viewBox="0 0 48 18" aria-hidden="true" focusable="false" shape-rendering="crispEdges">
+            <!-- Vänster tärning -->
+            <rect x="2" y="5" width="12" height="12" fill="#1a100c"/><rect x="3" y="6" width="10" height="10" fill="#efe0bd"/>
+            <rect x="3" y="14" width="10" height="2" fill="#c9b38a"/>
+            <rect x="5" y="8" width="2" height="2" fill="#5a2a1a"/><rect x="9" y="12" width="2" height="2" fill="#5a2a1a"/><rect x="7" y="10" width="2" height="2" fill="#5a2a1a"/>
+            <!-- Sköld -->
+            <rect x="17" y="1" width="14" height="11" fill="#1a100c"/><rect x="18" y="12" width="12" height="2" fill="#1a100c"/><rect x="20" y="14" width="8" height="2" fill="#1a100c"/><rect x="22" y="16" width="4" height="2" fill="#1a100c"/>
+            <rect x="18" y="2" width="12" height="10" fill="#e0b040"/><rect x="19" y="12" width="10" height="2" fill="#e0b040"/><rect x="21" y="14" width="6" height="2" fill="#e0b040"/>
+            <rect x="19" y="3" width="10" height="9" fill="#3d5f8a"/><rect x="20" y="12" width="8" height="1" fill="#3d5f8a"/><rect x="22" y="13" width="4" height="2" fill="#2c4668"/>
+            <rect x="23" y="4" width="2" height="9" fill="#f3e6c8"/><rect x="20" y="6" width="8" height="2" fill="#f3e6c8"/>
+            <!-- Höger tärning -->
+            <rect x="34" y="5" width="12" height="12" fill="#1a100c"/><rect x="35" y="6" width="10" height="10" fill="#efe0bd"/>
+            <rect x="35" y="14" width="10" height="2" fill="#c9b38a"/>
+            <rect x="37" y="8" width="2" height="2" fill="#5a2a1a"/><rect x="41" y="8" width="2" height="2" fill="#5a2a1a"/><rect x="37" y="12" width="2" height="2" fill="#5a2a1a"/><rect x="41" y="12" width="2" height="2" fill="#5a2a1a"/>
+          </svg>
+          <h1 id="game-title" class="logo__plaque"><span class="logo__text">Fates of Eldoria</span></h1>
           <p class="logo__tagline" data-i18n="title.tagline">Ett taktiskt rollspel där ödet avgörs av tärningen</p>
         </hgroup>
 
         <nav class="main-menu" aria-labelledby="main-menu-label">
           <h2 id="main-menu-label" class="visually-hidden" data-i18n="menu.label">Huvudmeny</h2>
           <ul role="list">
+            <li id="menu-continue" hidden><button type="button" class="btn btn--primary" data-action="continue" data-i18n="menu.continue">Fortsätt</button></li>
             <li><button type="button" class="btn btn--primary" data-action="new-game" data-i18n="menu.newGame">Nytt äventyr</button></li>
             <li><button type="button" class="btn" data-action="codex" data-i18n="menu.codex">Spelguide</button></li>
             <li><button type="button" class="btn" data-action="settings" data-i18n="menu.settings">Inställningar</button></li>
@@ -94,92 +130,311 @@
         </div>
       </aside>
     </section>
+
+    <!-- ===================== Truppen / karaktärsvy (konceptbild 7 och 12) ===================== -->
+    <section id="screen-party" class="screen screen--party" aria-labelledby="party-title" hidden>
+      <div class="party">
+        <header class="party__header">
+          <div class="party__heading">
+            <h2 id="party-title" tabindex="-1" data-i18n="party.title">Truppen</h2>
+            <p class="party__meta"><span id="party-day"></span> · <span id="party-active"></span></p>
+          </div>
+          <p class="gold-badge"><span class="visually-hidden" data-i18n="party.goldLabel">Guld</span><span id="party-gold"></span></p>
+        </header>
+
+        <p class="gm-note" id="party-gm"><canvas class="gm-note__sprite" id="party-gm-sprite" width="16" height="16" aria-hidden="true"></canvas><span id="party-gm-text"></span></p>
+
+        <nav class="hero-strip" aria-labelledby="hero-strip-label">
+          <h3 id="hero-strip-label" class="visually-hidden" data-i18n="party.heroes">Hjältar</h3>
+          <ul id="hero-list" class="hero-strip__list" role="list"></ul>
+        </nav>
+
+        <div class="party__body">
+          <div class="party__left">
+            <article class="card card--parchment hero-card" aria-labelledby="hero-name">
+              <div class="hero-card__portrait"><canvas id="hero-portrait" width="32" height="32" aria-hidden="true"></canvas></div>
+              <div class="hero-card__info">
+                <h3 id="hero-name" class="hero-card__name"></h3>
+                <p class="hero-card__epithet" id="hero-epithet"></p>
+                <p id="hero-class"></p>
+                <p id="hero-element" class="element-tag"></p>
+                <div class="xp-bar" id="hero-xp" role="meter" aria-valuemin="0" aria-valuemax="100">
+                  <span class="xp-bar__fill" id="hero-xp-fill"></span>
+                  <span class="xp-bar__label" id="hero-xp-label"></span>
+                </div>
+                <p class="hero-card__note" id="hero-promotion" hidden></p>
+              </div>
+            </article>
+
+            <section class="card card--parchment stats-card" aria-labelledby="stats-heading">
+              <h3 id="stats-heading" class="card__title" data-i18n="party.statsHeading">Stats</h3>
+              <div class="hp-row" id="hero-hp"></div>
+              <dl class="stat-grid" id="stat-list"></dl>
+            </section>
+
+            <section class="card card--parchment bio-card" aria-labelledby="bio-heading">
+              <h3 id="bio-heading" class="visually-hidden" data-i18n="party.lore">Bakgrund</h3>
+              <p id="hero-bio"></p>
+            </section>
+          </div>
+
+          <div class="party__right">
+            <div class="tabs" role="tablist" data-i18n-aria-label="party.tabsLabel" aria-label="Karaktärsvy">
+              <button type="button" role="tab" class="tab" id="tab-equipment" aria-controls="panel-equipment" aria-selected="true" data-i18n="party.tabEquipment">Utrustning</button>
+              <button type="button" role="tab" class="tab" id="tab-skills" aria-controls="panel-skills" aria-selected="false" tabindex="-1" data-i18n="party.tabSkills">Färdigheter</button>
+            </div>
+
+            <div id="panel-equipment" class="card card--parchment tabpanel" role="tabpanel" aria-labelledby="tab-equipment">
+              <div class="equip-layout">
+                <section aria-labelledby="equip-heading">
+                  <h3 id="equip-heading" class="card__title" data-i18n="party.equipmentHeading">Utrustning</h3>
+                  <ul class="slot-list" id="equip-slots" role="list"></ul>
+                  <h3 class="card__title" data-i18n="party.consumablesHeading">Förbrukningsvaror</h3>
+                  <ul class="slot-list slot-list--row" id="consumable-slots" role="list"></ul>
+                  <p class="hint" id="equip-hint" data-i18n="party.slotHint">Välj en plats och sedan ett föremål ur förrådskistan.</p>
+                </section>
+                <section aria-labelledby="convoy-heading" class="convoy">
+                  <h3 id="convoy-heading" class="card__title"><span data-i18n="party.convoyHeading">Förrådskista</span> <span class="card__count" id="convoy-count"></span></h3>
+                  <ul class="item-grid" id="convoy-grid" role="list"></ul>
+                  <h3 class="card__title" data-i18n="party.materialsHeading">Material</h3>
+                  <ul class="item-grid item-grid--small" id="material-grid" role="list"></ul>
+                </section>
+              </div>
+            </div>
+
+            <div id="panel-skills" class="card card--parchment tabpanel" role="tabpanel" aria-labelledby="tab-skills" hidden>
+              <div class="skills-layout">
+                <section aria-labelledby="skills-equipped-heading">
+                  <h3 id="skills-equipped-heading" class="card__title" data-i18n="party.skillsEquippedHeading">Aktiva skills</h3>
+                  <ul class="skill-slots" id="skill-slots" role="list"></ul>
+                  <p class="hint" data-i18n="party.skillHint">Välj Slot A eller B och sedan en skill i listan.</p>
+                </section>
+                <section aria-labelledby="skills-available-heading">
+                  <h3 id="skills-available-heading" class="card__title" data-i18n="party.skillsAvailableHeading">Tillgängliga skills</h3>
+                  <div class="subtabs" role="tablist" id="skill-tabs" data-i18n-aria-label="party.skillsAvailableHeading" aria-label="Tillgängliga skills"></div>
+                  <ul class="skill-list" id="skill-list" role="list"></ul>
+                </section>
+              </div>
+            </div>
+
+            <section class="card card--parchment extra-card" aria-labelledby="ranks-heading">
+              <div>
+                <h3 class="card__title" data-i18n="party.personalSkill">Personlig skill</h3>
+                <div id="signature-skill" class="skill-chip"></div>
+              </div>
+              <div>
+                <h3 id="ranks-heading" class="card__title" data-i18n="party.weaponRanks">Vapenbehärskning</h3>
+                <ul class="rank-list" id="rank-list" role="list"></ul>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="footer">
     <p><span data-i18n="footer.version">Version</span> <span id="app-version"></span> · <span id="offline-status" data-i18n="footer.online">Online</span></p>
   </footer>
 
-  <!-- Inställningar (sektion 8.1) -->
-  <dialog id="settings-dialog" class="dialog" aria-labelledby="settings-title">
+  <!-- ===================== Inställningar (GDD 8.1, konceptbild 9) ===================== -->
+  <dialog id="settings-dialog" class="dialog dialog--wide" aria-labelledby="settings-title">
     <form method="dialog" class="dialog__inner" id="settings-form">
       <header class="dialog__header">
         <h2 id="settings-title" data-i18n="settings.title">Inställningar</h2>
-        <button type="submit" class="icon-btn" value="close" data-i18n-aria-label="common.close" aria-label="Stäng">
+        <button type="button" class="icon-btn" data-action="back" data-i18n-aria-label="common.close" aria-label="Stäng">
           <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false" shape-rendering="crispEdges">
             <path d="M3 3h2v1h1v1h1v1h2V5h1V4h1V3h2v2h-1v1h-1v1h-1v2h1v1h1v1h1v2h-2v-1h-1v-1H9v-1H7v1H6v1H5v1H3v-2h1v-1h1V9h1V7H5V6H4V5H3z"/>
           </svg>
         </button>
       </header>
 
-      <fieldset class="field-group">
-        <legend data-i18n="settings.audio">Ljud</legend>
-        <div class="field-row">
-          <label class="switch">
-            <input type="checkbox" name="sfxEnabled">
-            <span data-i18n="settings.sfx">Ljudeffekter</span>
-          </label>
-          <label class="range">
-            <span class="visually-hidden" data-i18n="settings.sfxVolume">Volym ljudeffekter</span>
-            <input type="range" name="sfxVolume" min="0" max="100" step="5">
-            <output data-for="sfxVolume"></output>
-          </label>
+      <div class="settings">
+        <div class="settings__tabs" role="tablist" aria-orientation="vertical" data-i18n-aria-label="settings.tabsLabel" aria-label="Inställningskategorier">
+          <button type="button" role="tab" class="settings__tab" id="stab-audio" aria-controls="spanel-audio" aria-selected="true">
+            <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><path d="M6 2h8v9h-1v1h-2v-1h-1V9h1V8h2V5H7v7H6v1H4v-1H3v-2h1V9h2z"/></svg>
+            <span data-i18n="settings.tabAudio">Ljud &amp; musik</span>
+          </button>
+          <button type="button" role="tab" class="settings__tab" id="stab-graphics" aria-controls="spanel-graphics" aria-selected="false" tabindex="-1">
+            <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><path d="M1 2h14v9H9v2h2v1H5v-1h2v-2H1zm1 1v7h12V3z"/></svg>
+            <span data-i18n="settings.tabGraphics">Grafik</span>
+          </button>
+          <button type="button" role="tab" class="settings__tab" id="stab-guide" aria-controls="spanel-guide" aria-selected="false" tabindex="-1">
+            <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><path d="M1 3h5l2 1 2-1h5v10h-5l-2 1-2-1H1zM2 4v8h4l1 1V5L6 4zm7 1v8l1-1h4V4h-4z"/></svg>
+            <span data-i18n="settings.tabGuide">Spelguide</span>
+          </button>
+          <button type="button" role="tab" class="settings__tab" id="stab-language" aria-controls="spanel-language" aria-selected="false" tabindex="-1">
+            <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><path d="M1 2h9v7H5l-3 3V9H1zm1 1v5h1v2l2-2h4V3zm9 3h4v7h-1v3l-3-3H7v-3h1v2h3z"/></svg>
+            <span data-i18n="settings.tabLanguage">Språk</span>
+          </button>
+          <button type="button" role="tab" class="settings__tab" id="stab-save" aria-controls="spanel-save" aria-selected="false" tabindex="-1">
+            <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><path d="M2 2h10l2 2v10H2zm2 1v4h7V3zm5 1h1v2H9zM4 9v4h8V9z"/></svg>
+            <span data-i18n="settings.tabSave">Spara</span>
+          </button>
         </div>
-        <div class="field-row">
-          <label class="switch">
-            <input type="checkbox" name="bgmEnabled">
-            <span data-i18n="settings.bgm">Bakgrundsmusik</span>
-          </label>
-          <label class="range">
-            <span class="visually-hidden" data-i18n="settings.bgmVolume">Volym bakgrundsmusik</span>
-            <input type="range" name="bgmVolume" min="0" max="100" step="5">
-            <output data-for="bgmVolume"></output>
-          </label>
+
+        <div class="settings__panels">
+          <!-- Ljud & musik -->
+          <section id="spanel-audio" class="settings__panel" role="tabpanel" aria-labelledby="stab-audio" tabindex="0">
+            <h3 class="settings__heading" data-i18n="settings.audio">Ljud &amp; musik</h3>
+            <div class="setting-row setting-row--range">
+              <span class="setting-row__name" id="lbl-music" data-i18n="settings.music">Musik</span>
+              <div class="setting-row__controls">
+                <label class="range"><span class="visually-hidden" data-i18n="settings.musicVolume">Musikvolym</span>
+                  <input type="range" name="bgmVolume" min="0" max="100" step="5"><output data-for="bgmVolume"></output></label>
+                <label class="onoff"><input type="checkbox" role="switch" name="bgmEnabled" aria-labelledby="lbl-music"><span class="onoff__on" aria-hidden="true" data-i18n="settings.on">PÅ</span><span class="onoff__off" aria-hidden="true" data-i18n="settings.off">AV</span></label>
+              </div>
+            </div>
+            <div class="setting-row setting-row--range">
+              <span class="setting-row__name" id="lbl-sfx" data-i18n="settings.sfx">Ljudeffekter</span>
+              <div class="setting-row__controls">
+                <label class="range"><span class="visually-hidden" data-i18n="settings.sfxVolume">Volym ljudeffekter</span>
+                  <input type="range" name="sfxVolume" min="0" max="100" step="5"><output data-for="sfxVolume"></output></label>
+                <label class="onoff"><input type="checkbox" role="switch" name="sfxEnabled" aria-labelledby="lbl-sfx"><span class="onoff__on" aria-hidden="true" data-i18n="settings.on">PÅ</span><span class="onoff__off" aria-hidden="true" data-i18n="settings.off">AV</span></label>
+              </div>
+            </div>
+            <div class="setting-row">
+              <span class="setting-row__name"><span id="lbl-voice" data-i18n="settings.voice">Röst</span><small data-i18n="settings.voiceDesc">Röst-bleeps i dialoger</small></span>
+              <div class="setting-row__controls">
+                <label class="onoff"><input type="checkbox" role="switch" name="voiceEnabled" aria-labelledby="lbl-voice"><span class="onoff__on" aria-hidden="true" data-i18n="settings.on">PÅ</span><span class="onoff__off" aria-hidden="true" data-i18n="settings.off">AV</span></label>
+              </div>
+            </div>
+            <div class="setting-row">
+              <span class="setting-row__name"><span id="lbl-dice" data-i18n="settings.dice">Tärningsljud</span><small data-i18n="settings.diceDesc">Ljud när tärningar rullar</small></span>
+              <div class="setting-row__controls">
+                <label class="onoff"><input type="checkbox" role="switch" name="diceSoundEnabled" aria-labelledby="lbl-dice"><span class="onoff__on" aria-hidden="true" data-i18n="settings.on">PÅ</span><span class="onoff__off" aria-hidden="true" data-i18n="settings.off">AV</span></label>
+              </div>
+            </div>
+          </section>
+
+          <!-- Grafik -->
+          <section id="spanel-graphics" class="settings__panel" role="tabpanel" aria-labelledby="stab-graphics" tabindex="0" hidden>
+            <h3 class="settings__heading" data-i18n="settings.graphics">Grafik</h3>
+            <fieldset class="setting-row setting-row--stack">
+              <legend class="setting-row__name" data-i18n="settings.animationSpeed">Animationshastighet</legend>
+              <div class="segmented">
+                <label><input type="radio" name="animationSpeed" value="normal"><span data-i18n="settings.speedNormal">Normal</span></label>
+                <label><input type="radio" name="animationSpeed" value="fast"><span data-i18n="settings.speedFast">Snabb</span></label>
+                <label><input type="radio" name="animationSpeed" value="skip"><span data-i18n="settings.speedSkip">Hoppa över stridsanimationer</span></label>
+              </div>
+            </fieldset>
+            <div class="setting-row">
+              <span class="setting-row__name" id="lbl-contrast" data-i18n="settings.highContrast">Högkontrastläge</span>
+              <label class="onoff"><input type="checkbox" role="switch" name="highContrast" aria-labelledby="lbl-contrast"><span class="onoff__on" aria-hidden="true" data-i18n="settings.on">PÅ</span><span class="onoff__off" aria-hidden="true" data-i18n="settings.off">AV</span></label>
+            </div>
+            <div class="setting-row">
+              <span class="setting-row__name" id="lbl-patterns" data-i18n="settings.colorblind">Färgblindhetsmönster</span>
+              <label class="onoff"><input type="checkbox" role="switch" name="colorblindPatterns" aria-labelledby="lbl-patterns"><span class="onoff__on" aria-hidden="true" data-i18n="settings.on">PÅ</span><span class="onoff__off" aria-hidden="true" data-i18n="settings.off">AV</span></label>
+            </div>
+            <div class="setting-row">
+              <label class="setting-row__name" for="reduce-motion" data-i18n="settings.reduceMotion">Minska rörelse</label>
+              <select id="reduce-motion" name="reduceMotion" class="select">
+                <option value="system" data-i18n="settings.motionSystem">Följ systemet</option>
+                <option value="on" data-i18n="settings.motionOn">På</option>
+                <option value="off" data-i18n="settings.motionOff">Av</option>
+              </select>
+            </div>
+          </section>
+
+          <!-- Spelguide (förhandsvisning; hela guiden byggs i steg 9) -->
+          <section id="spanel-guide" class="settings__panel" role="tabpanel" aria-labelledby="stab-guide" tabindex="0" hidden>
+            <div class="card card--parchment guide-card">
+              <h3 class="card__title" data-i18n="guide.heading">Spelguide</h3>
+              <div class="triangle" aria-hidden="true">
+                <canvas data-item-icon="iron_sword" width="12" height="12"></canvas><span>›</span>
+                <canvas data-item-icon="iron_axe" width="12" height="12"></canvas><span>›</span>
+                <canvas data-item-icon="iron_lance" width="12" height="12"></canvas><span>›</span>
+                <canvas data-item-icon="iron_sword" width="12" height="12"></canvas>
+              </div>
+              <h4 data-i18n="guide.triangleTitle">Vapentriangeln</h4>
+              <p data-i18n="guide.triangleText"></p>
+              <h4 data-i18n="guide.magicTitle">Magitriangeln</h4>
+              <p data-i18n="guide.magicText"></p>
+              <h4 data-i18n="guide.bowTitle">Pilbågar</h4>
+              <p data-i18n="guide.bowText"></p>
+              <h4 data-i18n="guide.fateTitle">Ödets Tärning (D20)</h4>
+              <p data-i18n="guide.fateText"></p>
+              <h4 data-i18n="guide.travelTitle">Resetärningen</h4>
+              <p data-i18n="guide.travelText"></p>
+              <h4 data-i18n="guide.levelTitle">Nivåer och klassbyte</h4>
+              <p data-i18n="guide.levelText"></p>
+              <p class="hint" data-i18n="guide.more"></p>
+            </div>
+          </section>
+
+          <!-- Språk -->
+          <section id="spanel-language" class="settings__panel" role="tabpanel" aria-labelledby="stab-language" tabindex="0" hidden>
+            <h3 class="settings__heading" data-i18n="settings.language">Språk</h3>
+            <fieldset class="setting-row setting-row--stack">
+              <legend class="visually-hidden" data-i18n="settings.language">Språk</legend>
+              <div class="segmented segmented--large">
+                <label><input type="radio" name="language" value="sv"><span lang="sv">Svenska</span></label>
+                <label><input type="radio" name="language" value="en"><span lang="en">English</span></label>
+              </div>
+            </fieldset>
+            <p class="hint" data-i18n="settings.languageDesc"></p>
+          </section>
+
+          <!-- Spara -->
+          <section id="spanel-save" class="settings__panel" role="tabpanel" aria-labelledby="stab-save" tabindex="0" hidden>
+            <h3 class="settings__heading" data-i18n="save.heading">Sparfil</h3>
+            <p data-i18n="save.autosaveInfo"></p>
+            <p class="warning" id="storage-warning" data-i18n="save.storageUnavailable" hidden></p>
+            <div class="card card--parchment save-card">
+              <h4 data-i18n="save.current">Nuvarande äventyr</h4>
+              <p id="save-summary"></p>
+              <p id="save-time" class="hint"></p>
+            </div>
+            <button type="button" class="btn btn--danger" data-action="delete-save" data-i18n="save.delete">Radera sparat äventyr</button>
+          </section>
         </div>
-      </fieldset>
+      </div>
 
-      <fieldset class="field-group">
-        <legend data-i18n="settings.animationSpeed">Animationshastighet</legend>
-        <div class="radio-row">
-          <label><input type="radio" name="animationSpeed" value="normal"> <span data-i18n="settings.speedNormal">Normal</span></label>
-          <label><input type="radio" name="animationSpeed" value="fast"> <span data-i18n="settings.speedFast">Snabb</span></label>
-          <label><input type="radio" name="animationSpeed" value="skip"> <span data-i18n="settings.speedSkip">Hoppa över stridsanimationer</span></label>
-        </div>
-      </fieldset>
+      <footer class="dialog__footer dialog__footer--grid">
+        <button type="button" class="btn btn--primary" data-action="save-close" data-i18n="settings.saveClose">Spara &amp; stäng</button>
+        <button type="button" class="btn" data-action="export" data-i18n="settings.export">Exportera spara (.json)</button>
+        <button type="button" class="btn" data-action="import" data-i18n="settings.import">Importera spara</button>
+        <button type="button" class="btn" data-action="back" data-i18n="settings.back">Tillbaka</button>
+      </footer>
+    </form>
+  </dialog>
+  <input type="file" id="import-file" accept=".json,application/json" hidden>
 
-      <fieldset class="field-group">
-        <legend data-i18n="settings.accessibility">Tillgänglighet</legend>
-        <label class="switch">
-          <input type="checkbox" name="highContrast">
-          <span data-i18n="settings.highContrast">Högkontrastläge</span>
+  <!-- ===================== Nytt äventyr ===================== -->
+  <dialog id="newgame-dialog" class="dialog" aria-labelledby="newgame-title">
+    <form method="dialog" class="dialog__inner" id="newgame-form">
+      <header class="dialog__header">
+        <h2 id="newgame-title" data-i18n="newGame.title">Nytt äventyr</h2>
+      </header>
+      <fieldset class="mode-picker">
+        <legend data-i18n="newGame.intro">Välj spelläge. Det går inte att byta senare.</legend>
+        <label class="mode-card">
+          <input type="radio" name="mode" value="casual" checked>
+          <span class="mode-card__title" data-i18n="newGame.casual">Casual</span>
+          <span class="mode-card__desc" data-i18n="newGame.casualDesc">Fallna hjältar återvänder efter striden.</span>
         </label>
-        <label class="switch">
-          <input type="checkbox" name="colorblindPatterns">
-          <span data-i18n="settings.colorblind">Färgblindhetsmönster</span>
-        </label>
-        <label class="select">
-          <span data-i18n="settings.reduceMotion">Minska rörelse</span>
-          <select name="reduceMotion">
-            <option value="system" data-i18n="settings.motionSystem">Följ systemet</option>
-            <option value="on" data-i18n="settings.motionOn">På</option>
-            <option value="off" data-i18n="settings.motionOff">Av</option>
-          </select>
-        </label>
-      </fieldset>
-
-      <fieldset class="field-group">
-        <legend data-i18n="settings.language">Språk</legend>
-        <label class="select">
-          <span class="visually-hidden" data-i18n="settings.language">Språk</span>
-          <select name="language">
-            <option value="sv" lang="sv">Svenska</option>
-            <option value="en" lang="en">English</option>
-          </select>
+        <label class="mode-card">
+          <input type="radio" name="mode" value="classic">
+          <span class="mode-card__title" data-i18n="newGame.classic">Classic</span>
+          <span class="mode-card__desc" data-i18n="newGame.classicDesc">Permadeath: fallna hjältar dör och försvinner ur rostern.</span>
         </label>
       </fieldset>
-
+      <p class="warning" id="newgame-overwrite" data-i18n="newGame.overwrite" hidden></p>
       <footer class="dialog__footer">
-        <button type="submit" class="btn btn--primary" value="close" data-i18n="common.done">Klar</button>
+        <button type="submit" class="btn" value="cancel" data-i18n="common.cancel">Avbryt</button>
+        <button type="submit" class="btn btn--primary" value="start" data-i18n="newGame.start">Starta äventyret</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- ===================== Bekräftelse ===================== -->
+  <dialog id="confirm-dialog" class="dialog dialog--small" role="alertdialog" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+    <form method="dialog" class="dialog__inner">
+      <h2 id="confirm-title" data-i18n="confirm.title">Bekräfta</h2>
+      <p id="confirm-message"></p>
+      <footer class="dialog__footer">
+        <button type="submit" class="btn" value="no" data-i18n="common.no">Nej</button>
+        <button type="submit" class="btn btn--primary" value="yes" data-i18n="common.yes">Ja</button>
       </footer>
     </form>
   </dialog>

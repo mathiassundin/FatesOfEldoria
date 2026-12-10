@@ -97,17 +97,37 @@ Detaljer som finns i bilderna men inte i texten. De gäller som spec.
 | Krogspel | **Hi-Lo** med kortlek (ess = 1, kung = 13), vinstsvit och möjlighet att ta hem vinsten. **Liar's Dice:** insats i guld + malm. **Fey Dice:** 5 tärningar där man väljer vilka man behåller, med begränsat antal omslag. **Bägarspelet:** 3 bägare, och Ödets Tärning kan slås för att avslöja fusk. | 19–22 |
 | Inställningar | Flikar: Ljud & Musik, Grafik, Spelguide, Språk och Spara. Reglage för **röst-bleeps** och **tärningsljud**. Knappar för Spara & Stäng, Exportera, Importera och Tillbaka. | 9 |
 
+## 3.1 Beslut tagna i steg 2 (speldata)
+
+Specen lämnar de här punkterna öppna. Värdena finns i `js/data/` och `js/game.js`.
+
+| Område | Beslut |
+|---|---|
+| Klass i rostern | Klassen i grunddokumentets roster är karaktärens **identitetsklass**. Nybörjare börjar i motsvarande Tier 1-klass och veteraner i Tier 2. **Aldric** börjar som **Riddare (Cavalier)** på Level 1 och kan uppgraderas till Paladin eller Holy Knight. |
+| Uppgradering | Kräver Level 10 och Master Seal. Nivån sätts till **21**, alltså första nivån i Tier 2. Klassens promo-bonus läggs på stats, och nya vapentyper börjar på rank E. XP slutar ticka vid Level 20 tills karaktären uppgraderats. |
+| Stat-tak | Tier 1: HP 60, övriga 25. Tier 2: HP 80, övriga 40. LCK har taket 30 i båda. En nivå som inte höjer någon stat ger +1 i den stat som har högst tillväxt, för att undvika tomma nivåer. |
+| Härledda värden | **Attack** = STR (eller MAG för magi) + vapnets Mt. **Hit** = vapnets Hit + 2×SKL + LCK/2. **Crit** = vapnets Crit + SKL/2. **Avoid** = 2×SPD + LCK. **Läkning** (stavar) = stavens värde + MAG/2. Terräng, triangel och motståndarens värden läggs på i stridsmotorn (steg 3). |
+| Vapenranker | E → D → C → B → A → S vid 0 / 30 / 70 / 120 / 180 / 250 vapen-EXP. Ett vapen kan bara utrustas om ranken räcker. |
+| Sköld, fokus, rustning | **Sköldar** kräver en klass med närstridsvapen (svärd, lans eller yxa). **Fokus** kräver magi eller stav. **Tunga rustningar** kräver en närstridsklass. |
+| Förråd (Convoy) | 200 platser. Förbrukningsvaror staplas till 99, material till 999 och räknas inte mot platserna. |
+| Smide | Uppgradering +1 till +5 ger +1 Mt och +5 Crit per nivå och kostar 100 G × nivån plus malm. +4 och +5 kräver även **Månsilver** (*Moonsilver*, specens *mithril*). |
+| Signatur-skills | **Tärningstjuv (Pip):** stjäl 1 laddning av Ödets Tärning när han besegrar en fiende och får +3 på DC-slag för att smyga och dyrka lås. |
+| Utbytbara skills | **Riddarens Stolthet** (låses upp vid Level 20): +2 skada och +2 DEF vid full HP. **Guds Vilja** (låses upp vid uppgradering): överlever ett dödligt slag med 1 HP en gång per strid. **Element-skills** låses upp vid Level 5 för hjältar med det elementet. |
+| Rekrytering | Pris efter sällsynthet: Brons 150 G, Silver 400 G och Guld 900 G. Startgruppen är Aldric, Rowan och Elowen, och startkassan är 500 G. |
+| Sparfil | Spelets tillstånd (`gameState`) är ren JSON. Autosave sparas i `localStorage` med en backup av förra sparningen. Exporterade filer har formatet `fates-of-eldoria-save`, version 1, och valideras innan de laddas. Äldre versioner migreras och nyare avvisas. |
+| Inställningar | Ändringar syns direkt. **Spara & stäng** behåller dem, medan **Tillbaka** och Esc ångrar allt som ändrats sedan dialogen öppnades. |
+
 ## 4. Avgränsningar i genomförandet
 
 - **Grafisk nivå:** konceptbilderna är detaljerade illustrationer. All grafik ritas fortfarande i kod, så spelet följer bildernas **färger, layout, ramar och stämning**, men med enklare pixel-art: figurer på ungefär 24–32 px, porträtt på ungefär 48 px och rutnät av tiles. Gränssnittets trä- och pergamentramar görs med CSS.
-- **Gränssnittets tema:** bilderna visar varma trä- och pergamentramar med guldaccenter. Titelskärmen från steg 1 har mörkblå nattoner och ska justeras mot bildernas tema.
+- **Gränssnittets tema:** bilderna visar varma trä- och pergamentramar med guldaccenter. Det temat används i hela gränssnittet sedan steg 2.
 - **Strid i sidled och nerifrån och upp:** samma rutnät och regler, ritat i två orienteringar. Det blir inte två separata stridssystem.
 - **Teknisk grund:** spelet ska kunna startas genom att öppna `index.html` direkt från `file://`, utan server, byggsteg eller skript. Det innebär vanliga `<script>`-filer, inga ES-moduler och ingen `fetch`. PWA-installation och offline-cache aktiveras bara när spelet ligger på en webbadress.
 
 ## 5. Byggordning
 
 1. ~~Grund & titelskärm~~ ✅
-2. **Speldata och tema:** roster (25–30), klasser i Tier 1/2, vapen (inklusive bågar, böcker och stavar), vapenranker, skills, föremål och recept samt sparfunktion (`gameState`, autosave, export/import av `.json`). Gränssnittet byter också tema till trä och pergament.
+2. ~~Speldata och tema~~ ✅ Roster (25), klasser i Tier 1/2, vapen (inklusive bågar, böcker och stavar), vapenranker, skills, föremål och recept samt sparfunktion (`gameState`, autosave, export/import av `.json`). Gränssnittet har trä- och pergamenttema, och truppskärmen har utrustning och skills.
 3. **Stridsmotor:** rutnät, faser, vapen- och magitriangeln, 2–3 attackval, Ödets Tärning, stridsprognos, Danger Zone, AI
 4. **Världskarta:** regioner, resetärning, dag/natt och väder
 5. **Oakhaven:** smedja, marknad, gille och taverna med drycker och rekrytering

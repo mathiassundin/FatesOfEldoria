@@ -97,12 +97,17 @@
   }
 
   /* ---------- Motor ---------- */
+  /** Effekter som styrs av inställningen "Tärningsljud". */
+  const DICE_SOUNDS = new Set(['diceTick', 'diceLand']);
   const perceptual = (v) => (v / 100) ** 2;
 
   class AudioEngine {
     constructor() {
       this.ctx = null;
-      this.settings = { sfxEnabled: true, sfxVolume: 70, bgmEnabled: true, bgmVolume: 45, muted: false };
+      this.settings = {
+        sfxEnabled: true, sfxVolume: 70, bgmEnabled: true, bgmVolume: 45,
+        voiceEnabled: true, diceSoundEnabled: true, muted: false,
+      };
       this.wantedTrack = null;
       this.playing = null;
       this.timer = null;
@@ -217,6 +222,7 @@
     /* ----- Ljudeffekter ----- */
     play(name) {
       if (!this.ctx || this.settings.muted || !this.settings.sfxEnabled) return;
+      if (DICE_SOUNDS.has(name) && !this.settings.diceSoundEnabled) return;
       const t = this.ctx.currentTime + 0.005;
       const bus = this.sfxBus;
       const arp = (notes, step, opts = {}) =>
@@ -259,8 +265,28 @@
           this._noise(bus, { start: t, dur: 0.12, vol: 0.4, type: 'bandpass', cutoff: 1200, cutoffEnd: 400 });
           this._tone(bus, { wave: 'pulse50', freq: 220, freqEnd: 60, start: t, dur: 0.1, vol: 0.2 });
           break;
+        case 'equip':
+          this._noise(bus, { start: t, dur: 0.06, vol: 0.2, type: 'bandpass', cutoff: 2500 });
+          arp(['A4', 'E5'], 0.05, { vol: 0.16 });
+          break;
         default:
           console.warn(`[audio] Okänd effekt: ${name}`);
+      }
+    }
+
+    /**
+     * Röst-bleeps: korta pulstoner i textens rytm (som i klassiska JRPG).
+     * Tonhöjden varierar med bokstäverna så att repliker låter olika.
+     */
+    speak(text, { pitch = 1 } = {}) {
+      if (!this.ctx || this.settings.muted || !this.settings.sfxEnabled || !this.settings.voiceEnabled) return;
+      const letters = String(text).replace(/[^\p{L}]/gu, '');
+      const count = Math.min(14, Math.max(3, Math.round(letters.length / 6)));
+      const start = this.ctx.currentTime + 0.01;
+      for (let i = 0; i < count; i++) {
+        const code = letters.charCodeAt((i * 5) % Math.max(1, letters.length)) || 100;
+        const freq = (300 + (code % 7) * 28) * pitch;
+        this._tone(this.sfxBus, { wave: 'pulse25', freq, start: start + i * 0.075, dur: 0.045, vol: 0.09, release: 0.02 });
       }
     }
 

@@ -17,15 +17,27 @@
 
 /* Mycket smala skärmar */
 @media (max-width: 359px) {
-  .logo__fates { letter-spacing: 0.25em; }
   .gm-panel__body { grid-template-columns: 48px 1fr; }
   .gm-panel__sprite { width: 48px; height: 48px; }
+  .hero-card { grid-template-columns: 1fr; justify-items: start; }
+  .dialog__footer--grid { grid-template-columns: 1fr; }
 }
 
-/* Låga skärmar i porträtt: fäll ihop spelledaren automatiskt via JS, men ge plats även här */
+/* Låga skärmar i porträtt: spelledaren fälls ihop automatiskt via JS */
 @media (max-height: 640px) and (orientation: portrait) {
-  .title-overlay { gap: 12px; padding-top: 56px; }
-  .main-menu ul { gap: 12px; }
+  .title-overlay { gap: 10px; padding-top: 56px; }
+  .main-menu ul { gap: 10px; }
+  .logo__crest { width: 72px; }
+}
+
+/* Inställningsdialogen på små skärmar: rubrik och knappar står still,
+   bara panelerna scrollar, så att "Spara & stäng" alltid syns */
+@media not all and (min-width: 768px) and (min-height: 541px) {
+  #settings-form { display: flex; flex-direction: column; overflow: hidden; }
+  #settings-form > .dialog__header, #settings-form > .dialog__footer { flex: none; }
+  #settings-form .settings { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  #settings-form .settings__tabs { flex: none; }
+  #settings-form .settings__panels { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; }
 }
 
 /* ---------- Mobil landskap ---------- */
@@ -34,13 +46,14 @@
     grid-template-columns: 1fr auto;
     align-items: center;
     justify-items: start;
-    gap: 16px 32px;
-    padding: 60px max(24px, env(safe-area-inset-right)) 8px max(24px, env(safe-area-inset-left));
+    gap: 12px 32px;
+    padding: 56px max(24px, env(safe-area-inset-right)) 8px max(24px, env(safe-area-inset-left));
   }
-  .logo { text-align: left; }
-  .logo__eldoria { font-size: clamp(2.2rem, 9vh, 3.5rem); }
+  .logo { justify-items: start; text-align: left; }
+  .logo__crest { width: 72px; margin-left: 12px; }
+  .logo__plaque { font-size: clamp(1.6rem, 8vh, 2.6rem); }
   .logo__tagline { margin-left: 0; }
-  .main-menu ul { gap: 10px; min-width: 240px; }
+  .main-menu ul { gap: 8px; min-width: 240px; }
   .btn { min-height: 44px; padding-block: 8px; }
 
   .gm-panel {
@@ -51,12 +64,25 @@
   }
   .gm-panel__body { grid-template-columns: 48px 1fr; }
   .gm-panel__sprite { width: 48px; height: 48px; }
-  .gm-panel__speech { min-height: 3em; font-size: 0.875rem; }
+  .gm-panel__speech { min-height: 3em; font-size: 0.85rem; }
+
+  .dialog__inner { padding: 10px 14px 12px; gap: 10px; }
+  .dialog__footer--grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* ---------- Mellanstora skärmar ---------- */
+@media (min-width: 600px) {
+  .equip-layout, .skills-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .extra-card { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .dialog__footer--grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .setting-row--range { grid-template-columns: minmax(110px, auto) minmax(0, 1fr) auto; column-gap: 16px; }
+  .setting-row--range .range { grid-column: 2; grid-row: 1; }
+  .setting-row--range .onoff { grid-column: 3; }
 }
 
 /* ---------- Surfplatta & desktop ---------- */
 @media (min-width: 768px) and (min-height: 541px) {
-  .title-overlay { padding-top: clamp(64px, 10vh, 112px); }
+  .title-overlay { padding-top: clamp(64px, 9vh, 104px); }
 
   .gm-panel {
     left: 24px;
@@ -68,7 +94,21 @@
   .gm-panel__body { grid-template-columns: 80px 1fr; }
   .gm-panel__sprite { width: 80px; height: 80px; }
 
+  /* Inställningar: lodräta flikar till vänster som i konceptbild 9 */
+  .settings { grid-template-columns: 210px minmax(0, 1fr); align-items: start; }
+  .settings__tabs { flex-direction: column; overflow: visible; padding: 0; }
+  .settings__tab { width: 100%; }
+  .settings__tab[aria-selected="true"] { margin-right: -10px; }
+  .settings__panels { max-height: min(60dvh, 520px); overflow-y: auto; padding-right: 4px; }
+
   .footer { font-size: 0.8rem; }
+}
+
+@media (min-width: 960px) {
+  .party__body { grid-template-columns: 360px minmax(0, 1fr); align-items: start; }
+  .hero-card { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  .hero-card__portrait canvas { width: 160px; height: 160px; }
+  .hero-card__info { width: 100%; }
 }
 
 @media (min-width: 1200px) and (min-height: 700px) {
@@ -76,14 +116,14 @@
   .gm-panel__body { grid-template-columns: 96px 1fr; }
   .gm-panel__sprite { width: 96px; height: 96px; }
   .main-menu ul { min-width: 320px; }
-  .btn { font-size: 1.1rem; min-height: 54px; }
+  .main-menu .btn { font-size: 1.1rem; min-height: 54px; }
 }
 
 /* ---------- Pekskärmar: inga hover-lägen som "fastnar" ---------- */
 @media (hover: none) {
-  .btn:hover { background: var(--surface-raised); }
-  .btn--primary:hover { background: var(--accent); }
-  .icon-btn:hover { background: var(--surface); color: var(--text); }
+  .btn:hover, .icon-btn:hover { filter: none; }
+  .hero-btn:hover { background: var(--wood-800); }
+  .hero-btn[aria-current="true"]:hover { background: var(--wood-600); }
 }
 
 /* ---------- Systemets rörelseinställning (om spelaren valt "Följ systemet") ---------- */
@@ -99,6 +139,11 @@
 
 /* ---------- Tvingade färger (Windows High Contrast) ---------- */
 @media (forced-colors: active) {
-  .btn, .icon-btn, .gm-panel, .dialog__inner { border: 2px solid CanvasText; box-shadow: none; }
-  .btn--primary { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .btn, .icon-btn, .gm-panel, .dialog__inner, .card, .tab, .settings__tab, .slot-btn, .item-cell, .skill-card,
+  .hero-btn, .onoff, .segmented span, .party__header { border: 2px solid CanvasText; box-shadow: none; }
+  .btn--primary, .tab[aria-selected="true"], .settings__tab[aria-selected="true"],
+  .onoff input:checked ~ .onoff__on, .onoff input:not(:checked) ~ .onoff__off,
+  .segmented input:checked + span { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .logo__text { -webkit-text-fill-color: CanvasText; background: none; filter: none; }
+  .slot-btn[aria-pressed="true"], .hero-btn[aria-current="true"], .skill-card[aria-pressed="true"] { outline: 3px solid Highlight; }
 }
