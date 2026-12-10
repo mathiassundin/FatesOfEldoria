@@ -1,0 +1,117 @@
+# Fates of Eldoria – Designbeslut
+
+Det här dokumentet reder ut de punkter där specifikationerna krockar eller är otydliga. Både [grunddokumentet](game_design_technical_specification.md) och [tillägget](sammanfattning_av_till_gg_uppdateringar.md) gäller. Vid krock väger tillägget tyngst, med de justeringar som anges nedan.
+
+[Konceptbilderna](koncept/) visar layout, stämning och konkreta värden. Där en bild är mer specifik än texten används bildens värde. Bildtext som är uppenbart förvrängd (t.ex. "Aldr rusty Knight", "Rich Page Satus") räknas inte som spec.
+
+Ändras ett beslut uppdateras det här, så att koden och dokumenten säger samma sak.
+
+---
+
+## 1. Regelbeslut
+
+| # | Område | Grunddokument | Tillägg | **Beslut** |
+|---|---|---|---|---|
+| 1 | Pilbågens räckvidd | 2 rutor | 2–3 rutor | **2–3 rutor.** Bågar kan fortfarande inte motattackera på 1 ruta utan skill (t.ex. *Close Counter*). |
+| 2 | Antal enheter i strid | 4–8 beroende på kartstorlek | Max 5–6 aktiva i truppen | **Upp till 6 i strid.** Kartan kan begränsa till färre. Övriga hjältar är kvar i Lägret och kan roteras in under Battle Prep. |
+| 3 | Räckviddsavdrag för bågar | – | Natt −1 och regn −1 | **Avdragen kan staplas, men maxräckvidden går aldrig under 2.** En båge kan alltså alltid skjuta på 2 rutor. |
+| 4 | Utrustningsplatser | Vapen, Rustning, Ring, Halsband + 3 förbrukningsplatser | Vapen, Sköld/Fokus, Rustning, Ring, Halsband | **5 utrustningsplatser** (Vapen, Sköld/Fokus, Rustning, Ring, Halsband) **+ 3 förbrukningsplatser.** |
+| 5 | Klassuppgradering | Från Level 10 med Master Seal | Tier 1 = Level 1–20, Tier 2 = Level 21–40 | **Klassbyte är möjligt från Level 10.** Vid Level 20 slutar karaktären få XP tills den uppgraderats. Uppgraderingen sker till Tier 2 och nivån fortsätter uppåt till max 40. Paragon/Prestige-reset kan göras vid Level 40. Veteraner rekryteras direkt i Tier 2. |
+| 6 | Passiva skills | En personlig skill per karaktär | 1 låst signatur-skill + 2 utbytbara (Slot A/B) | **Den personliga skillen i grunddokumentets roster blir den låsta signatur-skillen.** Slot A och B fylls med skills som låses upp via Lägerträning, klassbyte, element och dungeon-bossar. |
+| 7 | "+10 % Fate Dice Crit" (en bägare öl) | Crit endast på en naturlig 20:a | Bonusen är inte definierad | **Crit-intervallet utökas till 18–20** i nästa strid, alltså +10 % på en D20. |
+| 8 | Varaktighet för lägereldsvisor | – | "2–3 speldygn / strider" | **Buffen varar i 3 strider eller 3 hela speldygn (12 tidssteg), det som inträffar först.** Värdet kommer från konceptbild 18. |
+| 9 | Var spelguiden nås | Huvudmenyn och under strid | Inställningsmenyn | **Från alla tre ställena.** |
+
+## 2. Frågor
+
+Rader med ✅ är beslutade. Övriga gäller som standardval tills något annat bestäms.
+
+| # | Fråga | Standardval |
+|---|---|---|
+| 10 | Ska namn översättas i den svenska versionen? | ✅ **Beslutat: inga namn översätts.** Ett namn är ett namn. Det gäller orter, städer, regioner, dungeons och karaktärer, och de ser likadana ut i båda språken. *Ekö* används inte. **Karaktärernas epitet är också fasta och står på engelska i båda språken**, till en början. Det som översätts är klasser, skills, föremål och allmänna kartetiketter ("Lägereld" / "Campfire", "Korsväg" / "Crossroads"). Se avsnitt 2.1. |
+| 11 | *Khazad-Vorn* och *Loth-Aethel* lånar ord direkt från Tolkien. | ✅ **Beslutat:** de ersätts med egna namn i en korsning av Tolkien- och Fire Emblem-stil. Se avsnitt 2.1. |
+| 12 | Effekten av en naturlig 20:a på Ödets Tärning: grunddokumentet säger **3x skada + extra drag**, konceptbild 14 säger **+50 % skada + garanterad dubbelattack** | **Bildens version**, eftersom 3x skada plus ett extra drag blir för avgörande vid högre nivåer. Vanliga crits från Crit % ger fortfarande 3x skada. |
+| 13 | XP per level: grunddokumentet säger **100 XP**, konceptbilderna visar **720 / 1000** | **100 XP per level**, som i grunddokumentet. Siffrorna i bilderna ses som illustration. |
+| 14 | *Sylas* finns i lägret (bild 11) men inte i rostern | ✅ **Beslutat:** Sylas var bara utfyllnad i bilden och tas **inte** med i rostern. |
+| 15 | Konceptbilderna är delvis isometriska: Oakhaven (2), dungeon (4) och regnstriden (15). Andra strider är rakt ovanifrån (5, 8). | ✅ **Beslutat:** strider och dungeons ritas **rakt ovanifrån med lätt 3/4-perspektiv**, som bild 5 och 8. Oakhaven blir en illustrerad stadsvy med klickbara byggnader, inte en karta man går omkring på. Isometrisk grafik kan komma senare utan att reglerna ändras. |
+
+### 2.1 Namnregister
+
+Varje plats har **ett** namn som används i båda språken. Namnen nedan ersätter dem i spec-filerna och konceptbilderna.
+
+**Nya namn** (en korsning av Tolkien- och Fire Emblem-stil, inte direkta lån):
+
+| Ersätter | Nytt namn | Region | Betydelse i spelets värld |
+|---|---|---|---|
+| Khazad-Vorn | **Dravkhar** | The Wild Peaks | Dvärgiska *drav* (städ) + *khar* (djup): "Det djupa städet". Dvärgarnas bergsfäste och hemort för Liar's Dice. Alternativ: *Gorvundal*, *Thurnovar*. |
+| Loth-Aethel | **Lirethiel** | The Elderwoods | Alviska *lir* (sång) + *ethiel* (stjärnljus): "Stjärnsångens glänta". Alvisk lundstad i skogarnas hjärta. Alternativ: *Aelwyndra*, *Thalanor*. |
+
+**Platser som bara hade svenska namn** i bilderna har fått ett namn i samma stil som *Irondeep* och *Highwatch*:
+
+| Tidigare | Namn |
+|---|---|
+| Järngrottorna | **Irondeep Caves** (står redan i bild 4) |
+| Skuggkryptan | **Duskvault** |
+| Uråldriga Ruiner | **Frostfall Ruins** |
+
+**Regioner** använder specens engelska namn: *The Green Realm*, *The Wild Peaks*, *The Elderwoods* och *The Ashen Wastes*.
+
+**Karaktärernas epitet** står på engelska i båda språken. I grunddokumentet står de på svenska.
+
+| # | Karaktär | Epitet | | # | Karaktär | Epitet |
+|---|---|---|---|---|---|---|
+| 1 | Aldric | The Rusty Knight | | 14 | Lyra | The Mossbearer |
+| 2 | Rowan | The Wind Whisperer | | 15 | Caelum | The Lightning Rod |
+| 3 | Elowen | The Starsinger | | 16 | Soren | Shadowstep |
+| 4 | Thrainor | The Smith's Wrath | | 17 | Aurelia | The Sunblade |
+| 5 | Isolde | The Dusk Rider | | 18 | Kaelen | The Frost Spear |
+| 6 | Pip | The Dice Thief | | 19 | Mirella | The Bog Witch |
+| 7 | Morwen | The Ash Witch | | 20 | Malakor | The Repentant |
+| 8 | Garrick | The Iron Wall | | 21 | Talia | The Coinflinger |
+| 9 | Brynja | The Shieldmaiden | | 22 | Bram | The Barrel Roller |
+| 10 | Faelar | The Stormweaver | | 23 | Seraphina | The Phoenix Feather |
+| 11 | Zara | The Desert Rose | | 24 | Orin | Stoneheart |
+| 12 | Vespera | Nightwing | | 25 | Nyx | Starfall |
+| 13 | Durnik | The Runesmith | | | | |
+
+## 3. Hämtat från konceptbilderna
+
+Detaljer som finns i bilderna men inte i texten. De gäller som spec.
+
+| Område | Detalj | Bild |
+|---|---|---|
+| Signatur-skills | **Aldric:** *Sista Försvaret* (+3 DEF vid HP < 30 %). **Rowan:** *Falköga* (+10 % Hit). **Pip:** *Tärningstjuv*. Tillägget nämner samma tre namn, så de **ersätter** grunddokumentets *Sköldmur*, *Medvind* och *Falskspelare*. De tre gamla blir utbytbara skills som kan låsas upp. Övriga karaktärer behåller grunddokumentets skills. | 1, 7, 10, 12 |
+| Utbytbara skills | *Järnhud* (+2 DEF), *Element-resonans* (+15 % skada på upplysta rutor), *Tärningsfokus* (+5 % på Ödets Tärning), *Livskraft* (+5 max HP), *Motståndskraft* (+2 RES), *Snabba fötter* (+1 Move på gräs), *Vantage* (motattackerar först vid HP < 50 %), *Ljussköld* (+15 % Avoid mot mörkermagi), *Riddarens Stolthet* (låses upp vid Lv 20), *Guds Vilja* (kräver Master Seal). Flikar: Klass, Läger, Element och Alla. | 12 |
+| Stats | HP, STR/MAG, SKILL, SPD, LUCK, DEF, RES och **MOVE**. Visas tillsammans med härledda värden: Crit % och Avoid %. | 1, 7 |
+| Vapenbehärskning | **Ranker per vapentyp** (t.ex. Svärd B, Lans C) som höjs genom användning. | 7 |
+| Attackval | **Standardslag** (1x skada, normal träff). **Sköldstöt** (0,7x skada, −15 % träff, motståndaren blir bedövad 1 runda). **Elementhugg** (1,4x skada, triggar element-resonans och kostar 1 Ödets Tärning). | 8 |
+| Stridsgränssnitt | Rubrik med fas och tur ("PLAYER PHASE – TUR 3"), panel med terränginfo, porträtt i turordning, stridsprognos med pil för vapentriangeln och knapp för Ödets Tärning. | 5, 8 |
+| Väder | Regn ger **+25 % skada för både Vind/Åska och Vatten**, −25 % för Eld och −1 räckvidd för bågar. **Vattenpölar** kostar +1 i förflyttning. | 15 |
+| Väghändelser | Ett bakhåll (1–4) ger tre val: **Slåss** (+loot), **Förhandla** (DC 12, misslyckas det blir det bakhåll) och **Smyg förbi** (DC 15, tjuvar som Pip får +3). Andra händelser använder också DC-slag med bonusar från karaktärerna. | 17 |
+| Dungeons | Våningsräknare ("Våning 2/4"), DC-slag för låsta och dolda dörrar, truppens HP-staplar, snabbplatser för föremål och **Retreat**-knapp. | 4 |
+| Världskarta | Pergamentkarta med streckade rutter, lägereldar, ?-noder och dungeons med nivåspann (t.ex. *Irondeep Caves Lv 1–4*). Nya platser: *Duskvault* och *Frostfall Ruins*. Huvuduppdraget syns i nedre vänstra hörnet. Längst ner finns truppens porträtt, och dag/natt-indikatorn sitter i ett hörn. | 3, 6 |
+| Oakhaven | Stadsvy med fyra klickbara byggnader: Gillet, Smedjan, Tavernan och Marknaden. Rubriken visar bara "Oakhaven", inte "(Ekö)". | 2 |
+| Smedjan | Recept med material (t.ex. *Eldsvärd* = Järntacka + 2 Glödande kol + Eldsten + 250 G). Visar saknade material. Uppgradering +1 ger t.ex. +5 % Crit och kostar guld + malm. Materialförrådet visas som ett rutnät. | 16 |
+| Tavernan | Rekryteringspanel med stats och personlig skill. Pris efter sällsynthet, t.ex. 150 G. | 10, 13 |
+| Lägret | Aktiv trupp (max 6), bänkade hjältar med förloppsmätare för träning, expeditioner med "X strider kvar" och lägerreaktioner (t.ex. "+10 Support med Lyra"). | 11, 18 |
+| Krogspel | **Hi-Lo** med kortlek (ess = 1, kung = 13), vinstsvit och möjlighet att ta hem vinsten. **Liar's Dice:** insats i guld + malm. **Fey Dice:** 5 tärningar där man väljer vilka man behåller, med begränsat antal omslag. **Bägarspelet:** 3 bägare, och Ödets Tärning kan slås för att avslöja fusk. | 19–22 |
+| Inställningar | Flikar: Ljud & Musik, Grafik, Spelguide, Språk och Spara. Reglage för **röst-bleeps** och **tärningsljud**. Knappar för Spara & Stäng, Exportera, Importera och Tillbaka. | 9 |
+
+## 4. Avgränsningar i genomförandet
+
+- **Grafisk nivå:** konceptbilderna är detaljerade illustrationer. All grafik ritas fortfarande i kod, så spelet följer bildernas **färger, layout, ramar och stämning**, men med enklare pixel-art: figurer på ungefär 24–32 px, porträtt på ungefär 48 px och rutnät av tiles. Gränssnittets trä- och pergamentramar görs med CSS.
+- **Gränssnittets tema:** bilderna visar varma trä- och pergamentramar med guldaccenter. Titelskärmen från steg 1 har mörkblå nattoner och ska justeras mot bildernas tema.
+- **Strid i sidled och nerifrån och upp:** samma rutnät och regler, ritat i två orienteringar. Det blir inte två separata stridssystem.
+- **Teknisk grund:** spelet ska kunna startas genom att öppna `index.html` direkt från `file://`, utan server, byggsteg eller skript. Det innebär vanliga `<script>`-filer, inga ES-moduler och ingen `fetch`. PWA-installation och offline-cache aktiveras bara när spelet ligger på en webbadress.
+
+## 5. Byggordning
+
+1. ~~Grund & titelskärm~~ ✅
+2. **Speldata och tema:** roster (25–30), klasser i Tier 1/2, vapen (inklusive bågar, böcker och stavar), vapenranker, skills, föremål och recept samt sparfunktion (`gameState`, autosave, export/import av `.json`). Gränssnittet byter också tema till trä och pergament.
+3. **Stridsmotor:** rutnät, faser, vapen- och magitriangeln, 2–3 attackval, Ödets Tärning, stridsprognos, Danger Zone, AI
+4. **Världskarta:** regioner, resetärning, dag/natt och väder
+5. **Oakhaven:** smedja, marknad, gille och taverna med drycker och rekrytering
+6. **Lägret:** trupprotation, bänkaktiviteter, visor och Support Lite
+7. **Krogspel:** Hi-Lo, Liar's Dice, Fey Dice och Bägarspelet
+8. **Slumpgenererade dungeons och raids**, endgame och Paragon
+9. **Story** ("De fem sigillen"), sidouppdrag och spelguide

@@ -2,7 +2,12 @@
 
 Ett turordningsbaserat taktiskt rollspel i webbläsaren, byggt med enbart HTML5, CSS3 och Vanilla JavaScript. All grafik ritas programmatiskt på Canvas/SVG och allt ljud syntetiseras med Web Audio API, så inga bild- eller ljudfiler behövs.
 
-Fullständig specifikation: `game_design_technical_specification.md`.
+Specifikation (båda gäller, tillägget kompletterar grunddokumentet):
+
+- [docs/game_design_technical_specification.md](docs/game_design_technical_specification.md) – grunddokument
+- [docs/sammanfattning_av_till_gg_uppdateringar.md](docs/sammanfattning_av_till_gg_uppdateringar.md) – tillägg
+- [docs/designbeslut.md](docs/designbeslut.md) – hur krockar mellan dokumenten lösts, öppna frågor och byggordning
+- [docs/koncept/](docs/koncept/) – konceptbilder (endast referens för layout och stil, används inte av spelet)
 
 ## Spela
 
