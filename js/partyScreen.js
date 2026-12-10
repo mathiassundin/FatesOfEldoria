@@ -599,6 +599,25 @@
     renderActions(u, g);
   }
 
+  /**
+   * Nya bildfiler i assets/ (js/assetLoader.js): rita bara om porträtt och
+   * figurer, så att fokus och resten av skärmen lämnas orörda.
+   */
+  function refreshArt() {
+    const g = ctx && game();
+    if (!g || $('#screen-party').hidden) return;
+    document.querySelectorAll('#hero-list [data-hero]').forEach((btn) => {
+      const cv = btn.querySelector('canvas');
+      const def = ROSTER_BY_ID[btn.dataset.hero];
+      if (cv && def) drawPortrait(cv, def, { crop: 'face' });
+    });
+    const u = unit();
+    if (u) {
+      drawPortrait($('#hero-portrait'), ROSTER_BY_ID[u.id]);
+      drawFigure($('#hero-figure'), ROSTER_BY_ID[u.id], u);
+    }
+  }
+
   /** Anropas när skärmen visas: spara läget för Återställ och rita. */
   function open() {
     ui.slot = null;
@@ -622,6 +641,7 @@
 
   function init(options) {
     ctx = options;
+    if (FOE.assets) FOE.assets.onChange(refreshArt);
     const tablist = document.querySelector('.tabs[role="tablist"]');
     const switchTab = (tab, focus) => {
       setTab(tab, { focus });

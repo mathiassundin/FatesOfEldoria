@@ -188,7 +188,7 @@ Object.assign(window.FOE.locales.en, {
   },
   "terrain": {
     "grass": "Grass", "road": "Road", "forest": "Forest", "mountain": "Mountain", "ruin": "Ruin", "fort": "Fort",
-    "puddle": "Puddle", "bridge": "Bridge", "water": "Water", "wall": "Wall", "chest": "Grass"
+    "puddle": "Puddle", "bridge": "Bridge", "water": "Water", "wall": "Wall", "chest": "Grass", "arch": "Archway", "tent": "Tent"
   },
   "tileFx": {
     "wet": "Wet", "burning": "Burning (smoke screen)", "lit": "Hallowed ground", "shadow": "Shadow", "stone": "Stone barrier"

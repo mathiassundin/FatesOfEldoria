@@ -25,7 +25,7 @@
 
   const D = FOE.data;
   const G = FOE.game;
-  const { TERRAIN, TERRAIN_CHARS, TILE_FX, ITEMS, SKILLS, CLASSES, ENEMIES, BATTLES, ROSTER_BY_ID, TRIANGLE, TRIANGLE_BONUS, MAGIC_TYPES } = D;
+  const { TERRAIN, TERRAIN_CHARS, STRUCTURES, STRUCTURE_CHARS, TILE_FX, ITEMS, SKILLS, CLASSES, ENEMIES, BATTLES, ROSTER_BY_ID, TRIANGLE, TRIANGLE_BONUS, MAGIC_TYPES } = D;
 
   /* ---------- Konstanter ---------- */
   const ATTACKS = Object.freeze({
@@ -147,7 +147,7 @@
     const tpl = ENEMIES[e.tpl];
     return addUnit(b, {
       side: 'enemy', kind: 'enemy', ref: e.tpl, u: makeEnemyUnit(e.tpl, e.level), x: e.x, y: e.y,
-      ai: e.ai || 'aggressive', wake: e.wake || 0, boss: !!tpl.boss, element: tpl.element, fate: 0,
+      ai: e.ai || 'aggressive', wake: e.wake || 0, boss: !!tpl.boss, elite: !!(e.elite || tpl.elite), element: tpl.element, fate: 0,
     });
   }
 
@@ -163,8 +163,18 @@
     const w = def.map[0].length;
     const tiles = [];
     for (const row of def.map) for (const ch of row) tiles.push(TERRAIN_CHARS[ch]);
+    // Byggnader över flera rutor: väggar blir hinder, öppningar ger skydd
+    const structures = (def.structures || []).map((st) => ({ id: st.id, x: st.x, y: st.y }));
+    for (const st of structures) {
+      STRUCTURES[st.id].cells.forEach((row, dy) => {
+        [...row].forEach((ch, dx) => {
+          if (ch === '*') return;
+          tiles[(st.y + dy) * w + st.x + dx] = STRUCTURE_CHARS[ch] || TERRAIN_CHARS[ch];
+        });
+      });
+    }
     const b = {
-      v: 1, id: battleId, w, h, tiles, fx: {},
+      v: 1, id: battleId, w, h, tiles, fx: {}, structures, biome: def.biome || 'forest',
       chests: Object.fromEntries(Object.entries(def.chests || {}).map(([k, c]) => [k, { ...c, opened: false }])),
       units: [], nextBid: 1, turn: 1, phase: 'prep',
       timeOfDay: def.timeOfDay || game.timeOfDay, weather: def.weather || game.currentWeather,

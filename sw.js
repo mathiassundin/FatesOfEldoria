@@ -1,8 +1,14 @@
 /**
  * sw.js – Service Worker för 100 % offline-spel (Cache-First).
  * Höj CACHE_VERSION vid varje release så att gamla cacher rensas.
+ *
+ * Bilderna i assets/ förcachas inte (de läggs in i omgångar och vissa finns
+ * inte än). De cachas när de laddas, i en egen cache som överlever nya
+ * versioner: nätet först (så att en utbytt bild syns direkt), cachen offline.
+ * Saknade filer (404) cachas aldrig och stoppar inte installationen.
  */
-const CACHE_VERSION = 'foe-v0.3.1';
+const CACHE_VERSION = 'foe-v0.3.2';
+const ASSET_CACHE = 'foe-assets-v1';
 
 const PRECACHE = [
   './',
@@ -19,6 +25,8 @@ const PRECACHE = [
   'js/data/terrain.js',
   'js/data/enemies.js',
   'js/data/battles.js',
+  'js/data/assetsBundle.js',
+  'js/assetLoader.js',
   'js/game.js',
   'js/storage.js',
   'js/audio.js',
@@ -52,14 +60,31 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_VERSION).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_VERSION && k !== ASSET_CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+
+  // Bildfiler: nätet först, cachen som reserv offline
+  if (url.pathname.includes('/assets/')) {
+    event.respondWith(
+      fetch(request).then((response) => {
+        if (response.ok && response.type === 'basic') {
+          const copy = response.clone();
+          caches.open(ASSET_CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
+        }
+        return response;
+      }).catch(() => caches.open(ASSET_CACHE)
+        .then((cache) => cache.match(request, { ignoreSearch: true }))
+        .then((cached) => cached || new Response('', { status: 404, statusText: 'Offline' }))),
+    );
+    return;
+  }
 
   event.respondWith(
     caches.match(request, { ignoreSearch: true }).then((cached) => {

@@ -35,7 +35,8 @@ js/main.js              Uppstart, skärmar, inställningar, sparfil, PWA-registr
 js/i18n.js              sv/en med automatisk detektering (språk → tidszon)
 js/storage.js           localStorage: inställningar, autosave + backup, export/import
 js/audio.js             Syntade ljudeffekter, röst-bleeps, chiptune-sequencer
-js/renderer.js          Pixel-art-motor: sprites, titelscen, föremåls- och skill-ikoner
+js/assetLoader.js       Laddar PNG-bilder ur assets/ med tyst reserv till kodgrafiken
+js/renderer.js          Pixel-art-motor: sprites, titelscen, ikoner, scenbakgrunder (SceneStage)
 js/portraits.js         Målade porträtt (128x128, 3/4-vy) och helfigurer (40x56) med utrustning
 js/dice.js              D20 (krypto-slump), resetabell, tärningsanimation
 js/game.js              gameState: enheter, stats, XP, uppgradering, utrustning, skills
@@ -51,6 +52,8 @@ js/data/roster.js       De 25 hjältarna
 js/data/terrain.js      Terräng och rutornas elementeffekter
 js/data/enemies.js      Fiendemallar (bl.a. Varn)
 js/data/battles.js      Kartor och upplägg för striderna (prologen)
+js/data/assetsBundle.js Valfritt: bilder som data-URI (window.ASSET_BUNDLE)
+assets/                 Pixel-art-bilder (PNG) – se assets/README.md
 locales/sv.js, en.js    Gränssnittstexter ("Fates of Eldoria" översätts aldrig)
 locales/data.*.js       Namn och beskrivningar för klasser, föremål, skills, hjältar, terräng och fiender
 locales/story.*.js      Stridernas namn och dialogscener
@@ -64,6 +67,7 @@ icons/*.svg             Pixel-art-ikoner som SVG-rektanglar
 - [x] **Steg 1 – Grund & vision:** teknisk grund, pixel-art-motor, ljudmotor, i18n, PWA, responsiv layout, WCAG-bas, titelskärm med spelledare och D20
 - [x] **Steg 2 – Speldata & tema:** 25 hjältar, klasser i Tier 1/2, vapen, vapenranker, skills, föremål och recept, truppskärm med utrustning och skills, sparfil med autosave och export/import, trä- och pergamenttema
 - [x] **Steg 3 – Stridsmotor & prolog:** rutnätsstrid med faser, vapen- och magitriangel, tre attackval, Ödets Tärning, elementresonans, stridsprognos, Danger Zone, fiende-AI, Battle Prep och sparning mitt i strid. Prologen har två strider: man börjar med bara Aldric, Rowan ansluter efter den första och Elowen efter den andra
+- [x] **Bildstöd:** `js/assetLoader.js` laddar riktiga pixel-art-bilder ur `assets/` (hjältar, fiender, bossar, mark, föremål, byggnader och scener). Saknas en bild används kodgrafiken. Se `assets/README.md`
 - [ ] Steg 4 – Världskarta & Pen-and-Paper-läge (sektion 4)
 - [ ] Steg 5 – Oakhaven: smedja, marknad, gille, taverna (sektion 6)
 - [ ] Steg 6 – Lägret

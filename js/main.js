@@ -14,7 +14,7 @@ const { audio } = FOE;
 const { TitleScene, GameMasterPortrait, getSprites, drawItemIcon } = FOE.renderer;
 const { rollDie, travelOutcome, animateD20 } = FOE.dice;
 
-const APP_VERSION = '0.3.1';
+const APP_VERSION = '0.3.2';
 const isHosted = location.protocol === 'http:' || location.protocol === 'https:';
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -669,6 +669,15 @@ function boot() {
   $('#app-version').textContent = APP_VERSION;
 
   setLanguage(state.settings.language ?? detectLanguage());
+
+  // Bildfiler ur assets/ laddas i bakgrunden. Saknade filer ger kodgrafiken,
+  // och vyerna ritas om när nya bilder blir klara (js/assetLoader.js).
+  if (FOE.assets) {
+    FOE.assets.init();
+    FOE.assets.onChange(() => {
+      if (state.screen === 'battle') FOE.battleScreen.render();
+    });
+  }
 
   scene = new TitleScene($('#title-scene'), { reducedMotion: prefersReducedMotion() });
   gm = new GameMasterPortrait($('#gm-sprite'));

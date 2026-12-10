@@ -1310,6 +1310,8 @@
    * knappar), annars hela 128x128.
    */
   function drawPortrait(canvas, def, { crop } = {}) {
+    const img = assetPortrait(def);
+    if (img) { drawAssetPortrait(canvas, img, crop); return; }
     const src = getPortrait(def);
     const [sx, sy, s] = crop === 'face' ? [34, 24, 68] : [0, 0, PS];
     canvas.width = s;
@@ -1322,7 +1324,9 @@
 
   /** Helfigur 40x56 med hjältens vapen och sköld (ritas om när utrustningen ändras). */
   const figureCache = new Map();
-  function drawFigure(canvas, def, unit) {
+  function drawFigure(canvas, def, unit, { codeOnly = false } = {}) {
+    const img = codeOnly ? null : assetSprite(def);
+    if (img) { drawAssetFigure(canvas, img); return; }
     // Figuren beror bara på hjälten och vilket vapen och vilken sköld som bärs
     const weapon = unit?.equipment?.weapon?.id || def.equipment.weapon;
     const shield = unit ? unit.equipment.shield?.id || '' : def.equipment.shield || '';
@@ -1335,6 +1339,52 @@
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, FW, FH);
     ctx.drawImage(src, 0, 0);
+  }
+
+  /* =======================================================================
+     Bildfiler ur assets/ (js/assetLoader.js) – används före kodgrafiken
+     ======================================================================= */
+  /** Utsnittet kring ansiktet som andel av porträttet: x, y, storlek. */
+  const FACE_CROP = [0.27, 0.16, 0.54];
+
+  const isHero = (def) => !!(def && FOE.data?.ROSTER_BY_ID?.[def.id]);
+  function assetPortrait(def) {
+    return FOE.assets && isHero(def) ? FOE.assets.heroPortrait(def.id) : null;
+  }
+  function assetSprite(def) {
+    if (!FOE.assets || !def) return null;
+    if (isHero(def)) return FOE.assets.heroSprite(def.id);
+    const enemyId = typeof def.id === 'string' && def.id.startsWith('enemy_') ? def.id.slice(6) : null;
+    return enemyId ? FOE.assets.unitSprite('enemy', enemyId) : null;
+  }
+
+  /** Porträttet i sin egen upplösning; CSS skalar det skarpt (image-rendering: pixelated). */
+  function drawAssetPortrait(canvas, img, crop) {
+    const w = img.naturalWidth;
+    const h = img.naturalHeight;
+    const side = Math.min(w, h);
+    let [sx, sy, s] = [(w - side) / 2, 0, side];
+    if (crop === 'face') [sx, sy, s] = [sx + FACE_CROP[0] * side, FACE_CROP[1] * side, FACE_CROP[2] * side];
+    s = Math.max(1, Math.round(s));
+    canvas.width = s;
+    canvas.height = s;
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, s, s);
+    ctx.drawImage(img, Math.round(sx), Math.round(sy), s, s, 0, 0, s, s);
+  }
+
+  /** Helfiguren: bild-spriten i naturlig storlek, nederst i mitten av en 40:56-yta. */
+  function drawAssetFigure(canvas, img) {
+    const w = img.naturalWidth;
+    const h = img.naturalHeight;
+    const k = Math.max(1, Math.ceil(Math.max(w / FW, h / FH)));
+    canvas.width = FW * k;
+    canvas.height = FH * k;
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, Math.round((canvas.width - w) / 2), canvas.height - h);
   }
 
   Object.assign(FOE.renderer, { getPortrait, drawPortrait, drawFigure, colorRamp: ramp });

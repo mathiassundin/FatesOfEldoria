@@ -188,7 +188,7 @@ Object.assign(window.FOE.locales.sv, {
   },
   "terrain": {
     "grass": "Gräs", "road": "Väg", "forest": "Skog", "mountain": "Berg", "ruin": "Ruin", "fort": "Fort",
-    "puddle": "Vattenpöl", "bridge": "Bro", "water": "Vatten", "wall": "Mur", "chest": "Gräs"
+    "puddle": "Vattenpöl", "bridge": "Bro", "water": "Vatten", "wall": "Mur", "chest": "Gräs", "arch": "Valv", "tent": "Tält"
   },
   "tileFx": {
     "wet": "Blöt", "burning": "Brinner (rökridå)", "lit": "Helgad mark", "shadow": "Skugga", "stone": "Stenbarriär"

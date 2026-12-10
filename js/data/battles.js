@@ -15,6 +15,8 @@
  *   chests      innehåll i skattkistorna (gold eller item)
  *   triggers    händelser i början av en fas: scen och ev. förstärkningar
  *   scenes      dialoger (locales/story.*.js → story.scenes.<id>)
+ *   biome       basmarken som ritas: forest (standard) | desert | snow | dungeon
+ *   structures  byggnader över flera rutor: [{ id, x, y }] (data/terrain.js → STRUCTURES)
  *   rewards     guld, föremål och rekryter vid seger
  *   next        nästa strid i storyn
  */
@@ -94,7 +96,7 @@
 
   /* ---------- Kontroll vid uppstart ---------- */
   (function validateBattles() {
-    const { TERRAIN_CHARS, ENEMIES, ROSTER_BY_ID, ITEMS } = FOE.data;
+    const { TERRAIN_CHARS, ENEMIES, ROSTER_BY_ID, ITEMS, STRUCTURES, BIOMES } = FOE.data;
     for (const [id, b] of Object.entries(BATTLES)) {
       const fail = (msg) => { throw new Error(`Strid ${id}: ${msg}`); };
       const w = b.map[0].length;
@@ -115,6 +117,12 @@
         if (c.item && !ITEMS[c.item]) fail(`okänt föremål ${c.item} i kista`);
       }
       for (const r of b.rewards.recruit || []) if (!ROSTER_BY_ID[r]) fail(`okänd rekryt ${r}`);
+      if (b.biome && !BIOMES[b.biome]) fail(`okänd miljö ${b.biome}`);
+      for (const st of b.structures || []) {
+        const def = STRUCTURES[st.id];
+        if (!def) fail(`okänd byggnad ${st.id}`);
+        if (!inside([st.x, st.y]) || !inside([st.x + def.w - 1, st.y + def.h - 1])) fail(`byggnad ${st.id} hamnar utanför kartan`);
+      }
     }
   })();
 

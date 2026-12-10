@@ -30,6 +30,8 @@
     water:    { def: 0, avoid: 10, heal: 0,  cost: C(X, X, X, 1), outdoor: true, wet: true },
     wall:     { def: 0, avoid: 0,  heal: 0,  cost: C(X, X, X, X) },
     chest:    { def: 0, avoid: 0,  heal: 0,  cost: C(1, 1, 1, 1), outdoor: true, open: true },
+    arch:     { def: 1, avoid: 20, heal: 0,  cost: C(1, 1, 1, 1), outdoor: true },
+    tent:     { def: 0, avoid: 0,  heal: 0,  cost: C(X, X, X, X) },
   };
 
   /** Tecken i kartsträngarna (js/data/battles.js). */
@@ -54,6 +56,31 @@
     stone:   { turns: 2, blocks: true },
   });
 
+  /**
+   * Byggnader och ruiner som spänner över flera rutor (assets/structures/<id>.png,
+   * 64 px per ruta). En strid placerar dem med `structures: [{ id, x, y }]`
+   * (x, y = övre vänstra rutan). `cells` anger terrängen under bilden, en
+   * sträng per rad med tecknen ur TERRAIN_CHARS plus:
+   *   a  valvöppning (terrängen arch: DEF +1, Avoid +20)
+   *   t  tältduk (kan inte passeras)
+   *   *  behåll kartans egen terräng (bilden hänger bara över rutan)
+   * Rita om `cells` om en bild har väggar eller öppningar på andra rutor.
+   */
+  const STRUCTURES = Object.freeze({
+    ruin_arch: { w: 3, h: 2, cells: ['#a#', '#a#'] },
+    ruin_fort: { w: 3, h: 3, cells: ['#F#', 'FFF', '#F#'] },
+    camp_tent: { w: 2, h: 2, cells: ['tt', '**'] },
+  });
+  const STRUCTURE_CHARS = Object.freeze({ a: 'arch', t: 'tent' });
+
+  /** Kartans miljö: vilken basmark som ritas (assets/tiles/). Standard är forest. */
+  const BIOMES = Object.freeze({
+    forest:  { ground: ['grass', 'grass_flowers'], wall: null, floor: null },
+    desert:  { ground: ['sand'], wall: null, floor: null },
+    snow:    { ground: ['snow'], wall: null, floor: null },
+    dungeon: { ground: ['dungeon_floor'], wall: 'dungeon_wall', floor: 'dungeon_floor' },
+  });
+
   FOE.data = FOE.data || {};
-  Object.assign(FOE.data, { TERRAIN, TERRAIN_CHARS, TILE_FX });
+  Object.assign(FOE.data, { TERRAIN, TERRAIN_CHARS, TILE_FX, STRUCTURES, STRUCTURE_CHARS, BIOMES });
 })(window.FOE = window.FOE || {});

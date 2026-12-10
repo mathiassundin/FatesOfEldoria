@@ -4,7 +4,7 @@
  * Sprites definieras som teckenmatriser (en sträng per rad, ett tecken per
  * pixel) och en gemensam palett. De förrenderas en gång till offscreen-canvas
  * och blittas sedan med drawImage. All bakgrundsgrafik ritas med fillRect.
- * Inga externa bildfiler används.
+ * Scenbilder ur assets/scenes/ visas med SceneStage (längst ned) när de finns.
  */
 (function (FOE) {
   'use strict';
@@ -828,9 +828,237 @@
     ctx.drawImage(getSkillIcon(skillId), 0, 0);
   }
 
+  /* ---------- Scenbakgrunder ur assets/scenes/ ----------
+   * SceneStage visar en textfri scenbild (världskartan, Oakhaven, tavernan,
+   * smedjan, lägret, spelbordet) med HTML ovanpå: hotspots, noder, rutter och
+   * figurer placeras i procent (x, y = 0–100) av bilden, så att de hamnar rätt
+   * oavsett skärmstorlek. Ramen får alltid bildens proportioner.
+   *   fit: 'contain' visar hela bilden (världskartan), 'cover' fyller ytan.
+   *   fallback(ctx, w, h): kodritad reservscen när bilden saknas.
+   * Dagsljus och väder läggs som ett halvgenomskinligt filter (setTint).
+   */
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const mkEl = (tag, cls, attrs = {}) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+    return n;
+  };
+
+  function defaultSceneFallback(ctx, w, h) {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#2a1c14');
+    g.addColorStop(1, '#120c08');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    const rng = mulberry32(11);
+    for (let i = 0; i < (w * h) / 900; i++) {
+      ctx.fillStyle = `rgba(255,220,170,${0.02 + rng() * 0.04})`;
+      ctx.fillRect(Math.floor(rng() * w), Math.floor(rng() * h), 2, 1);
+    }
+  }
+
+  class SceneStage {
+    constructor(root, { sceneId = null, fit = 'contain', aspect = 16 / 9, fallback = null, pixelScale = 3 } = {}) {
+      this.root = root;
+      this.items = new Map();
+      this.routes = new Map();
+      root.classList.add('scene-stage');
+      this.frame = mkEl('div', 'scene-stage__frame');
+      this.img = mkEl('img', 'scene-stage__bg', { alt: '', 'aria-hidden': 'true', draggable: 'false' });
+      this.img.hidden = true;
+      this.canvas = mkEl('canvas', 'scene-stage__bg', { 'aria-hidden': 'true' });
+      this.svg = document.createElementNS(SVG_NS, 'svg');
+      this.svg.setAttribute('class', 'scene-stage__routes');
+      this.svg.setAttribute('viewBox', '0 0 100 100');
+      this.svg.setAttribute('preserveAspectRatio', 'none');
+      this.svg.setAttribute('aria-hidden', 'true');
+      this.tint = mkEl('div', 'scene-stage__tint', { 'aria-hidden': 'true' });
+      this.layer = mkEl('div', 'scene-stage__layer');
+      this.frame.append(this.img, this.canvas, this.svg, this.tint, this.layer);
+      root.replaceChildren(this.frame);
+      this.pixelScale = pixelScale;
+      this.unsub = FOE.assets ? FOE.assets.onChange(() => this.refresh()) : null;
+      this.ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => this.paintFallback()) : null;
+      if (this.ro) this.ro.observe(this.frame);
+      this.setScene(sceneId, { fit, aspect, fallback });
+    }
+
+    setScene(sceneId, { fit = this.fit || 'contain', aspect = this.aspect || 16 / 9, fallback = this.fallback } = {}) {
+      this.sceneId = sceneId;
+      this.fit = fit;
+      this.aspect = aspect;
+      this.fallback = fallback;
+      this.root.dataset.fit = fit;
+      this.refresh();
+    }
+
+    /** Bilden om den finns, annars reservscenen. Figurer byter också till bild när den kommer. */
+    refresh() {
+      const img = this.sceneId && FOE.assets ? FOE.assets.scene(this.sceneId) : null;
+      const ar = img ? img.naturalWidth / img.naturalHeight : this.aspect;
+      this.root.style.setProperty('--scene-ar', String(ar));
+      if (img) {
+        if (this.img.src !== img.src) this.img.src = img.src;
+        this.img.hidden = false;
+        this.canvas.hidden = true;
+      } else {
+        this.img.hidden = true;
+        this.canvas.hidden = false;
+        this.paintFallback();
+      }
+      for (const it of this.items.values()) if (it.type === 'sprite') this.paintSprite(it);
+    }
+
+    paintFallback() {
+      if (this.canvas.hidden) return;
+      const { w, h, ctx } = fitPixelCanvas(this.canvas, this.pixelScale);
+      ctx.clearRect(0, 0, w, h);
+      (this.fallback || defaultSceneFallback)(ctx, w, h);
+    }
+
+    /** Dag / gryning / skymning / natt och väder som ett lätt färgfilter. */
+    setTint(timeOfDay, weather) {
+      this.tint.dataset.time = timeOfDay || 'day';
+      this.tint.dataset.weather = weather || 'clear';
+    }
+
+    place(node, x, y) {
+      node.style.left = `${x}%`;
+      node.style.top = `${y}%`;
+    }
+
+    add(id, node, data) {
+      this.remove(id);
+      node.dataset.sceneId = id;
+      this.layer.append(node);
+      const it = { id, node, ...data };
+      this.items.set(id, it);
+      return it;
+    }
+
+    /** Klickbar yta över en del av bilden (Gillet, Smedjan …) med ram och etikett vid hover/fokus. */
+    addHotspot({ id, x, y, w, h, label, onClick }) {
+      const btn = mkEl('button', 'scene-hotspot', { type: 'button' });
+      Object.assign(btn.style, { left: `${x}%`, top: `${y}%`, width: `${w}%`, height: `${h}%` });
+      const tag = mkEl('span', 'scene-hotspot__label');
+      tag.textContent = label;
+      btn.append(tag);
+      if (onClick) btn.addEventListener('click', onClick);
+      return this.add(id, btn, { type: 'hotspot' }).node;
+    }
+
+    /** Punkt på kartan (stad, dungeon, lägereld, handelsplats). kind styr utseendet i CSS. */
+    addNode({ id, x, y, label, kind = 'town', onClick }) {
+      const btn = mkEl('button', `scene-node scene-node--${kind}`, { type: 'button' });
+      this.place(btn, x, y);
+      const tag = mkEl('span', 'scene-node__label');
+      tag.textContent = label;
+      btn.append(mkEl('span', 'scene-node__mark', { 'aria-hidden': 'true' }), tag);
+      if (onClick) btn.addEventListener('click', onClick);
+      return this.add(id, btn, { type: 'node', x, y }).node;
+    }
+
+    /** Rutt mellan noder (id:n) eller punkter [[x, y], …] i procent. */
+    addRoute(id, points, { kind = 'road' } = {}) {
+      const pts = points.map((p) => (typeof p === 'string' ? [this.items.get(p)?.x ?? 0, this.items.get(p)?.y ?? 0] : p));
+      const line = document.createElementNS(SVG_NS, 'polyline');
+      line.setAttribute('points', pts.map(([x, y]) => `${x},${y}`).join(' '));
+      line.setAttribute('class', `scene-route scene-route--${kind}`);
+      this.routes.get(id)?.remove();
+      this.svg.append(line);
+      this.routes.set(id, line);
+      return line;
+    }
+
+    /**
+     * Figur med fötterna i (x, y). Använder <id>_sprite.png om den finns, annars
+     * den kodritade helfiguren. hero = roster-id, height = andel av bildens höjd.
+     */
+    addSprite({ id, hero = null, enemy = null, x, y, height = 14, flip = false, label = '', onClick = null }) {
+      const node = mkEl(onClick ? 'button' : 'div', 'scene-sprite', onClick ? { type: 'button' } : { 'aria-hidden': 'true' });
+      if (label && onClick) node.setAttribute('aria-label', label);
+      if (label) node.title = label;
+      node.style.setProperty('--h', `${height}%`);
+      this.place(node, x, y);
+      if (onClick) node.addEventListener('click', onClick);
+      const it = this.add(id, node, { type: 'sprite', hero, enemy, flip, x, y });
+      this.paintSprite(it);
+      return node;
+    }
+
+    paintSprite(it) {
+      const assets = FOE.assets;
+      const img = assets ? (it.hero ? assets.heroSprite(it.hero) : it.enemy ? assets.unitSprite('enemy', it.enemy) : null) : null;
+      let art = it.node.querySelector('.scene-sprite__art');
+      const want = img ? 'IMG' : 'CANVAS';
+      if (!art || art.tagName !== want) {
+        art?.remove();
+        art = mkEl(want.toLowerCase(), 'scene-sprite__art', img ? { alt: '', draggable: 'false' } : {});
+        it.node.prepend(art);
+      }
+      art.classList.toggle('is-flipped', !!it.flip);
+      if (img) { if (art.src !== img.src) art.src = img.src; return; }
+      const def = it.hero ? FOE.data?.ROSTER_BY_ID?.[it.hero] : null;
+      if (def && FOE.renderer.drawFigure) FOE.renderer.drawFigure(art, def, null, { codeOnly: true });
+    }
+
+    /** Flytta en figur längs vägen (CSS-övergång). Löftet blir klart när den är framme. */
+    moveSprite(id, x, y, ms = 600) {
+      const it = this.items.get(id);
+      if (!it) return Promise.resolve();
+      if (x !== it.x) it.flip = x < it.x;
+      it.x = x;
+      it.y = y;
+      it.node.style.transition = ms > 0 ? `left ${ms}ms ease-in-out, top ${ms}ms ease-in-out` : 'none';
+      this.place(it.node, x, y);
+      it.node.querySelector('.scene-sprite__art')?.classList.toggle('is-flipped', !!it.flip);
+      return new Promise((r) => setTimeout(r, Math.max(0, ms)));
+    }
+
+    /** Liten ikon över en figur (⚔ sparring, ✉ ärende …). null tar bort den. */
+    setBadge(id, text, label = '') {
+      const it = this.items.get(id);
+      if (!it) return;
+      it.node.querySelector('.scene-sprite__badge')?.remove();
+      if (!text) return;
+      const badge = mkEl('span', 'scene-sprite__badge');
+      badge.textContent = text;
+      if (label) badge.title = label;
+      it.node.append(badge);
+    }
+
+    /** Effekt runt en figur: 'notes' (lägersång) eller null. */
+    setEffect(id, effect) {
+      const it = this.items.get(id);
+      if (it) it.node.dataset.effect = effect || '';
+    }
+
+    remove(id) {
+      this.items.get(id)?.node.remove();
+      this.items.delete(id);
+      this.routes.get(id)?.remove();
+      this.routes.delete(id);
+    }
+
+    clear() {
+      this.layer.replaceChildren();
+      this.items.clear();
+      for (const r of this.routes.values()) r.remove();
+      this.routes.clear();
+    }
+
+    destroy() {
+      this.unsub?.();
+      this.ro?.disconnect();
+      this.root.replaceChildren();
+      this.root.classList.remove('scene-stage');
+    }
+  }
+
   FOE.renderer = {
     PALETTE, makeSprite, drawSprite, getSprites, mulberry32, fitPixelCanvas, shade,
     TitleScene, GameMasterPortrait, getItemIcon, drawItemIcon, ICON_TEMPLATES,
-    getSkillIcon, drawSkillIcon,
+    getSkillIcon, drawSkillIcon, SceneStage,
   };
 })(window.FOE = window.FOE || {});
