@@ -2,6 +2,11 @@
  * assetLoader.js – Laddar riktiga pixel-art-bilder (.png) ur assets/ och låter
  * all kod falla tillbaka på den kodritade grafiken när en bild saknas.
  *
+ * Storlek: små bilder (högst 160 px) räknas som ritade för 64 px rutor. Större
+ * bilder (t.ex. 1024x1024 med luft runt motivet) passas in efter motivet (FIT),
+ * skalas ned med utjämning och cachas i exakt skärmstorlek. Stora markbilder
+ * blir sömlösa texturer som täcker flera rutor.
+ *
  * Mappar och nycklar (nyckel = sökväg under assets/ utan .png):
  *   heroes/<id>_sprite        strids-sprite, vänd åt höger, transparent
  *   heroes/<id>_portrait      porträtt (dialoger, taverna, truppen, prognosen)
@@ -36,8 +41,98 @@
     scenes: ['worldmap_eldoria', 'bg_oakhaven', 'bg_tavern_wood', 'bg_tavern_stone', 'bg_tavern_desert', 'bg_forge', 'bg_camp', 'bg_minigame_table'],
   });
 
-  /** Spritesens skala: bilderna är ritade för 64 px rutor. */
+  /** Små bilder (högst SMALL px) räknas som ritade för 64 px rutor och skalas skarpt. */
   const GRID = 64;
+  const SMALL = 160;
+
+  /**
+   * Hur stora bilder (t.ex. 1024x1024 med luft runt motivet) passas in. Bildens
+   * pixlar kan inte läsas via file://, så motivets läge anges som andelar av
+   * bildens höjd: top = motivets överkant, foot = fotlinjen, size = motivets
+   * höjd i rutor på slagfältet. Uppmätt på bilderna i assets/; justera här om
+   * nya bilder har motivet på ett annat ställe.
+   */
+  const FIT = Object.freeze({
+    sprite: { top: 0.115, foot: 0.905, size: 1.3 },
+    boss: { top: 0.115, foot: 0.905, size: 1.75 },
+    props: {
+      tree_pine: { top: 0.043, foot: 0.955, size: 1.8 },
+      tree_oak: { top: 0.129, foot: 0.865, size: 1.55 },
+      tree_dead: { top: 0.1, foot: 0.9, size: 1.45 },
+      forest_cluster: { top: 0.1, foot: 0.9, size: 1.7 },
+      bush_rock: { top: 0.305, foot: 0.701, size: 0.5 },
+      pillar_broken: { top: 0.15, foot: 0.9, size: 0.95 },
+      statue_moss: { top: 0.1, foot: 0.9, size: 1.15 },
+    },
+    prop: { top: 0.1, foot: 0.9, size: 1 },
+    /** Markbilder större än SMALL är sömlösa texturer: så här många pixlar per ruta. */
+    texturePxPerTile: 512,
+    /** Porträttens ansiktsutsnitt (x, y, storlek som andel av bilden). */
+    face: [0.25, 0.08, 0.54],
+  });
+
+  const isSmall = (img) => Math.max(img.naturalWidth, img.naturalHeight) <= SMALL;
+
+  /** Hur många rutor en markbild täcker (1 för små rutbilder). */
+  function textureTiles(img) {
+    if (isSmall(img)) return 1;
+    return Math.max(1, Math.min(8, Math.round(img.naturalWidth / FIT.texturePxPerTile)));
+  }
+
+  /**
+   * Ritmått för en figur eller ett föremål i logiska pixlar på slagfältet
+   * (tile = rutans storlek): bredd, höjd och fotlinjen som andel av höjden.
+   */
+  function fitBox(img, fit, tile) {
+    const ar = img.naturalWidth / img.naturalHeight;
+    if (isSmall(img)) {
+      const h = img.naturalHeight * (tile / GRID);
+      return { w: h * ar, h, foot: 1 };
+    }
+    const h = (fit.size * tile) / Math.max(0.05, fit.foot - fit.top);
+    return { w: h * ar, h, foot: fit.foot };
+  }
+
+  /**
+   * Nedskalad kopia (canvas) i exakt storlek, gjord i halveringssteg med
+   * utjämning så att stora bilder inte blir brusiga. Uppskalning görs inte här
+   * (då ritas bilden direkt och skarpt). Cachas per bild och storlek.
+   */
+  const scaledCache = new WeakMap();
+  function scaled(img, w, h) {
+    w = Math.max(1, Math.round(w));
+    h = Math.max(1, Math.round(h));
+    if (w >= img.naturalWidth || h >= img.naturalHeight) return img;
+    let sizes = scaledCache.get(img);
+    if (!sizes) { sizes = new Map(); scaledCache.set(img, sizes); }
+    const key = `${w}x${h}`;
+    if (sizes.has(key)) return sizes.get(key);
+    let src = img;
+    let sw = img.naturalWidth;
+    let sh = img.naturalHeight;
+    while (sw / 2 >= w && sh / 2 >= h) {
+      const c = document.createElement('canvas');
+      c.width = Math.ceil(sw / 2);
+      c.height = Math.ceil(sh / 2);
+      const g = c.getContext('2d');
+      g.imageSmoothingEnabled = true;
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(src, 0, 0, c.width, c.height);
+      src = c;
+      sw = c.width;
+      sh = c.height;
+    }
+    const out = document.createElement('canvas');
+    out.width = w;
+    out.height = h;
+    const g = out.getContext('2d');
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(src, 0, 0, w, h);
+    if (sizes.size > 24) sizes.delete(sizes.keys().next().value);
+    sizes.set(key, out);
+    return out;
+  }
 
   const entries = new Map(); // key → { status: 'loading'|'ok'|'missing', img, promise }
   const listeners = new Set();
@@ -170,7 +265,8 @@
   }
 
   FOE.assets = {
-    BASE, CATALOG, GRID,
+    BASE, CATALOG, GRID, SMALL, FIT,
+    isSmall, textureTiles, fitBox, scaled,
     load, get, first, has, status, preload, onChange, init, report, url,
     get version() { return version; },
     keys: { heroSprite: heroSpriteKey, heroPortrait: heroPortraitKey, enemySprite: enemySpriteKey, bossSprite: bossSpriteKey, tile: tileKey, prop: propKey, structure: structureKey, scene: sceneKey },

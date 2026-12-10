@@ -587,22 +587,61 @@
   /* ======================================================================
      Bakgrund
      ====================================================================== */
-  const SC = TS / 64; // bildfilerna är ritade för 64 px rutor
   const asset = (fn, id) => (FOE.assets ? FOE.assets[fn](id) : null);
 
-  /** Rita en transparent bild (träd, ruin, byggnad) med fotpunkten (cx, by). */
-  function drawPropImg(g, img, cx, by, flip = false) {
-    const w = img.naturalWidth * SC;
-    const h = img.naturalHeight * SC;
-    if (!flip) { g.drawImage(img, cx - w / 2, by - h, w, h); return; }
+  /**
+   * Rita en transparent bild (träd, buske, ruin) med fotpunkten (cx, by).
+   * Storleken kommer från motivet (FOE.assets.FIT), inte från filens storlek,
+   * och stora bilder skalas ned i förväg till exakt skärmstorlek (k = skärm-
+   * pixlar per logisk pixel) så att de blir skarpa utan brus.
+   */
+  function drawPropImg(g, img, cx, by, flip, fit, k) {
+    const A = FOE.assets;
+    const box = A.fitBox(img, fit || A.FIT.prop, TS);
+    const src = A.isSmall(img) ? img : A.scaled(img, box.w * k, box.h * k);
+    const top = by - box.h * box.foot;
+    if (!flip) { g.drawImage(src, cx - box.w / 2, top, box.w, box.h); return; }
     g.save();
-    g.translate(cx, by);
+    g.translate(cx, top);
     g.scale(-1, 1);
-    g.drawImage(img, -w / 2, -h, w, h);
+    g.drawImage(src, -box.w / 2, 0, box.w, box.h);
     g.restore();
   }
-  /** En markruta (lite överlapp så att inga glipor syns vid udda skalor). */
-  const drawTileImg = (g, img, x, y) => g.drawImage(img, x, y, TS + 0.4, TS + 0.4);
+
+  /**
+   * Markbild som sömlöst mönster i kartans koordinater. Små bilder (64x64) täcker
+   * en ruta; stora texturer (t.ex. 2048 px) täcker flera rutor (FIT.texturePxPerTile).
+   */
+  function texturePattern(g, img, k) {
+    const A = FOE.assets;
+    const span = A.textureTiles(img) * TS;
+    const ar = img.naturalHeight / img.naturalWidth;
+    const src = A.isSmall(img) ? img : A.scaled(img, span * k, span * ar * k);
+    const pat = g.createPattern(src, 'repeat');
+    const srcW = src.naturalWidth || src.width;
+    if (pat && pat.setTransform) pat.setTransform(new DOMMatrix().scale(span / srcW));
+    return pat;
+  }
+
+  /** Stig eller vatten med texturen innanför samma mjuka form som kodgrafiken. */
+  function paintTexturedPath(g, set, w, h, rnd, pat, { base, jitter, extend, shadow, edge, tufts }) {
+    if (!set.size || !pat) return;
+    const cs = pathCircles(set, w, h, rnd, { base, jitter, extend });
+    g.fillStyle = shadow;
+    for (const c of cs) circle(g, c.x + 0.6, c.y + 1.4, c.r + 2.6);
+    g.fillStyle = edge;
+    for (const c of cs) circle(g, c.x, c.y, c.r + 1.6);
+    g.fillStyle = pat;
+    for (const c of cs) circle(g, c.x, c.y, c.r);
+    if (tufts) {
+      for (const c of cs) {
+        for (let i = 0; i < 3; i++) {
+          const a = rnd() * TAU;
+          tuft(g, c.x + Math.cos(a) * (c.r + 0.5), c.y + Math.sin(a) * (c.r + 0.5) - 1, rnd);
+        }
+      }
+    }
+  }
 
   /** Enkel kodritad tältduk (reserv för camp_tent). */
   function tentPiece(g, x, y, rnd) {
@@ -675,6 +714,7 @@
     };
     const [groundCv, g] = mk();
     const [propsCv, gp] = mk();
+    const k = dpr * s;
     const rnd = rnd32(seed * 7919 + 17);
     const mapW = b.w * TS;
     const mapH = b.h * TS;
@@ -687,6 +727,12 @@
     const waterImg = asset('tile', 'water');
     const wallImg = biome.wall ? asset('tile', biome.wall) : null;
     const floorImg = biome.floor ? asset('tile', biome.floor) : null;
+
+    const pat = (img) => (img ? texturePattern(g, img, k) : null);
+    const roadPat = pat(roadImg);
+    const waterPat = pat(waterImg);
+    const wallPat = pat(wallImg);
+    const floorPat = pat(floorImg);
 
     // rutor som täcks av en byggnad med egen bild: där ritas ingen kodgrafik
     const covered = new Set();
@@ -701,15 +747,23 @@
 
     // basmark
     if (groundImg) {
+      g.fillStyle = pat(groundImg);
+      g.fillRect(ext.x - TS, ext.y - TS, ext.w + TS * 2, ext.h + TS * 2);
+      // inslag av varianter (t.ex. gräs med blommor): hela rutor för små
+      // rutbilder, mjuka fläckar för stora texturer
+      const altPats = groundAlts.map((img) => ({ img, p: pat(img) }));
       const tx0 = Math.floor(ext.x / TS) - 1;
       const tx1 = Math.ceil((ext.x + ext.w) / TS) + 1;
       const ty0 = Math.floor((ext.y - MT) / TS) - 1;
       const ty1 = Math.ceil((ext.y + ext.h - MT) / TS) + 1;
-      for (let ty = ty0; ty <= ty1; ty++) {
+      for (let ty = ty0; altPats.length && ty <= ty1; ty++) {
         for (let tx = tx0; tx <= tx1; tx++) {
           const hr = rnd32(seed * 977 + (ty + 500) * 1013 + (tx + 500) * 7919);
-          const img = groundAlts.length && hr() < 0.18 ? groundAlts[Math.floor(hr() * groundAlts.length)] : groundImg;
-          drawTileImg(g, img, tx * TS, MT + ty * TS);
+          if (hr() >= 0.14) continue;
+          const alt = altPats[Math.floor(hr() * altPats.length)];
+          g.fillStyle = alt.p;
+          if (FOE.assets.isSmall(alt.img)) g.fillRect(tx * TS, MT + ty * TS, TS, TS);
+          else circle(g, tx * TS + TS / 2 + (hr() - 0.5) * 20, MT + ty * TS + TS / 2 + (hr() - 0.5) * 20, TS * (0.55 + hr() * 0.35));
         }
       }
     } else {
@@ -738,26 +792,12 @@
         if (id === 'water' || id === 'bridge') water.add(`${x},${y}`);
       }
     }
-    if (waterImg) {
-      for (const k of water) { const [x, y] = k.split(',').map(Number); drawTileImg(g, waterImg, x * TS, MT + y * TS); }
+    if (waterPat) {
+      paintTexturedPath(g, water, b.w, b.h, rnd, waterPat, { base: 26, jitter: 4, extend: 3, shadow: PAL.dirt[0], edge: PAL.dirt[2], tufts: false });
     } else paintWater(g, water, b.w, b.h, rnd);
-    const dryRoads = new Set([...roads].filter((k) => !water.has(k)));
-    if (roadImg) {
-      for (const k of dryRoads) {
-        const [x, y] = k.split(',').map(Number);
-        drawTileImg(g, roadImg, x * TS, MT + y * TS);
-        // vägar vid kanten fortsätter ut i dekoren
-        const outs = [[x === 0, -1, 0], [x === b.w - 1, 1, 0], [y === 0, 0, -1], [y === b.h - 1, 0, 1]];
-        for (const [edge, dx, dy] of outs) {
-          if (!edge) continue;
-          for (let i = 1; i < 40; i++) {
-            const px = (x + dx * i) * TS;
-            const py = MT + (y + dy * i) * TS;
-            if (px + TS < ext.x || px > ext.x + ext.w || py + TS < ext.y || py > ext.y + ext.h) break;
-            drawTileImg(g, roadImg, px, py);
-          }
-        }
-      }
+    const dryRoads = new Set([...roads].filter((key) => !water.has(key)));
+    if (roadPat) {
+      paintTexturedPath(g, dryRoads, b.w, b.h, rnd, roadPat, { base: 17, jitter: 6, extend: 4, shadow: 'rgb(30 20 8 / 0.35)', edge: PAL.dirt[1], tufts: !groundImg });
     } else paintRoads(g, dryRoads, b.w, b.h, rnd);
 
     // golv: ruiner, fort, valv, pölar, broar och murar som markrutor (grottor)
@@ -770,8 +810,8 @@
         const py = MT + y * TS;
         const r2 = rnd32(seed * 31 + y * 977 + x * 131);
         const open = { n: !stoneLike(x, y - 1), s: !stoneLike(x, y + 1), w: !stoneLike(x - 1, y), e: !stoneLike(x + 1, y) };
-        if (['ruin', 'fort', 'arch'].includes(id) && floorImg) { drawTileImg(g, floorImg, px, py); continue; }
-        if (id === 'wall' && wallImg) { drawTileImg(g, wallImg, px, py); continue; }
+        if (['ruin', 'fort', 'arch'].includes(id) && floorPat) { g.fillStyle = floorPat; g.fillRect(px, py, TS, TS); continue; }
+        if (id === 'wall' && wallPat) { g.fillStyle = wallPat; g.fillRect(px, py, TS, TS); continue; }
         if (id === 'ruin' || id === 'arch') flagstones(g, px, py, r2, PAL.stone, open);
         if (id === 'fort') flagstones(g, px, py, r2, ['#2e2c28', '#4a4740', '#5e5a52', '#8a857a', '#a39d90', '#bdb7a8', '#dcd6c6'], open);
         if (id === 'puddle') paintPuddle(g, px, py, r2);
@@ -798,17 +838,21 @@
     // höga föremål i radordning (föremålslagret): kartans terräng + dekor runt kartan
     const trees = { pine: asset('prop', 'tree_pine'), leaf: asset('prop', 'tree_oak'), dead: asset('prop', 'tree_dead') };
     const anyTree = trees.pine || trees.leaf;
-    const treeImg = (k) => (k === 'pine' ? trees.pine || trees.leaf : trees.leaf || trees.pine);
+    const treeId = (kind) => (kind === 'pine' ? (trees.pine ? 'tree_pine' : 'tree_oak') : (trees.leaf ? 'tree_oak' : 'tree_pine'));
+    const treeImg = (kind) => asset('prop', treeId(kind));
+    const pfit = (id) => FOE.assets.FIT.props[id] || FOE.assets.FIT.prop;
     const cluster = asset('prop', 'forest_cluster');
     const bushImg = asset('prop', 'bush_rock');
     const pillarImg = asset('prop', 'pillar_broken');
     const statueImg = asset('prop', 'statue_moss');
     const objs = [];
     for (const { st, def, img } of structs) {
+      // byggnaden fyller sin bredd i rutor; höjden följer bildens proportioner
       objs.push({ by: MT + (st.y + def.h) * TS, draw: () => {
-        const w = img.naturalWidth * SC;
-        const h = img.naturalHeight * SC;
-        gp.drawImage(img, st.x * TS + (def.w * TS - w) / 2, MT + (st.y + def.h) * TS - h, w, h);
+        const w = def.w * TS;
+        const h = w * (img.naturalHeight / img.naturalWidth);
+        const src = FOE.assets.isSmall(img) ? img : FOE.assets.scaled(img, w * k, h * k);
+        gp.drawImage(src, st.x * TS, MT + (st.y + def.h) * TS - h, w, h);
       } });
     }
     for (let y = 0; y < b.h; y++) {
@@ -822,14 +866,15 @@
           const kind = r2() < 0.55 ? 'pine' : 'leaf';
           if (cluster && (!anyTree || r2() < 0.5)) {
             const flip = r2() < 0.5;
-            objs.push({ by: py + TS - 2, draw: () => drawPropImg(gp, cluster, px + 24, py + TS - 2, flip) });
+            objs.push({ by: py + TS - 2, draw: () => drawPropImg(gp, cluster, px + 24, py + TS - 2, flip, pfit('forest_cluster'), k) });
             continue;
           }
           if (anyTree) {
             const img = treeImg(kind);
+            const id2 = treeId(kind);
             const flip = r2() < 0.5;
             const jx = (r2() - 0.5) * 6;
-            objs.push({ by: py + TS - 4, draw: () => drawPropImg(gp, img, px + 24 + jx, py + TS - 4, flip) });
+            objs.push({ by: py + TS - 4, draw: () => drawPropImg(gp, img, px + 24 + jx, py + TS - 4, flip, pfit(id2), k) });
             continue;
           }
           const spots = [[12 + r2() * 6, 22 + r2() * 4], [32 + r2() * 6, 18 + r2() * 4], [22 + r2() * 6, 40 + r2() * 4]];
@@ -851,9 +896,9 @@
           const roll = r2();
           if (roll < 0.35) {
             const cx = px + 12 + r2() * 22;
-            objs.push({ by: py + 30, draw: () => (pillarImg ? drawPropImg(gp, pillarImg, px + 24, py + TS - 6) : column(gp, cx, py + 30, 18 + r2() * 10, r2)) });
+            objs.push({ by: py + 30, draw: () => (pillarImg ? drawPropImg(gp, pillarImg, px + 24, py + TS - 6, false, pfit('pillar_broken'), k) : column(gp, cx, py + 30, 18 + r2() * 10, r2)) });
           } else if (roll < 0.45 && statueImg) {
-            objs.push({ by: py + TS - 6, draw: () => drawPropImg(gp, statueImg, px + 24, py + TS - 6) });
+            objs.push({ by: py + TS - 6, draw: () => drawPropImg(gp, statueImg, px + 24, py + TS - 6, false, pfit('statue_moss'), k) });
           } else if (roll < 0.7) {
             objs.push({ by: py + 40, draw: () => rubble(gp, px + 24, py + 40, r2) });
           }
@@ -861,12 +906,12 @@
           objs.push({ by: py + 2, draw: () => fortPieces(gp, px, py, r2) });
         } else if (id === 'grass' && r2() < 0.06) {
           const cx = px + 12 + r2() * 24;
-          objs.push({ by: py + 30, draw: () => (bushImg ? drawPropImg(gp, bushImg, px + 24, py + 34) : bush(gp, cx, py + 30, 5 + r2() * 2, r2)) });
+          objs.push({ by: py + 30, draw: () => (bushImg ? drawPropImg(gp, bushImg, px + 24, py + 34, false, pfit('bush_rock'), k) : bush(gp, cx, py + 30, 5 + r2() * 2, r2)) });
         }
       }
     }
     // dekor: skog runt kartan, med glest avstånd närmast kanten
-    const step = anyTree ? 30 : 20;
+    const step = anyTree ? 34 : 20;
     for (let y = Math.floor(ext.y / step) * step; y < ext.y + ext.h + 60; y += step) {
       for (let x = Math.floor(ext.x / step) * step; x < ext.x + ext.w + step; x += step) {
         const jx = x + (rnd() - 0.5) * step;
@@ -877,15 +922,17 @@
         if (roll < 0.5) {
           const pine = rnd() < 0.45;
           if (anyTree) {
-            const img = rnd() < 0.06 && trees.dead ? trees.dead : treeImg(pine ? 'pine' : 'leaf');
+            const dead = rnd() < 0.06 && trees.dead;
+            const img = dead ? trees.dead : treeImg(pine ? 'pine' : 'leaf');
+            const id2 = dead ? 'tree_dead' : treeId(pine ? 'pine' : 'leaf');
             const flip = rnd() < 0.5;
-            objs.push({ by: jy, draw: () => drawPropImg(gp, img, jx, jy, flip) });
+            objs.push({ by: jy, draw: () => drawPropImg(gp, img, jx, jy, flip, pfit(id2), k) });
             continue;
           }
           const size = pine ? 34 + rnd() * 16 : 13 + rnd() * 6;
           objs.push({ by: jy, draw: () => (pine ? pineTree(gp, jx, jy, size, rnd) : leafTree(gp, jx, jy, size, rnd)) });
         } else if (roll < 0.58) {
-          objs.push({ by: jy, draw: () => (bushImg ? drawPropImg(gp, bushImg, jx, jy) : bush(gp, jx, jy, 5 + rnd() * 3, rnd)) });
+          objs.push({ by: jy, draw: () => (bushImg ? drawPropImg(gp, bushImg, jx, jy, false, pfit('bush_rock'), k) : bush(gp, jx, jy, 5 + rnd() * 3, rnd)) });
         } else if (roll < 0.61 && !bushImg) {
           objs.push({ by: jy, draw: () => boulder(gp, jx, jy, 5 + rnd() * 4, rnd) });
         }
@@ -921,11 +968,19 @@
    * varianter görs med blandningslägen (inga pixlar läses, så file:// fungerar).
    * w/h = storlek i logiska pixlar, image = true för bildfiler.
    */
-  function spriteFor(bu) {
+  function spriteFor(bu, k = 1) {
     const img = FOE.assets ? FOE.assets.unitSprite(bu.kind, bu.ref) : null;
     if (img) {
-      const key = `img:${img.src}`;
-      if (!spriteCache.has(key)) spriteCache.set(key, imageSprite(img));
+      const A = FOE.assets;
+      const boss = bu.kind === 'enemy' && D.ENEMIES[bu.ref]?.boss;
+      const box = A.fitBox(img, boss ? A.FIT.boss : A.FIT.sprite, TS);
+      const pw = Math.max(1, Math.round(box.w * k));
+      const ph = Math.max(1, Math.round(box.h * k));
+      const key = `img:${bu.kind}:${bu.ref}@${pw}x${ph}`;
+      if (!spriteCache.has(key)) {
+        const src = A.isSmall(img) ? img : A.scaled(img, pw, ph);
+        spriteCache.set(key, imageSprite(src, box));
+      }
       return spriteCache.get(key);
     }
     const key = `${bu.kind}:${bu.ref}|${bu.u.equipment.weapon?.id || ''}|${bu.u.equipment.shield?.id || ''}`;
@@ -951,14 +1006,15 @@
       });
       const white = variant((p, i) => { p[i] = 255; p[i + 1] = 255; p[i + 2] = 255; });
       const elite = variant((p, i) => { p[i] = Math.min(255, p[i] * 0.8 + 60); p[i + 1] *= 0.72; p[i + 2] *= 0.72; });
-      spriteCache.set(key, { normal: cv, gray, white, elite, w: FW, h: FH, image: false });
+      spriteCache.set(key, { normal: cv, gray, white, elite, w: FW, h: FH, foot: 1, image: false });
     }
     return spriteCache.get(key);
   }
 
-  function imageSprite(img) {
-    const w = img.naturalWidth;
-    const h = img.naturalHeight;
+  /** Varianter av en (redan nedskalad) bild; box = ritmått i logiska pixlar. */
+  function imageSprite(img, box) {
+    const w = img.naturalWidth || img.width;
+    const h = img.naturalHeight || img.height;
     const make = (paint) => {
       const out = document.createElement('canvas');
       out.width = w;
@@ -977,8 +1033,9 @@
       gray: make((g) => { fill(g, 'saturation', '#808080'); fill(g, 'multiply', '#b4b4bc'); }),
       white: make((g) => fill(g, 'source-atop', '#ffffff')),
       elite: make((g) => { fill(g, 'multiply', '#ffb0a0'); fill(g, 'source-atop', 'rgb(255 60 40 / 0.12)'); }),
-      w: w * SC,
-      h: h * SC,
+      w: box.w,
+      h: box.h,
+      foot: box.foot,
       image: true,
     };
   }
@@ -991,7 +1048,7 @@
     const w = sp.w;
     const h = sp.h;
     const left = Math.round(x + (TS - w) / 2);
-    const top = Math.round(y + TS - h - 4 - lift);
+    const top = Math.round(y + TS - 4 - h * (sp.foot ?? 1) - lift);
     if (facing < 0) {
       g.save();
       g.translate(left + w, top);
@@ -1527,7 +1584,7 @@
       const { ctx: g } = this;
       g.save();
       g.globalAlpha = 0.55;
-      const sp = spriteFor(u);
+      const sp = spriteFor(u, this.dpr * this.s);
       const facing = gh.x !== u.x ? Math.sign(gh.x - u.x) : this.facingOf(u);
       blitSprite(g, sp.normal, sp, gh.x * TS, gh.y * TS, facing);
       g.restore();
@@ -1560,7 +1617,7 @@
         g.strokeStyle = SIDE[u.side];
         g.lineWidth = 1.6;
         g.beginPath(); g.ellipse(p.x + 24, p.y + 41, 15, 5, 0, 0, TAU); g.stroke();
-        const s = spriteFor(u);
+        const s = spriteFor(u, this.dpr * this.s);
         const done = showActed && u.side === b.phase && u.acted && u.side !== 'enemy';
         const img = done || (u.stun && u.side === 'enemy') ? s.gray : u.elite ? s.elite : s.normal;
         // lätt idle-guppning (2 px) på bildfigurer som står still

@@ -987,20 +987,17 @@
       return node;
     }
 
+    /** Figuren ritas av drawFigure: bild-spriten (motivet utklippt) eller kodfiguren. */
     paintSprite(it) {
-      const assets = FOE.assets;
-      const img = assets ? (it.hero ? assets.heroSprite(it.hero) : it.enemy ? assets.unitSprite('enemy', it.enemy) : null) : null;
       let art = it.node.querySelector('.scene-sprite__art');
-      const want = img ? 'IMG' : 'CANVAS';
-      if (!art || art.tagName !== want) {
-        art?.remove();
-        art = mkEl(want.toLowerCase(), 'scene-sprite__art', img ? { alt: '', draggable: 'false' } : {});
+      if (!art) {
+        art = mkEl('canvas', 'scene-sprite__art');
         it.node.prepend(art);
       }
       art.classList.toggle('is-flipped', !!it.flip);
-      if (img) { if (art.src !== img.src) art.src = img.src; return; }
-      const def = it.hero ? FOE.data?.ROSTER_BY_ID?.[it.hero] : null;
-      if (def && FOE.renderer.drawFigure) FOE.renderer.drawFigure(art, def, null, { codeOnly: true });
+      const def = it.hero ? FOE.data?.ROSTER_BY_ID?.[it.hero]
+        : it.enemy && FOE.battleRenderer ? FOE.battleRenderer.portraitDef({ kind: 'enemy', ref: it.enemy }) : null;
+      if (def && FOE.renderer.drawFigure) FOE.renderer.drawFigure(art, def, null);
     }
 
     /** Flytta en figur längs vägen (CSS-övergång). Löftet blir klart när den är framme. */

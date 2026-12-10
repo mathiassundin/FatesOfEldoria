@@ -1344,9 +1344,6 @@
   /* =======================================================================
      Bildfiler ur assets/ (js/assetLoader.js) – används före kodgrafiken
      ======================================================================= */
-  /** Utsnittet kring ansiktet som andel av porträttet: x, y, storlek. */
-  const FACE_CROP = [0.27, 0.16, 0.54];
-
   const isHero = (def) => !!(def && FOE.data?.ROSTER_BY_ID?.[def.id]);
   function assetPortrait(def) {
     return FOE.assets && isHero(def) ? FOE.assets.heroPortrait(def.id) : null;
@@ -1358,33 +1355,67 @@
     return enemyId ? FOE.assets.unitSprite('enemy', enemyId) : null;
   }
 
-  /** Porträttet i sin egen upplösning; CSS skalar det skarpt (image-rendering: pixelated). */
+  /** Största upplösning på canvasen (CSS skalar den sedan). */
+  const PORTRAIT_MAX = 256;
+  const FACE_MAX = 128;
+
+  /** Kopiera en del av bilden (sx, sy, sw, sh) till canvasen, nedskalad med utjämning vid behov. */
+  function blitRegion(canvas, img, sx, sy, sw, sh, cw, ch, dx = 0, dy = 0, dw = cw, dh = ch) {
+    canvas.width = cw;
+    canvas.height = ch;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, cw, ch);
+    const A = FOE.assets;
+    if (A.isSmall(img)) {
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+      return;
+    }
+    // skala hela bilden till rätt storlek först, klipp sedan ut delen
+    const k = dw / sw;
+    const full = A.scaled(img, img.naturalWidth * k, img.naturalHeight * k);
+    const fk = (full.width || full.naturalWidth) / img.naturalWidth;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(full, sx * fk, sy * fk, sw * fk, sh * fk, dx, dy, dw, dh);
+  }
+
+  /** Porträttet: hela bilden eller ansiktsutsnittet (FOE.assets.FIT.face). */
   function drawAssetPortrait(canvas, img, crop) {
     const w = img.naturalWidth;
     const h = img.naturalHeight;
     const side = Math.min(w, h);
-    let [sx, sy, s] = [(w - side) / 2, 0, side];
-    if (crop === 'face') [sx, sy, s] = [sx + FACE_CROP[0] * side, FACE_CROP[1] * side, FACE_CROP[2] * side];
-    s = Math.max(1, Math.round(s));
-    canvas.width = s;
-    canvas.height = s;
-    const ctx = canvas.getContext('2d');
-    ctx.imageSmoothingEnabled = false;
-    ctx.clearRect(0, 0, s, s);
-    ctx.drawImage(img, Math.round(sx), Math.round(sy), s, s, 0, 0, s, s);
+    let [sx, sy, sz] = [(w - side) / 2, 0, side];
+    if (crop === 'face') {
+      const [fx, fy, fs] = FOE.assets.FIT.face;
+      [sx, sy, sz] = [sx + fx * side, fy * side, fs * side];
+    }
+    const out = Math.max(1, Math.round(Math.min(sz, crop === 'face' ? FACE_MAX : PORTRAIT_MAX)));
+    blitRegion(canvas, img, sx, sy, sz, sz, out, out);
   }
 
-  /** Helfiguren: bild-spriten i naturlig storlek, nederst i mitten av en 40:56-yta. */
+  /**
+   * Helfiguren (40:56): motivet ur bild-spriten (FIT.sprite: överkant till
+   * fotlinje), nederst i mitten. Små bilder ritas i naturlig storlek.
+   */
   function drawAssetFigure(canvas, img) {
     const w = img.naturalWidth;
     const h = img.naturalHeight;
-    const k = Math.max(1, Math.ceil(Math.max(w / FW, h / FH)));
-    canvas.width = FW * k;
-    canvas.height = FH * k;
-    const ctx = canvas.getContext('2d');
-    ctx.imageSmoothingEnabled = false;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(img, Math.round((canvas.width - w) / 2), canvas.height - h);
+    if (FOE.assets.isSmall(img)) {
+      const k = Math.max(1, Math.ceil(Math.max(w / FW, h / FH)));
+      blitRegion(canvas, img, 0, 0, w, h, FW * k, FH * k, Math.round((FW * k - w) / 2), FH * k - h, w, h);
+      return;
+    }
+    const fit = FOE.assets.FIT.sprite;
+    const sy = Math.max(0, (fit.top - 0.03) * h);
+    const sh = Math.min(h, (fit.foot + 0.01) * h) - sy;
+    const sw = Math.min(w, sh * (FW / FH) * 1.25); // lite bredare: vapen och sköld sticker ut
+    const sx = (w - sw) / 2;
+    const cw = FW * 4;
+    const ch = FH * 4;
+    const k = Math.min(cw / sw, ch / sh);
+    const dw = Math.round(sw * k);
+    const dh = Math.round(sh * k);
+    blitRegion(canvas, img, sx, sy, sw, sh, cw, ch, Math.round((cw - dw) / 2), ch - dh, dw, dh);
   }
 
   Object.assign(FOE.renderer, { getPortrait, drawPortrait, drawFigure, colorRamp: ramp });
