@@ -7,7 +7,7 @@ Specifikation (båda gäller, tillägget kompletterar grunddokumentet):
 - [docs/game_design_technical_specification.md](docs/game_design_technical_specification.md) – grunddokument
 - [docs/sammanfattning_av_till_gg_uppdateringar.md](docs/sammanfattning_av_till_gg_uppdateringar.md) – tillägg
 - [docs/designbeslut.md](docs/designbeslut.md) – hur krockar mellan dokumenten lösts, öppna frågor och byggordning
-- [docs/koncept/](docs/koncept/) – konceptbilder (endast referens för layout och stil, används inte av spelet)
+- [docs/koncept/](docs/koncept/) – konceptbilder (endast referens för layout och stil, används inte av spelet; finns bara lokalt, ignoreras av git)
 
 ## Spela
 
