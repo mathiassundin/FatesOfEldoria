@@ -562,20 +562,7 @@
     }
   }
 
-  /* =======================================================================
-     Porträtt (32x32) – genereras från parametrar i roster.js (look).
-     Lager: bakgrund i elementets färg → hår bak → kropp → hals → huvud →
-     ansikte → skägg → hår fram → huvudbonad. Därefter en mörk kontur runt
-     figuren, som i klassisk pixel-art.
-     ======================================================================= */
-  const ELEMENT_BG = Object.freeze({
-    fire: ['#8a3a26', '#6e2a1e'], water: ['#2c5680', '#1f3e60'], wind: ['#3a6e50', '#2a5240'],
-    earth: ['#6a5430', '#504024'], light: ['#8a7838', '#6a5a28'], dark: ['#46305e', '#32224a'],
-  });
-  const OUTLINE = '#1a100c';
-  const GOLD = '#e0b040';
-  const STEEL = '#9aa4ad';
-
+  /* Färghjälp (porträtten ritas i portraits.js) */
   function hexToRgb(hex) {
     const n = parseInt(hex.slice(1), 16);
     return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
@@ -585,226 +572,6 @@
     const [r, g, b] = hexToRgb(hex);
     const f = (c) => Math.round(amt >= 0 ? c + (255 - c) * amt : c * (1 + amt));
     return `#${[f(r), f(g), f(b)].map((c) => c.toString(16).padStart(2, '0')).join('')}`;
-  }
-
-  function drawPortraitFigure(ctx, look, element) {
-    const px = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
-    const skin = look.skin;
-    const skinShade = shade(skin, -0.18);
-    const hair = look.hair;
-    const hairDark = shade(hair, -0.35);
-    const hairLight = shade(hair, 0.25);
-    const outfit = look.outfit;
-    const outfitDark = shade(outfit, -0.3);
-    const outfitLight = shade(outfit, 0.25);
-    const accent = look.accent;
-    const style = look.hairStyle;
-    const hg = look.headgear;
-    const hooded = hg === 'hood';
-
-    // Hår bakom huvudet
-    if (!hooded) {
-      if (style === 'long') { px(8, 9, 16, 17, hairDark); px(9, 9, 14, 15, hair); }
-      if (style === 'wild') { px(6, 8, 20, 13, hairDark); px(7, 7, 18, 11, hair); }
-      if (style === 'ponytail') { px(22, 10, 4, 3, hair); px(23, 13, 3, 8, hair); px(25, 13, 1, 8, hairDark); px(23, 21, 2, 2, hairDark); }
-      if (style === 'braids') {
-        for (const bx of [8, 22]) for (let y = 13; y < 27; y++) px(bx, y, 2, 1, y % 2 ? hair : hairDark);
-      }
-    }
-    if (hooded) { px(6, 6, 20, 18, outfitDark); px(7, 5, 18, 2, outfitDark); }
-
-    // Kropp och axlar
-    px(4, 26, 24, 6, outfit);
-    px(6, 24, 20, 2, outfit);
-    px(4, 26, 24, 1, outfitLight);
-    px(22, 26, 6, 6, outfitDark);
-    switch (look.outfitStyle) {
-      case 'plate':
-        px(3, 24, 7, 5, outfitLight); px(22, 24, 7, 5, outfit); px(3, 24, 7, 1, shade(outfit, 0.45));
-        px(13, 27, 6, 5, accent); px(15, 28, 2, 2, GOLD);
-        break;
-      case 'robe':
-        px(12, 24, 8, 2, accent); px(13, 26, 6, 1, accent); px(15, 27, 2, 5, accent);
-        break;
-      case 'leather':
-        for (let i = 0; i < 6; i++) px(8 + i * 2, 26 + i, 2, 1, accent);
-        break;
-      case 'fur':
-        for (let x = 5; x < 27; x += 2) px(x, 23 + (x % 4 === 1 ? 0 : 1), 2, 3, '#c8a878');
-        break;
-      case 'cloak':
-        px(4, 24, 24, 2, outfitDark); px(14, 25, 4, 2, accent);
-        break;
-      default:
-        break;
-    }
-
-    // Hals
-    px(13, 21, 6, 4, skinShade);
-    px(14, 21, 4, 3, skin);
-
-    // Huvud
-    px(11, 9, 10, 1, skin);
-    px(10, 10, 12, 10, skin);
-    px(11, 20, 10, 1, skin);
-    px(12, 21, 8, 1, skin);
-    px(13, 22, 6, 1, skinShade);
-    px(20, 11, 2, 9, skinShade);
-    px(19, 20, 2, 1, skinShade);
-
-    // Öron
-    if (look.ears === 'elf') {
-      px(7, 12, 3, 3, skin); px(6, 11, 2, 2, skin); px(22, 12, 3, 3, skinShade); px(24, 11, 2, 2, skinShade);
-    } else {
-      px(9, 14, 1, 3, skin); px(22, 14, 1, 3, skinShade);
-    }
-
-    // Ögon, bryn, näsa, mun
-    const brow = hairDark;
-    px(12, 13, 3, 1, brow); px(17, 13, 3, 1, brow);
-    px(12, 15, 1, 1, '#f4ece0'); px(13, 15, 1, 1, look.eyes || '#3a2a1a');
-    px(18, 15, 1, 1, look.eyes || '#3a2a1a'); px(19, 15, 1, 1, '#e0d6c8');
-    px(12, 14, 2, 1, shade(skin, -0.35)); px(18, 14, 2, 1, shade(skin, -0.35));
-    px(16, 16, 1, 2, skinShade); px(15, 18, 2, 1, skinShade);
-    px(14, 19, 4, 1, shade(skin, -0.4));
-    if (look.freckles) { px(11, 17, 1, 1, skinShade); px(13, 17, 1, 1, skinShade); px(18, 17, 1, 1, skinShade); px(20, 17, 1, 1, skinShade); }
-    if (look.scar) { px(17, 12, 1, 1, '#c86a6a'); px(18, 13, 1, 1, '#c86a6a'); px(19, 14, 1, 1, '#c86a6a'); }
-
-    // Skägg
-    if (look.beard === 'stubble') {
-      for (let y = 18; y < 22; y++) for (let x = 11; x < 21; x++) if ((x + y) % 2 === 0 && !(y === 19 && x >= 14 && x < 18)) px(x, y, 1, 1, shade(hair, -0.2));
-    }
-    if (look.beard === 'full' || look.beard === 'braided') {
-      px(10, 17, 12, 5, hair); px(11, 22, 10, 1, hair); px(12, 23, 8, 1, hairDark);
-      px(10, 17, 1, 3, hairDark);
-      px(14, 19, 4, 1, shade(skin, -0.45));
-      px(13, 18, 6, 1, hairLight);
-      if (look.beard === 'braided') { for (let y = 23; y < 29; y++) px(15, y, 2, 1, y % 2 ? hair : hairDark); px(15, 29, 2, 1, GOLD); }
-    }
-
-    // Hår framtill
-    if (!hooded && hg !== 'helmet') {
-      switch (style) {
-        case 'bald':
-          px(11, 7, 10, 2, skin); px(10, 9, 12, 1, skin); px(13, 7, 2, 1, shade(skin, 0.3));
-          break;
-        case 'spiky':
-          px(9, 8, 14, 3, hair);
-          for (let i = 0; i < 5; i++) { px(9 + i * 3, 5 + (i % 2), 2, 3, hair); }
-          px(9, 11, 2, 3, hair); px(21, 11, 2, 3, hairDark); px(12, 11, 2, 1, hair); px(16, 11, 2, 1, hair);
-          px(10, 8, 6, 1, hairLight);
-          break;
-        case 'wild':
-          px(8, 6, 16, 5, hair); px(7, 8, 2, 8, hair); px(23, 8, 2, 8, hairDark);
-          for (let x = 8; x < 24; x += 3) px(x, 5, 2, 1, hair);
-          px(11, 11, 3, 1, hair); px(18, 11, 2, 1, hair); px(10, 7, 6, 1, hairLight);
-          break;
-        default: // short, long, ponytail, braids, bob
-          px(10, 7, 12, 4, hair); px(9, 9, 2, 5, hair); px(21, 9, 2, 5, hairDark);
-          px(11, 11, 3, 1, hair); px(16, 11, 2, 1, hair);
-          px(11, 7, 6, 1, hairLight);
-          if (style === 'bob') { px(9, 13, 2, 7, hair); px(21, 13, 2, 7, hairDark); }
-          if (style === 'long') { px(9, 13, 2, 10, hair); px(21, 13, 2, 10, hairDark); }
-      }
-    }
-
-    // Huvudbonader
-    switch (hg) {
-      case 'circlet': {
-        px(10, 10, 12, 1, GOLD);
-        const gem = ELEMENT_BG[element]?.[0] || '#41a6f6';
-        px(15, 9, 2, 2, shade(gem, 0.3));
-        break;
-      }
-      case 'headband':
-        px(9, 10, 14, 1, accent); px(22, 11, 2, 1, accent); px(23, 12, 2, 2, accent);
-        break;
-      case 'bandana':
-        px(9, 6, 14, 5, accent); px(10, 6, 6, 1, shade(accent, 0.3)); px(22, 9, 3, 2, accent); px(24, 11, 2, 2, accent);
-        break;
-      case 'cap':
-        px(9, 6, 13, 4, accent); px(8, 9, 15, 1, shade(accent, -0.3));
-        px(21, 2, 1, 5, '#f4ece0'); px(22, 1, 1, 4, '#f4ece0'); px(23, 2, 1, 2, '#b13e53');
-        break;
-      case 'hood':
-        px(8, 5, 16, 3, outfit); px(7, 7, 3, 16, outfit); px(22, 7, 3, 16, outfitDark);
-        px(10, 7, 12, 3, outfit); px(9, 5, 8, 1, outfitLight);
-        break;
-      case 'helmet':
-        px(9, 4, 14, 7, STEEL); px(10, 3, 12, 1, STEEL); px(10, 4, 5, 1, shade(STEEL, 0.4));
-        px(21, 5, 2, 6, shade(STEEL, -0.3));
-        px(8, 10, 3, 8, STEEL); px(21, 10, 3, 8, shade(STEEL, -0.3));
-        px(15, 10, 2, 5, shade(STEEL, -0.2));
-        px(9, 10, 14, 1, shade(STEEL, -0.4));
-        break;
-      case 'horned':
-        px(10, 5, 12, 5, STEEL); px(11, 4, 10, 1, STEEL); px(11, 5, 4, 1, shade(STEEL, 0.4));
-        px(6, 3, 2, 2, '#e8dcc0'); px(7, 5, 3, 2, '#e8dcc0'); px(24, 3, 2, 2, '#d8ccb0'); px(22, 5, 3, 2, '#d8ccb0');
-        px(10, 9, 12, 1, GOLD);
-        break;
-      case 'witchHat':
-        px(4, 8, 24, 2, outfitDark); px(5, 7, 22, 1, outfit);
-        px(10, 4, 12, 3, outfit); px(12, 2, 8, 2, outfit); px(15, 0, 6, 2, outfit); px(19, 0, 3, 1, outfitDark);
-        px(10, 6, 12, 1, accent);
-        break;
-      default:
-        break;
-    }
-  }
-
-  /** Lägg en mörk kontur runt alla ritade pixlar (lager-canvas → resultat-canvas). */
-  function outlineLayer(layer) {
-    const { width: w, height: h } = layer;
-    const lctx = layer.getContext('2d');
-    const data = lctx.getImageData(0, 0, w, h).data;
-    const filled = (x, y) => x >= 0 && y >= 0 && x < w && y < h && data[(y * w + x) * 4 + 3] > 0;
-    const out = document.createElement('canvas');
-    out.width = w;
-    out.height = h;
-    const octx = out.getContext('2d');
-    octx.fillStyle = OUTLINE;
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        if (!filled(x, y) && (filled(x - 1, y) || filled(x + 1, y) || filled(x, y - 1) || filled(x, y + 1))) octx.fillRect(x, y, 1, 1);
-      }
-    }
-    octx.drawImage(layer, 0, 0);
-    return out;
-  }
-
-  const portraitCache = new Map();
-
-  /** Hämta (och cacha) ett 32x32-porträtt för en karaktärsdefinition ur roster.js. */
-  function getPortrait(charDef) {
-    if (portraitCache.has(charDef.id)) return portraitCache.get(charDef.id);
-    const size = 32;
-    const canvas = document.createElement('canvas');
-    canvas.width = size;
-    canvas.height = size;
-    const ctx = canvas.getContext('2d');
-    const [bgA, bgB] = ELEMENT_BG[charDef.element] || ['#4a3a2a', '#3a2a1a'];
-    ctx.fillStyle = bgB;
-    ctx.fillRect(0, 0, size, size);
-    ctx.fillStyle = bgA;
-    for (let y = 0; y < size; y += 4) ctx.fillRect(0, y, size, Math.max(1, 3 - Math.floor(y / 11)));
-
-    const layer = document.createElement('canvas');
-    layer.width = size;
-    layer.height = size;
-    drawPortraitFigure(layer.getContext('2d'), charDef.look, charDef.element);
-    ctx.drawImage(outlineLayer(layer), 0, 0);
-    portraitCache.set(charDef.id, canvas);
-    return canvas;
-  }
-
-  /** Rita ett porträtt i en <canvas> (32x32 intern upplösning, skalas med CSS). */
-  function drawPortrait(canvas, charDef) {
-    canvas.width = 32;
-    canvas.height = 32;
-    const ctx = canvas.getContext('2d');
-    ctx.imageSmoothingEnabled = false;
-    ctx.clearRect(0, 0, 32, 32);
-    ctx.drawImage(getPortrait(charDef), 0, 0);
   }
 
   /* =======================================================================
@@ -945,8 +712,125 @@
     ctx.drawImage(getItemIcon(itemId), 0, 0);
   }
 
+  /* =======================================================================
+     Skill-ikoner (12x12, konceptbild 12). Samma mallsystem som föremålen:
+     X = huvudfärg, Y = andrafärg.
+     ======================================================================= */
+  const SKILL_TEMPLATES = {
+    kshield: [
+      '..kkkkkkkk..', '.kGXXXXXXXk.', '.kXXXYYXXdk.', '.kXXXYYXXdk.', '.kXYYYYYYdk.', '.kXXXYYXXdk.',
+      '..kXXYYXdk..', '..kXXYYXdk..', '...kXYYdk...', '....kXdk....', '.....kk.....', '............',
+    ],
+    heart: [
+      '............', '..kkk..kkk..', '.kXwXkkXXXk.', 'kXwXXXXXXXYk', 'kXXXXXXXXXYk', 'kXXXXXXXXXYk',
+      '.kXXXXXXXYk.', '..kXXXXXYk..', '...kXXXYk...', '....kXYk....', '.....kk.....', '............',
+    ],
+    eye: [
+      '............', '............', '...kkkkkk...', '..kwwwwwwk..', '.kwwXXXXwwk.', 'kwwXXkkGXwwk',
+      'kwwXXkkXXwwk', '.kwwXXXXwwk.', '..kwwwwwwk..', '...kkkkkk...', '............', '............',
+    ],
+    flame: [
+      '.....k......', '....kXk.....', '....kXk..k..', '...kXYXk.kk.', '..kXYYXk.kXk', '..kXYYYXkXYk',
+      '.kXYYGYYXYXk', '.kXYGGGYYYXk', '.kXYGGGGYYXk', '..kXYGGYYXk.', '...kXXXXXXk.', '....kkkkkk..',
+    ],
+    d20: [
+      '.....kk.....', '...kkGGkk...', '.kkGGGGGGkk.', 'kXkGGGGGGkYk', 'kXXkGGGGkYYk', 'kXXXkGGkYYYk',
+      'kXXXkkkkYYYk', 'kXXkXXYYkYYk', 'kXkXXXYYYkYk', '.kkXXXYYYkk.', '...kkXYkk...', '.....kk.....',
+    ],
+    star: [
+      '.....kk.....', '....kYYk....', '....kYYk....', '...kYGGYk...', 'kkkYGGGGYkkk', 'kYYGGwwGGYYk',
+      'kYYGGwwGGYYk', 'kkkYGGGGYkkk', '...kYGGYk...', '....kYYk....', '....kYYk....', '.....kk.....',
+    ],
+    swords: [
+      'kk........kk', 'kGk......kGk', '.kgk....kgk.', '..kgk..kgk..', '...kgkkgk...', '....kggk....',
+      '....kggk....', '...kgkkgk...', '.kykk..kkyk.', '.kyk....kyk.', 'knk......knk', 'kk........kk',
+    ],
+    moon: [
+      '....kkkk....', '..kkXXXk....', '.kXXXkk.....', '.kXXk.......', 'kXXk........', 'kXXk......k.',
+      'kXXk.....kGk', 'kXXXk.....k.', '.kXXXk...kk.', '.kXXXXkkkXk.', '..kkXXXXXk..', '....kkkkk...',
+    ],
+    hammer: [
+      '............', '..kkkkkkk...', '.kGgggggdk..', '.kgggggggdk.', '.kdddddddk..', '..kkkBkkk...',
+      '.....kBk....', '.....kBk....', '.....kBk....', '.....kBk....', '.....knk....', '.....kk.....',
+    ],
+    bolt: [
+      '......kkkk..', '.....kYYk...', '....kYYk....', '...kYYk.....', '..kYYkkkkk..', '.kYYYYYYYk..',
+      '..kkkkYYk...', '.....kYk....', '....kYk.....', '...kYk......', '..kYk.......', '..kk........',
+    ],
+    drop: [
+      '.....kk.....', '....kXXk....', '....kXXk....', '...kXXXXk...', '..kXGXXXXk..', '.kXGXXXXXXk.',
+      '.kXGXXXXXYk.', '.kXXXXXXXYk.', '.kXXXXXXYYk.', '..kXXXYYYk..', '...kkkkkk...', '............',
+    ],
+    coin: [
+      '............', '...kkkkkk...', '..kGyyyyok..', '.kGyykkyyok.', '.kyykyyyyok.', '.kyyykkyyok.',
+      '.kyyyyykyok.', '.kyykkkyyok.', '.kyyyyyyyok.', '..kyyyyyok..', '...kkkkkk...', '............',
+    ],
+    boot: [
+      '............', '...kkkkk....', '...kXXXk....', '...kXGXk....', '...kXXXk....', '...kXXXk....',
+      '...kXXXkk...', '...kXXXXXk..', '..kXXXXXXXk.', '..kXXXXXXXk.', '..kdddddddk.', '..kkkkkkkkk.',
+    ],
+    crown: [
+      '............', '............', '.k...kk...k.', 'kyk.kyyk.kyk', 'kyykkyykkyyk', 'kyyyyyyyyyyk',
+      'kyyryyyybyyk', 'kyyyyyyyyyyk', 'kooooooooook', 'kkkkkkkkkkkk', '............', '............',
+    ],
+    cards: [
+      '............', '.kkkkkk.....', '.kwwwwkkkkk.', '.kwrwkwwwwk.', '.kwrrkwwbwk.', '.kwrwkwbbbk.',
+      '.kwwwkwwbwk.', '.kwwwkwwwwk.', '.kkkkkwwwwk.', '.....kkkkkk.', '............', '............',
+    ],
+    wind: [
+      '............', '........kk..', '.kkkkkkkXXk.', 'kXXXXXXXkXk.', '.kkkkkkkXk..', '............',
+      '..kkkkkkkk..', '.kXXXXXXXXk.', '..kkkkkkXk..', '......kXXk..', '.......kk...', '............',
+    ],
+    lock: [
+      '............', '....kkkk....', '...kGggdk...', '...kgkkdk...', '...kgkkdk...', '..kkkkkkkk..',
+      '..kyyyyyok..', '..kyyykyok..', '..kyyykyok..', '..kyyyyyok..', '..kkkkkkkk..', '............',
+    ],
+  };
+
+  /** Ikon och färger per skill. Okända skills får en stjärna. */
+  const SKILL_ICONS = {
+    last_defense: ['kshield', { X: 'g', Y: 'y' }], falcon_eye: ['eye', { X: 'h' }], gentle_breeze: ['wind', { X: 'h' }],
+    smoldering_rage: ['flame', { X: 'r', Y: 'o' }], air_supremacy: ['wind', { X: 'c' }], dice_thief: ['d20', { X: 'y', Y: 'o' }],
+    pyromania: ['flame', { X: 'r', Y: 'o' }], unshakable: ['kshield', { X: 'd', Y: 'g' }], shield_breaker: ['hammer', {}],
+    elemental_precision: ['star', { Y: 'c' }], duelist: ['swords', {}], shadow_dive: ['moon', { X: 'p' }],
+    masterwork: ['hammer', {}], child_of_the_forest: ['herb', {}], overcharge: ['bolt', { Y: 'y' }],
+    ambush: ['swords', {}], sibling_rivalry: ['swords', {}], cool_composure: ['drop', { X: 'c', Y: 'b' }],
+    miracle_brew: ['potion', { X: 'h' }], life_drain: ['heart', { X: 'p', Y: 'P' }], gold_sense: ['coin', {}],
+    barrel_shield: ['kshield', { X: 'B', Y: 'n' }], inner_glow: ['flame', { X: 'o', Y: 'y' }], breakthrough: ['boot', { X: 'n' }],
+    fates_favor: ['d20', { X: 'p', Y: 'P' }],
+    iron_skin: ['kshield', { X: 'g', Y: 'd' }], elemental_resonance: ['star', { Y: 'y' }], fate_focus: ['d20', { X: 'y', Y: 'o' }],
+    life_force: ['heart', { X: 'h', Y: 'H' }], resistance: ['kshield', { X: 'b', Y: 'c' }], fleet_foot: ['boot', { X: 'h' }],
+    vantage: ['swords', {}], holy_aegis: ['kshield', { X: 'y', Y: 'w' }], knights_pride: ['crown', {}],
+    // Statsikoner i karaktärskortet (konceptbild 12)
+    stat_hp: ['heart', { X: 'r', Y: 'R' }], stat_str: ['hammer', {}], stat_def: ['kshield', { X: 'b', Y: 'c' }], stat_spd: ['boot', { X: 'b' }],
+    gods_will: ['star', { Y: 'w' }], shield_wall: ['kshield', { X: 'g', Y: 'y' }], tailwind: ['wind', { X: 'h' }],
+    cardsharp: ['cards', {}], close_counter: ['bow', {}], ember_heart: ['flame', { X: 'r', Y: 'o' }],
+    tidecaller: ['drop', { X: 'b', Y: 'H' }], stone_stance: ['ore', { X: 'n' }], night_veil: ['moon', { X: 'b' }],
+  };
+  const skillIconCache = new Map();
+
+  /** 12x12-ikon för en skill (cachad). 'lock' ger hänglåset för låsta skills. */
+  function getSkillIcon(skillId) {
+    if (skillIconCache.has(skillId)) return skillIconCache.get(skillId);
+    const [template, subst] = skillId === 'lock' ? ['lock', {}] : SKILL_ICONS[skillId] || ['star', { Y: 'y' }];
+    const rows = (SKILL_TEMPLATES[template] || ICON_TEMPLATES[template]).map((row) => row.replace(/[XY]/g, (m) => subst[m] || (m === 'X' ? 'g' : 'y')));
+    const canvas = makeSprite(rows).canvas;
+    skillIconCache.set(skillId, canvas);
+    return canvas;
+  }
+
+  function drawSkillIcon(canvas, skillId) {
+    canvas.width = 12;
+    canvas.height = 12;
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, 12, 12);
+    ctx.drawImage(getSkillIcon(skillId), 0, 0);
+  }
+
   FOE.renderer = {
     PALETTE, makeSprite, drawSprite, getSprites, mulberry32, fitPixelCanvas, shade,
-    TitleScene, GameMasterPortrait, getPortrait, drawPortrait, getItemIcon, drawItemIcon, ICON_TEMPLATES,
+    TitleScene, GameMasterPortrait, getItemIcon, drawItemIcon, ICON_TEMPLATES,
+    getSkillIcon, drawSkillIcon,
   };
 })(window.FOE = window.FOE || {});

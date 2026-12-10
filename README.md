@@ -34,7 +34,8 @@ js/main.js              Uppstart, skärmar, inställningar, sparfil, PWA-registr
 js/i18n.js              sv/en med automatisk detektering (språk → tidszon)
 js/storage.js           localStorage: inställningar, autosave + backup, export/import
 js/audio.js             Syntade ljudeffekter, röst-bleeps, chiptune-sequencer
-js/renderer.js          Pixel-art-motor: sprites, titelscen, porträtt, föremålsikoner
+js/renderer.js          Pixel-art-motor: sprites, titelscen, föremåls- och skill-ikoner
+js/portraits.js         Målade porträtt (128x128, 3/4-vy) och helfigurer (40x56) med utrustning
 js/dice.js              D20 (krypto-slump), resetabell, tärningsanimation
 js/game.js              gameState: enheter, stats, XP, uppgradering, utrustning, skills
 js/partyScreen.js       Truppskärmen: hjältar, stats, utrustning, förråd, skills

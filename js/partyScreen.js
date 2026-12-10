@@ -1,17 +1,25 @@
 /**
  * partyScreen.js – Truppen / karaktärsvyn (konceptbild 7 och 12).
  *
- * Visar rostern, stats, utrustning med förrådskista, förbrukningsplatser,
- * signatur-skill + Slot A/B och vapenbehärskning. Utrustning och skills kan
- * bytas här; varje ändring rapporteras via onChange så att main.js sparar.
+ * Flik Utrustning (konceptbild 7): stort porträtt i pergamentram med
+ * namnplatta, helfigur och stats till vänster; platser | förrådskista,
+ * personlig skill och vapenbehärskning till höger.
+ * Flik Färdigheter (konceptbild 12): kompakt kort (porträtt, EXP, figur,
+ * HP/STR/DEF/SPD) och aktiva skills (signatur + Slot A/B) till vänster;
+ * tillgängliga skills med underflikar till höger.
+ * Längst ner: guld och Utrusta / Ta av (Avaktivera) / Återställ / Tillbaka.
+ *
+ * Flödet följer konceptbild 12: första klicket väljer (och visar info),
+ * andra klicket eller "Utrusta" utrustar. "Återställ" ångrar allt sedan
+ * vyn öppnades. Varje ändring rapporteras via onChange så att main.js sparar.
  */
 (function (FOE) {
   'use strict';
 
   const { t, getLanguage } = FOE.i18n;
   const G = FOE.game;
-  const { ITEMS, SKILLS, ROSTER, ROSTER_BY_ID, EQUIP_SLOTS, CONSUMABLE_SLOTS, CONVOY_CAPACITY, MAX_ACTIVE_PARTY, SLOT_OF, LEVELS } = FOE.data;
-  const { drawPortrait, drawItemIcon } = FOE.renderer;
+  const { ITEMS, ROSTER, ROSTER_BY_ID, EQUIP_SLOTS, CONSUMABLE_SLOTS, CONVOY_CAPACITY, MAX_ACTIVE_PARTY, SLOT_OF, LEVELS } = FOE.data;
+  const { drawPortrait, drawFigure, drawItemIcon, drawSkillIcon } = FOE.renderer;
   const { audio } = FOE;
 
   const ELEMENT_COLOR = { fire: '#d0502a', water: '#3a7ad0', wind: '#3aa060', earth: '#a07a3a', light: '#e0c040', dark: '#7a4ab0' };
@@ -19,7 +27,10 @@
     sword: 'iron_sword', lance: 'iron_lance', axe: 'iron_axe', bow: 'iron_bow',
     anima: 'fire_tome', light: 'glimmer', dark: 'shadow_tome', staff: 'heal_staff',
   };
-  const STAT_ORDER = ['str', 'mag', 'skl', 'spd', 'lck', 'def', 'res', 'mov'];
+  /* Två kolumner som i konceptbild 7: STR/SKILL, MAG/LCK, DEF/MOVE, SPD/CRIT, RES/AVOID, ATK/HIT */
+  const STAT_ORDER = ['str', 'skl', 'mag', 'lck', 'def', 'mov', 'spd', 'crit', 'res', 'avoid', 'atk', 'hit'];
+  const BAG_MIN_CELLS = 25;
+  const BAG_COLUMNS = 5;
 
   const $ = (sel) => document.querySelector(sel);
 
@@ -44,10 +55,15 @@
   const skillDesc = (id) => t(`skills.${id}.desc`);
   const className = (id) => t(`classes.${id}`);
 
-  function iconCanvas(itemId) {
+  function itemCanvas(itemId) {
     const c = el('canvas', { width: 12, height: 12, 'aria-hidden': 'true' });
     drawItemIcon(c, itemId);
     return c;
+  }
+  function skillIcon(skillId) {
+    const c = el('canvas', { width: 12, height: 12, 'aria-hidden': 'true' });
+    drawSkillIcon(c, skillId);
+    return el('span', { class: 'skill-icon' }, c);
   }
 
   /** Kort beskrivning av ett föremål (stats, hållbarhet, effekt). */
@@ -87,15 +103,24 @@
   const ui = {
     heroId: null,
     tab: 'equipment',
-    selected: null,     // { kind: 'equip', slot } | { kind: 'consumable', index }
+    slot: null,        // målplats: { kind: 'equip', slot } | { kind: 'consumable', index }
+    itemUid: null,     // markerat föremål i förrådskistan
     skillSlot: 'slotA',
+    skillId: null,     // markerad skill i listan
     skillTab: 'all',
   };
-  let ctx = null;       // { getGame, onChange, announce }
+  let ctx = null;      // { getGame, onChange, announce, onBack }
+  let snapshot = null; // rostern och kistan när vyn öppnades (för Återställ)
 
-  function unit() {
-    const game = ctx.getGame();
-    return game?.roster[ui.heroId] || null;
+  const game = () => ctx.getGame();
+  const unit = () => game()?.roster[ui.heroId] || null;
+
+  function takeSnapshot() {
+    const g = game();
+    return g ? JSON.stringify({ roster: g.roster, convoy: g.convoy }) : null;
+  }
+  function isDirty() {
+    return !!snapshot && snapshot !== takeSnapshot();
   }
 
   function changed(message, sound = 'equip') {
@@ -105,31 +130,44 @@
     if (message) ctx.announce(message);
   }
 
-  /* ---------- Rubrik och hjältelista ---------- */
-  function renderHeader(game) {
-    $('#party-day').textContent = t('party.dayInfo', { day: game.day, time: t(`times.${game.timeOfDay}`) });
-    $('#party-active').textContent = t('party.activeParty', { count: game.party.length, max: MAX_ACTIVE_PARTY });
-    $('#party-gold').textContent = t('party.gold', { gold: fmt(game.gold) });
+  function fail(result) {
+    audio.play('cancel');
+    ctx.announce(t(`equip.reasons.${result.reason}`, { rank: result.rank }), { assertive: true });
   }
 
-  function renderHeroList(game) {
+  /** Behåll fokus efter omritning (elementen byts ut). */
+  function restoreFocus(selector) {
+    requestAnimationFrame(() => document.querySelector(selector)?.focus());
+  }
+
+  /* ---------- Rubrik och hjältelista ---------- */
+  function renderHeader(g, u) {
+    const def = ROSTER_BY_ID[u.id];
+    $('#party-title-view').textContent = t(ui.tab === 'skills' ? 'party.tabSkills' : 'party.tabEquipment');
+    $('#party-title-hero').textContent = t('party.heroTitle', { name: def.name, epithet: def.epithet });
+    $('#party-subtitle').textContent = t('party.subtitle', { level: u.level, className: className(u.classId), element: t(`elements.${def.element}`) });
+    $('#party-day').textContent = t('party.dayInfo', { day: g.day, time: t(`times.${g.timeOfDay}`) });
+    $('#party-active').textContent = t('party.activeParty', { count: g.party.length, max: MAX_ACTIVE_PARTY });
+    $('#party-gold').textContent = t('party.gold', { gold: fmt(g.gold) });
+    $('#party-gold-inline').textContent = t('party.gold', { gold: fmt(g.gold) });
+  }
+
+  function renderHeroList(g) {
     const list = $('#hero-list');
     list.replaceChildren();
-    const ids = ROSTER.map((c) => c.id).filter((id) => game.roster[id]);
-    for (const id of ids) {
+    for (const id of ROSTER.map((c) => c.id).filter((rid) => g.roster[rid])) {
       const def = ROSTER_BY_ID[id];
-      const portrait = el('canvas', { width: 32, height: 32, 'aria-hidden': 'true' });
-      drawPortrait(portrait, def);
-      const inParty = game.party.includes(id);
-      const btn = el('button', {
+      const portrait = el('canvas', { width: 34, height: 34, 'aria-hidden': 'true' });
+      drawPortrait(portrait, def, { crop: 'face' });
+      const inParty = g.party.includes(id);
+      list.append(el('li', {}, el('button', {
         type: 'button',
         class: 'hero-btn',
         'aria-current': id === ui.heroId ? 'true' : 'false',
         'aria-label': `${def.name}, ${def.epithet}${inParty ? ` – ${t('party.inParty')}` : ''}`,
         'data-hero': id,
         onclick: () => selectHero(id),
-      }, [portrait, el('span', { text: def.name }), el('span', { class: 'hero-btn__party', 'aria-hidden': 'true', text: inParty ? '★' : '' })]);
-      list.append(el('li', {}, btn));
+      }, [portrait, el('span', { text: def.name }), el('span', { class: 'hero-btn__party', 'aria-hidden': 'true', text: inParty ? '★' : '' })])));
     }
   }
 
@@ -137,8 +175,8 @@
   function renderHeroCard(u) {
     const def = ROSTER_BY_ID[u.id];
     drawPortrait($('#hero-portrait'), def);
-    $('#hero-name').textContent = def.name;
-    $('#hero-epithet').textContent = def.epithet;
+    drawFigure($('#hero-figure'), def, u);
+    $('#hero-name').replaceChildren(def.name, el('span', { class: 'hero-card__epithet' }, [', ', el('span', { class: 'epithet', text: def.epithet })]));
     $('#hero-class').textContent = `${t('party.levelClass', { level: u.level, className: className(u.classId) })} · ${t('party.tier', { tier: G.tierOf(u) })}`;
     const elTag = $('#hero-element');
     elTag.textContent = t('party.element', { element: t(`elements.${def.element}`) });
@@ -147,11 +185,26 @@
     const meter = $('#hero-xp');
     const capped = G.isLevelCapped(u);
     const pct = capped ? 100 : u.xp;
-    meter.setAttribute('aria-valuenow', String(pct));
     const label = capped ? (u.level >= LEVELS.MAX_LEVEL ? t('party.xpMax') : t('party.xpCapped')) : t('party.xp', { xp: u.xp, max: LEVELS.XP_PER_LEVEL });
+    meter.setAttribute('aria-valuenow', String(pct));
     meter.setAttribute('aria-label', label);
     $('#hero-xp-label').textContent = label;
+    $('#hero-exp-text').textContent = label;
     $('#hero-xp-fill').style.setProperty('--pct', `${pct}%`);
+
+    // Kompakta stats med ikoner (Färdigheter-vyn, konceptbild 12)
+    const s = G.getStats(u);
+    $('#hero-mini-stats').replaceChildren(...[
+      ['hp', `${u.hp}/${s.hp}`], ['str', s.str], ['def', s.def], ['spd', s.spd],
+    ].map(([key, value]) => {
+      const icon = el('canvas', { width: 12, height: 12, 'aria-hidden': 'true' });
+      drawSkillIcon(icon, `stat_${key}`);
+      return el('li', {}, [
+        icon,
+        el('abbr', { title: t(`statsLong.${key}`), text: `${t(`stats.${key}`)}:` }),
+        el('strong', { text: String(value) }),
+      ]);
+    }));
 
     const promo = G.promotionOptions(u);
     const note = $('#hero-promotion');
@@ -164,195 +217,173 @@
   function renderStats(u) {
     const d = G.getDerived(u);
     const s = d.stats;
-    const hp = $('#hero-hp');
-    hp.replaceChildren(
+    $('#hero-hp').replaceChildren(
       el('span', { text: t('stats.hp') }),
       el('span', { class: 'hp-row__bar', 'aria-hidden': 'true' }, el('span', { style: { '--pct': `${Math.round((u.hp / s.hp) * 100)}%` } })),
       el('span', { text: `${u.hp}/${s.hp}`, 'aria-label': `${t('statsLong.hp')} ${u.hp} / ${s.hp}` }),
     );
-
+    const derived = { atk: d.attack, hit: d.hit, crit: d.crit == null ? null : `${d.crit}%`, avoid: `${d.avoid}%` };
     const list = $('#stat-list');
     list.replaceChildren();
-    const add = (key, value, base) => {
-      const diff = base == null ? 0 : value - base;
+    for (const key of STAT_ORDER) {
+      const isDerived = key in derived;
+      const value = isDerived ? derived[key] : s[key];
+      const base = isDerived ? null : key === 'mov' ? G.classOf(u).mov : u.stats[key];
+      const diff = base == null || typeof value !== 'number' ? 0 : value - base;
       list.append(el('div', {}, [
         el('dt', {}, el('abbr', { title: t(`statsLong.${key}`), text: t(`stats.${key}`) })),
         el('dd', { class: diff > 0 ? 'is-bonus' : diff < 0 ? 'is-malus' : null, text: value == null ? '–' : String(value) }),
       ]));
-    };
-    for (const k of STAT_ORDER) add(k, s[k], k === 'mov' ? G.classOf(u).mov : u.stats[k]);
-    add('atk', d.attack);
-    add('hit', d.hit);
-    add('crit', d.crit == null ? null : `${d.crit} %`);
-    add('avoid', `${d.avoid} %`);
+    }
   }
 
   /* ---------- Utrustning och förrådskista ---------- */
-  function slotButton({ label, item, selected, onclick, compact }) {
-    const icon = el('span', { class: 'slot-btn__icon' }, item ? iconCanvas(item.id) : null);
+  const sameSlot = (a, b) => !!a && !!b && a.kind === b.kind && (a.kind === 'equip' ? a.slot === b.slot : a.index === b.index);
+  const slotLabel = (sel) => (sel.kind === 'equip' ? t(`slots.${sel.slot}`) : t('slots.consumable', { n: sel.index + 1 }));
+  const slotItem = (u, sel) => (sel ? (sel.kind === 'equip' ? u.equipment[sel.slot] : u.consumables[sel.index]) : null);
+  const selectedItem = (g) => g.convoy.find((i) => i.uid === ui.itemUid) || null;
+
+  /** Kan föremålet utrustas – i vald plats om en plats är markerad? */
+  function fitFor(u, item) {
+    const def = ITEMS[item.id];
+    const target = ui.slot;
+    if (def.category === 'consumable') {
+      return !target || target.kind === 'consumable' ? { ok: true } : { ok: false, reason: 'notEquippable' };
+    }
+    if (!SLOT_OF[def.category]) return { ok: false, reason: 'notEquippable' };
+    if (target && (target.kind !== 'equip' || SLOT_OF[def.category] !== target.slot)) return { ok: false, reason: 'notEquippable' };
+    return G.canEquip(u, def);
+  }
+
+  function slotButton(u, sel, compact) {
+    const item = slotItem(u, sel);
+    const label = slotLabel(sel);
     const name = item ? displayName(item) : t('party.empty');
     const meta = item ? itemInfo(item) : '';
-    const text = compact
-      ? [el('span', { class: 'slot-btn__item', text: item ? (item.qty > 1 ? `×${item.qty}` : '') : t('party.empty') })]
+    const key = sel.kind === 'equip' ? sel.slot : `c${sel.index}`;
+    const content = compact
+      ? [item && item.qty > 1 ? el('span', { class: 'bag-cell__qty', 'aria-hidden': 'true', text: `×${item.qty}` }) : null]
       : [el('span', {}, [
           el('span', { class: 'slot-btn__label', text: label }),
-          el('span', { class: 'slot-btn__item', text: name }),
+          el('span', { class: `slot-btn__item${item ? '' : ' is-empty'}`, text: name }),
           meta ? el('span', { class: 'slot-btn__meta', text: meta }) : null,
         ])];
     return el('button', {
       type: 'button',
       class: 'slot-btn',
-      'aria-pressed': selected ? 'true' : 'false',
+      'data-slot': key,
+      'aria-pressed': sameSlot(ui.slot, sel) ? 'true' : 'false',
       'aria-label': `${label}: ${name}${meta ? `. ${meta}` : ''}`,
-      title: compact && item ? `${name} – ${meta}` : null,
-      onclick,
-    }, [icon, ...text]);
+      title: compact ? `${label}: ${name}` : null,
+      onclick: () => {
+        ui.slot = sameSlot(ui.slot, sel) ? null : sel;
+        audio.play('click');
+        render();
+        if (ui.slot) ctx.announce(t('party.slotSelected', { slot: label }));
+        restoreFocus(`[data-slot="${key}"]`);
+      },
+    }, [el('span', { class: 'slot-btn__icon' }, item ? itemCanvas(item.id) : null), ...content]);
   }
 
-  function isSelected(kind, key) {
-    const s = ui.selected;
-    return !!s && s.kind === kind && (kind === 'equip' ? s.slot === key : s.index === key);
-  }
+  function renderEquipment(u, g) {
+    $('#equip-slots').replaceChildren(...EQUIP_SLOTS.map((slot) => el('li', {}, slotButton(u, { kind: 'equip', slot }))));
+    const cons = [];
+    for (let i = 0; i < CONSUMABLE_SLOTS; i++) cons.push(el('li', {}, slotButton(u, { kind: 'consumable', index: i }, true)));
+    $('#consumable-slots').replaceChildren(...cons);
 
-  function toggleSelect(sel, label) {
-    const same = ui.selected && ui.selected.kind === sel.kind && (sel.kind === 'equip' ? ui.selected.slot === sel.slot : ui.selected.index === sel.index);
-    ui.selected = same ? null : sel;
-    audio.play('click');
-    renderEquipment(unit(), ctx.getGame());
-    if (ui.selected) ctx.announce(t('party.slotSelected', { slot: label }));
-    restoreFocus(`[aria-label^="${CSS.escape(label)}"]`);
-  }
-
-  /** Kan föremålet läggas i den valda platsen? null om ingen plats är vald. */
-  function fitsSelected(u, item) {
-    const def = ITEMS[item.id];
-    if (!ui.selected) return null;
-    if (ui.selected.kind === 'consumable') return def.category === 'consumable' ? { ok: true } : { ok: false, reason: 'notEquippable' };
-    if (SLOT_OF[def.category] !== ui.selected.slot) return { ok: false, reason: 'notEquippable' };
-    return G.canEquip(u, def);
-  }
-
-  function renderEquipment(u, game) {
-    const slots = $('#equip-slots');
-    slots.replaceChildren();
-    for (const slot of EQUIP_SLOTS) {
-      const label = t(`slots.${slot}`);
-      slots.append(el('li', {}, slotButton({
-        label, item: u.equipment[slot], selected: isSelected('equip', slot),
-        onclick: () => toggleSelect({ kind: 'equip', slot }, label),
-      })));
-    }
-
-    const cons = $('#consumable-slots');
-    cons.replaceChildren();
-    for (let i = 0; i < CONSUMABLE_SLOTS; i++) {
-      const label = t('slots.consumable', { n: i + 1 });
-      cons.append(el('li', {}, slotButton({
-        label, item: u.consumables[i], selected: isSelected('consumable', i), compact: true,
-        onclick: () => toggleSelect({ kind: 'consumable', index: i }, label),
-      })));
-    }
-
-    // "Ta av" för vald plats
-    const hint = $('#equip-hint');
-    hint.parentElement.querySelector('.equip-actions')?.remove();
-    const selItem = ui.selected && (ui.selected.kind === 'equip' ? u.equipment[ui.selected.slot] : u.consumables[ui.selected.index]);
-    if (selItem) {
-      hint.before(el('div', { class: 'equip-actions' }, el('button', {
-        type: 'button', class: 'btn btn--small', text: `${t('party.unequip')}: ${displayName(selItem)}`,
-        onclick: () => {
-          const r = ui.selected.kind === 'equip' ? G.unequip(game, u, ui.selected.slot) : G.unequipConsumable(game, u, ui.selected.index);
-          if (!r.ok) return fail(r);
-          changed(t('party.unequipped', { item: displayName(selItem) }), 'cancel');
-        },
-      })));
-    }
-
-    // Förrådskista
-    $('#convoy-count').textContent = t('party.convoyCount', { count: game.convoy.length, max: CONVOY_CAPACITY });
+    // Förrådskistan
+    $('#convoy-count').textContent = t('party.convoyCount', { count: g.convoy.length, max: CONVOY_CAPACITY });
     const grid = $('#convoy-grid');
     grid.replaceChildren();
-    let matches = 0;
-    for (const item of game.convoy) {
-      const fit = fitsSelected(u, item);
-      if (fit?.ok) matches++;
+    for (const item of g.convoy) {
+      const fit = ui.slot ? fitFor(u, item) : null;
       const info = itemInfo(item);
       const reason = fit && !fit.ok ? t(`equip.reasons.${fit.reason}`, { rank: fit.rank }) : '';
       grid.append(el('li', {}, el('button', {
         type: 'button',
-        class: `item-cell${fit?.ok ? ' is-match' : ''}`,
+        class: `bag-cell${fit?.ok ? ' is-match' : ''}`,
+        'data-uid': item.uid,
+        'data-tip': displayName(item),
+        'aria-pressed': ui.itemUid === item.uid ? 'true' : 'false',
         'aria-disabled': fit && !fit.ok ? 'true' : null,
         'aria-label': `${displayName(item)}. ${info}${reason ? `. ${reason}` : ''}`,
-        title: `${displayName(item)} – ${info}`,
-        onclick: () => equipItem(u, game, item),
+        onclick: () => clickItem(u, g, item),
       }, [
-        el('span', { class: 'item-cell__icon' }, iconCanvas(item.id)),
-        item.qty > 1 ? el('span', { class: 'item-cell__qty', 'aria-hidden': 'true', text: `×${item.qty}` }) : null,
-        item.plus ? el('span', { class: 'item-cell__plus', 'aria-hidden': 'true', text: `+${item.plus}` }) : null,
+        el('span', { class: 'bag-cell__icon' }, itemCanvas(item.id)),
+        item.qty > 1 ? el('span', { class: 'bag-cell__qty', 'aria-hidden': 'true', text: `×${item.qty}` }) : null,
+        item.plus ? el('span', { class: 'bag-cell__plus', 'aria-hidden': 'true', text: `+${item.plus}` }) : null,
       ])));
     }
-    if (game.convoy.length === 0) grid.append(el('li', { class: 'empty-note', text: t('party.convoyEmpty') }));
-    else if (ui.selected && matches === 0) grid.append(el('li', { class: 'empty-note', text: t('party.convoyNoFit') }));
+    const cells = Math.max(BAG_MIN_CELLS, Math.ceil((g.convoy.length + 1) / BAG_COLUMNS) * BAG_COLUMNS);
+    for (let i = g.convoy.length; i < cells; i++) grid.append(el('li', { class: 'bag-cell bag-cell--empty', 'aria-hidden': 'true' }));
 
-    // Material
-    const mats = $('#material-grid');
-    mats.replaceChildren();
-    const entries = Object.entries(game.materials).filter(([, q]) => q > 0);
-    for (const [id, qty] of entries) {
-      const label = `${itemName(id)} ×${qty}`;
-      mats.append(el('li', { class: 'item-cell item-cell--static', title: label }, [
-        el('span', { class: 'item-cell__icon' }, iconCanvas(id)),
-        el('span', { class: 'item-cell__qty', 'aria-hidden': 'true', text: `×${qty}` }),
-        el('span', { class: 'visually-hidden', text: label }),
-      ]));
+    // Material (visas bara när det finns några)
+    const entries = Object.entries(g.materials).filter(([, q]) => q > 0);
+    $('#materials-block').hidden = entries.length === 0;
+    $('#material-grid').replaceChildren(...entries.map(([id, qty]) => el('li', { class: 'bag-cell', title: `${itemName(id)} ×${qty}` }, [
+      el('span', { class: 'bag-cell__icon' }, itemCanvas(id)),
+      el('span', { class: 'bag-cell__qty', 'aria-hidden': 'true', text: `×${qty}` }),
+      el('span', { class: 'visually-hidden', text: `${itemName(id)} ×${qty}` }),
+    ])));
+
+    // Informationsrad
+    const sel = selectedItem(g);
+    let detail = t('party.slotHint');
+    if (sel) {
+      const fit = fitFor(u, sel);
+      const def = ITEMS[sel.id];
+      const where = def.category === 'consumable' ? t('slots.consumable', { n: (ui.slot?.kind === 'consumable' ? ui.slot.index : Math.max(0, u.consumables.findIndex((c) => !c))) + 1 }) : SLOT_OF[def.category] ? t(`slots.${SLOT_OF[def.category]}`) : '';
+      detail = `${displayName(sel)} – ${itemInfo(sel)}. ${fit.ok ? (where ? t('party.targetSlot', { slot: where }) : '') : t(`equip.reasons.${fit.reason}`, { rank: fit.rank })}`;
+    } else if (ui.slot) {
+      const it = slotItem(u, ui.slot);
+      detail = `${slotLabel(ui.slot)}: ${it ? `${displayName(it)} – ${itemInfo(it)}` : t('party.empty')}`;
     }
-    if (entries.length === 0) mats.append(el('li', { class: 'empty-note', text: t('party.materialsEmpty') }));
+    $('#equip-detail').textContent = detail;
   }
 
-  function fail(result) {
-    audio.play('cancel');
-    ctx.announce(t(`equip.reasons.${result.reason}`, { rank: result.rank }), { assertive: true });
+  function clickItem(u, g, item) {
+    if (ui.itemUid === item.uid) { equipSelectedItem(); return; }
+    ui.itemUid = item.uid;
+    audio.play('click');
+    render();
+    ctx.announce(t('party.itemSelected', { item: displayName(item) }));
+    restoreFocus(`[data-uid="${item.uid}"]`);
   }
 
-  function equipItem(u, game, item) {
+  function equipSelectedItem() {
+    const g = game();
+    const u = unit();
+    const item = selectedItem(g);
+    if (!item) { audio.play('cancel'); ctx.announce(t('party.selectFirst')); return; }
     const def = ITEMS[item.id];
+    const fit = fitFor(u, item);
+    if (!fit.ok) return fail(fit);
     const name = displayName(item);
     let result;
     if (def.category === 'consumable') {
-      let index = ui.selected?.kind === 'consumable' ? ui.selected.index : u.consumables.findIndex((c) => !c);
+      let index = ui.slot?.kind === 'consumable' ? ui.slot.index : u.consumables.findIndex((c) => !c);
       if (index < 0) index = 0;
-      result = G.equipConsumable(game, u, item.uid, index);
+      result = G.equipConsumable(g, u, item.uid, index);
     } else {
-      if (ui.selected?.kind === 'equip' && SLOT_OF[def.category] !== ui.selected.slot) return fail({ reason: 'notEquippable' });
-      if (ui.selected?.kind === 'consumable') return fail({ reason: 'notEquippable' });
-      result = G.equipFromConvoy(game, u, item.uid);
+      result = G.equipFromConvoy(g, u, item.uid);
     }
     if (!result.ok) return fail(result);
-    ui.selected = null;
+    ui.itemUid = null;
+    ui.slot = null;
     changed(t('party.equipped', { name: ROSTER_BY_ID[u.id].name, item: name }));
   }
 
-  /* ---------- Skills ---------- */
-  function skillCard(id, { kicker, pressed, disabled, state, signature, onclick }) {
-    const name = id ? skillName(id) : t('party.empty');
-    const desc = id ? skillDesc(id) : '';
-    return el(signature ? 'div' : 'button', {
-      type: signature ? null : 'button',
-      class: `skill-card${signature ? ' skill-card--signature' : ''}`,
-      'aria-pressed': signature || pressed == null ? null : String(pressed),
-      'aria-disabled': disabled ? 'true' : null,
-      onclick,
-    }, [
-      el('span', { class: 'skill-card__badge', 'aria-hidden': 'true', text: id ? name.charAt(0) : '–' }),
-      el('span', {}, [
-        kicker ? el('span', { class: 'skill-card__kicker', text: kicker }) : null,
-        el('span', { class: 'skill-card__name', text: name }),
-        desc ? el('span', { class: 'skill-card__desc', text: desc }) : null,
-      ]),
-      state ? el('span', { class: state.locked ? 'skill-card__lock' : 'skill-card__state', text: state.text }) : null,
-    ]);
+  function unequipSelectedSlot() {
+    const g = game();
+    const u = unit();
+    const item = slotItem(u, ui.slot);
+    if (!item) { audio.play('cancel'); ctx.announce(t('party.selectSlotFirst')); return; }
+    const r = ui.slot.kind === 'equip' ? G.unequip(g, u, ui.slot.slot) : G.unequipConsumable(g, u, ui.slot.index);
+    if (!r.ok) return fail(r);
+    changed(t('party.unequipped', { item: displayName(item) }), 'cancel');
   }
 
+  /* ---------- Färdigheter ---------- */
   function unlockText(unlock) {
     if (!unlock) return '';
     const level = unlock.type === 'element' ? G.ELEMENT_SKILL_LEVEL : unlock.level;
@@ -361,95 +392,155 @@
 
   function renderSkills(u) {
     const def = ROSTER_BY_ID[u.id];
-    const slots = $('#skill-slots');
-    slots.replaceChildren(el('li', {}, skillCard(def.signature, { kicker: t('party.signatureLocked'), signature: true })));
+    const slots = [el('li', {}, el('div', { class: 'slot-card slot-card--signature' }, [
+      skillIcon(def.signature),
+      el('span', {}, [
+        el('span', { class: 'slot-card__kicker', text: t('party.signatureLocked') }),
+        el('span', { class: 'slot-card__name', text: skillName(def.signature) }),
+        el('span', { class: 'slot-card__desc', text: skillDesc(def.signature) }),
+      ]),
+    ]))];
     for (const slot of ['slotA', 'slotB']) {
+      const id = u.skills[slot];
       const label = t(`party.${slot}`);
-      slots.append(el('li', {}, skillCard(u.skills[slot], {
-        kicker: label,
-        pressed: ui.skillSlot === slot,
+      slots.push(el('li', {}, el('button', {
+        type: 'button',
+        class: 'slot-card',
+        'data-skill-slot': slot,
+        'aria-pressed': String(ui.skillSlot === slot),
+        'aria-label': `${label}: ${id ? `${skillName(id)}. ${skillDesc(id)}` : t('party.empty')}`,
         onclick: () => {
           ui.skillSlot = slot;
           audio.play('click');
-          renderSkills(u);
-          restoreFocus(`#skill-slots li:nth-child(${slot === 'slotA' ? 2 : 3}) button`);
+          render();
+          restoreFocus(`[data-skill-slot="${slot}"]`);
         },
-      })));
+      }, [
+        id ? skillIcon(id) : el('span', { class: 'skill-icon' }),
+        el('span', {}, [
+          el('span', { class: 'slot-card__kicker', text: t(id ? 'party.slotEquippedKicker' : 'party.slotEmptyKicker', { slot: label }) }),
+          el('span', { class: `slot-card__name${id ? '' : ' is-empty'}`, text: id ? skillName(id) : t('party.empty') }),
+          id ? el('span', { class: 'slot-card__desc', text: skillDesc(id) }) : null,
+        ]),
+      ])));
     }
-    const current = u.skills[ui.skillSlot];
-    if (current) {
-      slots.append(el('li', {}, el('button', {
-        type: 'button', class: 'btn btn--small', text: `${t('party.unequip')}: ${skillName(current)}`,
-        onclick: () => {
-          G.unequipSkill(u, ui.skillSlot);
-          changed(t('party.skillRemoved', { slot: t(`party.${ui.skillSlot}`) }), 'cancel');
-        },
-      })));
-    }
+    $('#skill-slots').replaceChildren(...slots);
 
     // Underflikar
-    const tabs = $('#skill-tabs');
-    tabs.replaceChildren();
     const tabDefs = [
       ['class', t('party.skillTabClass')],
       ['camp', t('party.skillTabCamp')],
       ['element', t('party.skillTabElement', { element: t(`elements.${def.element}`) })],
       ['all', t('party.skillTabAll')],
     ];
-    for (const [key, label] of tabDefs) {
-      tabs.append(el('button', {
-        type: 'button', role: 'tab', class: 'subtab', 'data-key': key,
-        'aria-selected': String(ui.skillTab === key), tabindex: ui.skillTab === key ? '0' : '-1',
-        'aria-controls': 'skill-list', text: label,
-        onclick: () => { ui.skillTab = key; audio.play('click'); renderSkills(u); restoreFocus(`#skill-tabs [data-key="${key}"]`); },
-      }));
-    }
+    $('#skill-tabs').replaceChildren(...tabDefs.map(([key, label]) => el('button', {
+      type: 'button', role: 'tab', class: 'subtab', 'data-key': key,
+      'aria-selected': String(ui.skillTab === key), tabindex: ui.skillTab === key ? '0' : '-1',
+      'aria-controls': 'skill-list', text: label,
+      onclick: () => { ui.skillTab = key; audio.play('click'); render(); restoreFocus(`#skill-tabs [data-key="${key}"]`); },
+    })));
 
     const list = $('#skill-list');
     list.replaceChildren();
     const skills = G.skillList(u).filter((s) => ui.skillTab === 'all' || s.category === ui.skillTab);
     for (const s of skills) {
       const inSlot = u.skills.slotA === s.id ? 'A' : u.skills.slotB === s.id ? 'B' : null;
-      const state = inSlot
-        ? { text: `${t('party.skillActive')} (${inSlot})` }
-        : s.unlocked ? null : { locked: true, text: `🔒 ${unlockText(s.unlock)}` };
-      list.append(el('li', {}, skillCard(s.id, {
-        pressed: !!inSlot,
-        disabled: !s.unlocked,
-        state,
-        onclick: () => {
-          const r = G.equipSkill(u, ui.skillSlot, s.id);
-          if (!r.ok) return fail(r);
-          changed(t('party.skillEquipped', { skill: skillName(s.id), slot: t(`party.${ui.skillSlot}`) }));
-        },
-      })));
+      const lockLine = s.unlocked ? '' : `(${unlockText(s.unlock)})`;
+      let badge = null;
+      if (inSlot) badge = el('span', { class: 'skill-card__badge skill-card__badge--on', 'aria-hidden': 'true' });
+      else if (!s.unlocked) {
+        const lock = el('canvas', { width: 12, height: 12 });
+        drawSkillIcon(lock, 'lock');
+        badge = el('span', { class: 'skill-card__badge skill-card__badge--lock', 'aria-hidden': 'true' }, lock);
+      }
+      const state = inSlot ? `${t('party.skillActive')} (${t(`party.slot${inSlot}`)})` : s.unlocked ? '' : t('party.unlockAt', { text: unlockText(s.unlock) });
+      list.append(el('li', {}, el('button', {
+        type: 'button',
+        class: `skill-card${s.unlocked ? '' : ' is-locked'}`,
+        'data-skill': s.id,
+        'aria-pressed': String(ui.skillId === s.id),
+        'aria-label': `${skillName(s.id)}. ${skillDesc(s.id)}${state ? `. ${state}` : ''}`,
+        onclick: () => clickSkill(u, s),
+      }, [
+        skillIcon(s.id),
+        el('span', {}, [
+          el('span', { class: 'skill-card__name', text: skillName(s.id) }),
+          el('span', { class: 'skill-card__desc', text: lockLine || skillDesc(s.id) }),
+        ]),
+        badge,
+      ])));
     }
     if (skills.length === 0) list.append(el('li', { class: 'empty-note', text: t('party.skillsNone') }));
+
+    // Informationsrad
+    const selected = ui.skillId ? G.skillList(u).find((s) => s.id === ui.skillId) : null;
+    $('#skill-detail').textContent = selected
+      ? `${skillName(selected.id)} – ${skillDesc(selected.id)} ${selected.unlocked ? t('party.targetSlot', { slot: t(`party.${ui.skillSlot}`) }) : t('party.unlockAt', { text: unlockText(selected.unlock) })}`
+      : t('party.skillHint');
   }
 
-  /* ---------- Signatur och vapenranker ---------- */
+  function clickSkill(u, s) {
+    if (ui.skillId === s.id) { equipSelectedSkill(); return; }
+    ui.skillId = s.id;
+    audio.play('click');
+    render();
+    ctx.announce(t('party.skillSelected', { skill: skillName(s.id) }));
+    restoreFocus(`[data-skill="${s.id}"]`);
+  }
+
+  function equipSelectedSkill() {
+    const u = unit();
+    if (!ui.skillId) { audio.play('cancel'); ctx.announce(t('party.selectFirst')); return; }
+    const id = ui.skillId;
+    const r = G.equipSkill(u, ui.skillSlot, id);
+    if (!r.ok) return fail(r);
+    ui.skillId = null;
+    changed(t('party.skillEquipped', { skill: skillName(id), slot: t(`party.${ui.skillSlot}`) }));
+    restoreFocus(`[data-skill="${id}"]`);
+  }
+
+  function unequipSelectedSkill() {
+    const u = unit();
+    if (!u.skills[ui.skillSlot]) { audio.play('cancel'); ctx.announce(t('party.selectSlotFirst')); return; }
+    G.unequipSkill(u, ui.skillSlot);
+    changed(t('party.skillRemoved', { slot: t(`party.${ui.skillSlot}`) }), 'cancel');
+  }
+
+  /* ---------- Personlig skill och vapenbehärskning ---------- */
   function renderExtra(u) {
     const def = ROSTER_BY_ID[u.id];
     $('#signature-skill').replaceChildren(
-      el('span', { class: 'skill-card__badge', 'aria-hidden': 'true', text: skillName(def.signature).charAt(0) }),
+      skillIcon(def.signature),
       el('span', {}, [el('strong', { text: skillName(def.signature) }), el('br'), el('span', { text: skillDesc(def.signature) })]),
     );
-    const ranks = $('#rank-list');
-    ranks.replaceChildren();
-    for (const [type, exp] of Object.entries(u.weaponExp)) {
+    $('#rank-list').replaceChildren(...Object.entries(u.weaponExp).map(([type, exp]) => {
       const p = G.rankProgress(exp);
-      const label = t('party.rankProgress', { type: t(`weaponTypes.${type}`), rank: p.rank });
-      ranks.append(el('li', { 'aria-label': label }, [
-        iconCanvas(TYPE_ICON[type]),
-        el('span', {}, [el('span', { text: t(`weaponTypes.${type}`) }), el('span', { class: 'rank-bar', 'aria-hidden': 'true' }, el('span', { style: { '--pct': `${p.pct}%` } }))]),
-        el('span', { class: 'rank-letter', 'aria-hidden': 'true', text: p.rank }),
-      ]));
-    }
+      const label = t('party.rankLine', { type: t(`weaponTypes.${type}`), rank: p.rank });
+      return el('li', { 'aria-label': t('party.rankProgress', { type: t(`weaponTypes.${type}`), rank: p.rank }) }, [
+        el('span', { class: 'rank-icon' }, itemCanvas(TYPE_ICON[type])),
+        el('span', { 'aria-hidden': 'true' }, [label, p.rank !== 'S' ? el('small', { text: `${p.pct}%` }) : null]),
+      ]);
+    }));
+  }
+
+  /* ---------- Åtgärdsrad ---------- */
+  function renderActions(u, g) {
+    const skills = ui.tab === 'skills';
+    const canEquip = skills ? !!ui.skillId : !!selectedItem(g);
+    const canUnequip = skills ? !!u.skills[ui.skillSlot] : !!slotItem(u, ui.slot);
+    const unequipBtn = $('#act-unequip');
+    unequipBtn.textContent = t(skills ? 'party.actUnequipSkill' : 'party.actUnequipItem');
+    $('#act-equip').setAttribute('aria-disabled', String(!canEquip));
+    unequipBtn.setAttribute('aria-disabled', String(!canUnequip));
+    $('#act-reset').setAttribute('aria-disabled', String(!isDirty()));
   }
 
   /* ---------- Flikar ---------- */
   function setTab(tab, { focus = false } = {}) {
     ui.tab = tab;
+    // Färdigheter har en egen vänsterspalt: kompakt kort + aktiva skills (konceptbild 12)
+    $('#party-root').classList.toggle('party--skills', tab === 'skills');
+    $('#skills-equipped').hidden = tab !== 'skills';
     for (const [key, id] of [['equipment', 'tab-equipment'], ['skills', 'tab-skills']]) {
       const btn = document.getElementById(id);
       const on = key === tab;
@@ -478,16 +569,13 @@
     });
   }
 
-  /** Behåll fokus efter omritning (elementen byts ut). */
-  function restoreFocus(selector) {
-    requestAnimationFrame(() => document.querySelector(selector)?.focus());
-  }
-
   /* ---------- Publikt ---------- */
   function selectHero(id, { silent = false } = {}) {
     if (ui.heroId !== id) {
       ui.heroId = id;
-      ui.selected = null;
+      ui.slot = null;
+      ui.itemUid = null;
+      ui.skillId = null;
       if (!silent) audio.play('click');
     }
     render();
@@ -495,31 +583,62 @@
   }
 
   function render() {
-    const game = ctx?.getGame();
-    if (!game) return;
-    if (!ui.heroId || !game.roster[ui.heroId]) ui.heroId = game.party[0] || Object.keys(game.roster)[0];
+    const g = ctx && game();
+    if (!g) return;
+    if (!ui.heroId || !g.roster[ui.heroId]) ui.heroId = g.party[0] || Object.keys(g.roster)[0];
+    if (ui.itemUid && !selectedItem(g)) ui.itemUid = null;
     const u = unit();
-    renderHeader(game);
-    renderHeroList(game);
+    setTab(ui.tab);
+    renderHeader(g, u);
+    renderHeroList(g);
     renderHeroCard(u);
     renderStats(u);
-    renderEquipment(u, game);
+    renderEquipment(u, g);
     renderSkills(u);
     renderExtra(u);
-    setTab(ui.tab);
+    renderActions(u, g);
+  }
+
+  /** Anropas när skärmen visas: spara läget för Återställ och rita. */
+  function open() {
+    ui.slot = null;
+    ui.itemUid = null;
+    ui.skillId = null;
+    snapshot = takeSnapshot();
+    render();
+  }
+
+  function reset() {
+    if (!isDirty()) { audio.play('cancel'); ctx.announce(t('party.nothingToReset')); return; }
+    const saved = JSON.parse(snapshot);
+    const g = game();
+    g.roster = saved.roster;
+    g.convoy = saved.convoy;
+    ui.slot = null;
+    ui.itemUid = null;
+    ui.skillId = null;
+    changed(t('party.resetDone'), 'cancel');
   }
 
   function init(options) {
     ctx = options;
     const tablist = document.querySelector('.tabs[role="tablist"]');
+    const switchTab = (tab, focus) => {
+      setTab(tab, { focus });
+      audio.play('click');
+      render();
+    };
     tablist.addEventListener('click', (e) => {
       const tab = e.target.closest('[role="tab"]');
-      if (!tab) return;
-      setTab(tab.id === 'tab-skills' ? 'skills' : 'equipment');
-      audio.play('click');
+      if (tab) switchTab(tab.id === 'tab-skills' ? 'skills' : 'equipment', false);
     });
-    bindTablistKeys(tablist, (tab) => { setTab(tab.id === 'tab-skills' ? 'skills' : 'equipment', { focus: true }); audio.play('click'); });
+    bindTablistKeys(tablist, (tab) => switchTab(tab.id === 'tab-skills' ? 'skills' : 'equipment', true));
     bindTablistKeys($('#skill-tabs'), (tab) => tab.click());
+
+    $('#act-equip').addEventListener('click', () => (ui.tab === 'skills' ? equipSelectedSkill() : equipSelectedItem()));
+    $('#act-unequip').addEventListener('click', () => (ui.tab === 'skills' ? unequipSelectedSkill() : unequipSelectedSlot()));
+    $('#act-reset').addEventListener('click', reset);
+    $('#act-back').addEventListener('click', () => ctx.onBack?.());
 
     // Piltangenter i hjältelistan
     $('#hero-list').addEventListener('keydown', (e) => {
@@ -536,5 +655,5 @@
     });
   }
 
-  FOE.partyScreen = { init, render, selectHero, itemInfo };
+  FOE.partyScreen = { init, open, render, selectHero, itemInfo };
 })(window.FOE = window.FOE || {});

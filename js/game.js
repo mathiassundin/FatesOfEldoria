@@ -131,7 +131,8 @@
       if (!check.ok) throw new Error(`${charId} kan inte bära ${itemId}: ${check.reason}`);
       unit.equipment[slot] = item;
     }
-    def.consumables.forEach((itemId, i) => { unit.consumables[i] = makeItem(state, itemId, ITEMS[itemId].stack ? 2 : 1); });
+    def.consumables.forEach((itemId, i) => { unit.consumables[i] = makeItem(state, itemId, 1); });
+    unit.hp = getStats(unit).hp; // full HP, inklusive bonusar från skills och utrustning
     return unit;
   }
 
@@ -426,10 +427,8 @@
     };
     for (const id of STARTING_PARTY) recruit(state, id);
 
-    // Startförråd i förrådskistan
-    [['potion', 3], ['door_key', 1], ['iron_lance', 1], ['iron_sword', 1], ['wooden_shield', 1], ['guard_ring', 1], ['luck_charm', 1]]
-      .forEach(([id, qty]) => convoyAdd(state, makeItem(state, id, qty)));
-    [['iron_ore', 4], ['herbs', 3], ['glowing_coal', 2]].forEach(([id, qty]) => addMaterial(state, id, qty));
+    // Startförråd: bara ett par läkedrycker. Resten köps, smids eller hittas.
+    convoyAdd(state, makeItem(state, 'potion', 2));
     return state;
   }
 

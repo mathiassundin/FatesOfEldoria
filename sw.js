@@ -2,7 +2,7 @@
  * sw.js – Service Worker för 100 % offline-spel (Cache-First).
  * Höj CACHE_VERSION vid varje release så att gamla cacher rensas.
  */
-const CACHE_VERSION = 'foe-v0.2.0';
+const CACHE_VERSION = 'foe-v0.2.2';
 
 const PRECACHE = [
   './',
@@ -19,6 +19,7 @@ const PRECACHE = [
   'js/storage.js',
   'js/audio.js',
   'js/renderer.js',
+  'js/portraits.js',
   'js/dice.js',
   'js/partyScreen.js',
   'js/main.js',

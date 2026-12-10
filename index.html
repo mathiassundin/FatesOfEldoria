@@ -25,6 +25,7 @@
   <script defer src="js/storage.js"></script>
   <script defer src="js/audio.js"></script>
   <script defer src="js/renderer.js"></script>
+  <script defer src="js/portraits.js"></script>
   <script defer src="js/dice.js"></script>
   <script defer src="js/partyScreen.js"></script>
   <script defer src="js/main.js"></script>
@@ -133,49 +134,59 @@
 
     <!-- ===================== Truppen / karaktärsvy (konceptbild 7 och 12) ===================== -->
     <section id="screen-party" class="screen screen--party" aria-labelledby="party-title" hidden>
-      <div class="party">
+      <div class="party" id="party-root">
         <header class="party__header">
           <div class="party__heading">
-            <h2 id="party-title" tabindex="-1" data-i18n="party.title">Truppen</h2>
-            <p class="party__meta"><span id="party-day"></span> · <span id="party-active"></span></p>
+            <h2 id="party-title" tabindex="-1"><span id="party-title-view">Utrustning</span><span class="party__dash" aria-hidden="true"> — </span><span id="party-title-hero"></span></h2>
+            <p class="party__meta" id="party-subtitle"></p>
           </div>
-          <p class="gold-badge"><span class="visually-hidden" data-i18n="party.goldLabel">Guld</span><span id="party-gold"></span></p>
+          <p class="party__day"><span id="party-day"></span><span class="party__gold-inline" id="party-gold-inline"></span></p>
         </header>
 
-        <p class="gm-note" id="party-gm"><canvas class="gm-note__sprite" id="party-gm-sprite" width="16" height="16" aria-hidden="true"></canvas><span id="party-gm-text"></span></p>
-
-        <nav class="hero-strip" aria-labelledby="hero-strip-label">
-          <h3 id="hero-strip-label" class="visually-hidden" data-i18n="party.heroes">Hjältar</h3>
-          <ul id="hero-list" class="hero-strip__list" role="list"></ul>
-        </nav>
+        <div class="party__intro">
+          <nav class="hero-strip" aria-labelledby="hero-strip-label">
+            <h3 id="hero-strip-label" class="hero-strip__label"><span data-i18n="party.heroes">Hjältar</span> · <span id="party-active"></span></h3>
+            <ul id="hero-list" class="hero-strip__list" role="list"></ul>
+          </nav>
+          <p class="gm-note" id="party-gm"><canvas class="gm-note__sprite" id="party-gm-sprite" width="16" height="16" aria-hidden="true"></canvas><span id="party-gm-text"></span></p>
+        </div>
 
         <div class="party__body">
           <div class="party__left">
-            <article class="card card--parchment hero-card" aria-labelledby="hero-name">
-              <div class="hero-card__portrait"><canvas id="hero-portrait" width="32" height="32" aria-hidden="true"></canvas></div>
-              <div class="hero-card__info">
+            <article class="hero-card" aria-labelledby="hero-name">
+              <div class="hero-card__frame">
+                <canvas id="hero-portrait" class="hero-card__portrait" width="128" height="128" aria-hidden="true"></canvas>
+              </div>
+              <div class="hero-card__plate">
+                <canvas id="hero-figure" class="hero-card__figure" width="40" height="56" aria-hidden="true"></canvas>
                 <h3 id="hero-name" class="hero-card__name"></h3>
-                <p class="hero-card__epithet" id="hero-epithet"></p>
-                <p id="hero-class"></p>
-                <p id="hero-element" class="element-tag"></p>
+                <p id="hero-class" class="hero-card__line"></p>
+                <p id="hero-element" class="hero-card__line element-tag"></p>
                 <div class="xp-bar" id="hero-xp" role="meter" aria-valuemin="0" aria-valuemax="100">
                   <span class="xp-bar__fill" id="hero-xp-fill"></span>
                   <span class="xp-bar__label" id="hero-xp-label"></span>
                 </div>
+                <p class="hero-card__exp" id="hero-exp-text" aria-hidden="true"></p>
+                <ul class="mini-stats" id="hero-mini-stats" role="list"></ul>
                 <p class="hero-card__note" id="hero-promotion" hidden></p>
               </div>
             </article>
 
-            <section class="card card--parchment stats-card" aria-labelledby="stats-heading">
-              <h3 id="stats-heading" class="card__title" data-i18n="party.statsHeading">Stats</h3>
+            <section class="skills-board__equipped" id="skills-equipped" aria-labelledby="skills-equipped-heading" hidden>
+              <h3 id="skills-equipped-heading" class="skills-board__title" data-i18n="party.skillsEquippedHeading">Aktiva passiva skills</h3>
+              <ul class="skill-slots" id="skill-slots" role="list"></ul>
+            </section>
+
+            <section class="panel stats-card" aria-labelledby="stats-heading">
+              <h3 id="stats-heading" class="visually-hidden" data-i18n="party.statsHeading">Stats</h3>
               <div class="hp-row" id="hero-hp"></div>
               <dl class="stat-grid" id="stat-list"></dl>
             </section>
 
-            <section class="card card--parchment bio-card" aria-labelledby="bio-heading">
-              <h3 id="bio-heading" class="visually-hidden" data-i18n="party.lore">Bakgrund</h3>
+            <details class="panel bio-card">
+              <summary data-i18n="party.lore">Bakgrund</summary>
               <p id="hero-bio"></p>
-            </section>
+            </details>
           </div>
 
           <div class="party__right">
@@ -184,49 +195,56 @@
               <button type="button" role="tab" class="tab" id="tab-skills" aria-controls="panel-skills" aria-selected="false" tabindex="-1" data-i18n="party.tabSkills">Färdigheter</button>
             </div>
 
-            <div id="panel-equipment" class="card card--parchment tabpanel" role="tabpanel" aria-labelledby="tab-equipment">
-              <div class="equip-layout">
-                <section aria-labelledby="equip-heading">
-                  <h3 id="equip-heading" class="card__title" data-i18n="party.equipmentHeading">Utrustning</h3>
+            <div id="panel-equipment" class="tabpanel" role="tabpanel" aria-labelledby="tab-equipment">
+              <div class="board equip-board">
+                <section class="equip-board__slots" aria-labelledby="equip-heading">
+                  <h3 id="equip-heading" class="visually-hidden" data-i18n="party.equipmentHeading">Utrustning</h3>
                   <ul class="slot-list" id="equip-slots" role="list"></ul>
-                  <h3 class="card__title" data-i18n="party.consumablesHeading">Förbrukningsvaror</h3>
-                  <ul class="slot-list slot-list--row" id="consumable-slots" role="list"></ul>
-                  <p class="hint" id="equip-hint" data-i18n="party.slotHint">Välj en plats och sedan ett föremål ur förrådskistan.</p>
+                  <h3 class="board__label" data-i18n="party.consumablesHeading">Förbrukningsvaror</h3>
+                  <ul class="consumable-row" id="consumable-slots" role="list"></ul>
                 </section>
-                <section aria-labelledby="convoy-heading" class="convoy">
-                  <h3 id="convoy-heading" class="card__title"><span data-i18n="party.convoyHeading">Förrådskista</span> <span class="card__count" id="convoy-count"></span></h3>
-                  <ul class="item-grid" id="convoy-grid" role="list"></ul>
-                  <h3 class="card__title" data-i18n="party.materialsHeading">Material</h3>
-                  <ul class="item-grid item-grid--small" id="material-grid" role="list"></ul>
+                <section class="equip-board__bag" aria-labelledby="convoy-heading">
+                  <h3 id="convoy-heading" class="bag-tab"><span data-i18n="party.convoyHeading">Förrådskista</span> <span class="bag-tab__count" id="convoy-count"></span></h3>
+                  <ul class="bag-grid" id="convoy-grid" role="list"></ul>
+                  <div id="materials-block">
+                    <h3 class="board__label" data-i18n="party.materialsHeading">Material</h3>
+                    <ul class="bag-grid bag-grid--small" id="material-grid" role="list"></ul>
+                  </div>
                 </section>
               </div>
+              <p class="detail-line" id="equip-detail"></p>
+              <section class="board extra-board" aria-labelledby="signature-heading">
+                <div class="extra-board__skill">
+                  <h3 id="signature-heading" class="board__label board__label--plain" data-i18n="party.personalSkill">Personlig passiv skill</h3>
+                  <div id="signature-skill" class="skill-chip"></div>
+                </div>
+                <div class="extra-board__ranks">
+                  <h3 class="board__label board__label--plain" data-i18n="party.weaponRanks">Vapenbehärskning</h3>
+                  <ul class="rank-list" id="rank-list" role="list"></ul>
+                </div>
+              </section>
             </div>
 
-            <div id="panel-skills" class="card card--parchment tabpanel" role="tabpanel" aria-labelledby="tab-skills" hidden>
-              <div class="skills-layout">
-                <section aria-labelledby="skills-equipped-heading">
-                  <h3 id="skills-equipped-heading" class="card__title" data-i18n="party.skillsEquippedHeading">Aktiva skills</h3>
-                  <ul class="skill-slots" id="skill-slots" role="list"></ul>
-                  <p class="hint" data-i18n="party.skillHint">Välj Slot A eller B och sedan en skill i listan.</p>
-                </section>
-                <section aria-labelledby="skills-available-heading">
-                  <h3 id="skills-available-heading" class="card__title" data-i18n="party.skillsAvailableHeading">Tillgängliga skills</h3>
-                  <div class="subtabs" role="tablist" id="skill-tabs" data-i18n-aria-label="party.skillsAvailableHeading" aria-label="Tillgängliga skills"></div>
-                  <ul class="skill-list" id="skill-list" role="list"></ul>
+            <div id="panel-skills" class="tabpanel" role="tabpanel" aria-labelledby="tab-skills" hidden>
+              <div class="skills-board">
+                <section class="board skills-board__available" aria-labelledby="skills-available-heading">
+                  <h3 id="skills-available-heading" class="board__label board__label--plain" data-i18n="party.skillsAvailableHeading">Tillgängliga passiva skills</h3>
+                  <div class="subtabs" role="tablist" id="skill-tabs" data-i18n-aria-label="party.skillsAvailableHeading" aria-label="Tillgängliga passiva skills"></div>
+                  <ul class="skill-grid" id="skill-list" role="list"></ul>
                 </section>
               </div>
+              <p class="detail-line" id="skill-detail"></p>
             </div>
+          </div>
+        </div>
 
-            <section class="card card--parchment extra-card" aria-labelledby="ranks-heading">
-              <div>
-                <h3 class="card__title" data-i18n="party.personalSkill">Personlig skill</h3>
-                <div id="signature-skill" class="skill-chip"></div>
-              </div>
-              <div>
-                <h3 id="ranks-heading" class="card__title" data-i18n="party.weaponRanks">Vapenbehärskning</h3>
-                <ul class="rank-list" id="rank-list" role="list"></ul>
-              </div>
-            </section>
+        <div class="action-bar">
+          <p class="gold-badge"><span class="visually-hidden" data-i18n="party.goldLabel">Guld</span><span id="party-gold"></span></p>
+          <div class="action-bar__buttons">
+            <button type="button" class="btn btn--green" id="act-equip"><span data-i18n="party.actEquip">Utrusta</span> <kbd class="kbd-hint">Enter</kbd></button>
+            <button type="button" class="btn btn--blue" id="act-unequip"></button>
+            <button type="button" class="btn btn--wood" id="act-reset" data-i18n="party.actReset">Återställ</button>
+            <button type="button" class="btn btn--danger" id="act-back" data-i18n="party.actBack">Tillbaka</button>
           </div>
         </div>
       </div>

@@ -19,7 +19,7 @@
 @media (max-width: 359px) {
   .gm-panel__body { grid-template-columns: 48px 1fr; }
   .gm-panel__sprite { width: 48px; height: 48px; }
-  .hero-card { grid-template-columns: 1fr; justify-items: start; }
+  .hero-card__plate { padding-right: 16px; padding-bottom: 128px; }
   .dialog__footer--grid { grid-template-columns: 1fr; }
 }
 
@@ -71,9 +71,19 @@
 }
 
 /* ---------- Mellanstora skärmar ---------- */
+/* Mobil: guldet visas i rubriken och åtgärderna ryms på en rad */
+@media (max-width: 599px) {
+  .action-bar .gold-badge { display: none; }
+  .action-bar { padding-top: 8px; }
+  .action-bar__buttons { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .kbd-hint { display: none; }
+  .action-bar .btn { min-height: 46px; padding: 6px 4px; font-size: 0.72rem; letter-spacing: 0; }
+  .party__header { padding: 8px 12px; }
+}
 @media (min-width: 600px) {
-  .equip-layout, .skills-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .extra-card { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .party__gold-inline { display: none; }
+  .action-bar { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+  .action-bar__buttons { grid-template-columns: repeat(4, auto); justify-content: end; }
   .dialog__footer--grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .setting-row--range { grid-template-columns: minmax(110px, auto) minmax(0, 1fr) auto; column-gap: 16px; }
   .setting-row--range .range { grid-column: 2; grid-row: 1; }
@@ -105,10 +115,24 @@
 }
 
 @media (min-width: 960px) {
-  .party__body { grid-template-columns: 360px minmax(0, 1fr); align-items: start; }
-  .hero-card { grid-template-columns: 1fr; justify-items: center; text-align: center; }
-  .hero-card__portrait canvas { width: 160px; height: 160px; }
-  .hero-card__info { width: 100%; }
+  .party__body { grid-template-columns: 360px minmax(0, 1fr); }
+  .party__intro { grid-template-columns: auto minmax(0, 1fr); }
+  .hero-card__portrait { width: 100%; }
+  /* Färdigheter: bredare vänsterspalt för kortet med porträtt bredvid texten */
+  .party--skills .party__body { grid-template-columns: minmax(420px, 2fr) minmax(0, 3fr); }
+  .party--skills .hero-card__portrait { width: 176px; }
+}
+
+/* ---------- Karaktärsvyns högerspalt anpassar sig efter sin egen bredd ---------- */
+.party__right { container-type: inline-size; }
+@container (min-width: 560px) {
+  .equip-board { grid-template-columns: minmax(0, 1fr) minmax(0, 340px); }
+  .equip-board__bag { border-left: 2px solid rgb(122 90 50 / 0.35); padding-left: 16px; }
+  .extra-board { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+  .extra-board__ranks { border-left: 2px solid rgb(122 90 50 / 0.35); padding-left: 16px; }
+}
+@container (min-width: 480px) {
+  .skill-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (min-width: 1200px) and (min-height: 700px) {
@@ -139,11 +163,11 @@
 
 /* ---------- Tvingade färger (Windows High Contrast) ---------- */
 @media (forced-colors: active) {
-  .btn, .icon-btn, .gm-panel, .dialog__inner, .card, .tab, .settings__tab, .slot-btn, .item-cell, .skill-card,
+  .btn, .icon-btn, .gm-panel, .dialog__inner, .card, .tab, .settings__tab, .slot-btn, .bag-cell, .skill-card, .slot-card, .panel, .board,
   .hero-btn, .onoff, .segmented span, .party__header { border: 2px solid CanvasText; box-shadow: none; }
   .btn--primary, .tab[aria-selected="true"], .settings__tab[aria-selected="true"],
   .onoff input:checked ~ .onoff__on, .onoff input:not(:checked) ~ .onoff__off,
   .segmented input:checked + span { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   .logo__text { -webkit-text-fill-color: CanvasText; background: none; filter: none; }
-  .slot-btn[aria-pressed="true"], .hero-btn[aria-current="true"], .skill-card[aria-pressed="true"] { outline: 3px solid Highlight; }
+  .slot-btn[aria-pressed="true"], .hero-btn[aria-current="true"], .skill-card[aria-pressed="true"], .slot-card[aria-pressed="true"], .bag-cell[aria-pressed="true"] { outline: 3px solid Highlight; }
 }

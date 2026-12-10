@@ -14,7 +14,7 @@ const { audio } = FOE;
 const { TitleScene, GameMasterPortrait, getSprites, drawItemIcon } = FOE.renderer;
 const { rollDie, travelOutcome, animateD20 } = FOE.dice;
 
-const APP_VERSION = '0.2.0';
+const APP_VERSION = '0.2.2';
 const isHosted = location.protocol === 'http:' || location.protocol === 'https:';
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -296,7 +296,7 @@ async function importSave(file) {
   announce(t('save.imported'));
   renderMenu();
   renderSavePanel();
-  if (state.screen === 'party') FOE.partyScreen.render();
+  if (state.screen === 'party') FOE.partyScreen.open();
   say(() => t('gm.imported'));
   sayParty(() => t('gm.imported'));
 }
@@ -401,8 +401,9 @@ function showScreen(name) {
   } else {
     scene.stop();
   }
-  if (name === 'party') FOE.partyScreen.render();
+  if (name === 'party') FOE.partyScreen.open();
   $('#main').scrollTop = 0;
+  $('#screen-party').scrollTop = 0;
 }
 
 function renderMenu() {
@@ -612,6 +613,7 @@ function boot() {
     getGame: () => state.game,
     onChange: persist,
     announce,
+    onBack: () => $('#btn-to-title').click(),
   });
   sayParty(() => t('gm.party'));
 
