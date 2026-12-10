@@ -1,0 +1,104 @@
+/* =========================================================================
+   Fates of Eldoria – responsive.css
+   Mobile-first. Basstilarna i main.css gäller mobil i porträttläge;
+   här skalas layouten upp för landskap, surfplatta och desktop.
+   Alla interaktiva mål är minst 44x44 px.
+   ========================================================================= */
+
+/* ---------- Mobil porträtt (bas) ---------- */
+.gm-panel {
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  width: auto;
+  margin-inline: auto;
+  max-width: 420px;
+}
+
+/* Mycket smala skärmar */
+@media (max-width: 359px) {
+  .logo__fates { letter-spacing: 0.25em; }
+  .gm-panel__body { grid-template-columns: 48px 1fr; }
+  .gm-panel__sprite { width: 48px; height: 48px; }
+}
+
+/* Låga skärmar i porträtt: fäll ihop spelledaren automatiskt via JS, men ge plats även här */
+@media (max-height: 640px) and (orientation: portrait) {
+  .title-overlay { gap: 12px; padding-top: 56px; }
+  .main-menu ul { gap: 12px; }
+}
+
+/* ---------- Mobil landskap ---------- */
+@media (orientation: landscape) and (max-height: 540px) {
+  .title-overlay {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    justify-items: start;
+    gap: 16px 32px;
+    padding: 60px max(24px, env(safe-area-inset-right)) 8px max(24px, env(safe-area-inset-left));
+  }
+  .logo { text-align: left; }
+  .logo__eldoria { font-size: clamp(2.2rem, 9vh, 3.5rem); }
+  .logo__tagline { margin-left: 0; }
+  .main-menu ul { gap: 10px; min-width: 240px; }
+  .btn { min-height: 44px; padding-block: 8px; }
+
+  .gm-panel {
+    left: auto;
+    right: max(12px, env(safe-area-inset-right));
+    bottom: 8px;
+    max-width: 340px;
+  }
+  .gm-panel__body { grid-template-columns: 48px 1fr; }
+  .gm-panel__sprite { width: 48px; height: 48px; }
+  .gm-panel__speech { min-height: 3em; font-size: 0.875rem; }
+}
+
+/* ---------- Surfplatta & desktop ---------- */
+@media (min-width: 768px) and (min-height: 541px) {
+  .title-overlay { padding-top: clamp(64px, 10vh, 112px); }
+
+  .gm-panel {
+    left: 24px;
+    right: auto;
+    bottom: 24px;
+    width: 340px;
+    margin: 0;
+  }
+  .gm-panel__body { grid-template-columns: 80px 1fr; }
+  .gm-panel__sprite { width: 80px; height: 80px; }
+
+  .footer { font-size: 0.8rem; }
+}
+
+@media (min-width: 1200px) and (min-height: 700px) {
+  .gm-panel { width: 380px; left: 32px; bottom: 32px; }
+  .gm-panel__body { grid-template-columns: 96px 1fr; }
+  .gm-panel__sprite { width: 96px; height: 96px; }
+  .main-menu ul { min-width: 320px; }
+  .btn { font-size: 1.1rem; min-height: 54px; }
+}
+
+/* ---------- Pekskärmar: inga hover-lägen som "fastnar" ---------- */
+@media (hover: none) {
+  .btn:hover { background: var(--surface-raised); }
+  .btn--primary:hover { background: var(--accent); }
+  .icon-btn:hover { background: var(--surface); color: var(--text); }
+}
+
+/* ---------- Systemets rörelseinställning (om spelaren valt "Följ systemet") ---------- */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-reduce-motion="system"] *,
+  :root[data-reduce-motion="system"] *::before,
+  :root[data-reduce-motion="system"] *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* ---------- Tvingade färger (Windows High Contrast) ---------- */
+@media (forced-colors: active) {
+  .btn, .icon-btn, .gm-panel, .dialog__inner { border: 2px solid CanvasText; box-shadow: none; }
+  .btn--primary { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+}

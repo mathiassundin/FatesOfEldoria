@@ -1,0 +1,17 @@
+{
+  "name": "Fates of Eldoria",
+  "short_name": "Eldoria",
+  "description": "A turn-based tactical pixel RPG with dice, a Game Master and permadeath.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1a1c2c",
+  "theme_color": "#1a1c2c",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icons/icon-maskable.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
