@@ -31,11 +31,14 @@ window.FOE.locales.sv = {
       "Ah, nya hjältar. Ta en tärning, vilken som helst. Nej, inte den där – den är förbannad.",
       "Sir Aldric har redan tappat hjälmen i soppan. Det lovar gott för kvällens kampanj."
     ],
-    "newGame": "Ett nytt äventyr! Hjältarna samlas i Oakhaven. Världskartan ritar jag fortfarande på, så under tiden kan ni se över truppen.",
+    "newGame": "Ett nytt äventyr! Allt börjar på landsvägen mot Alderford.",
     "welcomeBack": "Välkomna tillbaka! Truppen väntar i Oakhaven, precis där ni lämnade den.",
     "imported": "En sparfil från fjärran trakter! Jag har lagt in den i kampanjboken.",
     "party": "Kika gärna i förrådskistan. Pip svär att han inte har varit i den.",
-    "loadFailed": "Kampanjboken gick inte att läsa. Någon har spillt mjöd på den, misstänker jag."
+    "loadFailed": "Kampanjboken gick inte att läsa. Någon har spillt mjöd på den, misstänker jag.",
+    "prologueNext": "Prologen är inte klar än! Tryck på \"Fortsätt prologen\" när truppen är redo.",
+    "prologueDone": "Bra kämpat! Prologen är slut och truppen är samlad i Oakhaven. Världskartan ritar jag fortfarande på.",
+    "prep": "Förrådskistan står öppen. Dela ut drycker och vapen och gå sedan tillbaka till förberedelserna."
   },
   "dice": {
     "rollD20": "Slå D20",
@@ -278,12 +281,334 @@ window.FOE.locales.sv = {
     "bowTitle": "Pilbågar",
     "bowText": "Bågar skjuter på 2–3 rutor och gör 3x vapenskada mot flygande enheter, men kan inte motattackera på 1 ruta.",
     "fateTitle": "Ödets Tärning (D20)",
-    "fateText": "Varje hjälte har 1 laddning per strid. En naturlig 20 ger +50 % skada och en garanterad dubbelattack. En 1:a är ett fummel: vapnet tappas.",
+    "fateText": "Varje hjälte har 1 laddning per strid. Slå före anfallet. En 20:a ger säker träff, +50 % skada och en garanterad dubbelattack. 2–19 läggs på träff och crit. En 1:a är ett fummel: vapnet tappas och nästa tur går åt att plocka upp det.",
     "travelTitle": "Resetärningen",
     "travelText": "När truppen reser slås en D20: 1–4 bakhåll, 5–10 händelse, 11–16 lugn resa och 17–20 lyckokast.",
     "levelTitle": "Nivåer och klassbyte",
     "levelText": "100 XP ger en ny nivå. Från nivå 10 kan en hjälte byta till en Tier 2-klass med en Master Seal. På nivå 20 stannar XP:n tills klassbytet är gjort. Maxnivån är 40.",
     "more": "Den fullständiga spelguiden byggs ut i ett senare steg."
+  },
+  "battle": {
+    "gridLabel": "Stridskarta",
+    "sideLabel": "Stridspanel",
+    "help": "Piltangenter eller WASD flyttar markören. Enter väljer, Esc ångrar. Z visar Danger Zone, N väljer nästa hjälte och E avslutar turen.",
+    "danger": "Danger Zone",
+    "nextUnit": "Nästa hjälte",
+    "endTurn": "Avsluta turen",
+    "endTurnConfirm": "{count} hjälte(ar) har inte agerat. Avsluta turen ändå?",
+    "resume": "Fortsätt striden",
+    "continueStory": "Fortsätt prologen",
+    "toPrep": "Tillbaka till förberedelserna",
+    "pct": "{value} %",
+    "lv": "Nv {level}",
+    "hpOf": "HP {hp}/{max}",
+    "boss": "Boss",
+    "chest": "Skattkista",
+    "gold": "{gold} G",
+    "turn": "Tur {turn}",
+    "turnsLeft": "{turns} tur(er) kvar",
+    "noBonus": "Ingen terrängbonus",
+    "impassable": "Kan inte passeras",
+    "terrainDef": "DEF +{value}",
+    "terrainAvoid": "AVOID +{value} %",
+    "terrainHeal": "Helar {value} % HP per tur",
+    "fateLeft": "Ödets Tärning: {count}",
+    "levelUp": "{name} når nivå {level}!",
+    "phases": {
+      "prep": "Förberedelser",
+      "player": "Spelarens fas",
+      "ally": "Allierades fas",
+      "enemy": "Fiendens fas",
+      "victory": "Seger",
+      "defeat": "Nederlag"
+    },
+    "sides": {
+      "player": "hjälte",
+      "ally": "allierad",
+      "enemy": "fiende"
+    },
+    "status": {
+      "stunned": "bedövad",
+      "dropped": "har tappat vapnet",
+      "loot": "bär på stöldgods",
+      "done": "har agerat"
+    },
+    "ai": {
+      "aggressive": "Anfaller",
+      "guard": "Vaktar sin post",
+      "boss": "Lämnar aldrig sin post",
+      "healer": "Helare",
+      "thief": "Tjuv – vill åt kistor"
+    },
+    "objective": {
+      "rout": "Mål: besegra alla fiender.",
+      "boss": "Mål: besegra {boss}.",
+      "protect": "{names} får inte falla."
+    },
+    "turnOrder": {
+      "player": "Din trupp",
+      "ally": "Allierade",
+      "enemy": "Fiender"
+    },
+    "cell": {
+      "start": "startruta",
+      "move": "kan gå hit",
+      "attack": "inom räckhåll",
+      "target": "kan anfallas",
+      "heal": "kan helas",
+      "danger": "i fiendens räckvidd"
+    },
+    "actions": {
+      "title": "Order",
+      "commands": "Kommandon",
+      "chooseTarget": "Välj mål",
+      "chooseHeal": "Välj vem som ska helas"
+    },
+    "hint": {
+      "idle": "Välj en hjälte på kartan. Välj en fiende för att se hur långt den når.",
+      "wait": "Vänta…",
+      "move": "Välj en blå ruta att gå till, eller en fiende i rött för att anfalla direkt.",
+      "target": "Välj ett mål. Välj samma mål igen, tryck Enter eller Anfall för att slå till.",
+      "heal": "Välj en skadad vän. Välj samma vän igen eller tryck Enter för att hela.",
+      "over": "Striden är över."
+    },
+    "cmd": {
+      "stay": "Stanna här",
+      "undo": "Ångra flytt",
+      "attack": "Anfall",
+      "fate": "Ödets Tärning ({count})",
+      "heal": "Läk",
+      "item": "Föremål",
+      "trade": "Byt",
+      "chest": "Öppna kistan",
+      "wait": "Vänta",
+      "confirmHeal": "Läk",
+      "confirmAttack": "Anfall"
+    },
+    "choice": {
+      "standard": "Standardslag",
+      "bash": "Sköldstöt"
+    },
+    "choiceDesc": {
+      "standard": "1x skada · {dmg} skada, träff {hit} %",
+      "bash": "0,7x skada, −15 % träff, bedövar 1 tur · {dmg} skada, träff {hit} %",
+      "element": "1,4x skada, element {element}, kostar 1 Ödets Tärning · {dmg} skada, träff {hit} %"
+    },
+    "choiceBlocked": {
+      "range": "Bara på 1 rutas avstånd.",
+      "fate": "Kräver 1 Ödets Tärning."
+    },
+    "strike": {
+      "fire": "Eldhugg",
+      "water": "Vågslag",
+      "wind": "Stormhugg",
+      "earth": "Stenhugg",
+      "light": "Ljusets hugg",
+      "dark": "Skugghugg"
+    },
+    "fc": {
+      "title": "Stridsprognos",
+      "value": "Värde",
+      "attacker": "Anfallare",
+      "defender": "Försvarare",
+      "damage": "Skada",
+      "hit": "Träff",
+      "crit": "Crit",
+      "chooseAttack": "Välj attack",
+      "advantage": "{a} > {b}: övertag",
+      "disadvantage": "{a} > {b}: underläge",
+      "neutral": "Ingen fördel i vapentriangeln",
+      "noCounter": "{name} kan inte slå tillbaka.",
+      "effective": "Effektivt: 3x vapenskada!",
+      "vantage": "{name} slår först (Vantage).",
+      "fate": "Ödets Tärning ({count} kvar)",
+      "fateDesc": "Slå {min} eller mer: säker träff, +50 % skada och dubbelattack. 2–{below}: +värdet på träff och crit. 1: fummel.",
+      "heal": "Läker {amount} HP"
+    },
+    "fate": {
+      "rolling": "{name} slår Ödets Tärning…",
+      "result": "Tärningen visar {roll}.",
+      "crit": "KRITISK D20! Säker träff, +50 % skada och dubbelattack!",
+      "boon": "Ödets gunst: +{roll} på träff och crit.",
+      "fumble": "FUMMEL! {name} tappar vapnet.",
+      "rerolled": "(Falskspelare: en etta slogs om.)"
+    },
+    "float": {
+      "miss": "Miss",
+      "fumble": "Fummel!",
+      "effective": "Effektivt!",
+      "saved": "Guds vilja!",
+      "stun": "Bedövad!",
+      "stunned": "Bedövad",
+      "pickup": "Plockar upp vapnet",
+      "xp": "+{xp} XP",
+      "broken": "Vapnet gick sönder!"
+    },
+    "say": {
+      "selected": "{name} vald. {mov} i förflyttning.",
+      "inspect": "Visar hur långt {name} når.",
+      "inspectOff": "Räckvidden dold.",
+      "alreadyActed": "{name} har redan agerat den här turen.",
+      "outOfReach": "{name} går inte att nå den här turen.",
+      "commands": "{name}: {list}.",
+      "targets": "{count} möjliga mål.",
+      "waited": "{name} väntar.",
+      "noUndo": "Flytten kan inte ångras efter ett byte.",
+      "undo": "{name} går tillbaka.",
+      "choice": "{name}: {dmg} skada, träff {hit} %.",
+      "noFate": "Ingen Ödets Tärning kvar.",
+      "fateOn": "Ödets Tärning slås före anfallet.",
+      "fateOff": "Ödets Tärning sparas.",
+      "allDone": "Alla hjältar har agerat.",
+      "dangerOn": "Danger Zone på: {count} rutor är inom fiendens räckvidd.",
+      "dangerOff": "Danger Zone av.",
+      "phase": {
+        "player": "Spelarens fas, tur {turn}.",
+        "ally": "Allierades fas, tur {turn}.",
+        "enemy": "Fiendens fas, tur {turn}."
+      },
+      "fumble": "{name} fumlar och tappar vapnet!",
+      "strike": {
+        "hit": "{a} träffar {b}: {dmg} skada, {hp}/{max} HP kvar.",
+        "crit": "Kritisk träff! {a} gör {dmg} skada på {b}, {hp}/{max} HP kvar.",
+        "miss": "{a} missar {b}."
+      },
+      "stun": "{name} är bedövad och förlorar nästa tur.",
+      "resonance": {
+        "fire": "Buskaget fattar eld!",
+        "water": "Marken runt omkring blir blöt.",
+        "wind": "Blixten sprider sig över de blöta rutorna!",
+        "earth": "En stenbarriär reser sig ur marken.",
+        "light": "Marken under {name} blir helgad.",
+        "dark": "En skugga lägger sig över målet."
+      },
+      "damage": {
+        "burning": "{name} bränns: {amount} skada, {hp} HP kvar.",
+        "chain": "Blixten träffar {name}: {amount} skada, {hp} HP kvar."
+      },
+      "heal": {
+        "staff": "{from} helar {name}: +{amount} HP ({hp}).",
+        "item": "{name} använder {item}: +{amount} HP ({hp}).",
+        "fort": "Fortet helar {name}: +{amount} HP.",
+        "tile": "{name} helas: +{amount} HP.",
+        "skill": "{from} helar {name}: +{amount} HP.",
+        "drain": "{name} suger åt sig {amount} HP."
+      },
+      "item": "{name} använder {item}.",
+      "defeated": "{name} är besegrad.",
+      "fallen": "{name} har fallit!",
+      "xp": "{name} får {xp} XP.",
+      "rank": "{name} når rank {rank} med {type}.",
+      "broken": "{name}s {item} gick sönder.",
+      "chest": "{name} öppnar kistan: {loot}.",
+      "chestStolen": "{name} stjäl kistans innehåll: {loot}!",
+      "loot": "{name} tar tillbaka stöldgodset: {loot}.",
+      "escape": "{name} flyr från slagfältet med bytet!",
+      "fateGain": "{name} stjäl en Ödets Tärning.",
+      "stunned": "{name} är bedövad och står över turen.",
+      "pickup": "{name} plockar upp sitt vapen.",
+      "spawn": "{name} dyker upp vid {cell}!",
+      "victory": "Seger!",
+      "defeat": "Nederlag…"
+    },
+    "gm": {
+      "playerPhase": [
+        "Er tur! Tänk efter – eller kasta er in i det. Det brukar också gå.",
+        "Tärningarna är varma. Vad gör ni?",
+        "Kom ihåg: blått går, rött slåss. Det står i regelboken. Sidan tre."
+      ],
+      "enemyPhase": [
+        "Nu är det mina skurkars tur. Mwahaha. Ursäkta.",
+        "Fienden rör sig. Jag slår för dem – helt opartiskt, förstås.",
+        "Banditerna konfererar. Det låter som mest grymtande."
+      ],
+      "fateCrit": [
+        "Naturlig tjugoa! Det där skriver jag in i krönikan.",
+        "TJUGO! Någon bjuder på mjöd ikväll."
+      ],
+      "fateBoon": [
+        "Ödet ler – lite grann. Det räcker långt.",
+        "Inte tjugo, men tärningen är på ert humör."
+      ],
+      "fumble": [
+        "Hoppsan! {name} tappade vapnet. Det stod i reglerna, men jag trodde aldrig att någon skulle slå en etta.",
+        "En etta! {name} får ägna nästa tur åt att leta under buskarna."
+      ],
+      "crit": [
+        "Kritisk träff! Jag hörde det ända hit bakom skärmen.",
+        "Pang! Tre gånger skadan. Banditen ångrar sina livsval."
+      ],
+      "heroFallen": [
+        "{name} faller! Oroa er inte, i Casual kommer {name} tillbaka efter striden."
+      ],
+      "heroFallenClassic": [
+        "{name} faller… I Classic är det för alltid. Jag tänder ett ljus vid lägerelden."
+      ],
+      "bossDown": [
+        "{name} vacklar! Ledaren är besegrad."
+      ],
+      "thiefEscaped": [
+        "Tjuven kom undan med bytet. Han kommer att skryta om det här på varenda krog."
+      ]
+    },
+    "prep": {
+      "title": "Förberedelser",
+      "intro": "Välj upp till {max} hjältar och placera dem på de blå startrutorna. Tryck på Starta strid när ni är redo.",
+      "required": "måste vara med",
+      "cannotRemove": "{name} måste vara med i den här striden.",
+      "errors": {
+        "required": "Den hjälten måste vara med.",
+        "full": "Det får bara vara {max} hjältar med.",
+        "missing": "Hjälten finns inte i truppen.",
+        "notPrep": "Striden har redan börjat."
+      },
+      "swapHint": "Byt plats: välj en hjälte på kartan och sedan en blå ruta.",
+      "pickTile": "Välj en blå startruta åt {name}.",
+      "moved": "{name} står nu på {cell}.",
+      "convoy": "Förrådskistan",
+      "start": "Starta strid"
+    },
+    "trade": {
+      "empty": "(tom plats)",
+      "give": "Ge {item} till {name}",
+      "done": "{from} ger {item} till {to}.",
+      "full": "{name} har inga lediga platser."
+    },
+    "scene": {
+      "next": "Fortsätt",
+      "skip": "Hoppa över",
+      "progress": "{n} / {total}"
+    },
+    "result": {
+      "victory": "Seger!",
+      "defeat": "Nederlag",
+      "gold": "+{gold} G",
+      "item": "Föremål: {item}",
+      "recruit": "{name}, {epithet}, ansluter till truppen!",
+      "returned": "{name} föll men återvänder (Casual).",
+      "fallen": "{name} föll och är borta för alltid (Classic).",
+      "text": {
+        "next": "Bra kämpat! Nästa strid väntar.",
+        "done": "Prologen är klar. Truppen samlas i Oakhaven."
+      },
+      "nextBattle": "Till nästa strid",
+      "toParty": "Till truppen",
+      "retry": "Försök igen",
+      "toTitle": "Till huvudmenyn"
+    },
+    "defeat": {
+      "aldric": "Sir Aldric faller till marken med ett klonk. Kampanjen kan inte fortsätta utan honom – vi slår om tärningarna och försöker igen.",
+      "elowen": "Prästinnan föll, och stjärnkartan går förlorad. Vi spolar tillbaka och försöker igen.",
+      "wiped": "Hela truppen har fallit. Spelledaren samlar ihop tärningarna för ett nytt försök."
+    },
+    "menu": {
+      "open": "Meny",
+      "title": "Stridsmeny",
+      "resume": "Fortsätt striden",
+      "restart": "Börja om striden",
+      "restartConfirm": "Börja om striden från början? Allt som hänt i striden försvinner.",
+      "toTitle": "Spara och gå till huvudmenyn"
+    }
   },
   "confirm": {
     "title": "Bekräfta"

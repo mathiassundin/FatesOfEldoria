@@ -17,7 +17,8 @@
   } = D;
 
   const SAVE_FORMAT = 'fates-of-eldoria-save';
-  const SAVE_VERSION = 1;
+  /** Version 2 (steg 3): storyflaggan prologueStep och en pågående strid (battle). */
+  const SAVE_VERSION = 2;
   const MODES = Object.freeze(['classic', 'casual']);
   const TIMES = Object.freeze(['dawn', 'day', 'dusk', 'night']);
   const WEATHERS = Object.freeze(['clear', 'rain', 'fog', 'snow']);
@@ -139,10 +140,13 @@
   const classOf = (unit) => CLASSES[unit.classId];
   const tierOf = (unit) => classOf(unit).tier;
 
-  /** Alla aktiva skill-id:n för en enhet (signatur + Slot A/B). */
+  /**
+   * Alla aktiva skill-id:n för en enhet (signatur + Slot A/B). Fiender har ingen
+   * post i rostern; deras eventuella skill ligger direkt på enheten (unit.signature).
+   */
   function activeSkills(unit) {
-    const def = ROSTER_BY_ID[unit.id];
-    return [def.signature, unit.skills.slotA, unit.skills.slotB].filter(Boolean);
+    const signature = ROSTER_BY_ID[unit.id]?.signature ?? unit.signature ?? null;
+    return [signature, unit.skills?.slotA, unit.skills?.slotB].filter(Boolean);
   }
 
   /** Stats inklusive utrustning och statiska skill-bonusar. */
@@ -421,9 +425,10 @@
       convoy: [],
       materials: {},
       supports: {},
-      flags: {},
+      flags: { prologueStep: 0 },
       buffs: [],
       stats: { battles: 0, victories: 0 },
+      battle: null,        // pågående strid (js/battle.js), sparas efter varje handling
     };
     for (const id of STARTING_PARTY) recruit(state, id);
 
@@ -523,12 +528,33 @@
       if (ITEMS[id]?.category !== 'material' || !isInt(qty, 0, ITEMS[id].stack)) err(`materials.${id}: invalid`);
     }
     if (g.supports && (!isObj(g.supports) || Object.values(g.supports).some((v) => !isInt(v, 0, 999)))) err('invalid supports');
+    if (g.flags != null && !isObj(g.flags)) err('invalid flags');
+    if (!isInt(g.flags?.prologueStep ?? 0, 0, D.PROLOGUE.length)) err('invalid prologueStep');
+    if (g.battle != null) {
+      const b = g.battle;
+      if (!isObj(b) || !D.BATTLES[b.id] || !Array.isArray(b.units) || !Array.isArray(b.tiles) || b.tiles.length !== b.w * b.h) err('invalid battle');
+    }
     return { ok: errors.length === 0, errors };
   }
 
-  /** Uppgradera äldre sparfiler till aktuell version (inga äldre versioner finns ännu). */
+  /**
+   * Uppgradera äldre sparfiler till aktuell version.
+   * 1 → 2: alla version 1-sparfiler startade med Aldric, Rowan och Elowen, så
+   * prologen räknas som avklarad. Ingen strid pågår.
+   */
   function migrate(g) {
+    if (!g || typeof g !== 'object') return g;
+    if (g.version === 1) {
+      g.flags = { ...(g.flags || {}), prologueStep: D.PROLOGUE.length };
+      g.battle = null;
+      g.version = 2;
+    }
     return g;
+  }
+
+  /** Nästa storystrid (id) eller null när prologen är klar. */
+  function nextStoryBattle(state) {
+    return D.PROLOGUE[state.flags?.prologueStep ?? D.PROLOGUE.length] || null;
   }
 
   FOE.game = {
@@ -539,6 +565,6 @@
     maxLevelFor, isLevelCapped, gainXp, rollGrowth, promotionOptions, promote,
     canEquip, equipFromConvoy, unequip, equipConsumable, unequipConsumable,
     skillStatus, skillList, equipSkill, unequipSkill,
-    createNewGame, recruit, supportKey, advanceTime, validateGame, migrate,
+    createNewGame, recruit, supportKey, advanceTime, validateGame, migrate, nextStoryBattle,
   };
 })(window.FOE = window.FOE || {});

@@ -1,0 +1,1115 @@
+/**
+ * battle.js – Stridsmotorn (GDD 5, tillägget §6–7, designbeslut §1 och §3).
+ *
+ * Ren logik utan DOM: stridens tillstånd är vanliga JSON-data (sparas i
+ * gameState.battle efter varje handling) och alla funktioner som ändrar något
+ * returnerar en lista med händelser som stridsskärmen spelar upp.
+ *
+ * Hjältarna i striden är kopior av rosterns enheter. Vid seger skrivs de
+ * tillbaka (XP, stats, vapen, föremål); vid förlust kastas striden.
+ *
+ * Slump: en egen seedad generator (b.rng) så att en sparad strid fortsätter
+ * exakt där den var och inte kan "slås om" genom att ladda om sidan.
+ *
+ * Regler i korthet:
+ *   Träff: 2RN (medel av två slag 0–99 < Hit).  Crit: 3x skada.
+ *   Dubbelattack: SPD minst 4 högre.  Motattack: om angriparen är inom räckhåll.
+ *   Vapen-/magitriangeln: +20 Hit och +20 % skada vid övertag, lika mycket minus vid underläge.
+ *   Attackval (konceptbild 8): Standardslag 1x, Sköldstöt 0,7x −15 Hit + bedövning,
+ *   Elementhugg 1,4x + element-resonans, kostar 1 Ödets Tärning.
+ *   Ödets Tärning (designbeslut fråga 12 + steg 3): 20 = träffar säkert, +50 % skada och
+ *   garanterad dubbelattack. 2–19 = +värdet på Hit och Crit. 1 = fummel: vapnet tappas.
+ */
+(function (FOE) {
+  'use strict';
+
+  const D = FOE.data;
+  const G = FOE.game;
+  const { TERRAIN, TERRAIN_CHARS, TILE_FX, ITEMS, SKILLS, CLASSES, ENEMIES, BATTLES, ROSTER_BY_ID, TRIANGLE, TRIANGLE_BONUS, MAGIC_TYPES } = D;
+
+  /* ---------- Konstanter ---------- */
+  const ATTACKS = Object.freeze({
+    standard: { mult: 1, hit: 0 },
+    bash:     { mult: 0.7, hit: -15, stun: 1, needsShield: true, maxRange: 1 },
+    element:  { mult: 1.4, hit: 0, fateCost: 1 },
+  });
+  const FOLLOW_UP_SPEED = 4;
+  const FATE_CRIT = 20;
+  const FATE_CRIT_DAMAGE = 1.5;
+  /** XP (GDD 6.1): skada 15–30, besegra 60–100 efter nivåskillnad, läka 20. */
+  const XP = Object.freeze({ hitBase: 20, hitPerLevel: 2, hitMin: 15, hitMax: 30, killBase: 70, killPerLevel: 5, killMin: 60, killMax: 100, bossBonus: 20, miss: 5, heal: 20 });
+  const WEAPON_EXP = Object.freeze({ attack: 2, staff: 3 });
+  const PHASES = Object.freeze(['player', 'ally', 'enemy']);
+  const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+  /* ---------- Slump (mulberry32 med sparat tillstånd) ---------- */
+  function rand(b) {
+    b.rng = (b.rng + 0x6d2b79f5) | 0;
+    let t = b.rng;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  const roll100 = (b) => Math.floor(rand(b) * 100);
+  const rollD20 = (b) => 1 + Math.floor(rand(b) * 20);
+  /** True Hit: medelvärdet av två slag. */
+  const trueHit = (b, chance) => (roll100(b) + roll100(b)) / 2 < chance;
+  /** Sannolikheten att 2RN träffar (för AI och prognos). */
+  function trueHitChance(chance) {
+    if (chance <= 0) return 0;
+    if (chance >= 100) return 1;
+    let n = 0;
+    for (let a = 0; a < 100; a++) for (let c = 0; c < 100; c++) if (a + c < 2 * chance) n++;
+    return n / 10000;
+  }
+
+  /* ---------- Hjälpare ---------- */
+  const clamp = (v, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
+  const idxOf = (b, x, y) => y * b.w + x;
+  const posOf = (b, i) => ({ x: i % b.w, y: Math.floor(i / b.w) });
+  const inBounds = (b, x, y) => x >= 0 && y >= 0 && x < b.w && y < b.h;
+  const dist = (a, c) => Math.abs(a.x - c.x) + Math.abs(a.y - c.y);
+  const tileId = (b, x, y) => b.tiles[idxOf(b, x, y)];
+  const terrainAt = (b, x, y) => TERRAIN[tileId(b, x, y)];
+  const fxAt = (b, x, y) => b.fx[idxOf(b, x, y)] || null;
+  const onMap = (u) => u.alive && !u.escaped && u.x >= 0;
+  const units = (b) => b.units.filter(onMap);
+  const unitAt = (b, x, y) => b.units.find((u) => onMap(u) && u.x === x && u.y === y) || null;
+  const byBid = (b, bid) => b.units.find((u) => u.bid === bid) || null;
+  const isFoe = (a, c) => (a.side === 'enemy') !== (c.side === 'enemy');
+  const sideOf = (b, side) => units(b).filter((u) => u.side === side);
+  const moveTypeOf = (bu) => CLASSES[bu.u.classId].moveType;
+  const statsOf = (bu) => G.getStats(bu.u);
+  const maxHp = (bu) => statsOf(bu).hp;
+  const effectsOf = (bu) => G.activeSkills(bu.u).map((id) => SKILLS[id]?.effect).filter(Boolean);
+  const hasEffect = (bu, key) => effectsOf(bu).some((e) => e[key]);
+  const effectValue = (bu, key) => effectsOf(bu).reduce((s, e) => s + (typeof e[key] === 'number' ? e[key] : 0), 0);
+  const itemEffect = (bu, key) => D.EQUIP_SLOTS.reduce((s, slot) => s + (ITEMS[bu.u.equipment[slot]?.id]?.[key] || 0), 0);
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  const keyOf = (x, y) => `${x},${y}`;
+
+  function weaponOf(bu) {
+    if (bu.dropped) return null;
+    const item = bu.u.equipment.weapon;
+    return item ? G.weaponStats(item) : null;
+  }
+
+  /** Blöt ruta: vattenpöl/vatten, resonans eller regn utomhus. */
+  function isWet(b, x, y) {
+    const t = terrainAt(b, x, y);
+    return !!(t.wet || fxAt(b, x, y)?.type === 'wet' || (b.weather === 'rain' && t.outdoor));
+  }
+
+  /* ---------- Skapa en strid ---------- */
+  function fateChargesFor(u) {
+    const bu = { u };
+    return 1 + effectValue(bu, 'fateCharges') + itemEffect(bu, 'fateCharges');
+  }
+
+  function makeEnemyUnit(tplId, level) {
+    const tpl = ENEMIES[tplId];
+    const lv = Math.max(1, level ?? tpl.level);
+    const steps = lv - tpl.level;
+    const stats = {};
+    for (const k of D.STAT_KEYS) stats[k] = Math.max(0, tpl.base[k] + Math.round((tpl.growth[k] / 100) * steps));
+    const equipment = Object.fromEntries(D.EQUIP_SLOTS.map((s) => [s, null]));
+    for (const [slot, id] of Object.entries(tpl.equipment)) {
+      const def = ITEMS[id];
+      equipment[slot] = def.category === 'weapon' ? { uid: 0, id, uses: def.uses, plus: 0 } : { uid: 0, id };
+    }
+    const u = {
+      id: `enemy_${tplId}`, classId: tpl.classId, level: lv, xp: 0, stats, hp: 0,
+      weaponExp: {}, equipment, consumables: [null, null, null],
+      skills: { slotA: null, slotB: null }, unlockedSkills: [], signature: tpl.signature || null, paragon: 0, alive: true,
+    };
+    u.hp = G.getStats(u).hp;
+    return u;
+  }
+
+  function addUnit(b, props) {
+    const bu = {
+      bid: b.nextBid++, side: 'player', kind: 'hero', ref: null, u: null, x: -1, y: -1,
+      ai: null, wake: 0, boss: false, element: null,
+      moved: false, acted: false, didMove: false, movedTiles: 0,
+      stun: 0, dropped: false, fate: 0, rerollUsed: false, lethalSaved: false,
+      alive: true, escaped: false, buffs: { mt: 0 }, wear: 0, loot: null,
+      ...props,
+    };
+    b.units.push(bu);
+    return bu;
+  }
+
+  function addHero(b, u, side, x, y, extra = {}) {
+    return addUnit(b, { side, kind: 'hero', ref: u.id, u, x, y, element: ROSTER_BY_ID[u.id].element, fate: fateChargesFor(u), ...extra });
+  }
+
+  function addEnemy(b, e) {
+    const tpl = ENEMIES[e.tpl];
+    return addUnit(b, {
+      side: 'enemy', kind: 'enemy', ref: e.tpl, u: makeEnemyUnit(e.tpl, e.level), x: e.x, y: e.y,
+      ai: e.ai || 'aggressive', wake: e.wake || 0, boss: !!tpl.boss, element: tpl.element, fate: 0,
+    });
+  }
+
+  /** Hjältar i aktiva truppen som kan delta (levande). */
+  function deployable(game) {
+    return game.party.filter((id) => game.roster[id]?.alive !== false);
+  }
+
+  function createBattle(game, battleId, { seed } = {}) {
+    const def = BATTLES[battleId];
+    if (!def) throw new Error(`Okänd strid: ${battleId}`);
+    const h = def.map.length;
+    const w = def.map[0].length;
+    const tiles = [];
+    for (const row of def.map) for (const ch of row) tiles.push(TERRAIN_CHARS[ch]);
+    const b = {
+      v: 1, id: battleId, w, h, tiles, fx: {},
+      chests: Object.fromEntries(Object.entries(def.chests || {}).map(([k, c]) => [k, { ...c, opened: false }])),
+      units: [], nextBid: 1, turn: 1, phase: 'prep',
+      timeOfDay: def.timeOfDay || game.timeOfDay, weather: def.weather || game.currentWeather,
+      rng: (seed ?? Math.floor(Math.random() * 4294967296)) | 0,
+      triggered: [], rewards: { gold: 0, items: [] }, fallen: [], result: null,
+      fateCritBonus: 0, // ölets +10 % Fate Dice Crit (designbeslut rad 7) – kopplas in i steg 5
+    };
+    for (const a of def.allies || []) {
+      const u = G.createUnit({ nextUid: 1 }, a.ref);
+      addHero(b, u, 'ally', a.x, a.y, { ai: a.ai || 'healer' });
+    }
+    for (const e of def.enemies) addEnemy(b, e);
+    autoDeploy(b, game);
+    return b;
+  }
+
+  /* ---------- Battle Prep: välj trupp och byt plats (GDD 5.1) ---------- */
+  const startTiles = (b) => BATTLES[b.id].deploy.starts.map(([x, y]) => ({ x, y }));
+  const isStart = (b, x, y) => startTiles(b).some((p) => p.x === x && p.y === y);
+  const deployed = (b) => b.units.filter((u) => u.side === 'player' && u.kind === 'hero');
+
+  function autoDeploy(b, game) {
+    const def = BATTLES[b.id].deploy;
+    const ids = [...new Set([...def.required.filter((id) => game.roster[id]), ...deployable(game)])].slice(0, def.max);
+    const starts = startTiles(b);
+    ids.forEach((id, i) => addHero(b, clone(game.roster[id]), 'player', starts[i].x, starts[i].y));
+  }
+
+  /** Ta med eller lämna en hjälte. Returnerar { ok, reason }. */
+  function setDeployed(b, game, charId, on) {
+    if (b.phase !== 'prep') return { ok: false, reason: 'notPrep' };
+    const def = BATTLES[b.id].deploy;
+    const current = deployed(b);
+    const existing = current.find((u) => u.ref === charId);
+    if (!on) {
+      if (!existing) return { ok: true };
+      if (def.required.includes(charId)) return { ok: false, reason: 'required' };
+      b.units.splice(b.units.indexOf(existing), 1);
+      return { ok: true };
+    }
+    if (existing) return { ok: true };
+    if (current.length >= def.max) return { ok: false, reason: 'full' };
+    if (!game.roster[charId] || game.roster[charId].alive === false) return { ok: false, reason: 'missing' };
+    const free = startTiles(b).find((p) => !unitAt(b, p.x, p.y));
+    if (!free) return { ok: false, reason: 'full' };
+    addHero(b, clone(game.roster[charId]), 'player', free.x, free.y);
+    return { ok: true };
+  }
+
+  /** Flytta en utplacerad hjälte till en annan startruta (byter plats om den är upptagen). */
+  function swapStart(b, bid, x, y) {
+    const bu = byBid(b, bid);
+    if (b.phase !== 'prep' || !bu || bu.side !== 'player' || !isStart(b, x, y)) return false;
+    const other = unitAt(b, x, y);
+    if (other && other.side !== 'player') return false;
+    if (other) { other.x = bu.x; other.y = bu.y; }
+    bu.x = x;
+    bu.y = y;
+    return true;
+  }
+
+  /** Synka utrustning från rostern efter att spelaren varit i förrådskistan under Battle Prep. */
+  function refreshDeployed(b, game) {
+    if (b.phase !== 'prep') return;
+    for (const bu of deployed(b)) {
+      if (!game.roster[bu.ref]) { b.units.splice(b.units.indexOf(bu), 1); continue; }
+      bu.u = clone(game.roster[bu.ref]);
+      bu.fate = fateChargesFor(bu.u);
+    }
+  }
+
+  function startBattle(b) {
+    if (b.phase !== 'prep') return [];
+    b.phase = 'player';
+    b.turn = 1;
+    return beginPhase(b);
+  }
+
+  /* ---------- Förflyttning ---------- */
+  function moveCost(b, bu, x, y) {
+    if (fxAt(b, x, y)?.type === 'stone') return Infinity;
+    return terrainAt(b, x, y).cost[moveTypeOf(bu)];
+  }
+
+  function movePoints(b, bu) {
+    let mov = statsOf(bu).mov;
+    const here = tileId(b, bu.x, bu.y);
+    for (const e of effectsOf(bu)) if (e.when === 'onTerrain' && e.move && e.terrain.includes(here)) mov += e.move;
+    const mt = moveTypeOf(bu);
+    if (b.weather === 'snow' && (mt === 'armored' || mt === 'cavalry')) mov -= 1;
+    return Math.max(0, mov);
+  }
+
+  /**
+   * Alla rutor enheten kan nå (Dijkstra). Den kan gå genom vänner men inte fiender
+   * och kan bara stanna på lediga rutor. limit = Infinity ger avstånd över hela kartan (AI).
+   * Returnerar { nodes: Map(idx → { cost, prev }), stops: idx[] }.
+   */
+  function reachable(b, bu, { limit, from } = {}) {
+    const mov = limit ?? movePoints(b, bu);
+    const start = from || bu;
+    const s = idxOf(b, start.x, start.y);
+    const nodes = new Map([[s, { cost: 0, prev: -1 }]]);
+    const open = [s];
+    while (open.length) {
+      open.sort((a, c) => nodes.get(a).cost - nodes.get(c).cost);
+      const cur = open.shift();
+      const { x, y } = posOf(b, cur);
+      const base = nodes.get(cur).cost;
+      for (const [dx, dy] of DIRS) {
+        const nx = x + dx;
+        const ny = y + dy;
+        if (!inBounds(b, nx, ny)) continue;
+        const c = moveCost(b, bu, nx, ny);
+        if (!Number.isFinite(c)) continue;
+        const occ = unitAt(b, nx, ny);
+        if (occ && isFoe(occ, bu)) continue;
+        const cost = base + c;
+        if (cost > mov) continue;
+        const ni = idxOf(b, nx, ny);
+        const known = nodes.get(ni);
+        if (known && known.cost <= cost) continue;
+        nodes.set(ni, { cost, prev: cur });
+        if (!open.includes(ni)) open.push(ni);
+      }
+    }
+    const stops = [...nodes.keys()].filter((i) => {
+      const p = posOf(b, i);
+      const occ = unitAt(b, p.x, p.y);
+      return !occ || occ === bu;
+    });
+    return { nodes, stops };
+  }
+
+  function pathTo(b, nodes, target) {
+    const path = [];
+    for (let i = target; i !== -1 && i !== undefined; i = nodes.get(i)?.prev) path.unshift(posOf(b, i));
+    return path;
+  }
+
+  /** Flytta en enhet (validerat). Returnerar vägen som en lista med rutor. */
+  function moveUnit(b, bu, x, y) {
+    if (bu.moved || bu.acted || bu.stun || !onMap(bu)) return null;
+    const { nodes, stops } = reachable(b, bu);
+    const target = idxOf(b, x, y);
+    if (!stops.includes(target)) return null;
+    const path = pathTo(b, nodes, target);
+    bu.x = x;
+    bu.y = y;
+    bu.moved = true;
+    bu.didMove = path.length > 1;
+    bu.movedTiles = path.length - 1;
+    return path;
+  }
+
+  /** Ångra förflyttning (innan en handling valts). */
+  function undoMove(b, bu, from) {
+    if (bu.acted) return false;
+    bu.x = from.x;
+    bu.y = from.y;
+    bu.moved = false;
+    bu.didMove = false;
+    bu.movedTiles = 0;
+    return true;
+  }
+
+  /* ---------- Räckvidd ---------- */
+  /** Vapnets räckvidd. Bågar: natt −1 och regn −1, men aldrig under 2 (designbeslut rad 3). */
+  function attackRange(b, bu) {
+    const w = weaponOf(bu);
+    if (!w || w.type === 'staff') return null;
+    let [min, max] = G.getDerived(bu.u).range;
+    if (w.type === 'bow') {
+      const penalty = (b.timeOfDay === 'night' ? 1 : 0) + (b.weather === 'rain' ? 1 : 0);
+      max = Math.max(2, max - penalty);
+    }
+    return [min, Math.max(min, max)];
+  }
+
+  function counterRange(b, bu) {
+    const r = attackRange(b, bu);
+    if (r && weaponOf(bu).type === 'bow' && hasEffect(bu, 'bowCounterAtRange1')) return [1, r[1]];
+    return r;
+  }
+
+  function staffRange(b, bu) {
+    const w = weaponOf(bu);
+    if (!w || w.type !== 'staff' || !w.heal) return null;
+    return G.getDerived(bu.u).range;
+  }
+
+  const inRange = (r, d) => !!r && d >= r[0] && d <= r[1];
+
+  /** Rutor inom ett avståndsintervall från en position. */
+  function tilesInRange(b, x, y, r) {
+    const out = [];
+    if (!r) return out;
+    for (let dy = -r[1]; dy <= r[1]; dy++) {
+      for (let dx = -r[1]; dx <= r[1]; dx++) {
+        const d = Math.abs(dx) + Math.abs(dy);
+        if (d < r[0] || d > r[1] || !inBounds(b, x + dx, y + dy)) continue;
+        out.push(idxOf(b, x + dx, y + dy));
+      }
+    }
+    return out;
+  }
+
+  /** Fiender som kan anfallas från en position. */
+  function attackTargets(b, bu, pos = bu) {
+    const r = attackRange(b, bu);
+    if (!r) return [];
+    return units(b).filter((t) => isFoe(t, bu) && inRange(r, dist(pos, t)));
+  }
+
+  function healTargets(b, bu, pos = bu) {
+    const r = staffRange(b, bu);
+    if (!r) return [];
+    return units(b).filter((t) => t !== bu && !isFoe(t, bu) && t.u.hp < maxHp(t) && inRange(r, dist(pos, t)));
+  }
+
+  function tradePartners(b, bu) {
+    if (bu.side !== 'player') return [];
+    return units(b).filter((t) => t !== bu && t.side === 'player' && t.kind === 'hero' && dist(bu, t) === 1);
+  }
+
+  /** Attackval som enheten har (2–3, konceptbild 8). */
+  function attackChoices(b, bu, target, pos = bu) {
+    const out = [{ id: 'standard', ok: true }];
+    const shield = bu.u.equipment.shield && ITEMS[bu.u.equipment.shield.id].category === 'shield';
+    const w = weaponOf(bu);
+    if (shield) out.push({ id: 'bash', ok: !target || dist(pos, target) <= ATTACKS.bash.maxRange, reason: 'range' });
+    if (w) out.push({ id: 'element', ok: bu.fate >= ATTACKS.element.fateCost, reason: 'fate', element: bu.element });
+    return out;
+  }
+
+  /** Rutor där en enhet kan hota (förflyttning + räckvidd) – Danger Zone. */
+  function threatOf(b, bu) {
+    const r = attackRange(b, bu);
+    const set = new Set();
+    if (!r) return set;
+    const stays = bu.ai === 'boss' || (bu.ai === 'guard' && (!bu.wake || b.turn < bu.wake));
+    const spots = stays ? [idxOf(b, bu.x, bu.y)] : reachable(b, bu).stops;
+    for (const s of spots) {
+      const p = posOf(b, s);
+      for (const t of tilesInRange(b, p.x, p.y, r)) set.add(t);
+    }
+    return set;
+  }
+
+  function dangerZone(b, side = 'enemy') {
+    const set = new Set();
+    for (const bu of sideOf(b, side)) for (const i of threatOf(b, bu)) set.add(i);
+    return set;
+  }
+
+  /* ---------- Bonusar ---------- */
+  function terrainBonus(b, bu, pos = bu) {
+    const out = { def: 0, avoid: 0 };
+    const id = tileId(b, pos.x, pos.y);
+    const t = TERRAIN[id];
+    if (moveTypeOf(bu) !== 'flying') {
+      let mult = 1;
+      for (const e of effectsOf(bu)) if (e.when === 'onTerrain' && e.terrainBonusMultiplier && e.terrain.includes(id)) mult = Math.max(mult, e.terrainBonusMultiplier);
+      out.def += t.def * mult;
+      out.avoid += t.avoid * mult;
+    }
+    const fx = fxAt(b, pos.x, pos.y);
+    if (fx && TILE_FX[fx.type].avoid) out.avoid += TILE_FX[fx.type].avoid;
+    if (b.weather === 'fog' && id === 'forest') out.avoid += 10;
+    return out;
+  }
+
+  /** Dag/natt (tillägget §7): ljus på dagen och mörker på natten +10 Hit/skada, tjuvar +15 Avoid på natten. */
+  function timeMods(b, bu) {
+    const out = { hit: 0, damagePct: 0, avoid: 0 };
+    if ((b.timeOfDay === 'day' && bu.element === 'light') || (b.timeOfDay === 'night' && bu.element === 'dark')) {
+      out.hit += 10;
+      out.damagePct += 10;
+    }
+    if (b.timeOfDay === 'night' && ['thief', 'assassin'].includes(bu.u.classId)) out.avoid += 15;
+    return out;
+  }
+
+  /** Väder (designbeslut §3): regn ger vind/åska och vatten +25 % skada, eld −25 %. */
+  function weatherPct(b, element) {
+    if (b.weather !== 'rain' || !element) return 0;
+    if (element === 'wind' || element === 'water') return 25;
+    if (element === 'fire') return -25;
+    return 0;
+  }
+
+  function conditionHolds(b, e, self, other, ctx) {
+    const pos = ctx.selfPos || self;
+    switch (e.when) {
+      case undefined: return true;
+      case 'hpBelowPct': return self.u.hp * 100 < maxHp(self) * e.pct;
+      case 'hpFull': return self.u.hp >= maxHp(self);
+      case 'onTerrain': return e.terrain.includes(tileId(b, pos.x, pos.y));
+      case 'targetArmored': return !!other && moveTypeOf(other) === 'armored';
+      case 'magicAdvantage': return ctx.magic && ctx.triangle > 0;
+      case 'targetIsolated': return !!other && !units(b).some((t) => t !== other && !isFoe(t, other) && dist(t, other) === 1);
+      case 'attackFromHighTerrain': return ctx.role === 'attacker' && !!terrainAt(b, pos.x, pos.y).high;
+      case 'targetOnWetTile': return !!other && isWet(b, other.x, other.y);
+      case 'targetCannotCounter': return ctx.role === 'attacker' && !ctx.enemyCanCounter;
+      case 'allyOnMap': return units(b).some((t) => t !== self && !isFoe(t, self) && t.ref === e.ally);
+      case 'attackedAtRange': return ctx.role === 'defender' && ctx.dist >= 2;
+      case 'movedAtLeast': return ctx.role === 'attacker' && self.movedTiles >= e.tiles;
+      case 'didNotMove': return !self.didMove;
+      case 'onResonantTile': return !!fxAt(b, pos.x, pos.y) || isWet(b, pos.x, pos.y);
+      case 'attackedBy': return ctx.role === 'defender' && !!other && weaponOf(other)?.type === e.weaponType;
+      case 'timeOfDay': return b.timeOfDay === e.time;
+      default: return false;
+    }
+  }
+
+  /** Villkorade skill-bonusar och auror för en enhet i en strid mot other. */
+  function skillBonus(b, self, other, ctx) {
+    const out = { hit: 0, avoid: 0, crit: 0, damage: 0, def: 0, damagePct: 0 };
+    const add = (bonus) => { for (const k of Object.keys(out)) out[k] += bonus?.[k] || 0; };
+    for (const e of effectsOf(self)) {
+      if (!e.when || e.when === 'turnStart') continue; // ovillkorade bonusar finns redan i getDerived
+      if (!conditionHolds(b, e, self, other, ctx)) continue;
+      add(e.bonus);
+      out.damagePct += e.damagePct || 0;
+    }
+    const pos = ctx.selfPos || self;
+    for (const t of units(b)) {
+      if (t === self) continue;
+      for (const e of effectsOf(t)) {
+        if (!e.aura || dist(t, pos) > e.aura) continue;
+        if (!isFoe(t, self) && e.allyBonus) add(e.allyBonus);
+        if (isFoe(t, self) && e.enemyCrit) out.crit += e.enemyCrit;
+      }
+    }
+    return out;
+  }
+
+  function triangleOf(type, otherType) {
+    if (!type || !otherType) return 0;
+    if (TRIANGLE[type] === otherType) return 1;
+    if (TRIANGLE[otherType] === type) return -1;
+    return 0;
+  }
+
+  /* ---------- Stridsberäkning ---------- */
+  /** Värden för en sida (A slår B). ctx: { role, dist, choice, enemyCanCounter, aPos, bPos }. */
+  function strikeCalc(b, A, B, ctx) {
+    const w = weaponOf(A);
+    const aD = G.getDerived(A.u);
+    const bD = G.getDerived(B.u);
+    const aS = aD.stats;
+    const bS = bD.stats;
+    const magic = MAGIC_TYPES.includes(w.type);
+    const tri = triangleOf(w.type, weaponOf(B)?.type);
+    const effective = (w.effective || []).includes(moveTypeOf(B));
+    const choice = ATTACKS[ctx.choice] || ATTACKS.standard;
+    const element = ctx.choice === 'element' ? A.element : (w.element || null);
+    const aPos = ctx.aPos || A;
+    const bPos = ctx.bPos || B;
+    const aBon = skillBonus(b, A, B, { ...ctx, magic, triangle: tri, selfPos: aPos });
+    const bBon = skillBonus(b, B, A, { ...ctx, role: ctx.role === 'attacker' ? 'defender' : 'attacker', magic, triangle: -tri, selfPos: bPos });
+    const aTime = timeMods(b, A);
+    const bTime = timeMods(b, B);
+    const terrain = terrainBonus(b, B, bPos);
+
+    let power = aD.attack + (A.buffs.mt || 0) + aBon.damage + (effective ? w.mt * 2 : 0);
+    const pct = tri * TRIANGLE_BONUS.damagePct + aTime.damagePct + weatherPct(b, element) + aBon.damagePct;
+    power = Math.floor((power * (100 + pct)) / 100);
+    const defense = (magic ? bS.res : bS.def) + terrain.def + bBon.def;
+    let dmg = Math.max(0, power - defense);
+    dmg = Math.floor(dmg * choice.mult);
+    dmg = Math.max(0, dmg + effectValue(B, 'damageTaken'));
+
+    const fog = b.weather === 'fog' && ctx.dist >= 2 ? -15 : 0;
+    const hit = aD.hit + aBon.hit + tri * TRIANGLE_BONUS.hit + aTime.hit + choice.hit + fog
+      - (bD.avoid + terrain.avoid + bBon.avoid + bTime.avoid);
+    const crit = aD.crit + aBon.crit - bD.critAvoid;
+    return {
+      dmg, hit: clamp(hit), crit: clamp(crit), triangle: tri, effective, magic, element,
+      weaponType: w.type, spd: aS.spd,
+    };
+  }
+
+  function canCounterAt(b, B, A, d) {
+    if (!onMap(B) || B.stun || B.dropped) return false;
+    return inRange(counterRange(b, B), d) && !!A;
+  }
+
+  /**
+   * Stridsprognos (GDD 5.3): skada, träff %, crit %, antal anfall och triangeln för båda sidor.
+   * pos = rutan angriparen anfaller från (kan vara en annan än den står på).
+   */
+  function forecast(b, A, B, { pos, choice = 'standard' } = {}) {
+    const aPos = pos || { x: A.x, y: A.y };
+    const d = dist(aPos, B);
+    const savedX = A.x;
+    const savedY = A.y;
+    A.x = aPos.x; // villkor som "isolerad" och auror räknas från anfallsrutan
+    A.y = aPos.y;
+    try {
+      const canCounter = canCounterAt(b, B, A, d);
+      const attacker = strikeCalc(b, A, B, { role: 'attacker', dist: d, choice, enemyCanCounter: canCounter });
+      const defender = canCounter ? strikeCalc(b, B, A, { role: 'defender', dist: d, choice: 'standard', enemyCanCounter: true }) : null;
+      attacker.count = attacker.spd - (defender ? defender.spd : statsOf(B).spd) >= FOLLOW_UP_SPEED ? 2 : 1;
+      if (defender) {
+        defender.count = defender.spd - attacker.spd >= FOLLOW_UP_SPEED ? 2 : 1;
+        defender.first = effectsOf(B).some((e) => e.counterFirst && conditionHolds(b, e, B, A, { role: 'defender', dist: d }));
+      }
+      return { attacker, defender, dist: d, choice, aHp: A.u.hp, aMax: maxHp(A), bHp: B.u.hp, bMax: maxHp(B) };
+    } finally {
+      A.x = savedX;
+      A.y = savedY;
+    }
+  }
+
+  function fateCritMin(b, bu) {
+    const focus = effectValue(bu, 'fateFocus') + itemEffect(bu, 'fateFocus');
+    return Math.max(2, FATE_CRIT - Math.floor(focus / 5) - (b.fateCritBonus || 0));
+  }
+
+  /* ---------- Erfarenhet ---------- */
+  function hitXp(bu, foe) {
+    return clamp(XP.hitBase + (foe.u.level - bu.u.level) * XP.hitPerLevel, XP.hitMin, XP.hitMax);
+  }
+  function killXp(bu, foe) {
+    const base = clamp(XP.killBase + (foe.u.level - bu.u.level) * XP.killPerLevel, XP.killMin, XP.killMax);
+    return Math.min(XP.killMax, base + (foe.boss ? XP.bossBonus : 0));
+  }
+
+  /** Ge XP och vapen-EXP till en hjälte i spelarens trupp. */
+  function grantXp(b, bu, amount, weaponType, wexp, events) {
+    if (bu.side !== 'player' || !onMap(bu) || amount <= 0) return;
+    const res = G.gainXp(bu.u, amount, () => rand(b));
+    const rank = weaponType ? G.addWeaponExp(bu.u, weaponType, wexp) : null;
+    events.push({ type: 'xp', bid: bu.bid, gained: res.gained, levels: res.levels, capped: res.capped, rank, weaponType });
+  }
+
+  /* ---------- Slitage ---------- */
+  function wearWeapon(bu, events) {
+    if (bu.kind !== 'hero') return;
+    const item = bu.u.equipment.weapon;
+    if (!item) return;
+    const mult = effectsOf(bu).reduce((m, e) => (e.durabilityLossMultiplier ? m * e.durabilityLossMultiplier : m), 1);
+    bu.wear += mult;
+    while (bu.wear >= 1 && item.uses > 0) {
+      bu.wear -= 1;
+      item.uses -= 1;
+    }
+    if (item.uses <= 0) {
+      bu.u.equipment.weapon = null;
+      events.push({ type: 'break', bid: bu.bid, item: item.id });
+    }
+  }
+
+  /* ---------- Skada, död och resonans ---------- */
+  function applyDamage(b, target, amount, events, { source, from = null, lethal = true } = {}) {
+    const before = target.u.hp;
+    target.u.hp = Math.max(lethal ? 0 : 1, before - amount);
+    let saved = false;
+    if (target.u.hp === 0 && hasEffect(target, 'surviveLethalOnce') && !target.lethalSaved) {
+      target.u.hp = 1;
+      target.lethalSaved = true;
+      saved = true;
+    }
+    if (source) events.push({ type: 'damage', bid: target.bid, amount: before - target.u.hp, hp: target.u.hp, source, saved });
+    if (target.u.hp === 0) kill(b, target, from, events);
+    return saved;
+  }
+
+  function kill(b, target, killer, events) {
+    target.alive = false;
+    events.push({ type: 'death', bid: target.bid, side: target.side, ref: target.ref, boss: target.boss });
+    if (target.side === 'player' && target.kind === 'hero') b.fallen.push(target.ref);
+    if (target.loot && killer && killer.side !== 'enemy') {
+      collectLoot(b, target.loot);
+      events.push({ type: 'loot', bid: killer.bid, loot: target.loot });
+      target.loot = null;
+    }
+    const steal = killer ? effectValue(killer, 'stealFateDieOnKill') : 0;
+    if (steal) {
+      killer.fate += steal;
+      events.push({ type: 'fateGain', bid: killer.bid, amount: steal });
+    }
+  }
+
+  function collectLoot(b, loot) {
+    if (loot.gold) b.rewards.gold += loot.gold;
+    if (loot.item) b.rewards.items.push(loot.item);
+  }
+
+  function setFx(b, i, type, side) {
+    b.fx[i] = { type, turns: TILE_FX[type].turns, side };
+  }
+
+  /** Element-resonans när ett Elementhugg träffar (GDD 5.5). */
+  function resonance(b, A, B, dmg, events) {
+    const i = idxOf(b, B.x, B.y);
+    const tiles = [];
+    switch (A.element) {
+      case 'fire': {
+        const t = tileId(b, B.x, B.y);
+        if (t === 'grass' || t === 'forest') { setFx(b, i, 'burning', A.side); tiles.push(i); }
+        break;
+      }
+      case 'water': {
+        for (const [dx, dy] of [[0, 0], ...DIRS]) {
+          const x = B.x + dx;
+          const y = B.y + dy;
+          if (!inBounds(b, x, y) || tileId(b, x, y) === 'wall') continue;
+          setFx(b, idxOf(b, x, y), 'wet', A.side);
+          tiles.push(idxOf(b, x, y));
+        }
+        break;
+      }
+      case 'wind': {
+        // Blixten sprids till fiender på sammanhängande blöta rutor (halv skada)
+        if (!isWet(b, B.x, B.y)) break;
+        const seen = new Set([i]);
+        const queue = [i];
+        while (queue.length) {
+          const cur = posOf(b, queue.shift());
+          for (const [dx, dy] of DIRS) {
+            const x = cur.x + dx;
+            const y = cur.y + dy;
+            const ni = idxOf(b, x, y);
+            if (!inBounds(b, x, y) || seen.has(ni) || !isWet(b, x, y) || dist({ x, y }, B) > 3) continue;
+            seen.add(ni);
+            queue.push(ni);
+            tiles.push(ni);
+          }
+        }
+        events.push({ type: 'resonance', element: 'wind', bid: A.bid, tiles: [i, ...tiles] });
+        for (const ti of tiles) {
+          const p = posOf(b, ti);
+          const victim = unitAt(b, p.x, p.y);
+          if (victim && isFoe(victim, A)) applyDamage(b, victim, Math.max(1, Math.floor(dmg / 2)), events, { source: 'chain', from: A });
+        }
+        return;
+      }
+      case 'earth': {
+        const x = B.x + Math.sign(B.x - A.x);
+        const y = B.y + Math.sign(B.y - A.y);
+        if (inBounds(b, x, y) && !unitAt(b, x, y) && Number.isFinite(terrainAt(b, x, y).cost.infantry)) {
+          setFx(b, idxOf(b, x, y), 'stone', A.side);
+          tiles.push(idxOf(b, x, y));
+        }
+        break;
+      }
+      case 'light':
+        setFx(b, idxOf(b, A.x, A.y), 'lit', A.side);
+        tiles.push(idxOf(b, A.x, A.y));
+        break;
+      case 'dark':
+        setFx(b, i, 'shadow', A.side);
+        tiles.push(i);
+        break;
+    }
+    events.push({ type: 'resonance', element: A.element, bid: A.bid, tiles });
+  }
+
+  /* ---------- Anfall ---------- */
+  /**
+   * Utför ett anfall. opts: { choice: 'standard'|'bash'|'element', fate: bool }.
+   * Returnerar händelser: fate, strike, stun, resonance, damage, death, xp, break …
+   */
+  function resolveAttack(b, A, B, { choice = 'standard', fate = false } = {}) {
+    const events = [];
+    if (!onMap(A) || !onMap(B) || A.acted || !isFoe(A, B)) return events;
+    if (!inRange(attackRange(b, A), dist(A, B))) return events;
+    const choices = attackChoices(b, A, B);
+    const pick = choices.find((c) => c.id === choice);
+    if (!pick || !pick.ok) return events;
+    const cost = (choice === 'element' ? ATTACKS.element.fateCost : 0) + (fate ? 1 : 0);
+    if (cost > A.fate) return events;
+
+    const fc = forecast(b, A, B, { choice });
+    A.fate -= cost;
+    let fateRes = null;
+    if (fate) {
+      let roll = rollD20(b);
+      let rerolled = false;
+      if (roll === 1 && hasEffect(A, 'rerollFumble') && !A.rerollUsed) {
+        A.rerollUsed = true;
+        rerolled = true;
+        roll = rollD20(b);
+      }
+      const critMin = fateCritMin(b, A);
+      const result = roll >= critMin ? 'crit' : roll === 1 ? 'fumble' : 'boon';
+      fateRes = { roll, result };
+      events.push({ type: 'fate', bid: A.bid, roll, result, rerolled, critMin });
+      if (result === 'fumble') {
+        A.dropped = true;
+        A.acted = true;
+        A.moved = true;
+        events.push({ type: 'fumble', bid: A.bid });
+        checkEnd(b, events);
+        return events;
+      }
+    }
+
+    const fateCrit = fateRes?.result === 'crit';
+    const aCount = fateCrit ? 2 : fc.attacker.count;
+    const dCount = fc.defender ? fc.defender.count : 0;
+    const seq = fc.defender?.first ? ['d', 'a'] : ['a', 'd'];
+    if (aCount === 2) seq.push('a');
+    if (dCount === 2) seq.push('d');
+
+    const dealt = new Map([[A.bid, 0], [B.bid, 0]]);
+    const swung = new Set();
+    let resonated = false;
+
+    for (const who of seq) {
+      if (!onMap(A) || !onMap(B)) break;
+      const isA = who === 'a';
+      if (!isA && (!fc.defender || B.stun || B.dropped || !weaponOf(B))) continue;
+      if (isA && !weaponOf(A)) continue;
+      const X = isA ? A : B;
+      const Y = isA ? B : A;
+      const calc = isA ? fc.attacker : fc.defender;
+      let hitChance = calc.hit;
+      let critChance = calc.crit;
+      let dmg = calc.dmg;
+      if (isA && fateRes) {
+        if (fateCrit) { hitChance = 100; dmg = Math.floor(dmg * FATE_CRIT_DAMAGE); }
+        else { hitChance = clamp(hitChance + fateRes.roll); critChance = clamp(critChance + fateRes.roll); }
+      }
+      const hit = (isA && fateCrit) || trueHit(b, hitChance);
+      let crit = false;
+      let amount = 0;
+      if (hit) {
+        crit = roll100(b) < critChance;
+        amount = crit ? dmg * 3 : dmg;
+      }
+      swung.add(X.bid);
+      const before = Y.u.hp;
+      Y.u.hp = Math.max(0, before - amount);
+      let saved = false;
+      if (Y.u.hp === 0 && hasEffect(Y, 'surviveLethalOnce') && !Y.lethalSaved) {
+        Y.u.hp = 1;
+        Y.lethalSaved = true;
+        saved = true;
+      }
+      const done = before - Y.u.hp;
+      dealt.set(X.bid, dealt.get(X.bid) + done);
+      events.push({
+        type: 'strike', from: X.bid, to: Y.bid, hit, crit, dmg: done, hp: Y.u.hp, max: maxHp(Y),
+        effective: hit && calc.effective, fate: isA && fateCrit, saved, choice: isA ? choice : 'standard',
+      });
+      wearWeapon(X, events);
+      const drain = effectValue(X, 'drainPct');
+      if (drain && done > 0 && onMap(X)) {
+        const heal = Math.min(maxHp(X) - X.u.hp, Math.floor((done * drain) / 100));
+        if (heal > 0) { X.u.hp += heal; events.push({ type: 'heal', bid: X.bid, amount: heal, hp: X.u.hp, source: 'drain' }); }
+      }
+      if (Y.u.hp === 0) { kill(b, Y, X, events); break; }
+      if (isA && hit && choice === 'bash' && !Y.stun) {
+        Y.stun = ATTACKS.bash.stun;
+        events.push({ type: 'stun', bid: Y.bid });
+      }
+      if (isA && hit && choice === 'element' && !resonated) {
+        resonated = true;
+        resonance(b, A, Y, done, events);
+        if (!onMap(B)) break;
+      }
+    }
+
+    A.acted = true;
+    A.moved = true;
+
+    // XP och vapen-EXP (bara spelarens hjältar)
+    for (const [me, foe] of [[A, B], [B, A]]) {
+      if (me.side !== 'player' || !swung.has(me.bid)) continue;
+      let xp = XP.miss;
+      if (!foe.alive) xp = killXp(me, foe);
+      else if (dealt.get(me.bid) > 0) xp = hitXp(me, foe);
+      const type = me === A ? fc.attacker.weaponType : fc.defender?.weaponType;
+      grantXp(b, me, xp, type, WEAPON_EXP.attack, events);
+    }
+    checkEnd(b, events);
+    return events;
+  }
+
+  /* ---------- Stav, föremål, byte, kistor ---------- */
+  function resolveHeal(b, healer, target) {
+    const events = [];
+    if (healer.acted || !healTargets(b, healer).includes(target)) return events;
+    const amount = Math.min(maxHp(target) - target.u.hp, G.getDerived(healer.u).heal);
+    target.u.hp += amount;
+    events.push({ type: 'heal', bid: target.bid, amount, hp: target.u.hp, source: 'staff', from: healer.bid });
+    wearWeapon(healer, events);
+    healer.acted = true;
+    healer.moved = true;
+    grantXp(b, healer, XP.heal, 'staff', WEAPON_EXP.staff, events);
+    return events;
+  }
+
+  /** Förbrukningsvaror som kan användas i strid. */
+  function usableItems(bu) {
+    return bu.u.consumables.map((item, index) => {
+      if (!item) return null;
+      const def = ITEMS[item.id];
+      const heal = def.heal != null;
+      const ok = (heal && bu.u.hp < maxHp(bu)) || (def.effect === 'weaponOil' && !!bu.u.equipment.weapon && !bu.buffs.mt);
+      return { index, item, def, ok: !!ok, usable: heal || def.effect === 'weaponOil' };
+    }).filter(Boolean);
+  }
+
+  function useItem(b, bu, index) {
+    const events = [];
+    const entry = usableItems(bu).find((e) => e.index === index);
+    if (!entry || !entry.ok || bu.acted) return events;
+    const { item, def } = entry;
+    if (def.heal != null) {
+      const mult = effectsOf(bu).reduce((m, e) => (e.potionHealMultiplier ? m * e.potionHealMultiplier : m), 1);
+      const want = def.heal === 'full' ? maxHp(bu) : Math.floor(def.heal * mult);
+      const amount = Math.min(maxHp(bu) - bu.u.hp, want);
+      bu.u.hp += amount;
+      events.push({ type: 'heal', bid: bu.bid, amount, hp: bu.u.hp, source: 'item', item: item.id });
+    } else if (def.effect === 'weaponOil') {
+      bu.buffs.mt = def.mt;
+      events.push({ type: 'item', bid: bu.bid, item: item.id });
+    }
+    item.qty = (item.qty || 1) - 1;
+    if (item.qty <= 0) bu.u.consumables[index] = null;
+    bu.acted = true;
+    bu.moved = true;
+    return events;
+  }
+
+  /** Ge en förbrukningsvara till en granne (Trade). Avslutar inte turen. */
+  function tradeItem(b, from, to, index) {
+    if (!tradePartners(b, from).includes(to)) return false;
+    const item = from.u.consumables[index];
+    if (!item) return false;
+    const stack = ITEMS[item.id].stack ? to.u.consumables.find((c) => c && c.id === item.id) : null;
+    if (stack) stack.qty = Math.min(ITEMS[item.id].stack, (stack.qty || 1) + (item.qty || 1));
+    else {
+      const free = to.u.consumables.indexOf(null);
+      if (free < 0) return false;
+      to.u.consumables[free] = item;
+    }
+    from.u.consumables[index] = null;
+    from.traded = true;
+    return true;
+  }
+
+  const chestAt = (b, x, y) => {
+    const c = b.chests[keyOf(x, y)];
+    return c && !c.opened ? c : null;
+  };
+
+  function openChest(b, bu) {
+    const events = [];
+    const c = chestAt(b, bu.x, bu.y);
+    if (!c || bu.acted) return events;
+    c.opened = true;
+    const loot = { gold: c.gold || 0, item: c.item || null };
+    if (bu.side === 'enemy') bu.loot = loot;
+    else collectLoot(b, loot);
+    events.push({ type: 'chest', bid: bu.bid, loot, side: bu.side });
+    bu.acted = true;
+    bu.moved = true;
+    return events;
+  }
+
+  const onEdge = (b, bu) => bu.x === 0 || bu.y === 0 || bu.x === b.w - 1 || bu.y === b.h - 1;
+
+  /** En tjuv med byte flyr från kartan via en kantruta. */
+  function escape(b, bu) {
+    const events = [];
+    if (!onEdge(b, bu) || !bu.loot) return events;
+    bu.escaped = true;
+    bu.acted = true;
+    events.push({ type: 'escape', bid: bu.bid, loot: bu.loot });
+    checkEnd(b, events);
+    return events;
+  }
+
+  function wait(b, bu) {
+    bu.acted = true;
+    bu.moved = true;
+    return [];
+  }
+
+  /* ---------- Faser och turer ---------- */
+  function beginPhase(b) {
+    const events = [{ type: 'phase', phase: b.phase, turn: b.turn }];
+    const side = b.phase;
+    for (const bu of sideOf(b, side)) {
+      bu.moved = false;
+      bu.acted = false;
+      bu.didMove = false;
+      bu.movedTiles = 0;
+      bu.traded = false;
+      const max = maxHp(bu);
+      const t = terrainAt(b, bu.x, bu.y);
+      const fx = fxAt(b, bu.x, bu.y);
+      let heal = 0;
+      if (t.heal) heal += Math.max(1, Math.floor((max * t.heal) / 100));
+      if (fx?.type === 'lit' && !isFoe({ side: fx.side }, bu)) heal += TILE_FX.lit.heal;
+      if (isWet(b, bu.x, bu.y)) heal += effectValue(bu, 'wetTileHeal');
+      if (fx?.type === 'burning') {
+        if (effectsOf(bu).some((e) => e.immuneTo === 'burning')) heal += effectValue(bu, 'healOnBurning');
+        else applyDamage(b, bu, TILE_FX.burning.damage, events, { source: 'burning', lethal: false });
+      }
+      heal = Math.min(heal, max - bu.u.hp);
+      if (heal > 0) {
+        bu.u.hp += heal;
+        events.push({ type: 'heal', bid: bu.bid, amount: heal, hp: bu.u.hp, source: t.heal ? 'fort' : 'tile' });
+      }
+      if (bu.stun) {
+        bu.stun = 0;
+        bu.moved = true;
+        bu.acted = true;
+        events.push({ type: 'stunned', bid: bu.bid });
+      } else if (bu.dropped) {
+        bu.dropped = false;
+        bu.moved = true;
+        bu.acted = true;
+        events.push({ type: 'pickup', bid: bu.bid });
+      }
+    }
+    // Gentle Breeze m.fl.: helar grannar i början av fasen
+    for (const bu of sideOf(b, side)) {
+      for (const e of effectsOf(bu)) {
+        if (!e.healAdjacent) continue;
+        for (const t of units(b)) {
+          if (t === bu || isFoe(t, bu) || dist(t, bu) !== 1) continue;
+          const amount = Math.min(e.healAdjacent, maxHp(t) - t.u.hp);
+          if (amount > 0) {
+            t.u.hp += amount;
+            events.push({ type: 'heal', bid: t.bid, amount, hp: t.u.hp, source: 'skill', from: bu.bid });
+          }
+        }
+      }
+    }
+    // Storyhändelser och förstärkningar
+    const def = BATTLES[b.id];
+    (def.triggers || []).forEach((tr, i) => {
+      if (b.triggered.includes(i) || tr.turn !== b.turn || tr.side !== side) return;
+      b.triggered.push(i);
+      if (tr.scene) events.push({ type: 'scene', id: tr.scene });
+      for (const s of tr.spawn || []) {
+        if (unitAt(b, s.x, s.y)) continue;
+        const bu = addEnemy(b, s);
+        events.push({ type: 'spawn', bid: bu.bid });
+      }
+    });
+    checkEnd(b, events);
+    return events;
+  }
+
+  /** Gå till nästa fas: spelare → allierade (om några) → fiender → ny tur. */
+  function nextPhase(b) {
+    if (b.result) return [];
+    let i = PHASES.indexOf(b.phase);
+    for (let n = 0; n < PHASES.length; n++) {
+      i = (i + 1) % PHASES.length;
+      if (i === 0) {
+        b.turn += 1;
+        for (const [k, fx] of Object.entries(b.fx)) {
+          fx.turns -= 1;
+          if (fx.turns <= 0) delete b.fx[k];
+        }
+      }
+      if (PHASES[i] === 'player' || sideOf(b, PHASES[i]).length) break;
+    }
+    b.phase = PHASES[i];
+    return beginPhase(b);
+  }
+
+  /** Enheter i aktuell fas som ännu inte agerat. */
+  const readyUnits = (b, side = b.phase) => sideOf(b, side).filter((u) => !u.acted);
+
+  /* ---------- Seger och förlust ---------- */
+  function checkEnd(b, events = []) {
+    if (b.result) return b.result;
+    const def = BATTLES[b.id];
+    const fallenProtected = (def.protect || []).find((ref) => b.units.some((u) => u.kind === 'hero' && u.ref === ref && !u.alive));
+    let result = null;
+    if (fallenProtected) result = { type: 'defeat', reason: 'protect', ref: fallenProtected };
+    else if (!sideOf(b, 'player').length && b.phase !== 'prep') result = { type: 'defeat', reason: 'wiped' };
+    else if (def.objective.type === 'boss' && b.units.some((u) => u.boss && !u.alive)) result = { type: 'victory', reason: 'boss' };
+    else if (!sideOf(b, 'enemy').length) result = { type: 'victory', reason: 'rout' };
+    if (result) {
+      b.result = result;
+      b.phase = result.type;
+      events.push({ type: 'end', result });
+    }
+    return result;
+  }
+
+  /**
+   * Skriv tillbaka resultatet till spelstatus efter seger: hjältarnas XP och
+   * utrustning, fallna (Classic: borta för alltid), belöningar, rekryter och story.
+   * Returnerar en sammanfattning för segerskärmen.
+   */
+  function applyVictory(game, b) {
+    const def = BATTLES[b.id];
+    const summary = { gold: 0, items: [], recruits: [], fallen: [], returned: [] };
+    for (const bu of b.units.filter((u) => u.side === 'player' && u.kind === 'hero')) {
+      const u = bu.u;
+      if (!bu.alive && game.mode === 'classic') {
+        delete game.roster[bu.ref];
+        game.party = game.party.filter((id) => id !== bu.ref);
+        game.fallen.push({ id: bu.ref, battle: b.id, day: game.day });
+        summary.fallen.push(bu.ref);
+        continue;
+      }
+      if (!bu.alive) summary.returned.push(bu.ref);
+      u.alive = true;
+      u.hp = G.getStats(u).hp;
+      game.roster[bu.ref] = u;
+    }
+    const gold = (def.rewards?.gold || 0) + b.rewards.gold;
+    game.gold = Math.min(9999999, game.gold + gold);
+    summary.gold = gold;
+    for (const id of [...(def.rewards?.items || []), ...b.rewards.items]) {
+      if (G.convoyAdd(game, G.makeItem(game, id))) summary.items.push(id);
+    }
+    for (const id of def.rewards?.recruit || []) {
+      if (!game.roster[id]) { G.recruit(game, id); summary.recruits.push(id); }
+    }
+    if (def.chapter === 'prologue' && (game.flags.prologueStep ?? 0) === def.step) game.flags.prologueStep = def.step + 1;
+    game.stats.battles += 1;
+    game.stats.victories += 1;
+    G.advanceTime(game);
+    game.battle = null;
+    return summary;
+  }
+
+  /** Förlust: inget från striden sparas (hjältarna i striden var kopior). */
+  function applyDefeat(game) {
+    game.stats.battles += 1;
+    game.battle = null;
+  }
+
+  FOE.battle = {
+    ATTACKS, FOLLOW_UP_SPEED, FATE_CRIT, XP,
+    createBattle, deployable, setDeployed, swapStart, refreshDeployed, startBattle, startTiles, isStart, deployed,
+    rand, trueHitChance, idxOf, posOf, inBounds, dist, tileId, terrainAt, fxAt, isWet, units, unitAt, byBid, isFoe, sideOf,
+    statsOf, maxHp, weaponOf, moveTypeOf, effectsOf, movePoints, reachable, pathTo, moveUnit, undoMove,
+    attackRange, staffRange, inRange, tilesInRange, attackTargets, healTargets, tradePartners, attackChoices,
+    threatOf, dangerZone, terrainBonus, triangleOf, forecast, fateCritMin,
+    resolveAttack, resolveHeal, usableItems, useItem, tradeItem, chestAt, openChest, onEdge, escape, wait,
+    beginPhase, nextPhase, readyUnits, checkEnd, applyVictory, applyDefeat,
+  };
+})(window.FOE = window.FOE || {});

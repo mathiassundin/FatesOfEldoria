@@ -39,14 +39,14 @@
       look: { face: 'strong', rusty: true, skin: SKIN.light, hair: '#6b4423', hairStyle: 'short', beard: 'short', outfit: '#9aa4ad', outfitStyle: 'plate', accent: '#3f6b35', eyes: '#3b5dc9' } }),
 
     C({ id: 'rowan', name: 'Rowan', epithet: 'The Wind Whisperer', classId: 'archer', element: 'wind', tags: ['calm', 'observant'],
-      recruit: 'start', rarity: null, level: 1,
+      recruit: 'story', rarity: null, level: 1,
       base: S(18, 5, 0, 8, 7, 5, 3, 2), growth: G(65, 45, 5, 60, 55, 40, 20, 25),
       signature: 'falcon_eye', startSkills: ['fleet_foot'], ranks: { bow: 'D' },
       equipment: { weapon: 'yew_bow' }, consumables: ['potion'],
       look: { face: 'young', skin: SKIN.fair, hair: '#d9b55a', hairStyle: 'long', ears: 'elf', outfit: '#3e6b3a', outfitStyle: 'leather', accent: '#8a5a2b', eyes: '#2f7a4a' } }),
 
     C({ id: 'elowen', name: 'Elowen', epithet: 'The Starsinger', classId: 'cleric', element: 'light', tags: ['kind', 'naive'],
-      recruit: 'start', rarity: null, level: 1, partner: 'malakor', musician: true,
+      recruit: 'story', rarity: null, level: 1, partner: 'malakor', musician: true,
       base: S(16, 0, 5, 4, 6, 7, 1, 7), growth: G(55, 10, 55, 40, 50, 60, 15, 55),
       signature: 'gentle_breeze', startSkills: ['life_force'], ranks: { staff: 'D' },
       equipment: { weapon: 'heal_staff', shield: 'apprentice_focus' }, consumables: ['potion'],
@@ -208,7 +208,8 @@
   ];
 
   const ROSTER_BY_ID = Object.fromEntries(ROSTER.map((c) => [c.id, c]));
-  const STARTING_PARTY = Object.freeze(['aldric', 'rowan', 'elowen']);
+  /** Spelet börjar med bara Aldric. Rowan och Elowen ansluter i prologen (designbeslut fråga 16). */
+  const STARTING_PARTY = Object.freeze(['aldric']);
   const MAX_ACTIVE_PARTY = 6;
 
   /* ---------- Kontroll vid uppstart: håll datan konsekvent ---------- */

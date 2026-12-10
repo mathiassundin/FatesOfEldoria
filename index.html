@@ -10,17 +10,23 @@
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" href="css/responsive.css">
+  <link rel="stylesheet" href="css/battle.css">
   <!-- Vanliga skript (inga moduler/fetch): spelet startar direkt från index.html utan server.
        Ordningen spelar roll. manifest.json + sw.js kopplas in av main.js endast när spelet ligger på en webbadress. -->
   <script defer src="locales/sv.js"></script>
   <script defer src="locales/data.sv.js"></script>
   <script defer src="locales/en.js"></script>
   <script defer src="locales/data.en.js"></script>
+  <script defer src="locales/story.sv.js"></script>
+  <script defer src="locales/story.en.js"></script>
   <script defer src="js/i18n.js"></script>
   <script defer src="js/data/classes.js"></script>
   <script defer src="js/data/items.js"></script>
   <script defer src="js/data/skills.js"></script>
   <script defer src="js/data/roster.js"></script>
+  <script defer src="js/data/terrain.js"></script>
+  <script defer src="js/data/enemies.js"></script>
+  <script defer src="js/data/battles.js"></script>
   <script defer src="js/game.js"></script>
   <script defer src="js/storage.js"></script>
   <script defer src="js/audio.js"></script>
@@ -28,6 +34,10 @@
   <script defer src="js/portraits.js"></script>
   <script defer src="js/dice.js"></script>
   <script defer src="js/partyScreen.js"></script>
+  <script defer src="js/battle.js"></script>
+  <script defer src="js/battleAI.js"></script>
+  <script defer src="js/battleRenderer.js"></script>
+  <script defer src="js/battleScreen.js"></script>
   <script defer src="js/main.js"></script>
 </head>
 <body data-screen="title">
@@ -241,12 +251,137 @@
         <div class="action-bar">
           <p class="gold-badge"><span class="visually-hidden" data-i18n="party.goldLabel">Guld</span><span id="party-gold"></span></p>
           <div class="action-bar__buttons">
+            <button type="button" class="btn btn--primary" id="act-battle" hidden></button>
             <button type="button" class="btn btn--green" id="act-equip"><span data-i18n="party.actEquip">Utrusta</span> <kbd class="kbd-hint">Enter</kbd></button>
             <button type="button" class="btn btn--blue" id="act-unequip"></button>
             <button type="button" class="btn btn--wood" id="act-reset" data-i18n="party.actReset">Återställ</button>
             <button type="button" class="btn btn--danger" id="act-back" data-i18n="party.actBack">Tillbaka</button>
           </div>
         </div>
+      </div>
+    </section>
+
+    <!-- ===================== Strid (konceptbild 5, 8 och 14) ===================== -->
+    <section id="screen-battle" class="screen screen--battle" aria-labelledby="battle-title" hidden>
+      <div class="battle" id="battle-root" data-phase="player">
+        <header class="battle__top">
+          <h2 id="battle-title" class="phase-banner" tabindex="-1"><span id="battle-phase">Spelarens fas</span><span class="phase-banner__sep" aria-hidden="true"> – </span><span id="battle-turn"></span></h2>
+          <div class="battle__info">
+            <p class="battle__name" id="battle-name"></p>
+            <p class="battle__objective" id="battle-objective"></p>
+            <p class="battle__clock" id="battle-clock"></p>
+          </div>
+        </header>
+
+        <div class="battle__body">
+          <div class="battle__stage">
+            <div class="battle__board" id="battle-board">
+              <canvas id="battle-canvas" class="battle__canvas" aria-hidden="true"></canvas>
+              <div class="battle__grid" id="battle-grid" role="grid" aria-labelledby="battle-grid-label" aria-describedby="battle-help"></div>
+              <p class="phase-splash" id="phase-splash" aria-hidden="true" hidden></p>
+              <div class="fate-overlay" id="fate-overlay" aria-hidden="true" hidden>
+                <div class="d20 d20--big" id="fate-die" data-state="idle">
+                  <svg viewBox="0 0 32 32" shape-rendering="crispEdges">
+                    <polygon class="d20__body" points="16,1 30,9 30,23 16,31 2,23 2,9"/>
+                    <polygon class="d20__face" points="16,6 26,22 6,22"/>
+                    <path class="d20__edges" d="M16 1 16 6M30 9 26 22M2 9 6 22M16 31 26 22M16 31 6 22M30 23 26 22M2 23 6 22M30 9 16 6M2 9 16 6" />
+                    <text class="d20__value" id="fate-value" x="16" y="19.5" text-anchor="middle">20</text>
+                  </svg>
+                </div>
+                <p class="fate-overlay__label" id="fate-label"></p>
+              </div>
+              <div class="levelup" id="levelup" aria-hidden="true" hidden>
+                <p class="levelup__title" id="levelup-title"></p>
+                <ul class="levelup__gains" id="levelup-gains" role="list"></ul>
+              </div>
+            </div>
+            <h3 id="battle-grid-label" class="visually-hidden" data-i18n="battle.gridLabel">Stridskarta</h3>
+            <p id="battle-help" class="battle__help" data-i18n="battle.help">Piltangenter eller WASD flyttar markören. Enter väljer, Esc ångrar. Z visar Danger Zone, N väljer nästa hjälte och E avslutar turen.</p>
+          </div>
+
+          <aside class="battle__side" aria-labelledby="battle-side-label">
+            <h3 id="battle-side-label" class="visually-hidden" data-i18n="battle.sideLabel">Stridspanel</h3>
+
+            <section class="panel terrain-card" aria-labelledby="terrain-name">
+              <canvas id="terrain-thumb" class="terrain-card__thumb" width="48" height="48" aria-hidden="true"></canvas>
+              <div>
+                <h4 class="terrain-card__name" id="terrain-name"></h4>
+                <p class="terrain-card__stats" id="terrain-stats"></p>
+              </div>
+            </section>
+
+            <section class="turn-order" aria-labelledby="turn-order-label">
+              <h4 class="turn-order__label" id="turn-order-label"></h4>
+              <ol class="turn-order__list" id="turn-order"></ol>
+            </section>
+
+            <section class="panel battle-unit" id="battle-unit" aria-labelledby="bu-name" hidden>
+              <div class="battle-unit__head">
+                <canvas id="bu-face" class="battle-unit__face" width="68" height="68" aria-hidden="true"></canvas>
+                <div>
+                  <h4 class="battle-unit__name" id="bu-name"></h4>
+                  <p class="battle-unit__class" id="bu-class"></p>
+                </div>
+              </div>
+              <div class="hp-bar" id="bu-hp" role="meter" aria-labelledby="bu-hp-label" aria-valuemin="0" aria-valuemax="1" aria-valuenow="1">
+                <span class="hp-bar__fill" id="bu-hp-fill"></span>
+                <span class="hp-bar__label" id="bu-hp-label"></span>
+              </div>
+              <ul class="battle-unit__stats" id="bu-stats" role="list"></ul>
+              <p class="battle-unit__weapon" id="bu-weapon"><canvas id="bu-weapon-icon" width="16" height="16" aria-hidden="true"></canvas><span id="bu-weapon-name"></span></p>
+              <p class="battle-unit__status" id="bu-status"></p>
+            </section>
+
+            <section class="panel forecast" id="forecast" aria-labelledby="fc-title" data-kind="attack" hidden>
+              <h4 id="fc-title" class="forecast__title" data-i18n="battle.fc.title">Stridsprognos</h4>
+              <div class="forecast__head">
+                <div class="forecast__side forecast__side--a"><canvas id="fc-a-face" aria-hidden="true"></canvas><span id="fc-a-name"></span></div>
+                <span class="forecast__vs" aria-hidden="true">vs</span>
+                <div class="forecast__side forecast__side--b"><span id="fc-b-name"></span><canvas id="fc-b-face" aria-hidden="true"></canvas></div>
+              </div>
+              <table class="forecast__table">
+                <thead class="visually-hidden">
+                  <tr><th scope="col" data-i18n="battle.fc.value">Värde</th><th scope="col" data-i18n="battle.fc.attacker">Anfallare</th><th scope="col" data-i18n="battle.fc.defender">Försvarare</th></tr>
+                </thead>
+                <tbody>
+                  <tr><th scope="row" data-i18n="stats.hp">HP</th><td id="fc-a-hp"></td><td id="fc-b-hp"></td></tr>
+                  <tr><th scope="row" data-i18n="battle.fc.damage">Skada</th><td id="fc-a-dmg"></td><td id="fc-b-dmg"></td></tr>
+                  <tr><th scope="row" data-i18n="battle.fc.hit">Träff</th><td id="fc-a-hit"></td><td id="fc-b-hit"></td></tr>
+                  <tr><th scope="row" data-i18n="battle.fc.crit">Crit</th><td id="fc-a-crit"></td><td id="fc-b-crit"></td></tr>
+                </tbody>
+              </table>
+              <p class="forecast__triangle" id="fc-triangle" data-state="none"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><path class="tri-up" d="M8 2l6 7h-4v5H6V9H2z"/><path class="tri-down" d="M8 14l6-7h-4V2H6v5H2z"/><path class="tri-none" d="M2 7h12v2H2z"/></svg><span></span></p>
+              <p class="forecast__notes" id="fc-notes"></p>
+              <div class="attack-only">
+                <h5 id="fc-choices-label" class="forecast__sub" data-i18n="battle.fc.chooseAttack">Välj attack</h5>
+                <div class="attack-choices" id="fc-choices" role="radiogroup" aria-labelledby="fc-choices-label"></div>
+                <button type="button" class="fate-btn" id="fc-fate" aria-pressed="false">
+                  <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><path d="M8 1l6 4v6l-6 4-6-4V5z" fill="#c98a3e"/><path d="M8 4l4 7H4z" fill="#ecbf72"/></svg>
+                  <span class="fate-btn__text"><strong id="fc-fate-label"></strong><small id="fc-fate-desc"></small></span>
+                  <kbd class="kbd-hint">F</kbd>
+                </button>
+                <div class="forecast__actions">
+                  <button type="button" class="btn btn--primary" id="fc-confirm"><span data-i18n="battle.cmd.confirmAttack">Anfall</span> <kbd class="kbd-hint">Enter</kbd></button>
+                  <button type="button" class="btn btn--small" id="fc-cancel"><span data-i18n="common.back">Tillbaka</span> <kbd class="kbd-hint">Esc</kbd></button>
+                </div>
+              </div>
+            </section>
+
+            <section class="panel battle-actions" id="battle-actions" aria-labelledby="battle-actions-title">
+              <h4 class="battle-actions__title" id="battle-actions-title"></h4>
+              <div class="battle-actions__body" id="battle-actions-body"></div>
+            </section>
+
+            <p class="gm-note battle__gm"><canvas class="gm-note__sprite" id="battle-gm-sprite" width="16" height="16" aria-hidden="true"></canvas><span id="battle-gm-text"></span></p>
+          </aside>
+        </div>
+
+        <footer class="battle__bar">
+          <button type="button" class="btn btn--small btn--wood" id="btn-danger" aria-pressed="false"><span data-i18n="battle.danger">Danger Zone</span> <kbd class="kbd-hint">Z</kbd></button>
+          <button type="button" class="btn btn--small btn--blue" id="btn-next-unit"><span data-i18n="battle.nextUnit">Nästa hjälte</span> <kbd class="kbd-hint">N</kbd></button>
+          <button type="button" class="btn btn--small btn--green" id="btn-end-turn"><span data-i18n="battle.endTurn">Avsluta turen</span> <kbd class="kbd-hint">E</kbd></button>
+          <button type="button" class="btn btn--small" id="btn-battle-menu" aria-haspopup="dialog"><span data-i18n="battle.menu.open">Meny</span> <kbd class="kbd-hint">Esc</kbd></button>
+        </footer>
       </div>
     </section>
   </main>
@@ -455,6 +590,46 @@
         <button type="submit" class="btn btn--primary" value="yes" data-i18n="common.yes">Ja</button>
       </footer>
     </form>
+  </dialog>
+
+  <!-- ===================== Dialogscen (prologen) ===================== -->
+  <dialog id="scene-dialog" class="dialog scene" aria-labelledby="scene-speaker" aria-describedby="scene-text">
+    <div class="scene__inner">
+      <canvas id="scene-portrait" class="scene__portrait" width="128" height="128" aria-hidden="true"></canvas>
+      <div class="scene__body">
+        <h2 id="scene-speaker" class="scene__speaker"></h2>
+        <p id="scene-text" class="scene__text"></p>
+        <footer class="scene__footer">
+          <span class="scene__progress" id="scene-progress"></span>
+          <button type="button" class="btn btn--small" id="scene-skip" data-i18n="battle.scene.skip">Hoppa över</button>
+          <button type="button" class="btn btn--primary" id="scene-next"><span data-i18n="battle.scene.next">Fortsätt</span> <kbd class="kbd-hint">Enter</kbd></button>
+        </footer>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ===================== Stridens resultat ===================== -->
+  <dialog id="result-dialog" class="dialog dialog--small result" aria-labelledby="result-title" aria-describedby="result-text">
+    <div class="dialog__inner">
+      <h2 id="result-title" class="result__title"></h2>
+      <p id="result-text"></p>
+      <ul id="result-list" class="result__list" role="list"></ul>
+      <footer class="dialog__footer" id="result-actions"></footer>
+    </div>
+  </dialog>
+
+  <!-- ===================== Stridsmeny ===================== -->
+  <dialog id="battle-menu" class="dialog dialog--small" aria-labelledby="battle-menu-title">
+    <div class="dialog__inner">
+      <h2 id="battle-menu-title" data-i18n="battle.menu.title">Stridsmeny</h2>
+      <ul class="battle-menu__list" role="list">
+        <li><button type="button" class="btn btn--primary" data-bmenu="resume" data-i18n="battle.menu.resume">Fortsätt striden</button></li>
+        <li><button type="button" class="btn" data-bmenu="guide" data-i18n="menu.codex">Spelguide</button></li>
+        <li><button type="button" class="btn" data-bmenu="settings" data-i18n="menu.settings">Inställningar</button></li>
+        <li><button type="button" class="btn" data-bmenu="restart" data-i18n="battle.menu.restart">Börja om striden</button></li>
+        <li><button type="button" class="btn btn--danger" data-bmenu="title" data-i18n="battle.menu.toTitle">Spara och gå till huvudmenyn</button></li>
+      </ul>
+    </div>
   </dialog>
 
   <noscript><p class="noscript">Fates of Eldoria requires JavaScript. / Fates of Eldoria kräver JavaScript.</p></noscript>

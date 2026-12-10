@@ -14,7 +14,7 @@ const { audio } = FOE;
 const { TitleScene, GameMasterPortrait, getSprites, drawItemIcon } = FOE.renderer;
 const { rollDie, travelOutcome, animateD20 } = FOE.dice;
 
-const APP_VERSION = '0.2.2';
+const APP_VERSION = '0.3.0';
 const isHosted = location.protocol === 'http:' || location.protocol === 'https:';
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -29,6 +29,7 @@ const state = {
   speech: null,        // funktion som returnerar spelledarens aktuella replik (översätts om vid språkbyte)
   partySpeech: null,
   playClock: performance.now(),
+  returnToBattle: false, // truppskärmen öppnad från Battle Prep
 };
 
 let scene;
@@ -64,6 +65,7 @@ function applySettings() {
   const reduced = prefersReducedMotion();
   scene?.setReducedMotion(reduced);
   if (gm) gm.reducedMotion = reduced;
+  FOE.battleScreen?.render();
 }
 
 function updateSetting(key, value) {
@@ -79,7 +81,8 @@ function changeLanguage(lang) {
   renderSpeech();
   renderMenu();
   renderSavePanel();
-  if (state.screen === 'party') FOE.partyScreen.render();
+  if (state.screen === 'party') { FOE.partyScreen.render(); renderBattleButton(); }
+  if (state.screen === 'battle') FOE.battleScreen.render();
 }
 
 /* ---------- Spelstatus och auto-save ---------- */
@@ -297,6 +300,7 @@ async function importSave(file) {
   renderMenu();
   renderSavePanel();
   if (state.screen === 'party') FOE.partyScreen.open();
+  if (state.screen === 'battle') showScreen('title');
   say(() => t('gm.imported'));
   sayParty(() => t('gm.imported'));
 }
@@ -310,7 +314,7 @@ async function deleteSave() {
   announce(t('save.deleted'));
   renderMenu();
   renderSavePanel();
-  if (state.screen === 'party') showScreen('title');
+  if (state.screen === 'party' || state.screen === 'battle') showScreen('title');
 }
 
 /* ---------- Spelledaren ---------- */
@@ -388,10 +392,12 @@ async function rollTravelDie() {
 
 /* ---------- Skärmar ---------- */
 function showScreen(name) {
+  const leaving = state.screen;
   state.screen = name;
   document.body.dataset.screen = name;
   $('#screen-title').hidden = name !== 'title';
   $('#screen-party').hidden = name !== 'party';
+  $('#screen-battle').hidden = name !== 'battle';
   $('#btn-to-title').hidden = name === 'title';
 
   if (name === 'title') {
@@ -401,9 +407,68 @@ function showScreen(name) {
   } else {
     scene.stop();
   }
-  if (name === 'party') FOE.partyScreen.open();
+  if (leaving === 'battle' && name !== 'battle') FOE.battleScreen.close();
+  if (name !== 'party') state.returnToBattle = false;
+  if (name === 'party') {
+    FOE.partyScreen.open();
+    renderBattleButton();
+  }
+  if (name === 'battle') FOE.battleScreen.open();
   $('#main').scrollTop = 0;
   $('#screen-party').scrollTop = 0;
+}
+
+/* ---------- Strid och story (steg 3) ---------- */
+/** Starta en strid: skapa den, spara och visa stridsskärmen (introt spelas där). */
+function startBattle(battleId) {
+  if (!state.game || !battleId) return;
+  state.game.battle = FOE.battle.createBattle(state.game, battleId);
+  persist();
+  showScreen('battle');
+}
+
+/** Lämna stridsskärmen: till truppen (efter seger) eller huvudmenyn (sparat). */
+function exitBattle(dest, reason) {
+  persist();
+  if (dest === 'party') {
+    sayParty(() => t(reason === 'prologueDone' ? 'gm.prologueDone' : 'gm.party'));
+    showScreen('party');
+    $('#party-title').focus();
+    return;
+  }
+  showScreen('title');
+  $('.main-menu button:not([hidden])')?.focus();
+}
+
+/** Knappen "Till strid" på truppskärmen: pågående strid, Battle Prep eller nästa storystrid. */
+function renderBattleButton() {
+  const btn = $('#act-battle');
+  const g = state.game;
+  const next = g && (g.battle ? 'resume' : FOE.game.nextStoryBattle(g) ? 'story' : null);
+  btn.hidden = !next;
+  if (!next) return;
+  btn.textContent = state.returnToBattle ? t('battle.toPrep') : t(next === 'resume' ? 'battle.resume' : 'battle.continueStory');
+}
+
+function onBattleButton() {
+  const g = state.game;
+  if (!g) return;
+  audio.play('confirm');
+  if (g.battle) {
+    if (state.returnToBattle) FOE.battleScreen.refreshFromRoster();
+    showScreen('battle');
+  } else {
+    startBattle(FOE.game.nextStoryBattle(g));
+  }
+}
+
+/** Battle Prep → förrådskistan (truppskärmen) och tillbaka. */
+function openConvoyFromBattle() {
+  showScreen('party');
+  state.returnToBattle = true;
+  renderBattleButton();
+  sayParty(() => t('gm.prep'));
+  $('#party-title').focus();
 }
 
 function renderMenu() {
@@ -436,9 +501,8 @@ function bindNewGameDialog() {
     audio.play('levelUp');
     announce(t('newGame.started', { mode: t(`modes.${mode}`) }));
     sayParty(() => t('gm.newGame'));
-    showScreen('party');
-    FOE.partyScreen.selectHero(state.game.party[0], { silent: true });
-    $('#party-title').focus();
+    // Prologen börjar direkt: Aldric ensam på vägen till Alderford (designbeslut fråga 16)
+    startBattle(FOE.game.nextStoryBattle(state.game));
   });
   return () => {
     $('#newgame-overwrite').hidden = !state.game;
@@ -451,14 +515,21 @@ function bindNewGameDialog() {
 function continueGame() {
   if (!state.game) return;
   audio.play('confirm');
-  sayParty(() => t('gm.welcomeBack'));
+  if (state.game.battle) {
+    showScreen('battle');
+    return;
+  }
+  sayParty(() => t(FOE.game.nextStoryBattle(state.game) ? 'gm.prologueNext' : 'gm.welcomeBack'));
   showScreen('party');
   $('#party-title').focus();
 }
 
+let openSettingsDialog = () => {};
+
 function bindMainMenu() {
   const menu = $('.main-menu');
   const openSettings = bindSettingsDialog();
+  openSettingsDialog = openSettings;
   const openNewGame = bindNewGameDialog();
 
   menu.addEventListener('click', (e) => {
@@ -503,17 +574,20 @@ function bindMainMenu() {
     if (!state.settings.muted) audio.play('confirm');
   });
   $('#btn-roll').addEventListener('click', rollTravelDie);
+  $('#act-battle').addEventListener('click', onBattleButton);
   $('#import-file').addEventListener('change', (e) => {
     const file = e.target.files[0];
     e.target.value = '';
     if (file) importSave(file); // ingen fil = spelaren avbröt filväljaren
   });
 
-  // Esc på truppskärmen leder tillbaka till huvudmenyn (dialoger hanterar sin egen Esc)
+  // Esc på truppskärmen leder tillbaka till huvudmenyn – eller till Battle Prep
+  // om spelaren kom från en strid (dialoger hanterar sin egen Esc)
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && state.screen === 'party' && !document.querySelector('dialog[open]')) {
       e.preventDefault();
-      $('#btn-to-title').click();
+      if (state.returnToBattle) onBattleButton();
+      else $('#btn-to-title').click();
     }
   });
 }
@@ -613,9 +687,25 @@ function boot() {
     getGame: () => state.game,
     onChange: persist,
     announce,
-    onBack: () => $('#btn-to-title').click(),
+    onBack: () => (state.returnToBattle ? onBattleButton() : $('#btn-to-title').click()),
   });
   sayParty(() => t('gm.party'));
+
+  const battleGm = $('#battle-gm-sprite').getContext('2d');
+  battleGm.imageSmoothingEnabled = false;
+  battleGm.drawImage(getSprites().gm.idle.canvas, 0, 0);
+  FOE.battleScreen.init({
+    getGame: () => state.game,
+    persist,
+    announce,
+    settings: () => state.settings,
+    reducedMotion: prefersReducedMotion,
+    startBattle,
+    exit: exitBattle,
+    openConvoy: openConvoyFromBattle,
+    openSettings: (tab) => openSettingsDialog(tab),
+    confirm: confirmDialog,
+  });
 
   applySettings();
   bindMainMenu();

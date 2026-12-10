@@ -185,5 +185,15 @@ Object.assign(window.FOE.locales.sv, {
     "seraphina": { "bio": "En dramatisk magiker som gärna håller långa tal om ljusets och eldens renande kraft innan hon kastar eldklot. Trots sin teatraliska framtoning har hon ett hjärta av guld och använder sina varma lågor för att hålla laget varmt under kalla nätter i The Wild Peaks." },
     "orin": { "bio": "En tystlåten väktare som red ut från Oakhaven för att spåra upp sin försvunne mentor. Han och hans stridshäst, Granite, rör sig som en enda enhet och plöjer rakt igenom fiendens led med kraften av ett jordskred." },
     "nyx": { "bio": "En gåtfull ryttare klädd i stjärnbeströdda kläder som dyker upp under nattliga expeditioner. Nyx påstår att hon har sett hela gillets öde utskrivet i natthimlen – inklusive varje tärningskast – och följer med för att se om de lyckas trotsa stjärnorna." }
+  },
+  "terrain": {
+    "grass": "Gräs", "road": "Väg", "forest": "Skog", "mountain": "Berg", "ruin": "Ruin", "fort": "Fort",
+    "puddle": "Vattenpöl", "bridge": "Bro", "water": "Vatten", "wall": "Mur", "chest": "Gräs"
+  },
+  "tileFx": {
+    "wet": "Blöt", "burning": "Brinner (rökridå)", "lit": "Helgad mark", "shadow": "Skugga", "stone": "Stenbarriär"
+  },
+  "enemies": {
+    "bandit": "Bandit", "sellsword": "Legosoldat", "poacher": "Tjuvskytt", "cutpurse": "Ficktjuv", "hedge_mage": "Häxmagiker"
   }
 });

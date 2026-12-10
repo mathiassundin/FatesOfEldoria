@@ -31,11 +31,14 @@ window.FOE.locales.en = {
       "Ah, fresh heroes. Pick a die, any die. No, not that one – that one is cursed.",
       "Sir Aldric has already dropped his helmet in the soup. Tonight's campaign is off to a promising start."
     ],
-    "newGame": "A new adventure! The heroes gather in Oakhaven. I'm still drawing the world map, so meanwhile you can look over the party.",
+    "newGame": "A new adventure! It all begins on the road to Alderford.",
     "welcomeBack": "Welcome back! The party is waiting in Oakhaven, right where you left it.",
     "imported": "A save from distant lands! I've copied it into the campaign book.",
     "party": "Do peek into the convoy. Pip swears he hasn't been in it.",
-    "loadFailed": "The campaign book can't be read. Someone spilled mead on it, I suspect."
+    "loadFailed": "The campaign book can't be read. Someone spilled mead on it, I suspect.",
+    "prologueNext": "The prologue isn't over yet! Press \"Continue the prologue\" when the party is ready.",
+    "prologueDone": "Well fought! The prologue is over and the party has gathered in Oakhaven. I'm still drawing the world map.",
+    "prep": "The convoy is open. Hand out potions and weapons, then head back to the preparations."
   },
   "dice": {
     "rollD20": "Roll D20",
@@ -278,12 +281,334 @@ window.FOE.locales.en = {
     "bowTitle": "Bows",
     "bowText": "Bows shoot at 2–3 tiles and deal 3x weapon damage to flying units, but cannot counterattack at 1 tile.",
     "fateTitle": "Fate Die (D20)",
-    "fateText": "Every hero has 1 charge per battle. A natural 20 gives +50% damage and a guaranteed double attack. A 1 is a fumble: the weapon is dropped.",
+    "fateText": "Every hero has 1 charge per battle. Roll before you attack. A 20 means a sure hit, +50% damage and a guaranteed double attack. 2–19 is added to hit and crit. A 1 is a fumble: the weapon is dropped and the next turn is spent picking it up.",
     "travelTitle": "The travel die",
     "travelText": "When the party travels, a D20 is rolled: 1–4 ambush, 5–10 event, 11–16 calm journey and 17–20 lucky find.",
     "levelTitle": "Levels and class change",
     "levelText": "100 XP grants a new level. From level 10 a hero can change to a Tier 2 class with a Master Seal. At level 20, XP stops until the class change is made. The level cap is 40.",
     "more": "The full game guide will be expanded in a later step."
+  },
+  "battle": {
+    "gridLabel": "Battle map",
+    "sideLabel": "Battle panel",
+    "help": "Arrow keys or WASD move the cursor. Enter selects, Esc undoes. Z shows the Danger Zone, N selects the next hero and E ends the turn.",
+    "danger": "Danger Zone",
+    "nextUnit": "Next hero",
+    "endTurn": "End turn",
+    "endTurnConfirm": "{count} hero(es) have not acted. End the turn anyway?",
+    "resume": "Resume battle",
+    "continueStory": "Continue the prologue",
+    "toPrep": "Back to battle preparations",
+    "pct": "{value}%",
+    "lv": "Lv {level}",
+    "hpOf": "HP {hp}/{max}",
+    "boss": "Boss",
+    "chest": "Treasure chest",
+    "gold": "{gold} G",
+    "turn": "Turn {turn}",
+    "turnsLeft": "{turns} turn(s) left",
+    "noBonus": "No terrain bonus",
+    "impassable": "Impassable",
+    "terrainDef": "DEF +{value}",
+    "terrainAvoid": "AVOID +{value}%",
+    "terrainHeal": "Heals {value}% HP per turn",
+    "fateLeft": "Fate Dice: {count}",
+    "levelUp": "{name} reaches level {level}!",
+    "phases": {
+      "prep": "Preparations",
+      "player": "Player Phase",
+      "ally": "Ally Phase",
+      "enemy": "Enemy Phase",
+      "victory": "Victory",
+      "defeat": "Defeat"
+    },
+    "sides": {
+      "player": "hero",
+      "ally": "ally",
+      "enemy": "enemy"
+    },
+    "status": {
+      "stunned": "stunned",
+      "dropped": "has dropped their weapon",
+      "loot": "carrying stolen goods",
+      "done": "has acted"
+    },
+    "ai": {
+      "aggressive": "Attacks",
+      "guard": "Guards their post",
+      "boss": "Never leaves their post",
+      "healer": "Healer",
+      "thief": "Thief – after chests"
+    },
+    "objective": {
+      "rout": "Goal: defeat all enemies.",
+      "boss": "Goal: defeat {boss}.",
+      "protect": "{names} must not fall."
+    },
+    "turnOrder": {
+      "player": "Your party",
+      "ally": "Allies",
+      "enemy": "Enemies"
+    },
+    "cell": {
+      "start": "starting tile",
+      "move": "can move here",
+      "attack": "in range",
+      "target": "can be attacked",
+      "heal": "can be healed",
+      "danger": "within enemy reach"
+    },
+    "actions": {
+      "title": "Orders",
+      "commands": "Commands",
+      "chooseTarget": "Choose a target",
+      "chooseHeal": "Choose who to heal"
+    },
+    "hint": {
+      "idle": "Select a hero on the map. Select an enemy to see how far it reaches.",
+      "wait": "Please wait…",
+      "move": "Choose a blue tile to move to, or an enemy in red to attack right away.",
+      "target": "Choose a target. Choose the same target again, press Enter or Attack to strike.",
+      "heal": "Choose a wounded friend. Choose them again or press Enter to heal.",
+      "over": "The battle is over."
+    },
+    "cmd": {
+      "stay": "Stay here",
+      "undo": "Undo move",
+      "attack": "Attack",
+      "fate": "Fate Dice ({count})",
+      "heal": "Heal",
+      "item": "Item",
+      "trade": "Trade",
+      "chest": "Open chest",
+      "wait": "Wait",
+      "confirmHeal": "Heal",
+      "confirmAttack": "Attack"
+    },
+    "choice": {
+      "standard": "Standard Strike",
+      "bash": "Shield Bash"
+    },
+    "choiceDesc": {
+      "standard": "1x damage · {dmg} damage, hit {hit}%",
+      "bash": "0.7x damage, −15% hit, stuns for 1 turn · {dmg} damage, hit {hit}%",
+      "element": "1.4x damage, {element} element, costs 1 Fate Die · {dmg} damage, hit {hit}%"
+    },
+    "choiceBlocked": {
+      "range": "Only at a range of 1 tile.",
+      "fate": "Requires 1 Fate Die."
+    },
+    "strike": {
+      "fire": "Flame Strike",
+      "water": "Tide Strike",
+      "wind": "Gale Strike",
+      "earth": "Stone Strike",
+      "light": "Holy Strike",
+      "dark": "Shadow Strike"
+    },
+    "fc": {
+      "title": "Combat forecast",
+      "value": "Value",
+      "attacker": "Attacker",
+      "defender": "Defender",
+      "damage": "Damage",
+      "hit": "Hit",
+      "crit": "Crit",
+      "chooseAttack": "Select attack",
+      "advantage": "{a} > {b}: advantage",
+      "disadvantage": "{a} > {b}: disadvantage",
+      "neutral": "No weapon triangle advantage",
+      "noCounter": "{name} cannot strike back.",
+      "effective": "Effective: 3x weapon damage!",
+      "vantage": "{name} strikes first (Vantage).",
+      "fate": "Fate Dice ({count} left)",
+      "fateDesc": "Roll {min} or more: sure hit, +50% damage and a double attack. 2–{below}: +the roll to hit and crit. 1: fumble.",
+      "heal": "Heals {amount} HP"
+    },
+    "fate": {
+      "rolling": "{name} rolls the Fate Die…",
+      "result": "The die shows {roll}.",
+      "crit": "CRITICAL D20! Sure hit, +50% damage and a double attack!",
+      "boon": "Fate's favour: +{roll} to hit and crit.",
+      "fumble": "FUMBLE! {name} drops their weapon.",
+      "rerolled": "(Cardsharp: a 1 was rerolled.)"
+    },
+    "float": {
+      "miss": "Miss",
+      "fumble": "Fumble!",
+      "effective": "Effective!",
+      "saved": "God's Will!",
+      "stun": "Stunned!",
+      "stunned": "Stunned",
+      "pickup": "Picks up weapon",
+      "xp": "+{xp} XP",
+      "broken": "Weapon broke!"
+    },
+    "say": {
+      "selected": "{name} selected. {mov} movement.",
+      "inspect": "Showing how far {name} reaches.",
+      "inspectOff": "Range hidden.",
+      "alreadyActed": "{name} has already acted this turn.",
+      "outOfReach": "{name} cannot be reached this turn.",
+      "commands": "{name}: {list}.",
+      "targets": "{count} possible targets.",
+      "waited": "{name} waits.",
+      "noUndo": "The move cannot be undone after a trade.",
+      "undo": "{name} moves back.",
+      "choice": "{name}: {dmg} damage, hit {hit}%.",
+      "noFate": "No Fate Dice left.",
+      "fateOn": "The Fate Die will be rolled before the attack.",
+      "fateOff": "The Fate Die is saved.",
+      "allDone": "All heroes have acted.",
+      "dangerOn": "Danger Zone on: {count} tiles are within enemy reach.",
+      "dangerOff": "Danger Zone off.",
+      "phase": {
+        "player": "Player phase, turn {turn}.",
+        "ally": "Ally phase, turn {turn}.",
+        "enemy": "Enemy phase, turn {turn}."
+      },
+      "fumble": "{name} fumbles and drops their weapon!",
+      "strike": {
+        "hit": "{a} hits {b}: {dmg} damage, {hp}/{max} HP left.",
+        "crit": "Critical hit! {a} deals {dmg} damage to {b}, {hp}/{max} HP left.",
+        "miss": "{a} misses {b}."
+      },
+      "stun": "{name} is stunned and loses their next turn.",
+      "resonance": {
+        "fire": "The undergrowth catches fire!",
+        "water": "The ground around becomes wet.",
+        "wind": "Lightning spreads across the wet tiles!",
+        "earth": "A stone barrier rises from the ground.",
+        "light": "The ground beneath {name} becomes hallowed.",
+        "dark": "A shadow falls over the target."
+      },
+      "damage": {
+        "burning": "{name} is burned: {amount} damage, {hp} HP left.",
+        "chain": "Lightning strikes {name}: {amount} damage, {hp} HP left."
+      },
+      "heal": {
+        "staff": "{from} heals {name}: +{amount} HP ({hp}).",
+        "item": "{name} uses {item}: +{amount} HP ({hp}).",
+        "fort": "The fort heals {name}: +{amount} HP.",
+        "tile": "{name} is healed: +{amount} HP.",
+        "skill": "{from} heals {name}: +{amount} HP.",
+        "drain": "{name} drains {amount} HP."
+      },
+      "item": "{name} uses {item}.",
+      "defeated": "{name} is defeated.",
+      "fallen": "{name} has fallen!",
+      "xp": "{name} gains {xp} XP.",
+      "rank": "{name} reaches rank {rank} in {type}.",
+      "broken": "{name}'s {item} broke.",
+      "chest": "{name} opens the chest: {loot}.",
+      "chestStolen": "{name} steals the chest's contents: {loot}!",
+      "loot": "{name} recovers the stolen goods: {loot}.",
+      "escape": "{name} flees the battlefield with the loot!",
+      "fateGain": "{name} steals a Fate Die.",
+      "stunned": "{name} is stunned and skips the turn.",
+      "pickup": "{name} picks up their weapon.",
+      "spawn": "{name} appears at {cell}!",
+      "victory": "Victory!",
+      "defeat": "Defeat…"
+    },
+    "gm": {
+      "playerPhase": [
+        "Your turn! Think it through – or charge right in. That works too, sometimes.",
+        "The dice are warm. What do you do?",
+        "Remember: blue moves, red fights. It's in the rulebook. Page three."
+      ],
+      "enemyPhase": [
+        "Now it's my villains' turn. Mwahaha. Excuse me.",
+        "The enemy moves. I roll for them – completely impartially, of course.",
+        "The bandits confer. It sounds mostly like grunting."
+      ],
+      "fateCrit": [
+        "A natural twenty! That's going in the chronicle.",
+        "TWENTY! Someone's buying mead tonight."
+      ],
+      "fateBoon": [
+        "Fate smiles – a little. It goes a long way.",
+        "Not a twenty, but the die is in your mood."
+      ],
+      "fumble": [
+        "Whoops! {name} dropped their weapon. It's in the rules, but I never thought anyone would roll a 1.",
+        "A one! {name} will spend next turn searching under the bushes."
+      ],
+      "crit": [
+        "Critical hit! I heard that all the way behind my screen.",
+        "Bang! Triple damage. The bandit regrets his life choices."
+      ],
+      "heroFallen": [
+        "{name} falls! Don't worry – in Casual, {name} returns after the battle."
+      ],
+      "heroFallenClassic": [
+        "{name} falls… In Classic, that is forever. I'll light a candle by the campfire."
+      ],
+      "bossDown": [
+        "{name} staggers! The leader is defeated."
+      ],
+      "thiefEscaped": [
+        "The thief got away with the loot. He'll be bragging about this in every tavern."
+      ]
+    },
+    "prep": {
+      "title": "Preparations",
+      "intro": "Choose up to {max} heroes and place them on the blue starting tiles. Press Start battle when you're ready.",
+      "required": "must join",
+      "cannotRemove": "{name} must take part in this battle.",
+      "errors": {
+        "required": "That hero must take part.",
+        "full": "Only {max} heroes can take part.",
+        "missing": "That hero is not in the party.",
+        "notPrep": "The battle has already begun."
+      },
+      "swapHint": "Swap places: select a hero on the map, then a blue tile.",
+      "pickTile": "Choose a blue starting tile for {name}.",
+      "moved": "{name} now stands on {cell}.",
+      "convoy": "Convoy",
+      "start": "Start battle"
+    },
+    "trade": {
+      "empty": "(empty slot)",
+      "give": "Give {item} to {name}",
+      "done": "{from} gives {item} to {to}.",
+      "full": "{name} has no free slots."
+    },
+    "scene": {
+      "next": "Continue",
+      "skip": "Skip",
+      "progress": "{n} / {total}"
+    },
+    "result": {
+      "victory": "Victory!",
+      "defeat": "Defeat",
+      "gold": "+{gold} G",
+      "item": "Item: {item}",
+      "recruit": "{name}, {epithet}, joins the party!",
+      "returned": "{name} fell but returns (Casual).",
+      "fallen": "{name} fell and is gone forever (Classic).",
+      "text": {
+        "next": "Well fought! The next battle awaits.",
+        "done": "The prologue is complete. The party gathers in Oakhaven."
+      },
+      "nextBattle": "To the next battle",
+      "toParty": "To the party",
+      "retry": "Try again",
+      "toTitle": "To the main menu"
+    },
+    "defeat": {
+      "aldric": "Sir Aldric hits the ground with a clonk. The campaign can't go on without him – we'll reroll and try again.",
+      "elowen": "The priestess has fallen, and the star chart is lost. We rewind and try again.",
+      "wiped": "The whole party has fallen. The Game Master gathers up the dice for another try."
+    },
+    "menu": {
+      "open": "Menu",
+      "title": "Battle menu",
+      "resume": "Resume battle",
+      "restart": "Restart battle",
+      "restartConfirm": "Restart the battle from the beginning? Everything that has happened in it will be lost.",
+      "toTitle": "Save and go to the main menu"
+    }
   },
   "confirm": {
     "title": "Confirm"

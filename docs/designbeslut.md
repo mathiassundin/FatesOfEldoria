@@ -114,11 +114,34 @@ Specen lämnar de här punkterna öppna. Värdena finns i `js/data/` och `js/gam
 | Smide | Uppgradering +1 till +5 ger +1 Mt och +5 Crit per nivå och kostar 100 G × nivån plus malm. +4 och +5 kräver även **Månsilver** (*Moonsilver*, specens *mithril*). |
 | Signatur-skills | **Tärningstjuv (Pip):** stjäl 1 laddning av Ödets Tärning när han besegrar en fiende och får +3 på DC-slag för att smyga och dyrka lås. |
 | Utbytbara skills | **Riddarens Stolthet** (låses upp vid Level 20): +2 skada och +2 DEF vid full HP. **Guds Vilja** (låses upp vid uppgradering): överlever ett dödligt slag med 1 HP en gång per strid. **Element-skills** låses upp vid Level 5 för hjältar med det elementet. |
-| Rekrytering | Pris efter sällsynthet: Brons 150 G, Silver 400 G och Guld 900 G. Startkassan är 500 G. Startgruppen är tills vidare Aldric, Rowan och Elowen. Från steg 3 börjar man med bara Aldric (se fråga 16). |
+| Rekrytering | Pris efter sällsynthet: Brons 150 G, Silver 400 G och Guld 900 G. Startkassan är 500 G. Spelet börjar med **bara Aldric**. Rowan och Elowen ansluter genom prologen (fråga 16) och har `recruit: 'story'` i rostern, så de kan inte köpas på tavernan. |
 | Startutrustning | Varje hjälte börjar **bara** med sitt vapen, sin sköld eller sitt fokus (om hjälten har en) och **en läkedryck**. Ingen rustning, ring eller halsband. Förrådskistan börjar med 2 läkedrycker och inga material. Resten köps, smids eller hittas. |
 | Karaktärsvyn | Följer konceptbild 7 (Utrustning: stort porträtt med namnplatta, helfigur och stats till vänster) och 12 (Färdigheter: kompakt kort med porträtt, EXP, figur och HP/STR/DEF/SPD samt aktiva skills till vänster, tillgängliga skills till höger). Första klicket på ett föremål eller en skill väljer och visar info, andra klicket eller **Utrusta** utrustar. **Ta av/Avaktivera** tömmer vald plats. **Återställ** ångrar allt sedan vyn öppnades. |
-| Sparfil | Spelets tillstånd (`gameState`) är ren JSON. Autosave sparas i `localStorage` med en backup av förra sparningen. Exporterade filer har formatet `fates-of-eldoria-save`, version 1, och valideras innan de laddas. Äldre versioner migreras och nyare avvisas. |
+| Sparfil | Spelets tillstånd (`gameState`) är ren JSON. Autosave sparas i `localStorage` med en backup av förra sparningen. Exporterade filer har formatet `fates-of-eldoria-save`, version 2 sedan steg 3, och valideras innan de laddas. Äldre versioner migreras och nyare avvisas. |
 | Inställningar | Ändringar syns direkt. **Spara & stäng** behåller dem, medan **Tillbaka** och Esc ångrar allt som ändrats sedan dialogen öppnades. |
+
+## 3.2 Beslut tagna i steg 3 (stridsmotor och prolog)
+
+Specen lämnar de här punkterna öppna. Värdena finns i `js/battle.js`, `js/battleAI.js` och `js/data/`.
+
+| Område | Beslut |
+|---|---|
+| Träff och crit | Träff slås med **två slag (2RN)**, som i Fire Emblem, så 80 % träffar i praktiken oftare och 20 % mer sällan. Träff = egen Hit − motståndarens Avoid. Crit = egen Crit − motståndarens LCK. En crit ger **3x skada**. |
+| Dubbelattack | Den som har **minst 4 mer SPD** slår två gånger. |
+| Vapen- och magitriangeln | Övertag ger **+20 träff och +20 % skada**, underläge lika mycket minus. Prognosen visar pil och text. |
+| Bågar och flygare | Bågar gör **3x vapenskada** mot flygande enheter. Räckviddsavdragen för natt och regn följer regel 3. **Flygande enheter får ingen terrängbonus.** |
+| Terräng | Skog DEF +1, Avoid +20. Berg DEF +2, Avoid +30, kostar 3 för fotfolk och är stängt för ryttare och tungt rustade. Ruin DEF +2, Avoid +15. **Fort** DEF +2, Avoid +20 och helar 10 % HP i början av fasen. Pölar räknas som blöta rutor. Vatten är bara öppet för flygare. |
+| Attackval (2–3 st.) | **Standardslag:** 1x skada. **Sköldstöt:** 0,7x skada, −15 träff, bedövar målet 1 tur. Kräver sköld och avstånd 1. **Elementslag:** 1,4x skada med hjältens element och kostar 1 laddning av Ödets Tärning. |
+| Ödets Tärning | Varje hjälte har **1 laddning per strid** (fler med skills och föremål). Slaget görs före anfallet. **20 eller mer:** säker träff, +50 % skada och garanterad dubbelattack (fråga 12). **2–19:** slaget läggs på både träff och crit. **1:** fummel. Vapnet tappas och nästa tur går åt att plocka upp det. *Fate Focus* utökar crit-intervallet med 1 steg per 5 %. Bägaren öl (regel 7) gör samma sak via `fateCritBonus`. |
+| Elementresonans | Ett elementslag lämnar spår på målets ruta. **Vatten** gör rutan blöt i 3 turer. **Vind** sprider halv skada längs sammanhängande blöta rutor. **Eld** sätter rutan i brand i 2 turer: +30 Avoid, men 3 skada per tur. **Ljus** helar 3 HP per tur i 3 turer. **Mörker** ger −15 Avoid i 2 turer. **Jord** gör rutan till sten som blockerar i 2 turer. |
+| XP | Träff 20 ± 2 per nivåskillnad (15–30). Besegrad fiende 70 ± 5 per nivåskillnad (60–100), +20 för en boss. Miss 5. Läkning 20. Vapen-EXP: 2 per anfall och 3 per stavanvändning. |
+| Faser | Spelarfas → allierad fas (om det finns allierade) → fiendefas, sedan ny tur. Vinstvillkor: **besegra alla** eller **besegra bossen**. Hjältar som inte får falla anges per strid. |
+| Fiendens AI | **Aggressiv:** går mot bästa målet. **Vakt:** står still tills någon kommer inom räckhåll eller en viss tur nås. **Boss:** rör sig aldrig. **Helare:** håller sig undan hot, söker terrängskydd och går bara mot sårade vänner. **Tjuv:** tar kistor och flyr via kartkanten. |
+| Battle Prep | Före striden väljer man vilka hjältar som är med och byter startrutor. Förrådskistan går att öppna. Steget hoppas över när bara en hjälte kan vara med. |
+| Förlust och Classic | Vid förlust startar striden om från början. Hjältarna har kvar sina värden från innan striden. I **Classic** är fallna hjältar borta för gott efter en vunnen strid, och menyvalet *Starta om striden* visas inte förrän striden är över. |
+| Sparning mitt i strid | Stridens hela tillstånd sparas i `gameState.battle`, även slumpgeneratorn (mulberry32), så en omladdning kan inte slå om ett slag. Sparfilens version höjdes till 2. Äldre sparfiler räknas som att prologen redan är spelad. |
+| Prologen | **Prolog I: Vägen till Alderford** (12x8, dag): Aldric ensam mot banditer, förstärkning tur 2. Rowan ansluter. **Prolog II: Skogsruinen** (12x9, skymning): Aldric och Rowan undsätter Elowen, som står på ett fort. Bossen är Varn. Elowen får inte falla. Elowen ansluter, och truppen samlas i Oakhaven. Dialogscenerna står i `locales/story.*.js`. |
+| Tillgänglighet på kartan | Ett osynligt rutnät (`role="grid"`) ligger över canvasen, så varje ruta har en text med koordinat, enhet och terräng. Tangentbord: pilar/WASD, Enter, Esc, Z (Danger Zone), N (nästa hjälte), E (avsluta turen), 1/2/3 (attackval), F (Ödets Tärning). Händelser läses upp via `aria-live`. |
 
 ## 4. Avgränsningar i genomförandet
 
@@ -131,7 +154,7 @@ Specen lämnar de här punkterna öppna. Värdena finns i `js/data/` och `js/gam
 
 1. ~~Grund & titelskärm~~ ✅
 2. ~~Speldata och tema~~ ✅ Roster (25), klasser i Tier 1/2, vapen (inklusive bågar, böcker och stavar), vapenranker, skills, föremål och recept samt sparfunktion (`gameState`, autosave, export/import av `.json`). Gränssnittet har trä- och pergamenttema, och truppskärmen har utrustning och skills.
-3. **Stridsmotor och prolog:** rutnät, faser, vapen- och magitriangeln, 2–3 attackval, Ödets Tärning, stridsprognos, Danger Zone och AI. **Prologen** består av två introstrider: man börjar med bara Aldric, Rowan ansluter efter första striden och Elowen efter den andra (fråga 16).
+3. ~~Stridsmotor och prolog~~ ✅ Rutnät, faser, vapen- och magitriangeln, 2–3 attackval, Ödets Tärning, stridsprognos, Danger Zone och AI. **Prologen** består av två introstrider: man börjar med bara Aldric, Rowan ansluter efter första striden och Elowen efter den andra (fråga 16). Se avsnitt 3.2.
 4. **Världskarta:** regioner, resetärning, dag/natt och väder
 5. **Oakhaven:** smedja, marknad, gille och taverna med drycker och rekrytering
 6. **Lägret:** trupprotation, bänkaktiviteter, visor och Support Lite

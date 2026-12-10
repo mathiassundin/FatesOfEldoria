@@ -185,5 +185,15 @@ Object.assign(window.FOE.locales.en, {
     "seraphina": { "bio": "A dramatic mage who loves giving long speeches about the purifying power of light and flame before hurling fireballs. Despite her theatrical manner she has a heart of gold and uses her warm flames to keep the party cosy on cold nights in The Wild Peaks." },
     "orin": { "bio": "A quiet guardian who rode out from Oakhaven to track down his missing mentor. He and his warhorse, Granite, move as a single unit and plough straight through enemy lines with the force of a landslide." },
     "nyx": { "bio": "An enigmatic rider dressed in star-strewn clothes who appears during nighttime expeditions. Nyx claims to have seen the guild's entire fate written in the night sky – every dice roll included – and comes along to see whether they can defy the stars." }
+  },
+  "terrain": {
+    "grass": "Grass", "road": "Road", "forest": "Forest", "mountain": "Mountain", "ruin": "Ruin", "fort": "Fort",
+    "puddle": "Puddle", "bridge": "Bridge", "water": "Water", "wall": "Wall", "chest": "Grass"
+  },
+  "tileFx": {
+    "wet": "Wet", "burning": "Burning (smoke screen)", "lit": "Hallowed ground", "shadow": "Shadow", "stone": "Stone barrier"
+  },
+  "enemies": {
+    "bandit": "Bandit", "sellsword": "Sellsword", "poacher": "Poacher", "cutpurse": "Cutpurse", "hedge_mage": "Hedge Mage"
   }
 });

@@ -2,7 +2,7 @@
  * sw.js – Service Worker för 100 % offline-spel (Cache-First).
  * Höj CACHE_VERSION vid varje release så att gamla cacher rensas.
  */
-const CACHE_VERSION = 'foe-v0.2.2';
+const CACHE_VERSION = 'foe-v0.3.0';
 
 const PRECACHE = [
   './',
@@ -10,11 +10,15 @@ const PRECACHE = [
   'manifest.json',
   'css/main.css',
   'css/responsive.css',
+  'css/battle.css',
   'js/i18n.js',
   'js/data/classes.js',
   'js/data/items.js',
   'js/data/skills.js',
   'js/data/roster.js',
+  'js/data/terrain.js',
+  'js/data/enemies.js',
+  'js/data/battles.js',
   'js/game.js',
   'js/storage.js',
   'js/audio.js',
@@ -22,11 +26,17 @@ const PRECACHE = [
   'js/portraits.js',
   'js/dice.js',
   'js/partyScreen.js',
+  'js/battle.js',
+  'js/battleAI.js',
+  'js/battleRenderer.js',
+  'js/battleScreen.js',
   'js/main.js',
   'locales/sv.js',
   'locales/data.sv.js',
   'locales/en.js',
   'locales/data.en.js',
+  'locales/story.sv.js',
+  'locales/story.en.js',
   'icons/icon.svg',
   'icons/icon-maskable.svg',
 ];

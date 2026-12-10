@@ -30,6 +30,7 @@ index.html              Semantiska landmärken, aria-live-regioner, dialoger
 manifest.json, sw.js    PWA (används endast när spelet ligger på en webbadress)
 css/main.css            Trä/pergament-tema, högkontrast, minska rörelse, komponenter
 css/responsive.css      Mobile-first: porträtt, landskap, desktop
+css/battle.css          Stridsskärmen, stridsprognos, dialogscener
 js/main.js              Uppstart, skärmar, inställningar, sparfil, PWA-registrering
 js/i18n.js              sv/en med automatisk detektering (språk → tidszon)
 js/storage.js           localStorage: inställningar, autosave + backup, export/import
@@ -39,12 +40,20 @@ js/portraits.js         Målade porträtt (128x128, 3/4-vy) och helfigurer (40x5
 js/dice.js              D20 (krypto-slump), resetabell, tärningsanimation
 js/game.js              gameState: enheter, stats, XP, uppgradering, utrustning, skills
 js/partyScreen.js       Truppskärmen: hjältar, stats, utrustning, förråd, skills
+js/battle.js            Stridsmotorn: rutnät, rörelse, prognos, anfall, Ödets Tärning, XP, faser
+js/battleAI.js          Fiendens och de allierades AI (aggressiv, vakt, boss, helare, tjuv)
+js/battleRenderer.js    Ritar kartan, enheterna och markeringarna på canvas
+js/battleScreen.js      Stridsskärmen: markör, menyer, prognos, scener, tillgängligt rutnät
 js/data/classes.js      Klasser i Tier 1/2, stat-tak, nivåer
 js/data/items.js        Vapen, sköldar, rustningar, smycken, förbrukningsvaror, material, recept
 js/data/skills.js       Signatur-skills och utbytbara skills
 js/data/roster.js       De 25 hjältarna
+js/data/terrain.js      Terräng och rutornas elementeffekter
+js/data/enemies.js      Fiendemallar (bl.a. Varn)
+js/data/battles.js      Kartor och upplägg för striderna (prologen)
 locales/sv.js, en.js    Gränssnittstexter ("Fates of Eldoria" översätts aldrig)
-locales/data.*.js       Namn och beskrivningar för klasser, föremål, skills och hjältar
+locales/data.*.js       Namn och beskrivningar för klasser, föremål, skills, hjältar, terräng och fiender
+locales/story.*.js      Stridernas namn och dialogscener
 icons/*.svg             Pixel-art-ikoner som SVG-rektanglar
 ```
 
@@ -54,7 +63,7 @@ icons/*.svg             Pixel-art-ikoner som SVG-rektanglar
 
 - [x] **Steg 1 – Grund & vision:** teknisk grund, pixel-art-motor, ljudmotor, i18n, PWA, responsiv layout, WCAG-bas, titelskärm med spelledare och D20
 - [x] **Steg 2 – Speldata & tema:** 25 hjältar, klasser i Tier 1/2, vapen, vapenranker, skills, föremål och recept, truppskärm med utrustning och skills, sparfil med autosave och export/import, trä- och pergamenttema
-- [ ] Steg 3 – Stridsmotor och prolog (sektion 5). Spelet börjar med bara Aldric. Rowan och Elowen ansluter i prologen.
+- [x] **Steg 3 – Stridsmotor & prolog:** rutnätsstrid med faser, vapen- och magitriangel, tre attackval, Ödets Tärning, elementresonans, stridsprognos, Danger Zone, fiende-AI, Battle Prep och sparning mitt i strid. Prologen har två strider: man börjar med bara Aldric, Rowan ansluter efter den första och Elowen efter den andra
 - [ ] Steg 4 – Världskarta & Pen-and-Paper-läge (sektion 4)
 - [ ] Steg 5 – Oakhaven: smedja, marknad, gille, taverna (sektion 6)
 - [ ] Steg 6 – Lägret

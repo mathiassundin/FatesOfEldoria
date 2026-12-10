@@ -1,0 +1,423 @@
+/* =========================================================================
+   Fates of Eldoria – battle.css
+   Stridsskärmen (konceptbild 5, 8 och 14), dialogscener och resultat.
+   Samma trä- och pergamenttema som resten av spelet (designbeslut §4).
+   ========================================================================= */
+
+/* ---------- Skärm och toppfält ---------- */
+.screen--battle {
+  top: calc(63px + env(safe-area-inset-top));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background-color: var(--wood-900);
+  background-image:
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.18) 0 3px, transparent 3px 120px),
+    repeating-linear-gradient(0deg, rgb(0 0 0 / 0.08) 0 2px, transparent 2px 11px),
+    linear-gradient(180deg, var(--wood-800), var(--wood-950));
+}
+body[data-screen="battle"] .topbar {
+  background-color: var(--wood-800);
+  background-image: repeating-linear-gradient(0deg, rgb(0 0 0 / 0.10) 0 2px, transparent 2px 9px), linear-gradient(180deg, var(--wood-700), var(--wood-900));
+  border-bottom: 3px solid var(--outline);
+  box-shadow: inset 0 -2px 0 var(--gold-deep), 0 4px 10px rgb(0 0 0 / 0.4);
+}
+:root[data-contrast="high"] body[data-screen="battle"] .topbar { background: #000; border-bottom-color: #fff; box-shadow: none; }
+
+.battle {
+  max-width: 1440px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 10px max(10px, env(safe-area-inset-right)) 12px max(10px, env(safe-area-inset-left));
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 10px;
+}
+
+/* ---------- Rubrik: "PLAYER PHASE – TUR 3" ---------- */
+.battle__top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
+.phase-banner {
+  --banner-a: #3a5f98;
+  --banner-b: #1d3358;
+  position: relative;
+  padding: 8px 40px 8px 18px;
+  font-family: var(--font-display);
+  font-size: clamp(1.05rem, 2.6vw, 1.6rem);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #fff;
+  text-shadow: 2px 2px 0 var(--outline);
+  background: linear-gradient(180deg, var(--banner-a), var(--banner-b));
+  clip-path: polygon(0 0, 100% 0, calc(100% - 22px) 100%, 0 100%);
+  box-shadow: inset 0 3px 0 rgb(255 255 255 / 0.18), inset 0 -3px 0 var(--gold-deep);
+  outline-offset: 2px;
+}
+.phase-banner::after { /* guldlist */
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-top: 2px solid var(--gold);
+  border-bottom: 2px solid var(--gold);
+  pointer-events: none;
+}
+.battle[data-phase="enemy"] .phase-banner, .battle[data-phase="defeat"] .phase-banner { --banner-a: #a8402e; --banner-b: #5a1a12; }
+.battle[data-phase="ally"] .phase-banner, .battle[data-phase="victory"] .phase-banner { --banner-a: #4a8a3a; --banner-b: #24481c; }
+.battle[data-phase="prep"] .phase-banner { --banner-a: #8a6a3a; --banner-b: #4a3218; }
+:root[data-contrast="high"] .phase-banner { background: #000; clip-path: none; border: 2px solid #fff; }
+
+#battle-turn:empty, .phase-banner__sep:has(+ #battle-turn:empty) { display: none; }
+.battle__info { display: flex; flex-wrap: wrap; gap: 2px 16px; font-size: 0.9rem; color: var(--text-muted); }
+.battle__name { font-family: var(--font-display); font-weight: 700; color: var(--text); }
+.battle__objective { font-weight: 700; color: var(--gold-bright); }
+
+/* ---------- Kartan ---------- */
+.battle__body { display: grid; gap: 12px; align-items: start; min-width: 0; }
+.battle__stage { display: grid; gap: 6px; justify-items: center; min-width: 0; }
+.battle__board {
+  position: relative;
+  width: min(100%, calc((100dvh - 290px) * var(--aspect-num, 1.3)));
+  min-width: min(100%, 320px);
+  aspect-ratio: var(--aspect, 4 / 3);
+  background: #2e4a1e;
+  border: 3px solid var(--outline);
+  box-shadow: inset 0 0 0 2px var(--gold-deep), 0 6px 0 rgb(0 0 0 / 0.4);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.battle__canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.battle__grid { position: absolute; left: 0; right: 0; display: grid; }
+.battle__row { display: contents; }
+.battle__cell { cursor: pointer; outline: none; }
+.battle__cell:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.battle__help { max-width: 60ch; text-align: center; font-size: 0.8rem; color: var(--text-muted); }
+
+/* Fas-banderoll som sveper över kartan */
+.phase-splash {
+  position: absolute;
+  left: 0; right: 0; top: 42%;
+  margin: 0;
+  padding: 10px 16px;
+  text-align: center;
+  font: 700 clamp(1.2rem, 4vw, 2.2rem) var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #fff;
+  text-shadow: 3px 3px 0 var(--outline);
+  background: linear-gradient(90deg, transparent, rgb(40 80 150 / 0.9) 18% 82%, transparent);
+  border-top: 2px solid var(--gold);
+  border-bottom: 2px solid var(--gold);
+  pointer-events: none;
+}
+.phase-splash[data-phase="enemy"] { background: linear-gradient(90deg, transparent, rgb(150 40 30 / 0.9) 18% 82%, transparent); }
+.phase-splash[data-phase="ally"] { background: linear-gradient(90deg, transparent, rgb(50 120 50 / 0.9) 18% 82%, transparent); }
+.phase-splash.is-on { animation: splash calc(900ms * var(--speed)) ease-out both; }
+@keyframes splash {
+  0% { transform: translateX(-25%); opacity: 0; }
+  25% { transform: translateX(0); opacity: 1; }
+  75% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* Ödets Tärning (konceptbild 14) */
+.fate-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  background: radial-gradient(circle, rgb(20 10 4 / 0.45), rgb(10 5 2 / 0.8));
+  pointer-events: none;
+}
+.d20--big { width: clamp(96px, 20vw, 168px); height: clamp(96px, 20vw, 168px); filter: drop-shadow(0 4px 0 rgb(0 0 0 / 0.5)); }
+.fate-overlay__label {
+  max-width: 90%;
+  padding: 6px 16px;
+  text-align: center;
+  font: 700 clamp(1rem, 2.6vw, 1.35rem) var(--font-display);
+  color: var(--gold-bright);
+  text-shadow: 2px 2px 0 var(--outline);
+  background: var(--wood-800);
+  border: 3px solid var(--outline);
+  box-shadow: inset 0 0 0 2px var(--gold-deep);
+}
+.fate-overlay[data-result="crit"] .fate-overlay__label { color: #fff6c8; box-shadow: inset 0 0 0 2px var(--gold), 0 0 24px rgb(255 220 120 / 0.7); }
+.fate-overlay[data-result="fumble"] .fate-overlay__label { color: #ffc0b0; box-shadow: inset 0 0 0 2px #e07a5a; }
+
+/* Level up */
+.levelup {
+  position: absolute;
+  top: 10px; right: 10px;
+  min-width: 170px;
+  padding: 8px 12px;
+  color: var(--card-text);
+  background: var(--card-bg);
+  background-color: var(--card-solid);
+  border: 3px solid var(--card-border);
+  box-shadow: inset 0 0 0 2px var(--parch-50), 0 4px 0 rgb(0 0 0 / 0.4);
+  pointer-events: none;
+}
+.levelup__title { font: 700 1rem var(--font-display); color: #7a4a10; }
+.levelup__gains { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.levelup__gains li { color: #1d6a2a; }
+
+/* ---------- Sidopanelen ---------- */
+.battle__side { display: grid; gap: 10px; align-content: start; min-width: 0; }
+.battle__side .panel { padding: 10px 12px; }
+
+.terrain-card { display: flex; align-items: center; gap: 10px; }
+.terrain-card__thumb { width: 48px; height: 48px; flex: none; border: 2px solid var(--card-border); background: #2e4a1e; }
+.terrain-card__name { font: 700 1.05rem var(--font-display); }
+.terrain-card__stats { font-size: 0.85rem; color: var(--card-muted); }
+
+.turn-order { display: grid; gap: 4px; }
+.turn-order__label { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.turn-order__list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.turn-order__btn {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 64px;
+  min-height: 44px;
+  padding: 3px 4px 2px;
+  font: 700 0.75rem var(--font-body);
+  color: var(--text);
+  background: var(--wood-800);
+  border: 3px solid var(--outline);
+  box-shadow: inset 0 0 0 2px var(--wood-600);
+  cursor: pointer;
+}
+.turn-order__btn canvas { width: 44px; height: 44px; border: 2px solid var(--outline); }
+.turn-order__btn:hover { background: var(--wood-700); }
+.turn-order__btn[aria-current="true"] { color: var(--gold-bright); box-shadow: inset 0 0 0 2px var(--gold), 0 0 0 2px var(--gold-deep); }
+.turn-order__btn.is-done canvas { filter: grayscale(1) brightness(0.7); }
+.turn-order__btn.is-done span { opacity: 0.7; }
+
+/* Enhetskort */
+.battle-unit { display: grid; gap: 6px; }
+.battle-unit__head { display: flex; align-items: center; gap: 10px; }
+.battle-unit__face { width: 56px; height: 56px; flex: none; border: 2px solid var(--card-border); }
+.battle-unit__name { font: 700 1.15rem var(--font-display); }
+.battle-unit__class { font-size: 0.85rem; color: var(--card-muted); }
+.battle-unit[data-side="enemy"] .battle-unit__name { color: #8e2a22; }
+.battle-unit[data-side="ally"] .battle-unit__name { color: #2c6026; }
+
+.hp-bar { position: relative; height: 18px; background: #3a1a14; border: 2px solid var(--outline); }
+.hp-bar__fill { position: absolute; inset: 0 auto 0 0; background: linear-gradient(180deg, #8ad8ff, #3a9ae0); }
+.battle-unit[data-side="enemy"] .hp-bar__fill { background: linear-gradient(180deg, #ff9a80, #d0402a); }
+.battle-unit[data-side="ally"] .hp-bar__fill { background: linear-gradient(180deg, #a0f090, #3a9a3a); }
+.hp-bar__label { position: relative; display: block; text-align: center; font: 800 0.75rem/14px var(--font-body); color: #fff; text-shadow: 1px 1px 0 var(--outline); }
+
+.battle-unit__stats { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 10px; font-size: 0.85rem; }
+.battle-unit__stats li { display: flex; justify-content: space-between; gap: 6px; border-bottom: 1px dotted rgb(122 90 50 / 0.5); }
+.battle-unit__stats span { color: var(--card-muted); font-weight: 700; font-size: 0.75rem; }
+.battle-unit__stats strong { font-variant-numeric: tabular-nums; }
+.battle-unit__weapon { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 0.9rem; }
+.battle-unit__weapon canvas { width: 24px; height: 24px; }
+.battle-unit__status { font-size: 0.85rem; color: var(--card-muted); }
+.battle-unit__status:empty { display: none; }
+
+/* Order och kommandon */
+.battle-actions { display: grid; gap: 8px; }
+.battle-actions__title { font: 700 1.05rem var(--font-display); }
+.battle-actions__body { display: grid; gap: 8px; }
+.battle-actions__hint { font-size: 0.9rem; color: var(--card-muted); }
+.battle-actions__menu { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+.battle-actions__row { display: flex; flex-wrap: wrap; gap: 8px; }
+.battle-actions .btn { justify-content: center; }
+
+.prep-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.prep-hero {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 4px 10px 4px 4px;
+  font: 700 0.95rem var(--font-body);
+  text-align: left;
+  color: var(--card-text);
+  background: rgb(255 255 255 / 0.35);
+  border: 2px solid var(--card-border);
+  cursor: pointer;
+}
+.prep-hero canvas { width: 40px; height: 40px; border: 2px solid var(--card-border); }
+.prep-hero[aria-pressed="true"] { background: #fbe7a8; box-shadow: inset 0 0 0 2px var(--gold-deep); }
+.prep-hero[aria-pressed="false"] canvas { filter: grayscale(1); }
+
+.trade { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.trade__col { display: grid; gap: 6px; align-content: start; }
+.trade__col h4 { font: 700 0.95rem var(--font-display); }
+.trade__empty { font-size: 0.85rem; color: var(--card-muted); font-style: italic; }
+
+/* ---------- Stridsprognos (konceptbild 5 och 8) ---------- */
+.forecast { display: grid; gap: 8px; }
+.forecast__title { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--card-muted); }
+.forecast__head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; }
+.forecast__side { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 3px 6px; font: 700 1rem var(--font-display); color: #fff; text-shadow: 1px 1px 0 var(--outline); }
+.forecast__side span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.forecast__side canvas { width: 36px; height: 36px; flex: none; border: 2px solid var(--outline); }
+.forecast__side--a { background: linear-gradient(90deg, #284870, #3a64a0); }
+.forecast__side--b { justify-content: flex-end; background: linear-gradient(90deg, #a03a2a, #6a1e14); }
+.forecast__vs { font: 700 0.9rem var(--font-display); color: var(--card-muted); }
+.forecast__table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.forecast__table th { padding: 2px 6px; text-align: left; font-size: 0.85rem; color: var(--card-muted); font-weight: 700; }
+.forecast__table td { padding: 2px 6px; text-align: center; font-weight: 800; font-size: 1.05rem; }
+.forecast__table td:nth-child(2) { background: rgb(60 100 160 / 0.14); }
+.forecast__table td:nth-child(3) { background: rgb(160 60 40 / 0.14); }
+.forecast__triangle { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 0.9rem; }
+.forecast__triangle svg { width: 20px; height: 20px; flex: none; }
+.forecast__triangle path { display: none; }
+.forecast__triangle[data-state="up"] { color: #1d6a2a; }
+.forecast__triangle[data-state="up"] .tri-up { display: inline; fill: currentColor; }
+.forecast__triangle[data-state="down"] { color: #8e2a22; }
+.forecast__triangle[data-state="down"] .tri-down { display: inline; fill: currentColor; }
+.forecast__triangle[data-state="none"] .tri-none { display: inline; fill: var(--card-muted); }
+.forecast__notes { font-size: 0.85rem; color: var(--card-muted); }
+.forecast__notes:empty { display: none; }
+.forecast__sub { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--card-muted); margin: 2px 0 4px; }
+.forecast[data-kind="heal"] .attack-only { display: none; }
+.battle__side:has(#forecast[data-kind="attack"]:not([hidden])) :is(#battle-unit, .turn-order, #battle-actions, .battle__gm) { display: none; }
+.attack-only { display: grid; gap: 8px; }
+
+.attack-choices { display: grid; gap: 6px; }
+.attack-choice {
+  display: grid;
+  gap: 1px;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 10px;
+  text-align: left;
+  color: var(--parch-100);
+  background: linear-gradient(180deg, #2a3a52, #1c2a3e);
+  border: 2px solid var(--outline);
+  box-shadow: inset 0 0 0 1px #4a6a90;
+  cursor: pointer;
+}
+.attack-choice__title { font: 700 0.95rem var(--font-body); }
+.attack-choice__desc { font-size: 0.8rem; color: #cfd8e4; }
+.attack-choice[aria-checked="true"] { box-shadow: inset 0 0 0 2px var(--gold), 0 0 0 2px var(--gold-deep); background: linear-gradient(180deg, #3a5070, #24344c); }
+.attack-choice[aria-checked="true"] .attack-choice__title::after { content: " ✔"; color: var(--gold); }
+.attack-choice[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
+
+.fate-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 10px;
+  text-align: left;
+  color: #eef6ff;
+  background: linear-gradient(180deg, #4a78b0, #2c4a74);
+  border: 3px solid var(--outline);
+  box-shadow: inset 0 0 0 2px #8ab4e0;
+  cursor: pointer;
+}
+.fate-btn svg { width: 28px; height: 28px; flex: none; }
+.fate-btn__text { display: grid; flex: 1; }
+.fate-btn__text strong { font-size: 0.95rem; }
+.fate-btn__text small { font-size: 0.75rem; color: #d8e6f6; }
+.fate-btn[aria-pressed="true"] { background: linear-gradient(180deg, #e8c170, #b8862e); color: var(--ink); box-shadow: inset 0 0 0 2px #fff0c0, 0 0 14px rgb(255 220 120 / 0.6); }
+.fate-btn[aria-pressed="true"] small { color: #3a2410; }
+.fate-btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
+.forecast__actions, .battle-actions__row--sticky {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 -12px -10px;
+  padding: 8px 12px 10px;
+  background: var(--card-solid);
+  border-top: 2px solid rgb(122 90 50 / 0.35);
+}
+.forecast__actions .btn--primary { flex: 1; }
+
+/* ---------- Spelledaren i striden ---------- */
+.battle__gm { font-size: 0.88rem; }
+.battle__gm:has(#battle-gm-text:empty) { display: none; }
+
+/* ---------- Knappraden ---------- */
+.battle__bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.battle__bar .btn[aria-pressed="true"] { color: var(--ink); background: linear-gradient(180deg, #ffb48a, #e0603a); box-shadow: inset 0 0 0 2px #ffe0c8, 0 4px 0 rgb(0 0 0 / 0.4); text-shadow: none; }
+
+/* ---------- Dialogscen ---------- */
+.scene { max-width: min(880px, calc(100vw - 16px)); }
+.scene::backdrop { background: rgb(12 6 4 / 0.55); }
+.scene__inner {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 14px;
+  align-items: start;
+  padding: 14px;
+  color: var(--card-text);
+  background: var(--card-bg);
+  background-color: var(--card-solid);
+  border: 3px solid var(--card-border);
+  box-shadow: inset 0 0 0 2px var(--parch-50), inset 0 0 0 4px rgb(122 90 50 / 0.35), 0 6px 0 rgb(0 0 0 / 0.45);
+}
+.scene__portrait { width: clamp(84px, 18vw, 144px); height: auto; aspect-ratio: 1; border: 3px solid var(--outline); background: var(--wood-900); }
+.scene__body { display: grid; gap: 8px; min-width: 0; --focus: #1d4f9e; }
+.scene__speaker {
+  justify-self: start;
+  padding: 2px 14px;
+  font: 700 1.15rem var(--font-display);
+  color: var(--gold-bright);
+  text-shadow: 1px 1px 0 var(--outline);
+  background: linear-gradient(180deg, var(--wood-500), var(--wood-700));
+  border: 2px solid var(--outline);
+  box-shadow: inset 0 0 0 2px var(--gold-deep);
+}
+.scene[data-speaker="enemy"] .scene__speaker { background: linear-gradient(180deg, #b23a2e, #6a1e14); color: #fff1e6; }
+.scene[data-speaker="gm"] .scene__speaker { background: linear-gradient(180deg, #3a6a6a, #1e4040); color: #e8fff8; }
+.scene__text { font-size: 1.08rem; line-height: 1.55; min-height: 4.6em; }
+.scene[data-speaker="gm"] .scene__text { font-style: italic; }
+.scene__footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.scene__progress { margin-right: auto; font-size: 0.8rem; color: var(--card-muted); font-variant-numeric: tabular-nums; }
+@media (max-width: 520px) {
+  .scene__inner { grid-template-columns: 1fr; }
+  .scene__portrait { width: 84px; }
+}
+
+/* ---------- Resultat och meny ---------- */
+.result__title { font: 700 clamp(1.6rem, 5vw, 2.2rem) var(--font-display); color: var(--gold-bright); text-shadow: 2px 2px 0 var(--outline); text-align: center; }
+.result[data-result="defeat"] .result__title { color: #ff9a8a; }
+.result__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-weight: 700; }
+.result__list li::before { content: "◆ "; color: var(--gold); }
+.result__list:empty { display: none; }
+.battle-menu__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.battle-menu__list .btn { width: 100%; }
+
+/* ---------- Högkontrast ---------- */
+:root[data-contrast="high"] .forecast__side--a, :root[data-contrast="high"] .forecast__side--b { background: #000; border: 2px solid #fff; }
+:root[data-contrast="high"] .attack-choice, :root[data-contrast="high"] .fate-btn { background: #000; color: #fff; border-color: #fff; box-shadow: none; }
+:root[data-contrast="high"] .attack-choice[aria-checked="true"], :root[data-contrast="high"] .fate-btn[aria-pressed="true"] { outline: 3px solid #ffe14d; }
+:root[data-contrast="high"] .forecast__table td { background: none; }
+:root[data-contrast="high"] .phase-splash { background: #000; }
+:root[data-contrast="high"] .scene__inner { background: #000; color: #fff; border-color: #fff; box-shadow: none; }
+:root[data-contrast="high"] .turn-order__btn { background: #000; border-color: #fff; box-shadow: none; }
+
+/* ---------- Minskad rörelse ---------- */
+:root[data-reduce-motion="true"] .phase-splash.is-on { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  :root[data-reduce-motion="system"] .phase-splash.is-on { animation: none; }
+}
+
+/* ---------- Bredare skärmar ---------- */
+@media (min-width: 600px) and (max-width: 959px) {
+  .battle__side { grid-template-columns: 1fr 1fr; }
+  .battle__side .forecast, .battle__side .battle-actions, .battle__side .battle__gm { grid-column: 1 / -1; }
+}
+@media (min-width: 960px) {
+  /* Kartan och knappraden till vänster, sidopanelen över hela höjden till höger */
+  .battle { grid-template-columns: minmax(0, 1fr) 360px; grid-template-rows: auto 1fr auto; column-gap: 14px; }
+  .battle__top { grid-column: 1 / -1; }
+  .battle__body { display: contents; }
+  .battle__stage { grid-column: 1; grid-row: 2; }
+  .battle__bar { grid-column: 1; grid-row: 3; }
+  .battle__side { grid-column: 2; grid-row: 2 / 4; max-height: calc(100dvh - 180px); overflow-y: auto; padding-right: 2px; scrollbar-width: thin; }
+}
