@@ -54,10 +54,10 @@ icons/*.svg             Pixel-art-ikoner som SVG-rektanglar
 
 - [x] **Steg 1 – Grund & vision:** teknisk grund, pixel-art-motor, ljudmotor, i18n, PWA, responsiv layout, WCAG-bas, titelskärm med spelledare och D20
 - [x] **Steg 2 – Speldata & tema:** 25 hjältar, klasser i Tier 1/2, vapen, vapenranker, skills, föremål och recept, truppskärm med utrustning och skills, sparfil med autosave och export/import, trä- och pergamenttema
-- [ ] Steg 3 – Stridsmotor (sektion 5)
+- [ ] Steg 3 – Stridsmotor och prolog (sektion 5). Spelet börjar med bara Aldric. Rowan och Elowen ansluter i prologen.
 - [ ] Steg 4 – Världskarta & Pen-and-Paper-läge (sektion 4)
 - [ ] Steg 5 – Oakhaven: smedja, marknad, gille, taverna (sektion 6)
 - [ ] Steg 6 – Lägret
 - [ ] Steg 7 – Krogspel
 - [ ] Steg 8 – Dungeons, raids & endgame (sektion 7)
-- [ ] Steg 9 – Story, sidouppdrag & spelguide (sektion 8.2)
+- [ ] Steg 9 – Story efter prologen, sidouppdrag & spelguide (sektion 8.2)

@@ -34,6 +34,7 @@ Rader med ✅ är beslutade. Övriga gäller som standardval tills något annat 
 | 13 | XP per level: grunddokumentet säger **100 XP**, konceptbilderna visar **720 / 1000** | **100 XP per level**, som i grunddokumentet. Siffrorna i bilderna ses som illustration. |
 | 14 | *Sylas* finns i lägret (bild 11) men inte i rostern | ✅ **Beslutat:** Sylas var bara utfyllnad i bilden och tas **inte** med i rostern. |
 | 15 | Konceptbilderna är delvis isometriska: Oakhaven (2), dungeon (4) och regnstriden (15). Andra strider är rakt ovanifrån (5, 8). | ✅ **Beslutat:** strider och dungeons ritas **rakt ovanifrån med lätt 3/4-perspektiv**, som bild 5 och 8. Oakhaven blir en illustrerad stadsvy med klickbara byggnader, inte en karta man går omkring på. Isometrisk grafik kan komma senare utan att reglerna ändras. |
+| 16 | Startgrupp: grunddokumentet listar Aldric, Rowan och Elowen som startkaraktärer | ✅ **Beslutat:** spelet börjar med **bara Aldric**. **Rowan** ansluter efter prologens första strid och **Elowen** efter den andra, så att alla tre är med tidigt. Prologen byggs i steg 3 tillsammans med stridsmotorn och blir dess första riktiga strider. Resten av storyn kommer i steg 9. |
 
 ### 2.1 Namnregister
 
@@ -113,7 +114,7 @@ Specen lämnar de här punkterna öppna. Värdena finns i `js/data/` och `js/gam
 | Smide | Uppgradering +1 till +5 ger +1 Mt och +5 Crit per nivå och kostar 100 G × nivån plus malm. +4 och +5 kräver även **Månsilver** (*Moonsilver*, specens *mithril*). |
 | Signatur-skills | **Tärningstjuv (Pip):** stjäl 1 laddning av Ödets Tärning när han besegrar en fiende och får +3 på DC-slag för att smyga och dyrka lås. |
 | Utbytbara skills | **Riddarens Stolthet** (låses upp vid Level 20): +2 skada och +2 DEF vid full HP. **Guds Vilja** (låses upp vid uppgradering): överlever ett dödligt slag med 1 HP en gång per strid. **Element-skills** låses upp vid Level 5 för hjältar med det elementet. |
-| Rekrytering | Pris efter sällsynthet: Brons 150 G, Silver 400 G och Guld 900 G. Startgruppen är Aldric, Rowan och Elowen, och startkassan är 500 G. |
+| Rekrytering | Pris efter sällsynthet: Brons 150 G, Silver 400 G och Guld 900 G. Startkassan är 500 G. Startgruppen är tills vidare Aldric, Rowan och Elowen. Från steg 3 börjar man med bara Aldric (se fråga 16). |
 | Startutrustning | Varje hjälte börjar **bara** med sitt vapen, sin sköld eller sitt fokus (om hjälten har en) och **en läkedryck**. Ingen rustning, ring eller halsband. Förrådskistan börjar med 2 läkedrycker och inga material. Resten köps, smids eller hittas. |
 | Karaktärsvyn | Följer konceptbild 7 (Utrustning: stort porträtt med namnplatta, helfigur och stats till vänster) och 12 (Färdigheter: kompakt kort med porträtt, EXP, figur och HP/STR/DEF/SPD samt aktiva skills till vänster, tillgängliga skills till höger). Första klicket på ett föremål eller en skill väljer och visar info, andra klicket eller **Utrusta** utrustar. **Ta av/Avaktivera** tömmer vald plats. **Återställ** ångrar allt sedan vyn öppnades. |
 | Sparfil | Spelets tillstånd (`gameState`) är ren JSON. Autosave sparas i `localStorage` med en backup av förra sparningen. Exporterade filer har formatet `fates-of-eldoria-save`, version 1, och valideras innan de laddas. Äldre versioner migreras och nyare avvisas. |
@@ -130,10 +131,10 @@ Specen lämnar de här punkterna öppna. Värdena finns i `js/data/` och `js/gam
 
 1. ~~Grund & titelskärm~~ ✅
 2. ~~Speldata och tema~~ ✅ Roster (25), klasser i Tier 1/2, vapen (inklusive bågar, böcker och stavar), vapenranker, skills, föremål och recept samt sparfunktion (`gameState`, autosave, export/import av `.json`). Gränssnittet har trä- och pergamenttema, och truppskärmen har utrustning och skills.
-3. **Stridsmotor:** rutnät, faser, vapen- och magitriangeln, 2–3 attackval, Ödets Tärning, stridsprognos, Danger Zone, AI
+3. **Stridsmotor och prolog:** rutnät, faser, vapen- och magitriangeln, 2–3 attackval, Ödets Tärning, stridsprognos, Danger Zone och AI. **Prologen** består av två introstrider: man börjar med bara Aldric, Rowan ansluter efter första striden och Elowen efter den andra (fråga 16).
 4. **Världskarta:** regioner, resetärning, dag/natt och väder
 5. **Oakhaven:** smedja, marknad, gille och taverna med drycker och rekrytering
 6. **Lägret:** trupprotation, bänkaktiviteter, visor och Support Lite
 7. **Krogspel:** Hi-Lo, Liar's Dice, Fey Dice och Bägarspelet
 8. **Slumpgenererade dungeons och raids**, endgame och Paragon
-9. **Story** ("De fem sigillen"), sidouppdrag och spelguide
+9. **Story** ("De fem sigillen", fortsättning efter prologen), sidouppdrag och spelguide
