@@ -7,7 +7,7 @@
  * versioner: nätet först (så att en utbytt bild syns direkt), cachen offline.
  * Saknade filer (404) cachas aldrig och stoppar inte installationen.
  */
-const CACHE_VERSION = 'foe-v0.3.15';
+const CACHE_VERSION = 'foe-v0.3.24';
 const ASSET_CACHE = 'foe-assets-v1';
 
 const PRECACHE = [

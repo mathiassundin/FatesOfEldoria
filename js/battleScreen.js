@@ -910,7 +910,7 @@
     hint.textContent = t(ui.prepPick ? 'battle.prep.pickTile' : 'battle.prep.swapHint', { name: ui.prepPick ? unitName(B.byBid(b, ui.prepPick)) : '' });
     body.appendChild(hint);
     const row = document.createElement('div');
-    row.className = 'cmd-list';
+    row.className = 'cmd-list battle-actions__sticky'; // står kvar längst ned när menyn scrollar
     row.appendChild(actionButton(t('battle.prep.start'), startFromPrep, { primary: true, icon: CMD_ICON.attack, key: 'start' }));
     row.appendChild(actionButton(t('battle.prep.convoy'), () => ctx.openConvoy(), { icon: CMD_ICON.item, key: 'convoy' }));
     body.appendChild(row);
@@ -1975,6 +1975,17 @@
     const hudRo = new ResizeObserver(scheduleHudFit);
     [...$('#battle-hud').children].forEach((el) => hudRo.observe(el));
     hudRo.observe($('#battle-hud'));
+    // Ordermenyn markeras när den behöver scrollas: då står knappraden
+    // (t.ex. Starta strid) kvar längst ned och det som får fokus hamnar inte bakom den
+    const markActions = () => {
+      const menu = $('#battle-actions');
+      menu.toggleAttribute('data-scrolls', menu.scrollHeight > menu.clientHeight + 1);
+      const sticky = menu.querySelector('.battle-actions__sticky');
+      menu.style.setProperty('--ba-sticky-h', `${sticky ? sticky.offsetHeight : 0}px`);
+    };
+    const actionsRo = new ResizeObserver(markActions);
+    actionsRo.observe($('#battle-actions'));
+    actionsRo.observe($('#battle-actions-body'));
     let resizeTimer = 0;
     window.addEventListener('resize', () => {
       clearTimeout(resizeTimer);

@@ -213,7 +213,18 @@ body[data-screen="battle"] .topbar {
   overflow-y: auto;
   display: grid;
   gap: 8px;
-  padding: 10px;
+  --ba-px: 10px; /* sidornas och nederkantens luft: den fasta knappraden går ut till kanterna */
+  --ba-pb: 10px;
+  padding: var(--ba-px);
+}
+/* Knappraden (t.ex. Starta strid och Förrådskistan) står kvar längst ned när menyn
+   behöver scrollas. data-scrolls sätts i battleScreen.js när innehållet är högre än menyn. */
+.battle-actions[data-scrolls] { scroll-padding-bottom: calc(var(--ba-sticky-h, 0px) + 6px); }
+.battle-actions[data-scrolls] .battle-actions__sticky {
+  position: sticky; bottom: calc(-1 * var(--ba-pb)); z-index: 1;
+  margin: 0 calc(-1 * var(--ba-px)) calc(-1 * var(--ba-pb));
+  padding: 6px var(--ba-px) var(--ba-pb);
+  background: var(--hud-solid); border-top: 1px solid var(--hud-line-dim);
 }
 .battle-actions.is-docked { right: 12px; top: 12px; left: auto !important; width: 300px; }
 .battle-actions__title { padding-bottom: 6px; border-bottom: 1px solid rgb(201 162 90 / 0.35); }
@@ -648,7 +659,10 @@ body[data-screen="battle"] .topbar {
 .battle.is-compact .forecast__meta { gap: 4px; max-width: 180px; }
 .battle.is-compact .forecast__triangle, .battle.is-compact .forecast__chosen { font-size: 0.74rem; }
 .battle.is-compact .forecast__notes { font-size: 0.7rem; }
-.battle.is-compact .battle-actions { padding: 8px; gap: 6px; }
+.battle.is-compact .battle-actions { --ba-px: 8px; --ba-pb: 8px; padding: var(--ba-px); gap: 6px; }
+/* lägre hjälterader i förberedelserna, så att fler hjältar ryms */
+.battle.is-compact .prep-hero { min-height: 40px; padding-block: 2px; }
+.battle.is-compact .prep-hero canvas { width: 30px; height: 30px; }
 /* Ordermenyn över vänsterspalten: hela höjden, och Anfall/Tillbaka står alltid kvar
    längst ned även när attackerna behöver scrollas */
 .battle-actions.is-over-hud { max-height: calc(100% - 12px); background: linear-gradient(180deg, #202f4a, #0f1727); }
@@ -692,7 +706,11 @@ body[data-screen="battle"] .topbar {
     bottom: 0;
     width: auto;
     max-height: 55vh;
-    padding: 10px max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    --ba-px: max(12px, env(safe-area-inset-left));
+    --ba-pb: max(12px, env(safe-area-inset-bottom));
+    padding: 10px max(12px, env(safe-area-inset-right)) var(--ba-pb) var(--ba-px);
+    /* täckande: panelerna under arket ska inte synas igenom */
+    background: linear-gradient(180deg, #202f4a, #0f1727);
     border-radius: 8px 8px 0 0;
     border-bottom: 0;
     z-index: 20;

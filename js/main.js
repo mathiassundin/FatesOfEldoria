@@ -14,7 +14,7 @@ const { audio } = FOE;
 const { TitleScene, GameMasterPortrait, drawItemIcon } = FOE.renderer;
 const { rollDie, travelOutcome, animateD20 } = FOE.dice;
 
-const APP_VERSION = '0.3.15';
+const APP_VERSION = '0.3.24';
 const isHosted = location.protocol === 'http:' || location.protocol === 'https:';
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -149,6 +149,21 @@ function selectTab(tablist, tab, { focus }) {
     document.getElementById(t2.getAttribute('aria-controls')).hidden = !on;
   }
   if (focus) tab.focus();
+  revealTab(tablist, tab);
+}
+
+/**
+ * På smala skärmar scrollar flikraden i sidled. Den valda fliken (med sin
+ * fokusram) skjuts in helt, även när en dialog öppnas direkt på en flik längre
+ * ut, till exempel spelguiden. Gör inget när raden inte scrollar.
+ */
+function revealTab(tablist, tab) {
+  if (tablist.scrollWidth <= tablist.clientWidth + 1) return;
+  const list = tablist.getBoundingClientRect();
+  const r = tab.getBoundingClientRect();
+  const pad = 6; // flikradens inre luft, så att fokusramen syns
+  if (r.left < list.left + pad) tablist.scrollLeft -= list.left + pad - r.left;
+  else if (r.right > list.right - pad) tablist.scrollLeft += r.right - (list.right - pad);
 }
 
 /* ---------- Inställningsdialogen (konceptbild 9) ---------- */
@@ -273,6 +288,7 @@ function bindSettingsDialog() {
     selectTab(tablist, document.getElementById(tabId), { focus: false });
     dialog.showModal();
     document.getElementById(tabId).focus();
+    revealTab(tablist, document.getElementById(tabId)); // först nu har dialogen mått
     audio.play('confirm');
   };
 }
@@ -370,9 +386,9 @@ function setGmCollapsed(collapsed) {
 function bindGmPanel() {
   $('#gm-toggle').addEventListener('click', () => {
     const collapse = $('#gm-panel').dataset.collapsed !== 'true';
-    // Öppnar spelaren själv en panel som fällts ihop för att ge plats åt menyn
-    // får den vara öppen tills fönstret blivit stort nog igen.
-    titleFit.userOpened = !collapse && titleFit.autoCollapsed;
+    // Öppnar spelaren själv panelen får den vara öppen tills fönstret blivit
+    // stort nog igen, även om fönstret är trångt eller krymper lite efteråt.
+    titleFit.userOpened = !collapse;
     titleFit.autoCollapsed = false;
     setGmCollapsed(collapse);
     audio.play('toggle');
@@ -384,10 +400,13 @@ function bindGmPanel() {
    lågt krockar de, oavsett bredd. Vi mäter därför om panelen överlappar loggan
    eller menyn och väljer det första alternativ i listan som inte krockar,
    från minst till mest ingripande:
-     tätare meny → hopfälld panel → båda → även taglinen göms.
+     tätare meny → hopfälld panel → båda → även taglinen göms →
+     panelen till vänster under loggan (liggande mobil) → mindre logga.
+   En panel som spelaren själv öppnat fälls inte ihop. Den blir i stället
+   kompakt (porträtt och tärning bredvid pratbubblan) om den annars krockar.
    Varje mätning börjar om från början, så resultatet blir alltid detsamma för
    en viss fönsterstorlek. data-fit styr CSS:en (responsive.css):
-   1 = tätare logga och meny, 2 = dessutom utan tagline. */
+   1 = tätare logga och meny, 2 = dessutom utan tagline, 3 = dessutom mindre logga. */
 const titleFit = { fit: 0, autoCollapsed: false, userOpened: false, frame: 0 };
 const TITLE_FIT_STEPS = [
   { fit: 0, collapse: false },
@@ -395,6 +414,19 @@ const TITLE_FIT_STEPS = [
   { fit: 0, collapse: true },
   { fit: 1, collapse: true },
   { fit: 2, collapse: true },
+  // med fem menyknappar (Fortsätt och Ladda) räcker inte alltid hopfällning
+  { fit: 2, collapse: true, side: 'start' },
+  { fit: 3, collapse: true, side: 'start' },
+];
+const TITLE_FIT_STEPS_OPEN = [
+  { fit: 0, collapse: false, compact: false },
+  { fit: 1, collapse: false, compact: false },
+  { fit: 0, collapse: false, compact: true },
+  { fit: 1, collapse: false, compact: true },
+  { fit: 2, collapse: false, compact: true },
+  // sist: till vänster under loggan (bara liggande mobil, där panelen annars står till höger under menyn)
+  { fit: 2, collapse: false, compact: true, side: 'start' },
+  { fit: 3, collapse: false, compact: true, side: 'start' },
 ];
 
 function titleCrowded() {
@@ -411,19 +443,23 @@ function fitTitleLayout() {
   const panel = $('#gm-panel');
   // Panelen som spelaren själv fällt ihop (eller öppnat i trångt läge) lämnas som den är
   const mayCollapse = titleFit.autoCollapsed || (panel.dataset.collapsed !== 'true' && !titleFit.userOpened);
-  const steps = mayCollapse ? TITLE_FIT_STEPS : TITLE_FIT_STEPS.filter((s) => !s.collapse);
+  const steps = mayCollapse ? TITLE_FIT_STEPS : TITLE_FIT_STEPS_OPEN;
   let chosen = steps[steps.length - 1];
   for (const step of steps) {
     screen.dataset.fit = String(step.fit);
+    panel.dataset.compact = String(!!step.compact);
+    panel.dataset.side = step.side || 'end';
     if (mayCollapse) panel.dataset.collapsed = String(step.collapse);
     if (!titleCrowded()) { chosen = step; break; }
   }
   screen.dataset.fit = String(chosen.fit);
+  panel.dataset.compact = String(!!chosen.compact);
+  panel.dataset.side = chosen.side || 'end';
   if (mayCollapse) {
     setGmCollapsed(chosen.collapse);
     titleFit.autoCollapsed = chosen.collapse;
   }
-  if (!titleCrowded() && !chosen.collapse && chosen.fit === 0) titleFit.userOpened = false;
+  if (!titleCrowded() && !chosen.collapse && !chosen.compact && !chosen.side && chosen.fit === 0) titleFit.userOpened = false;
   titleFit.fit = chosen.fit;
   layoutScene();
 }
@@ -764,6 +800,8 @@ function bindNewGameDialog() {
     renderPicker();
     dialog.returnValue = '';
     dialog.showModal();
+    // fokus på valt spelläge, inte på hela dialogen (som annars får en fokusram runt sig)
+    dialog.querySelector('input[name="mode"]:checked')?.focus();
     audio.play('confirm');
   };
 }
@@ -888,6 +926,30 @@ function bindLifecycle() {
   ro.observe($('#main'));
   ro.observe($('.title-overlay'));
   ro.observe($('#gm-panel'));
+
+  bindDialogScroll();
+}
+
+/**
+ * Dialoger vars innehåll är högre än det som syns får data-scrolls, och då
+ * står knappraden kvar längst ned (responsive.css). Mäts i stället för en fast
+ * brytpunkt, så att det gäller i alla fönsterstorlekar och för alla dialoger.
+ * Dialogens egen höjd ändras när fönstret gör det, barnens när innehållet byts.
+ */
+function bindDialogScroll() {
+  const mark = (inner) => {
+    inner.toggleAttribute('data-scrolls', inner.scrollHeight > inner.clientHeight + 1);
+    // knapparnas höjd: det som scrollas fram eller får fokus ska inte hamna bakom dem
+    const footer = inner.querySelector(':scope > .dialog__footer');
+    if (footer) inner.style.setProperty('--dlg-footer-h', `${footer.offsetHeight}px`);
+  };
+  const ro = new ResizeObserver((entries) => {
+    new Set(entries.map((e) => e.target.closest('.dialog__inner'))).forEach((inner) => inner && mark(inner));
+  });
+  document.querySelectorAll('.dialog__inner').forEach((inner) => {
+    ro.observe(inner);
+    [...inner.children].forEach((child) => ro.observe(child));
+  });
 }
 
 /**

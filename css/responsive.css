@@ -62,11 +62,13 @@
     bottom: 8px;
     max-width: 340px;
   }
+  /* kompakt panel som spelaren öppnat: under loggan i stället för under menyn (fitTitleLayout) */
+  .gm-panel[data-side="start"] { left: max(12px, env(safe-area-inset-left)); right: auto; }
   .gm-panel__body { grid-template-columns: 48px 1fr; }
   .gm-panel__sprite { width: 48px; height: 48px; }
   .gm-panel__speech { min-height: 3em; font-size: 0.85rem; }
 
-  .dialog__inner { padding: 10px 14px 12px; gap: 10px; }
+  .dialog__inner { --dlg-px: 14px; --dlg-pb: 12px; padding-top: 10px; gap: 10px; }
   .dialog__footer--grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
@@ -167,12 +169,14 @@
   .hero-card__plate { min-height: 0; padding-block: 8px 10px; }
   .action-bar { padding: 6px 10px max(6px, env(safe-area-inset-bottom)); margin-top: 0; }
   .action-bar .btn { min-height: 40px; padding: 4px 10px; font-size: 0.82rem; }
+  /* konvojen får aldrig bli högre än det som syns, annars krockar dess scroll med sidans */
+  .bag-grid { max-height: min(340px, 45vh); }
 }
 
 /* ---------- Dialoger i låga fönster (inställningar, spelguide, sparplatser m.fl.) ----------
    Rubrik, flikar och knappar krymper så att innehållet får mer av höjden */
 @media (max-height: 520px) {
-  .dialog__inner { gap: 8px; padding: 10px 14px 12px; }
+  .dialog__inner { --dlg-px: 14px; --dlg-pb: 12px; gap: 8px; padding-top: 10px; }
   .dialog__header { padding-bottom: 6px; }
   .dialog__header h2, .dialog--small h2 { font-size: 1.1rem; }
   .dialog__header .icon-btn { min-width: 40px; min-height: 40px; }
@@ -182,27 +186,78 @@
   .settings__tab svg { width: 18px; height: 18px; }
   .settings__heading { font-size: 1rem; margin-bottom: 0; }
   .setting-row { padding: 5px 10px; }
-  /* Knappraden står kvar längst ned när dialogens innehåll behöver scrollas */
-  .dialog__inner > .dialog__footer {
-    position: sticky; bottom: -12px; z-index: 2;
-    margin: 0 -14px -12px; padding: 8px 14px 12px;
-    background: linear-gradient(180deg, var(--wood-700), var(--wood-800));
-    border-top: 2px solid var(--gold-deep);
-  }
+  /* fliken säger redan "Spelguide": rubriken döljs så att texten får höjden */
+  .guide-card > .card__title { display: none; }
+}
+
+/* Knappraden står kvar längst ned när dialogens innehåll behöver scrollas,
+   i alla storlekar. data-scrolls sätts av bindDialogScroll() i main.js när
+   innehållet faktiskt är högre än det som syns. */
+.dialog__inner[data-scrolls] { scroll-padding-bottom: calc(var(--dlg-footer-h, 0px) + 8px); }
+.dialog__inner[data-scrolls] > .dialog__footer {
+  position: sticky; bottom: calc(-1 * var(--dlg-pb)); z-index: 2;
+  margin: 0 calc(-1 * var(--dlg-px)) calc(-1 * var(--dlg-pb));
+  padding: 8px var(--dlg-px) var(--dlg-pb);
+  background: linear-gradient(180deg, var(--wood-700), var(--wood-800));
+  border-top: 2px solid var(--gold-deep);
+}
+
+/* Nytt äventyr på en smal mobil: Avbryt och Starta står kvar på en rad. Avbryt
+   tar sin egen bredd och Starta resten; en lång text ("Start the adventure")
+   bryts inuti knappen i stället för att knappraden blir dubbelt så hög */
+@media (max-width: 399px) {
+  #newgame-form > .dialog__footer { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+  #newgame-form > .dialog__footer .btn { padding-inline: 10px; }
+}
+
+/* Nytt äventyr i låga liggande fönster: bredare dialog, lägena bredvid varandra
+   och sparplatserna i tre kolumner, så att valen syns utan lång scroll */
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 640px) {
+  #newgame-dialog { max-width: min(880px, calc(100vw - 16px)); }
+  #newgame-dialog .mode-picker { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #newgame-dialog .mode-picker legend { margin-bottom: 6px; }
+  #newgame-dialog .mode-card { padding: 8px 10px 8px 42px; align-content: start; }
+  #newgame-dialog .mode-card input { left: 12px; top: 10px; }
+  #newgame-slots { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #newgame-slots .slot-card--pick { grid-template-columns: 40px minmax(0, 1fr); align-items: start; gap: 8px; padding: 8px 8px 8px 38px; }
+  #newgame-slots .slot-card--pick input { position: absolute; left: 10px; top: 10px; }
+  #newgame-slots .slot-card__face { width: 40px; height: 40px; }
+  #newgame-slots .slot-card__line { font-size: 0.82rem; }
 }
 
 /* ---------- Titelskärmen i låga fönster ----------
    data-fit sätts av fitTitleLayout() i main.js när spelledarens panel annars
    skulle krocka med loggan eller menyn (att fälla ihop panelen sköts i JS).
-   1 = tätare logga och meny, 2 = dessutom utan tagline och med mindre vapen. */
-.screen--title:is([data-fit="1"], [data-fit="2"]) .title-overlay { gap: 10px; padding-top: 52px; }
-.screen--title:is([data-fit="1"], [data-fit="2"]) .logo__crest { width: 100px; }
-.screen--title:is([data-fit="1"], [data-fit="2"]) .logo__plaque { font-size: clamp(1.8rem, 7vh, 3.4rem); }
-.screen--title:is([data-fit="1"], [data-fit="2"]) .logo__tagline { margin-top: 6px; }
-.screen--title:is([data-fit="1"], [data-fit="2"]) .main-menu ul { gap: 8px; }
-.screen--title:is([data-fit="1"], [data-fit="2"]) .main-menu .btn { min-height: 44px; padding-block: 8px; font-size: 1rem; }
-.screen--title[data-fit="2"] .logo__tagline { display: none; }
-.screen--title[data-fit="2"] .logo__crest { width: 76px; }
+   1 = tätare logga och meny, 2 = dessutom utan tagline och med mindre vapen,
+   3 = dessutom mindre logga (sista utvägen, t.ex. fem menyknappar på en liten mobil). */
+.screen--title:is([data-fit="1"], [data-fit="2"], [data-fit="3"]) .title-overlay { gap: 10px; padding-top: 52px; }
+.screen--title:is([data-fit="1"], [data-fit="2"], [data-fit="3"]) .logo__crest { width: 100px; }
+.screen--title:is([data-fit="1"], [data-fit="2"], [data-fit="3"]) .logo__plaque { font-size: clamp(1.8rem, 7vh, 3.4rem); }
+.screen--title:is([data-fit="1"], [data-fit="2"], [data-fit="3"]) .logo__tagline { margin-top: 6px; }
+.screen--title:is([data-fit="1"], [data-fit="2"], [data-fit="3"]) .main-menu ul { gap: 8px; }
+.screen--title:is([data-fit="1"], [data-fit="2"], [data-fit="3"]) .main-menu .btn { min-height: 44px; padding-block: 8px; font-size: 1rem; }
+.screen--title:is([data-fit="2"], [data-fit="3"]) .logo__tagline { display: none; }
+.screen--title:is([data-fit="2"], [data-fit="3"]) .logo__crest { width: 76px; }
+.screen--title[data-fit="3"] .logo__crest { width: 56px; }
+.screen--title[data-fit="3"] .logo__plaque { font-size: clamp(1.4rem, 6vw, 2.2rem); }
+
+/* Kompakt spelledarpanel: spelaren har själv öppnat panelen i ett trångt
+   fönster (data-compact sätts av fitTitleLayout). Porträttet står till vänster
+   och knappen med tärningen staplas till höger om pratbubblan, så att panelen
+   blir lägre och täcker mindre av menyn. Knapparna är fortfarande 44 px höga. */
+.gm-panel[data-compact="true"] .gm-panel__body {
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  grid-template-areas: "sprite speech dice";
+  align-items: start;
+  gap: 8px 10px;
+  padding: 8px;
+}
+.gm-panel[data-compact="true"] .gm-panel__sprite { width: 40px; height: 40px; }
+.gm-panel[data-compact="true"] .gm-panel__speech { min-height: 0; padding: 6px 8px; font-size: 0.82rem; }
+.gm-panel[data-compact="true"] .gm-panel__speech::before { top: 12px; }
+.gm-panel[data-compact="true"] .dice-tray { flex-direction: column; justify-content: flex-start; align-items: center; gap: 4px; }
+.gm-panel[data-compact="true"] .d20 { width: 40px; height: 40px; }
+.gm-panel[data-compact="true"] #btn-roll { padding-inline: 8px; font-size: 0.8rem; }
 
 /* ---------- Pekskärmar: inga hover-lägen som "fastnar" ---------- */
 @media (hover: none) {
