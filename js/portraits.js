@@ -1312,9 +1312,9 @@
   function drawPortrait(canvas, def, { crop } = {}) {
     const img = assetPortrait(def);
     if (img) { drawAssetPortrait(canvas, img, crop); return; }
-    // monster utan porträttfil: huvudet ur strids-spriten (FIT.spriteFaces)
-    const sprite = assetSprite(def);
-    const face = sprite && FOE.assets.FIT.spriteFaces[assetSpriteKey(def)];
+    // fiender utan porträttfil: huvudet ur strids-spriten (FIT.spriteFaces / spriteFace)
+    const sprite = isHero(def) ? null : assetSprite(def);
+    const face = sprite && (FOE.assets.FIT.spriteFaces[assetSpriteKey(def)] || FOE.assets.FIT.spriteFace);
     if (face) {
       const [fx, fy, fs] = face;
       const side = Math.min(sprite.naturalWidth, sprite.naturalHeight);

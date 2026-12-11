@@ -169,11 +169,30 @@
     /** Markbilder större än SMALL är sömlösa texturer: så här många pixlar per ruta. */
     texturePxPerTile: 512,
     /**
-     * Porträtt ur strids-spriten för monster utan porträttfil (drakar m.m.):
-     * x, y, storlek som andelar av spriten.
+     * Porträtt ur strids-spriten för fiender utan porträttfil: spriten zoomas
+     * in på huvudet, så porträttet alltid stämmer med figuren på kartan.
+     * x, y, storlek som andelar av spriten. spriteFace är standarden (huvudet
+     * på en stående figur); spriteFaces har egna urklipp för djur, monster
+     * och ryttare. En riktig porträttfil (bosses/ eller enemies/<id>_portrait)
+     * går alltid före.
      */
+    spriteFace: [0.31, 0.09, 0.32],
     spriteFaces: {
       'bosses/boss_ignis_dragon_sprite': [0.64, 0.1, 0.32],
+      'enemies/ash_imp_sprite': [0.39, 0.21, 0.28],
+      'enemies/bandit_rider_sprite': [0.36, 0.06, 0.22],
+      'enemies/cave_goblin_sprite': [0.35, 0.2, 0.3],
+      'enemies/corrupted_treant_sprite': [0.38, 0.17, 0.3],
+      'enemies/cultist_sprite': [0.38, 0.17, 0.22],
+      'enemies/deserter_knight_sprite': [0.38, 0.14, 0.25],
+      'enemies/dire_wolf_sprite': [0.58, 0.28, 0.32],
+      'enemies/fen_lurker_sprite': [0.34, 0.12, 0.3],
+      'enemies/frost_wolf_sprite': [0.6, 0.32, 0.3],
+      'enemies/skeleton_archer_sprite': [0.39, 0.13, 0.24],
+      'enemies/stone_golem_sprite': [0.38, 0.12, 0.3],
+      'enemies/troll_sprite': [0.44, 0.2, 0.3],
+      'enemies/will_o_wisp_sprite': [0.3, 0.27, 0.4],
+      'enemies/wyvern_raider_sprite': [0.4, 0.12, 0.22],
     },
     /** Porträttens ansiktsutsnitt (x, y, storlek som andel av bilden). */
     face: [0.25, 0.08, 0.54],

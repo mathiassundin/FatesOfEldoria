@@ -17,7 +17,8 @@ Lägg in bilderna här i omgångar. Spelet laddar dem vid start via `js/assetLoa
 | `heroes/` | `<id>_portrait.png` | kvadratisk, t.ex. 128×128 eller 1024×1024 | Dialoger, truppen och stridsprognosen. Ansiktsutsnittet tas ur den övre mitten. |
 | `enemies/` | `<enemyId>_sprite.png` | ca 64×64 | Fiender på slagfältet. |
 | `bosses/` | `<bossId>_sprite.png` | större, t.ex. 96×96 | Bossar. Om filen saknas här provas `enemies/`. |
-| `bosses/` | `<bossId>_portrait.png` | kvadratisk | Bossens porträtt i dialoger och prognosen. Om filen saknas här provas `enemies/<id>_portrait.png`, annars kodporträttet. |
+| `bosses/` | `<bossId>_portrait.png` | kvadratisk | Bossens porträtt i dialoger och prognosen. Om filen saknas här provas `enemies/<id>_portrait.png`. |
+| `enemies/` | `<enemyId>_portrait.png` (valfri) | kvadratisk | Behövs inte: utan fil zoomas spriten in på huvudet (`FIT.spriteFace`, egna urklipp i `FIT.spriteFaces`). |
 | `tiles/` | `grass`, `grass_flowers`, `road`, `sand`, `snow`, `water`, `dungeon_floor`, `dungeon_wall` | 64×64 | Basmarken under allt annat. `grass_flowers` blandas in bland `grass`. |
 | `props/` | se `CATALOG.props` i `js/assetLoader.js` (träd, stenar, kistor, dungeonföremål …) | 64×64/64×96 eller 1024×1024 | Ritas ovanpå marken med foten i rutans nederkant. |
 | `structures/` | se `STRUCTURES` i `js/data/terrain.js`: `ruin_arch` (3×2), `ruin_fort` (3×3), `ruin_wall` (3×1), `camp_tent` (2×2), `bridge_stone` (3×1, vågrät; `bridge_stone_v` är samma bild vriden), `village_house`, `church`, `bandit_hideout`, `dungeon_entrance` (2×2), `village_tavern`, `blacksmith` (3×2), `castle` (3×3), `watchtower` och `door_locked` (1×1) | 64 px per ruta eller stor | Byggnader och ruiner över flera rutor. Bron ritas under markeringarna. |
