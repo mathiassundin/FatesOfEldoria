@@ -309,7 +309,7 @@ window.FOE.locales.sv = {
     "magicTitle": "Magitriangeln",
     "magicText": "Anima (eld, vind, åska) slår ljus, ljus slår mörker och mörker slår anima.",
     "bowTitle": "Pilbågar",
-    "bowText": "Bågar skjuter på 2–3 rutor och gör 3x vapenskada mot flygande enheter, men kan inte motattackera på 1 ruta.",
+    "bowText": "Bågar skjuter på 2–4 rutor (2–3 på natten eller i regn) och gör 3x vapenskada mot flygande enheter, men kan inte motattackera på 1 ruta.",
     "fateTitle": "Ödets Tärning (D20)",
     "fateText": "Varje hjälte har 1 laddning per strid. Slå före anfallet. En 20:a ger säker träff, +50 % skada och en garanterad dubbelattack. 2–19 läggs på träff och crit. En 1:a är ett fummel: vapnet tappas och nästa tur går åt att plocka upp det.",
     "travelTitle": "Resetärningen",

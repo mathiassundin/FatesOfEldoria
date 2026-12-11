@@ -5,7 +5,9 @@
  * Namn och beskrivningar översätts (locales/data.*.js → items.<id>).
  *
  * Vapen:  type, rank (E–S), mt (styrka), hit, crit, range [min, max], uses (hållbarhet), price
- *         Bågar är alltid effektiva mot flygande enheter (3x vapenskada).
+ *         Bågar: 2–4 rutor (natt/regn −1, men aldrig under 3), alltid effektiva
+ *         mot flygande enheter (3x vapenskada). Longbow når 2–7.
+ *         Fjärrbesvärjelser (farCast) når 1–5 rutor men är svagare och dyrare.
  *         Magi (anima/light/dark) använder MAG i stället för STR.
  *         Stavar: heal (HP), rangeMagHalf (räckvidd = MAG/2), effect.
  * Utrustning: bonus {stat: värde}, plus valfria specialeffekter.
@@ -33,7 +35,7 @@
   /* ---------- Hjälpare för kompakt data ---------- */
   const W = (type, rank, mt, hit, crit, uses, price, extra = {}) => ({
     category: 'weapon', type, rank, mt, hit, crit, uses, price,
-    range: type === 'bow' ? [2, 3] : MAGIC.includes(type) ? [1, 2] : [1, 1],
+    range: type === 'bow' ? [2, 4] : MAGIC.includes(type) ? [1, 2] : [1, 1],
     ...(type === 'bow' ? { effective: ['flying'] } : {}),
     ...extra,
   });
@@ -65,12 +67,15 @@
     rune_axe:      W('axe', 'C', 11, 75, 5, 30, 1100, { element: 'fire', craftOnly: true }),
     silver_axe:    W('axe', 'A', 14, 70, 0, 20, 1000),
 
-    /* ----- Pilbågar (2–3 rutor, 3x mot flygande) ----- */
+    /* ----- Pilbågar (2–4 rutor, natt/regn 2–3; 3x mot flygande) ----- */
     iron_bow:      W('bow', 'E', 6, 85, 0, 45, 540),
     yew_bow:       W('bow', 'E', 5, 90, 5, 40, 600),
     steel_bow:     W('bow', 'D', 9, 75, 0, 30, 720),
     wind_bow:      W('bow', 'C', 9, 85, 10, 30, 1200, { element: 'wind', craftOnly: true }),
     silver_bow:    W('bow', 'A', 13, 75, 0, 20, 1600),
+    // Longbow: skjuter 2–7 rutor (6 på natt eller i regn). Svagare och mindre
+    // träffsäker än vanliga bågar. För senare steg: ännu ingen säljer eller tappar den.
+    longbow:       W('bow', 'B', 7, 65, 0, 20, 2000, { range: [2, 7] }),
 
     /* ----- Magiska böcker: Anima (eld/vind/åska) ----- */
     fire_tome:     W('anima', 'E', 5, 90, 0, 40, 560, { element: 'fire' }),
@@ -78,6 +83,9 @@
     thunder_tome:  W('anima', 'D', 8, 80, 5, 35, 700, { element: 'wind' }),
     flame_storm:   W('anima', 'B', 11, 80, 0, 25, 1300, { element: 'fire' }),
     bolt_storm:    W('anima', 'A', 14, 75, 5, 20, 1800, { element: 'wind' }),
+    // Fjärrbesvärjelser (farCast): når 1–5 rutor, men svaga, ovissa och dyra.
+    // För senare steg: ännu ingen säljer eller tappar dem.
+    starfall:      W('anima', 'B', 7, 65, 0, 8, 2400, { element: 'fire', range: [1, 5], farCast: true }),
     /* Monstervapen: bara fiender bär dem (säljs, smids och tappas aldrig) */
     dragon_breath: W('anima', 'A', 14, 85, 5, 99, 0, { element: 'fire', monsterOnly: true }),
 
@@ -85,11 +93,13 @@
     glimmer:       W('light', 'E', 4, 95, 5, 40, 500, { element: 'light' }),
     radiance:      W('light', 'C', 9, 85, 0, 30, 1000, { element: 'light' }),
     holy_ray:      W('light', 'A', 13, 80, 5, 20, 1900, { element: 'light' }),
+    sun_spear:     W('light', 'B', 6, 75, 0, 8, 2400, { element: 'light', range: [1, 5], farCast: true }),
 
     /* ----- Mörker ----- */
     shadow_tome:   W('dark', 'E', 7, 80, 0, 40, 600, { element: 'dark' }),
     umbra:         W('dark', 'C', 11, 70, 0, 30, 1100, { element: 'dark' }),
     abyss:         W('dark', 'A', 15, 70, 5, 20, 2000, { element: 'dark' }),
+    shadow_reach:  W('dark', 'B', 8, 60, 0, 8, 2400, { element: 'dark', range: [1, 5], farCast: true }),
 
     /* ----- Trollstavar (helande & stöd) ----- */
     heal_staff:    ST('E', 30, 600, { heal: 10 }),

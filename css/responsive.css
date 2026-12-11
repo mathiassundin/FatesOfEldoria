@@ -75,7 +75,7 @@
 @media (max-width: 599px) {
   .action-bar .gold-badge { display: none; }
   .action-bar { padding-top: 8px; }
-  .action-bar__buttons { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .action-bar__buttons { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; } /* alla synliga knappar på en rad */
   .kbd-hint { display: none; }
   .action-bar .btn { min-height: 46px; padding: 6px 4px; font-size: 0.72rem; letter-spacing: 0; }
   .party__header { padding: 8px 12px; }
@@ -83,7 +83,8 @@
 @media (min-width: 600px) {
   .party__gold-inline { display: none; }
   .action-bar { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
-  .action-bar__buttons { grid-template-columns: repeat(4, auto); justify-content: end; }
+  /* alla knappar på en rad när de får plats (5 med "Återuppta striden"), annars radbryts de */
+  .action-bar__buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; }
   .dialog__footer--grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .setting-row--range { grid-template-columns: minmax(110px, auto) minmax(0, 1fr) auto; column-gap: 16px; }
   .setting-row--range .range { grid-column: 2; grid-row: 1; }
@@ -141,6 +142,31 @@
   .gm-panel__sprite { width: 96px; height: 96px; }
   .main-menu ul { min-width: 320px; }
   .main-menu .btn { font-size: 1.1rem; min-height: 54px; }
+}
+
+/* ---------- Truppskärmen i liggande fönster ----------
+   Under 960 px står panelerna annars under varandra och skärmen blir en lång
+   rulla; i liggande läge får hjältekortet en smal vänsterspalt i stället. */
+@media (min-width: 700px) and (max-width: 959px) and (orientation: landscape) {
+  .party__body { grid-template-columns: minmax(230px, 280px) minmax(0, 1fr); }
+  .party__intro { grid-template-columns: auto minmax(0, 1fr); } /* hjälteraden och spelledaren bredvid varandra */
+  .party--skills .party__body { grid-template-columns: minmax(260px, 1fr) minmax(0, 1.4fr); }
+}
+/* Låga liggande fönster: tätare rubrik, hjälterad, porträtt och knapprad så
+   att mer av innehållet syns mellan dem */
+@media (orientation: landscape) and (max-height: 640px) {
+  .party { padding-top: 8px; gap: 8px; }
+  .party__header { padding: 6px 12px; }
+  .party__header h2 { font-size: 1.1rem; }
+  .party__meta { font-size: 0.8rem; }
+  .hero-strip { gap: 2px; }
+  .hero-btn { min-width: 58px; font-size: 0.75rem; }
+  .hero-btn canvas { width: 40px; height: 40px; }
+  .hero-card__frame { padding: 8px; }
+  .hero-card__portrait { width: min(100%, 170px); }
+  .hero-card__plate { min-height: 0; padding-block: 8px 10px; }
+  .action-bar { padding: 6px 10px max(6px, env(safe-area-inset-bottom)); margin-top: 0; }
+  .action-bar .btn { min-height: 40px; padding: 4px 10px; font-size: 0.82rem; }
 }
 
 /* ---------- Titelskärmen i låga fönster ----------

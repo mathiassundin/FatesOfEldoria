@@ -401,14 +401,20 @@
   }
 
   /* ---------- Räckvidd ---------- */
-  /** Vapnets räckvidd. Bågar: natt −1 och regn −1, men aldrig under 2 (designbeslut rad 3). */
+  /** Bågar når alltid minst så här långt, hur mörkt eller blött det än är. */
+  const BOW_MIN_REACH = 3;
+
+  /**
+   * Vapnets räckvidd. Bågar (2–4, longbow 2–7): natt −1 och regn −1, avdragen
+   * staplas men maxräckvidden går aldrig under 3 (designbeslut rad 1 och 3).
+   */
   function attackRange(b, bu) {
     const w = weaponOf(bu);
     if (!w || w.type === 'staff') return null;
     let [min, max] = G.getDerived(bu.u).range;
     if (w.type === 'bow') {
       const penalty = (b.timeOfDay === 'night' ? 1 : 0) + (b.weather === 'rain' ? 1 : 0);
-      max = Math.max(2, max - penalty);
+      max = Math.max(Math.min(BOW_MIN_REACH, max), max - penalty);
     }
     return [min, Math.max(min, max)];
   }

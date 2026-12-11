@@ -309,7 +309,7 @@ window.FOE.locales.en = {
     "magicTitle": "The magic triangle",
     "magicText": "Anima (fire, wind, thunder) beats light, light beats dark and dark beats anima.",
     "bowTitle": "Bows",
-    "bowText": "Bows shoot at 2–3 tiles and deal 3x weapon damage to flying units, but cannot counterattack at 1 tile.",
+    "bowText": "Bows shoot at 2–4 tiles (2–3 at night or in rain) and deal 3x weapon damage to flying units, but cannot counterattack at 1 tile.",
     "fateTitle": "Fate Die (D20)",
     "fateText": "Every hero has 1 charge per battle. Roll before you attack. A 20 means a sure hit, +50% damage and a guaranteed double attack. 2–19 is added to hit and crit. A 1 is a fumble: the weapon is dropped and the next turn is spent picking it up.",
     "travelTitle": "The travel die",
