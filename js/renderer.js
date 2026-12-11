@@ -512,8 +512,9 @@
 
   /* ---------- Spelledarens porträtt ---------- */
   class GameMasterPortrait {
-    constructor(canvas) {
+    constructor(canvas, { crop = null } = {}) {
       this.canvas = canvas;
+      this.crop = crop; // utsnitt ur porträttbilden (FIT.gm): face | bust
       this.ctx = canvas.getContext('2d');
       this.ctx.imageSmoothingEnabled = false;
       this.frames = getSprites().gm;
@@ -521,10 +522,17 @@
       this.talkTimer = null;
       this.blinkTimer = null;
       this.reducedMotion = false;
+      this.hasImage = false;
       this.draw();
+      // bilden npc/game_master_portrait ersätter spriten när den laddats
+      if (FOE.assets) FOE.assets.onChange(() => this.draw());
     }
 
     draw(frame = this.state) {
+      if (FOE.renderer.drawGameMaster) {
+        this.hasImage = FOE.renderer.drawGameMaster(this.canvas, frame, { crop: this.crop });
+        return;
+      }
       this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
       drawSprite(this.ctx, this.frames[frame], 0, 0);
     }
@@ -533,7 +541,7 @@
       clearTimeout(this.blinkTimer);
       const schedule = () => {
         this.blinkTimer = setTimeout(() => {
-          if (this.state === 'idle' && !this.reducedMotion) {
+          if (this.state === 'idle' && !this.reducedMotion && !this.hasImage) {
             this.draw('blink');
             setTimeout(() => this.draw(), 140);
           }
@@ -547,6 +555,13 @@
     talk(ms = 1400) {
       clearInterval(this.talkTimer);
       if (this.reducedMotion) return;
+      if (this.hasImage) {
+        // porträttbilden har ingen munrörelse: en kort gungning i CSS i stället
+        this.canvas.classList.remove('is-talking');
+        void this.canvas.offsetWidth;
+        this.canvas.classList.add('is-talking');
+        return;
+      }
       this.state = 'talk';
       let open = false;
       const end = performance.now() + ms;

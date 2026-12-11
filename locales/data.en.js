@@ -206,6 +206,6 @@ Object.assign(window.FOE.locales.en, {
     "wet": "Wet", "burning": "Burning (smoke screen)", "lit": "Hallowed ground", "shadow": "Shadow", "stone": "Stone barrier"
   },
   "enemies": {
-    "bandit": "Bandit", "sellsword": "Sellsword", "poacher": "Poacher", "cutpurse": "Cutpurse", "hedge_mage": "Hedge Mage"
+    "bandit": "Bandit", "sellsword": "Sellsword", "poacher": "Poacher", "cutpurse": "Cutpurse", "hedge_mage": "Hedge Mage", "bandit_rider": "Bandit Rider"
   }
 });

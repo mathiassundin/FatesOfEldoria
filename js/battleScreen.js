@@ -566,6 +566,7 @@
     if (bu.dropped) status.push(t('battle.status.dropped'));
     if (bu.loot) status.push(t('battle.status.loot'));
     if (bu.side === 'enemy') status.push(t(`battle.ai.${AI.modeOf(b, bu)}`));
+    if (bu.side === 'captive') status.push(t('battle.status.captive'));
     $('#bu-status').textContent = status.join(' · ');
   }
 
@@ -1548,6 +1549,17 @@
           view.floater(midX(bu), bu.y, t('battle.float.pickup'), 'info');
           say.push(t('battle.say.pickup', { name: unitName(bu) }));
           break;
+        case 'join':
+          view.pulse(B.cellsOf(b, bu), 'rgb(90 220 110 / 0.6)', ms(800));
+          view.floater(midX(bu), bu.y, t('battle.float.join'), 'heal');
+          say.push(t('battle.say.join', { name: unitName(bu), cell: coord(bu.x, bu.y) }));
+          break;
+        case 'freed':
+          audio.play('levelUp');
+          view.pulse(B.cellsOf(b, bu), 'rgb(90 220 110 / 0.6)', ms(800));
+          view.floater(midX(bu), bu.y, t('battle.float.freed'), 'heal');
+          say.push(t('battle.say.freed', { name: unitName(bu) }));
+          break;
         case 'spawn':
           view.pulse(B.cellsOf(b, bu), 'rgb(255 80 60 / 0.6)', ms(800));
           say.push(t('battle.say.spawn', { name: unitName(bu), cell: coord(bu.x, bu.y) }));
@@ -1572,14 +1584,8 @@
   }
 
   function drawSpeaker(canvas, who) {
-    if (who === 'gm') {
-      canvas.width = 16;
-      canvas.height = 16;
-      const c = canvas.getContext('2d');
-      c.imageSmoothingEnabled = false;
-      c.drawImage(R.getSprites().gm.idle.canvas, 0, 0);
-      return;
-    }
+    if (who === 'gm') { R.drawGameMaster(canvas); return; }
+    delete canvas.dataset.art;
     const def = D.ROSTER_BY_ID[who] || portraitDef({ kind: 'enemy', ref: who });
     R.drawPortrait(canvas, def);
   }

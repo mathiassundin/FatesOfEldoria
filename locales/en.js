@@ -70,6 +70,14 @@ window.FOE.locales.en = {
     "start": "Start the adventure",
     "started": "A new adventure has started in {mode} mode."
   },
+  "storyIntro": {
+    "label": "Introduction",
+    "next": "Next",
+    "back": "Back",
+    "skip": "Skip intro",
+    "begin": "Begin the adventure",
+    "progress": "{n} / {total}"
+  },
   "modes": {
     "classic": "Classic",
     "casual": "Casual"
@@ -349,13 +357,15 @@ window.FOE.locales.en = {
     "sides": {
       "player": "hero",
       "ally": "ally",
-      "enemy": "enemy"
+      "enemy": "enemy",
+      "captive": "captive"
     },
     "status": {
       "stunned": "stunned",
       "dropped": "has dropped their weapon",
       "loot": "carrying stolen goods",
-      "done": "has acted"
+      "done": "has acted",
+      "captive": "captive – end your turn with a hero next to her to free her"
     },
     "ai": {
       "aggressive": "Attacks",
@@ -465,6 +475,8 @@ window.FOE.locales.en = {
       "stun": "Stunned!",
       "stunned": "Stunned",
       "pickup": "Picks up weapon",
+      "join": "Joins the fight!",
+      "freed": "Freed!",
       "xp": "+{xp} XP",
       "broken": "Weapon broke!"
     },
@@ -532,6 +544,8 @@ window.FOE.locales.en = {
       "stunned": "{name} is stunned and skips the turn.",
       "pickup": "{name} picks up their weapon.",
       "spawn": "{name} appears at {cell}!",
+      "join": "{name} joins the fight at {cell}!",
+      "freed": "{name} is free and fights at your side!",
       "victory": "Victory!",
       "defeat": "Defeat…"
     },

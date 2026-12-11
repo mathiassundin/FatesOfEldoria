@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="sv">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -40,6 +40,7 @@
   <script defer src="js/battleAI.js"></script>
   <script defer src="js/battleRenderer.js"></script>
   <script defer src="js/battleScreen.js"></script>
+  <script defer src="js/storyIntro.js"></script>
   <script defer src="js/main.js"></script>
 </head>
 <body data-screen="title">
@@ -519,8 +520,8 @@
             <fieldset class="setting-row setting-row--stack">
               <legend class="visually-hidden" data-i18n="settings.language">Språk</legend>
               <div class="segmented segmented--large">
-                <label><input type="radio" name="language" value="sv"><span lang="sv">Svenska</span></label>
                 <label><input type="radio" name="language" value="en"><span lang="en">English</span></label>
+                <label><input type="radio" name="language" value="sv"><span lang="sv">Svenska</span></label>
               </div>
             </fieldset>
             <p class="hint" data-i18n="settings.languageDesc"></p>
@@ -576,6 +577,24 @@
         <button type="submit" class="btn btn--primary" value="start" data-i18n="newGame.start">Starta äventyret</button>
       </footer>
     </form>
+  </dialog>
+
+  <!-- ===================== Inledning (nytt äventyr, js/storyIntro.js) ===================== -->
+  <dialog id="intro-dialog" class="intro" aria-labelledby="intro-title" aria-describedby="intro-text">
+    <div class="intro__stage" id="intro-stage" aria-hidden="true"></div>
+    <div class="intro__card">
+      <canvas id="intro-gm" class="intro__gm" width="16" height="16" aria-hidden="true" hidden></canvas>
+      <div class="intro__body">
+        <h2 id="intro-title" class="intro__title"></h2>
+        <p id="intro-text" class="intro__text"></p>
+        <footer class="intro__footer">
+          <span class="intro__progress" id="intro-progress"></span>
+          <button type="button" class="btn btn--small" id="intro-skip" data-i18n="storyIntro.skip">Skip intro</button>
+          <button type="button" class="btn" id="intro-back" data-i18n="storyIntro.back" hidden>Back</button>
+          <button type="button" class="btn btn--primary" id="intro-next"><span id="intro-next-label" data-i18n="storyIntro.next">Next</span> <kbd class="kbd-hint">Enter</kbd></button>
+        </footer>
+      </div>
+    </div>
   </dialog>
 
   <!-- ===================== Bekräftelse ===================== -->

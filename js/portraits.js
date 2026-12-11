@@ -1438,6 +1438,36 @@
     blitRegion(canvas, img, sx, sy, sw, sh, cw, ch, Math.round((cw - dw) / 2), ch - dh, dw, dh);
   }
 
-  Object.assign(FOE.renderer, { getPortrait, drawPortrait, drawFigure, colorRamp: ramp });
+  /**
+   * Spelledarens porträtt: bilden npc/game_master_portrait om den finns, annars
+   * den kodritade 16x16-spriten (frame = idle | blink | talk). crop = face |
+   * bust ger ett utsnitt ur bilden (FIT.gm) för små rutor. Canvasens
+   * visningsstorlek sätts i CSS; data-art berättar vilken sort som ritades.
+   * Returnerar true när bilden användes.
+   */
+  function drawGameMaster(canvas, frame = 'idle', { crop } = {}) {
+    const img = FOE.assets?.gmPortrait?.();
+    canvas.dataset.art = img ? 'image' : 'code';
+    const region = img && crop && FOE.assets.FIT.gm[crop];
+    if (region) {
+      // utsnitt (face/bust) ur bilden, som andelar av den kortaste sidan
+      const side = Math.min(img.naturalWidth, img.naturalHeight);
+      const [fx, fy, fs] = region;
+      const out = Math.max(1, Math.round(Math.min(fs * side, FACE_MAX)));
+      blitRegion(canvas, img, fx * img.naturalWidth, fy * img.naturalHeight, fs * side, fs * side, out, out);
+      return true;
+    }
+    if (img) { drawAssetPortrait(canvas, img); return true; }
+    canvas.width = 16;
+    canvas.height = 16;
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, 16, 16);
+    const gm = R.getSprites().gm;
+    ctx.drawImage((gm[frame] || gm.idle).canvas, 0, 0);
+    return false;
+  }
+
+  Object.assign(FOE.renderer, { getPortrait, drawPortrait, drawFigure, drawGameMaster, colorRamp: ramp });
   FOE.portraits = { renderPortrait, ramp, PORTRAIT_SIZE: PS };
 })(window.FOE = window.FOE || {});

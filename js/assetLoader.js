@@ -17,6 +17,7 @@
  *   props/<propId>            natur och miljö, 64x64 eller 64x96, transparent
  *   structures/<structId>     byggnader/ruiner över flera rutor (FIT.structures)
  *   scenes/<sceneId>          textfria bakgrundsscener
+ *   npc/<id>                  bifigurer, t.ex. npc/game_master_portrait (spelledaren)
  *
  * Regler:
  *   - Allt laddas med vanliga <img> (inte fetch), så det fungerar direkt via
@@ -46,6 +47,7 @@
     scenes: ['worldmap_eldoria', 'bg_oakhaven', 'bg_forge', 'bg_minigame_table', 'camp_scene',
       'tavern_oakhaven', 'tavern_khazadvorn', 'tavern_sylvanor', 'tavern_vaelzar',
       'village_scene', 'dungeon_scene', 'elderwoods_scene', 'mountain_pass_scene', 'ashen_wastes_scene'],
+    npc: ['game_master_portrait'],
   });
 
   /** Små bilder (högst SMALL px) räknas som ritade för 64 px rutor och skalas skarpt. */
@@ -196,6 +198,12 @@
     },
     /** Porträttens ansiktsutsnitt (x, y, storlek som andel av bilden). */
     face: [0.25, 0.08, 0.54],
+    /**
+     * Spelledarens porträtt (npc/game_master_portrait): face för de små
+     * rutorna (truppen, striden), bust för titelskärmens panel. Dialogerna och
+     * inledningen visar hela bilden. Uppmätt på bilden; ansiktet sitter till höger om mitten.
+     */
+    gm: { face: [0.33, 0.14, 0.5], bust: [0.18, 0.12, 0.72] },
   });
 
   const isSmall = (img) => Math.max(img.naturalWidth, img.naturalHeight) <= SMALL;
@@ -372,6 +380,7 @@
   const propKey = (id) => `props/${id}`;
   const structureKey = (id) => `structures/${id}`;
   const sceneKey = (id) => `scenes/${id}`;
+  const npcKey = (id) => `npc/${id}`;
 
   /** Möjliga nycklar för en enhets strids-sprite (bossar: bosses/ före enemies/). */
   function unitSpriteKeys(kind, ref) {
@@ -408,6 +417,7 @@
     for (const id of CATALOG.props) keys.push(propKey(id));
     for (const id of CATALOG.structures) keys.push(structureKey(id));
     for (const id of CATALOG.scenes) keys.push(sceneKey(id));
+    for (const id of CATALOG.npc) keys.push(npcKey(id));
     for (const h of FOE.data?.ROSTER || []) keys.push(heroSpriteKey(h.id), heroPortraitKey(h.id));
     for (const [id, e] of Object.entries(FOE.data?.ENEMIES || {})) {
       keys.push(...unitSpriteKeys('enemy', id));
@@ -431,7 +441,7 @@
     isSmall, textureTiles, fitBox, structureBox, scaled,
     load, get, first, has, status, preload, onChange, init, report, url,
     get version() { return version; },
-    keys: { heroSprite: heroSpriteKey, heroPortrait: heroPortraitKey, enemySprite: enemySpriteKey, bossSprite: bossSpriteKey, enemyPortrait: enemyPortraitKey, bossPortrait: bossPortraitKey, tile: tileKey, prop: propKey, structure: structureKey, scene: sceneKey },
+    keys: { heroSprite: heroSpriteKey, heroPortrait: heroPortraitKey, enemySprite: enemySpriteKey, bossSprite: bossSpriteKey, enemyPortrait: enemyPortraitKey, bossPortrait: bossPortraitKey, tile: tileKey, prop: propKey, structure: structureKey, scene: sceneKey, npc: npcKey },
     unitSprite, unitSpriteKey, unitPortrait, footOf,
     heroSprite: (id) => get(heroSpriteKey(id)),
     heroPortrait: (id) => get(heroPortraitKey(id)),
@@ -439,5 +449,7 @@
     prop: (id) => get(propKey(id)),
     structure: (id) => get(structureKey(id)),
     scene: (id) => get(sceneKey(id)),
+    npc: (id) => get(npcKey(id)),
+    gmPortrait: () => get(npcKey('game_master_portrait')),
   };
 })(window.FOE = window.FOE || {});

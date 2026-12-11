@@ -70,6 +70,14 @@ window.FOE.locales.sv = {
     "start": "Starta äventyret",
     "started": "Ett nytt äventyr har startat i läget {mode}."
   },
+  "storyIntro": {
+    "label": "Inledning",
+    "next": "Nästa",
+    "back": "Tillbaka",
+    "skip": "Hoppa över inledningen",
+    "begin": "Börja äventyret",
+    "progress": "{n} / {total}"
+  },
   "modes": {
     "classic": "Classic",
     "casual": "Casual"
@@ -349,13 +357,15 @@ window.FOE.locales.sv = {
     "sides": {
       "player": "hjälte",
       "ally": "allierad",
-      "enemy": "fiende"
+      "enemy": "fiende",
+      "captive": "fånge"
     },
     "status": {
       "stunned": "bedövad",
       "dropped": "har tappat vapnet",
       "loot": "bär på stöldgods",
-      "done": "har agerat"
+      "done": "har agerat",
+      "captive": "fånge – avsluta turen med en hjälte bredvid henne för att befria henne"
     },
     "ai": {
       "aggressive": "Anfaller",
@@ -465,6 +475,8 @@ window.FOE.locales.sv = {
       "stun": "Bedövad!",
       "stunned": "Bedövad",
       "pickup": "Plockar upp vapnet",
+      "join": "Ansluter!",
+      "freed": "Fri!",
       "xp": "+{xp} XP",
       "broken": "Vapnet gick sönder!"
     },
@@ -532,6 +544,8 @@ window.FOE.locales.sv = {
       "stunned": "{name} är bedövad och står över turen.",
       "pickup": "{name} plockar upp sitt vapen.",
       "spawn": "{name} dyker upp vid {cell}!",
+      "join": "{name} ansluter till striden vid {cell}!",
+      "freed": "{name} är fri och strider vid er sida!",
       "victory": "Seger!",
       "defeat": "Nederlag…"
     },

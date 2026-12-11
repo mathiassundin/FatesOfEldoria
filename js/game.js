@@ -549,6 +549,9 @@
       g.battle = null;
       g.version = 2;
     }
+    // Prologen fick en tredje strid (Elowen räddas i Prolog III). Sparfiler där
+    // Elowen redan anslöt efter Prolog II har klarat prologen.
+    if (g.flags?.prologueStep === 2 && g.roster?.elowen && !g.battle) g.flags.prologueStep = D.PROLOGUE.length;
     return g;
   }
 

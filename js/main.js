@@ -11,10 +11,10 @@
 const { t, tRaw, setLanguage, detectLanguage, getLanguage } = FOE.i18n;
 const storage = FOE.storage;
 const { audio } = FOE;
-const { TitleScene, GameMasterPortrait, getSprites, drawItemIcon } = FOE.renderer;
+const { TitleScene, GameMasterPortrait, drawItemIcon } = FOE.renderer;
 const { rollDie, travelOutcome, animateD20 } = FOE.dice;
 
-const APP_VERSION = '0.3.3';
+const APP_VERSION = '0.3.4';
 const isHosted = location.protocol === 'http:' || location.protocol === 'https:';
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -501,8 +501,11 @@ function bindNewGameDialog() {
     audio.play('levelUp');
     announce(t('newGame.started', { mode: t(`modes.${mode}`) }));
     sayParty(() => t('gm.newGame'));
-    // Prologen börjar direkt: Aldric ensam på vägen till Alderford (designbeslut fråga 16)
-    startBattle(FOE.game.nextStoryBattle(state.game));
+    // Först inledningen (bakgrunden), sedan prologen: Aldric ensam på vägen
+    // till Alderford (designbeslut fråga 16)
+    FOE.storyIntro.play().then(() => {
+      if (state.game) startBattle(FOE.game.nextStoryBattle(state.game));
+    });
   });
   return () => {
     $('#newgame-overwrite').hidden = !state.game;
@@ -680,14 +683,15 @@ function boot() {
   }
 
   scene = new TitleScene($('#title-scene'), { reducedMotion: prefersReducedMotion() });
-  gm = new GameMasterPortrait($('#gm-sprite'));
+  gm = new GameMasterPortrait($('#gm-sprite'), { crop: 'bust' });
   gm.reducedMotion = prefersReducedMotion();
   gm.startIdle();
 
-  // Spelledarens lilla porträtt på truppskärmen och ikonerna i spelguiden
-  const partyGm = $('#party-gm-sprite').getContext('2d');
-  partyGm.imageSmoothingEnabled = false;
-  partyGm.drawImage(getSprites().gm.idle.canvas, 0, 0);
+  // Spelledarens lilla porträtt på truppskärmen och i striden (bilden när den laddats)
+  // och ikonerna i spelguiden
+  const drawGmNotes = () => ['#party-gm-sprite', '#battle-gm-sprite'].forEach((sel) => FOE.renderer.drawGameMaster($(sel), 'idle', { crop: 'face' }));
+  drawGmNotes();
+  if (FOE.assets) FOE.assets.onChange(drawGmNotes);
   document.querySelectorAll('canvas[data-item-icon]').forEach((c) => drawItemIcon(c, c.dataset.itemIcon));
 
   const loaded = loadSavedGame();
@@ -700,9 +704,6 @@ function boot() {
   });
   sayParty(() => t('gm.party'));
 
-  const battleGm = $('#battle-gm-sprite').getContext('2d');
-  battleGm.imageSmoothingEnabled = false;
-  battleGm.drawImage(getSprites().gm.idle.canvas, 0, 0);
   FOE.battleScreen.init({
     getGame: () => state.game,
     persist,

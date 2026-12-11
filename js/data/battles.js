@@ -10,10 +10,14 @@
  *   protect     hjältar som inte får falla (då är striden förlorad)
  *   deploy      max antal hjältar, hjältar som måste vara med och blå startrutor [x, y]
  *   allies      NPC-allierade (gröna) som styrs av datorn i den allierade fasen
+ *   captives    fångar: [{ ref, x, y, ai, scene }] står still och kan inte anfallas. När en
+ *               hjälte står bredvid när spelarfasen tar slut blir fången allierad och
+ *               scenen spelas (Elowen i Prolog III)
  *   enemies     fiender: mall (data/enemies.js), nivå, ruta, AI och ev. wake = turen då en
  *               vakt börjar anfalla. AI: aggressive | guard | boss | healer | thief
  *   chests      innehåll i skattkistorna (gold eller item)
- *   triggers    händelser i början av en fas: scen och ev. förstärkningar
+ *   triggers    händelser i början av en fas: scen, fiendeförstärkningar (spawn) och
+ *               allierade som ansluter mitt i striden (allies: [{ ref, x, y, ai }])
  *   scenes      dialoger (locales/story.*.js → story.scenes.<id>)
  *   biome       basmarken som ritas: forest (standard) | desert | snow | dungeon
  *   structures  byggnader över flera rutor: [{ id, x, y }] (data/terrain.js → STRUCTURES)
@@ -50,6 +54,7 @@
       ],
       chests: {},
       triggers: [
+        { turn: 2, side: 'player', scene: 'p1_rowan', allies: [{ ref: 'rowan', x: 2, y: 2, ai: 'aggressive' }] },
         { turn: 2, side: 'enemy', scene: 'p1_reinforce', spawn: [{ tpl: 'bandit', level: 1, x: 11, y: 7, ai: 'aggressive' }] },
       ],
       scenes: { intro: 'p1_intro', victory: 'p1_victory' },
@@ -88,13 +93,56 @@
         { turn: 2, side: 'enemy', scene: 'p2_charge' },
       ],
       scenes: { intro: 'p2_intro', victory: 'p2_victory' },
-      rewards: { gold: 200, items: ['potion'], recruit: ['elowen'] },
+      // Elowen ansluter inte här: hon kidnappas i segerscenen och räddas i Prolog III
+      rewards: { gold: 150, items: ['potion'] },
+      next: 'prologue_3',
+    },
+
+    prologue_3: {
+      chapter: 'prologue', step: 2,
+      map: [
+        'TTT..^^...TTTT',
+        'TT...^..T...TT',
+        'T.T..........T',
+        '.....T.......T',
+        ',,,,,,,,,,,,..',
+        '..T...........',
+        'TT............',
+        'T.C...........',
+        'TT..TT.......T',
+        'TTT.TTT..TTTTT',
+      ],
+      timeOfDay: 'night', weather: 'clear',
+      objective: { type: 'boss' },
+      protect: ['aldric', 'elowen'],
+      deploy: { max: 2, required: ['aldric', 'rowan'], starts: [[0, 4], [1, 4], [0, 5], [1, 5]] },
+      allies: [],
+      captives: [{ ref: 'elowen', x: 12, y: 6, ai: 'healer', scene: 'p3_rescue' }],
+      structures: [{ id: 'bandit_hideout', x: 10, y: 1 }, { id: 'camp_tent', x: 11, y: 7 }],
+      props: [
+        { id: 'campfire', x: 7, y: 5 }, { id: 'torch_stand', x: 9, y: 1 }, { id: 'torch_stand', x: 12, y: 2 },
+        { id: 'crates_sacks', x: 13, y: 5 }, { id: 'weapon_rack', x: 9, y: 2, flip: true },
+      ],
+      enemies: [
+        { tpl: 'varn', level: 5, x: 10, y: 3, ai: 'boss' },
+        { tpl: 'bandit_rider', level: 2, x: 11, y: 5, ai: 'guard', wake: 4 },
+        { tpl: 'hedge_mage', level: 2, x: 12, y: 4, ai: 'guard', wake: 3 },
+        { tpl: 'sellsword', level: 2, x: 9, y: 5, ai: 'guard', wake: 3 },
+        { tpl: 'poacher', level: 2, x: 8, y: 2, ai: 'guard', wake: 2 },
+        { tpl: 'bandit', level: 2, x: 6, y: 6, ai: 'aggressive' },
+      ],
+      chests: { '2,7': { gold: 150 } },
+      triggers: [
+        { turn: 2, side: 'enemy', scene: 'p3_taunt' },
+      ],
+      scenes: { intro: 'p3_intro', victory: 'p3_victory' },
+      rewards: { gold: 250, items: ['potion'], recruit: ['elowen'] },
       next: null,
     },
   };
 
   /** Storyns ordning. game.flags.prologueStep räknar avklarade strider. */
-  const PROLOGUE = Object.freeze(['prologue_1', 'prologue_2']);
+  const PROLOGUE = Object.freeze(['prologue_1', 'prologue_2', 'prologue_3']);
 
   /* ---------- Kontroll vid uppstart ---------- */
   (function validateBattles() {
@@ -114,6 +162,14 @@
         if (!inside([e.x, e.y]) || !inside([e.x + n - 1, e.y + n - 1])) fail(`fiende ${e.tpl} utanför kartan`);
       }
       for (const a of b.allies) if (!ROSTER_BY_ID[a.ref]) fail(`okänd allierad ${a.ref}`);
+      for (const c of b.captives || []) {
+        if (!ROSTER_BY_ID[c.ref]) fail(`okänd fånge ${c.ref}`);
+        if (!inside([c.x, c.y])) fail(`fånge ${c.ref} utanför kartan`);
+      }
+      for (const tr of b.triggers || []) {
+        for (const a of tr.allies || []) if (!ROSTER_BY_ID[a.ref]) fail(`okänd allierad ${a.ref} i händelse`);
+        for (const e of tr.spawn || []) if (!ENEMIES[e.tpl]) fail(`okänd fiende ${e.tpl} i händelse`);
+      }
       for (const [key, c] of Object.entries(b.chests)) {
         const [x, y] = key.split(',').map(Number);
         if (b.map[y]?.[x] !== 'C') fail(`kista ${key} står inte på en kistruta`);

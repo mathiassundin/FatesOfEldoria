@@ -1,0 +1,88 @@
+/**
+ * storyIntro.js – Inledningen som spelas när ett nytt äventyr startar
+ * (designbeslut fråga 16): några helskärmssidor med scenbild, rubrik och
+ * text som ger bakgrunden innan prologens första strid.
+ *
+ * Sidorna ligger i locales (story.intro: [{ scene, title, text }]); scene är
+ * en bild ur assets/scenes/ och visas med SceneStage (kodritad reserv när
+ * bilden saknas). Sista sidan visar spelledarens porträtt.
+ *
+ * Tangentbord: Enter/mellanslag på knappen = Nästa, pil vänster/höger bläddrar,
+ * Esc hoppar över. Texten läses upp via audio.speak om uppläsning är på.
+ */
+(function (FOE) {
+  'use strict';
+
+  const { t, tRaw } = FOE.i18n;
+  const $ = (sel) => document.querySelector(sel);
+
+  let stage = null;
+
+  /** Spela inledningen. Löftet blir klart när spelaren läst klart eller hoppat över. */
+  function play() {
+    const pages = tRaw('story.intro');
+    const dialog = $('#intro-dialog');
+    if (!dialog || !Array.isArray(pages) || !pages.length) return Promise.resolve();
+    const audio = FOE.audio;
+    if (!stage) stage = new FOE.renderer.SceneStage($('#intro-stage'), { fit: 'cover' });
+
+    let i = 0;
+    const show = () => {
+      const page = tRaw('story.intro')[i];
+      const last = i === pages.length - 1;
+      dialog.classList.remove('is-shown');
+      void dialog.offsetWidth; // starta om intoningen
+      dialog.classList.add('is-shown');
+      stage.setScene(page.scene, { fit: 'cover' });
+      $('#intro-title').textContent = page.title;
+      $('#intro-text').textContent = page.text;
+      $('#intro-progress').textContent = t('storyIntro.progress', { n: i + 1, total: pages.length });
+      $('#intro-back').hidden = i === 0;
+      $('#intro-skip').hidden = last;
+      $('#intro-next-label').textContent = t(last ? 'storyIntro.begin' : 'storyIntro.next');
+      const gm = $('#intro-gm');
+      gm.hidden = !last;
+      if (last) FOE.renderer.drawGameMaster(gm);
+      audio?.speak?.(page.text, { pitch: 0.8 });
+    };
+
+    return new Promise((resolve) => {
+      const go = (step) => {
+        const n = i + step;
+        if (n < 0) return;
+        if (n >= pages.length) { close(); return; }
+        i = n;
+        audio?.play?.('click');
+        show();
+        $('#intro-next').focus();
+      };
+      const next = () => go(1);
+      const back = () => go(-1);
+      const skip = () => { audio?.play?.('cancel'); close(); };
+      const onCancel = (e) => { e.preventDefault(); skip(); };
+      const onKey = (e) => {
+        if (e.key === 'ArrowRight') { e.preventDefault(); next(); }
+        else if (e.key === 'ArrowLeft') { e.preventDefault(); back(); }
+      };
+      const close = () => {
+        $('#intro-next').removeEventListener('click', next);
+        $('#intro-back').removeEventListener('click', back);
+        $('#intro-skip').removeEventListener('click', skip);
+        dialog.removeEventListener('cancel', onCancel);
+        dialog.removeEventListener('keydown', onKey);
+        if (dialog.open) dialog.close();
+        resolve();
+      };
+      $('#intro-next').addEventListener('click', next);
+      $('#intro-back').addEventListener('click', back);
+      $('#intro-skip').addEventListener('click', skip);
+      dialog.addEventListener('cancel', onCancel);
+      dialog.addEventListener('keydown', onKey);
+      show();
+      dialog.showModal();
+      $('#intro-next').focus();
+    });
+  }
+
+  FOE.storyIntro = { play };
+})(window.FOE = window.FOE || {});

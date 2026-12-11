@@ -32,7 +32,7 @@ css/main.css            Trä/pergament-tema, högkontrast, minska rörelse, komp
 css/responsive.css      Mobile-first: porträtt, landskap, desktop
 css/battle.css          Stridsskärmen, stridsprognos, dialogscener
 js/main.js              Uppstart, skärmar, inställningar, sparfil, PWA-registrering
-js/i18n.js              sv/en med automatisk detektering (språk → tidszon)
+js/i18n.js              en/sv: engelska som standard, svenska under Inställningar
 js/storage.js           localStorage: inställningar, autosave + backup, export/import
 js/audio.js             Syntade ljudeffekter, röst-bleeps, chiptune-sequencer
 js/assetLoader.js       Laddar PNG-bilder ur assets/ med tyst reserv till kodgrafiken
@@ -45,6 +45,7 @@ js/battle.js            Stridsmotorn: rutnät, rörelse, prognos, anfall, Ödets
 js/battleAI.js          Fiendens och de allierades AI (aggressiv, vakt, boss, helare, tjuv)
 js/battleRenderer.js    Ritar kartan, enheterna och markeringarna på canvas
 js/battleScreen.js      Stridsskärmen: markör, menyer, prognos, scener, tillgängligt rutnät
+js/storyIntro.js        Inledningen före prologen: scenbild, rubrik och text per sida
 js/data/classes.js      Klasser i Tier 1/2, stat-tak, nivåer
 js/data/items.js        Vapen, sköldar, rustningar, smycken, förbrukningsvaror, material, recept
 js/data/skills.js       Signatur-skills och utbytbara skills
@@ -56,7 +57,7 @@ js/data/assetsBundle.js Valfritt: bilder som data-URI (window.ASSET_BUNDLE)
 assets/                 Pixel-art-bilder (PNG) – se assets/README.md
 locales/sv.js, en.js    Gränssnittstexter ("Fates of Eldoria" översätts aldrig)
 locales/data.*.js       Namn och beskrivningar för klasser, föremål, skills, hjältar, terräng och fiender
-locales/story.*.js      Stridernas namn och dialogscener
+locales/story.*.js      Inledningen, stridernas namn och dialogscener
 icons/*.svg             Pixel-art-ikoner som SVG-rektanglar
 ```
 
@@ -66,7 +67,7 @@ icons/*.svg             Pixel-art-ikoner som SVG-rektanglar
 
 - [x] **Steg 1 – Grund & vision:** teknisk grund, pixel-art-motor, ljudmotor, i18n, PWA, responsiv layout, WCAG-bas, titelskärm med spelledare och D20
 - [x] **Steg 2 – Speldata & tema:** 25 hjältar, klasser i Tier 1/2, vapen, vapenranker, skills, föremål och recept, truppskärm med utrustning och skills, sparfil med autosave och export/import, trä- och pergamenttema
-- [x] **Steg 3 – Stridsmotor & prolog:** rutnätsstrid med faser, vapen- och magitriangel, tre attackval, Ödets Tärning, elementresonans, stridsprognos, Danger Zone, fiende-AI, Battle Prep och sparning mitt i strid. Prologen har två strider: man börjar med bara Aldric, Rowan ansluter efter den första och Elowen efter den andra
+- [x] **Steg 3 – Stridsmotor & prolog:** rutnätsstrid med faser, vapen- och magitriangel, tre attackval, Ödets Tärning, elementresonans, stridsprognos, Danger Zone, fiende-AI, Battle Prep och sparning mitt i strid. Ett nytt äventyr börjar med en inledning i text och bild. Prologen har tre strider: man börjar med bara Aldric, Rowan ansluter i den första, och Elowen räddas, rövas bort och befrias i banditlägret i den tredje
 - [x] **Bildstöd:** `js/assetLoader.js` laddar riktiga pixel-art-bilder ur `assets/` (hjältar, fiender, bossar, mark, föremål, byggnader och scener). Byggnader (även bro, mur och hus), fristående murar och fort, berg, kistor, träd per miljö, dekor och bossporträtt är inkopplade. Fem extra hjältar (Cassian, Orion, Ragnar, Sylphie, Thorin) och raid-bossen Ignis på 2x2 rutor finns i datan. Saknas en bild används kodgrafiken. Se `assets/README.md`
 - [ ] Steg 4 – Världskarta & Pen-and-Paper-läge (sektion 4)
 - [ ] Steg 5 – Oakhaven: smedja, marknad, gille, taverna (sektion 6)

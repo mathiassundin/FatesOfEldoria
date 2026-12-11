@@ -19,7 +19,7 @@
 
   const DEFAULT_SETTINGS = Object.freeze({
     version: SETTINGS_VERSION,
-    language: null,            // null = automatisk detektering
+    language: null,            // null = standardspråket (engelska)
     sfxEnabled: true,
     sfxVolume: 70,             // 0–100
     bgmEnabled: true,

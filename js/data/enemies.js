@@ -47,6 +47,12 @@
       equipment: { weapon: 'rusty_sword' },
       look: { face: 'young', skin: SKIN.fair, hair: '#2a2030', hairStyle: 'spiky', headgear: 'bandana', outfit: '#3a3040', outfitStyle: 'leather', accent: '#6a2a4a', eyes: '#4a3a5a' },
     },
+    bandit_rider: {
+      classId: 'cavalier', element: 'wind', level: 2, tags: ['fierce'],
+      base: S(20, 7, 0, 5, 7, 2, 5, 1), growth: G(70, 45, 0, 35, 40, 15, 25, 10),
+      equipment: { weapon: 'iron_lance' },
+      look: { face: 'strong', skin: SKIN.tan, hair: '#3a2a1a', hairStyle: 'short', headgear: 'bandana', outfit: '#5a4030', outfitStyle: 'leather', accent: '#3a2a1a', eyes: '#3a2a1a' },
+    },
     hedge_mage: {
       classId: 'mage', element: 'fire', level: 2, tags: ['arrogant'],
       base: S(15, 0, 5, 4, 3, 1, 1, 3), growth: G(50, 0, 50, 40, 35, 20, 10, 30),

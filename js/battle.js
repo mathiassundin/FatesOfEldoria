@@ -98,7 +98,8 @@
     return out;
   }
   const byBid = (b, bid) => b.units.find((u) => u.bid === bid) || null;
-  const isFoe = (a, c) => (a.side === 'enemy') !== (c.side === 'enemy');
+  /** Fiender till varandra? Fångar (side 'captive') är ingens fiende: de kan inte anfallas och anfaller inte. */
+  const isFoe = (a, c) => a.side !== 'captive' && c.side !== 'captive' && (a.side === 'enemy') !== (c.side === 'enemy');
   const sideOf = (b, side) => units(b).filter((u) => u.side === side);
   const moveTypeOf = (bu) => CLASSES[bu.u.classId].moveType;
   const statsOf = (bu) => G.getStats(bu.u);
@@ -209,6 +210,11 @@
     for (const a of def.allies || []) {
       const u = G.createUnit({ nextUid: 1 }, a.ref);
       addHero(b, u, 'ally', a.x, a.y, { ai: a.ai || 'healer' });
+    }
+    // fångar: står still tills en hjälte står bredvid när spelarfasen tar slut
+    for (const c of def.captives || []) {
+      const u = G.createUnit({ nextUid: 1 }, c.ref);
+      addHero(b, u, 'captive', c.x, c.y, { ai: c.ai || 'healer' });
     }
     for (const e of def.enemies) addEnemy(b, e);
     autoDeploy(b, game);
@@ -1071,14 +1077,52 @@
         const bu = addEnemy(b, s);
         events.push({ type: 'spawn', bid: bu.bid });
       }
+      // allierade som ansluter mitt i striden (t.ex. Rowan i Prolog I)
+      for (const a of tr.allies || []) {
+        const spot = freeSpotNear(b, a.x, a.y);
+        if (!spot) continue;
+        const bu = addHero(b, G.createUnit({ nextUid: 1 }, a.ref), 'ally', spot.x, spot.y, { ai: a.ai || 'aggressive' });
+        events.push({ type: 'join', bid: bu.bid });
+      }
     });
     checkEnd(b, events);
+    return events;
+  }
+
+  /** Närmaste lediga ruta (själva rutan eller en granne) som går att stå på. */
+  function freeSpotNear(b, x, y) {
+    const cands = [[0, 0], [0, 1], [1, 0], [-1, 0], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
+    for (const [dx, dy] of cands) {
+      const nx = x + dx;
+      const ny = y + dy;
+      if (!inBounds(b, nx, ny) || unitAt(b, nx, ny)) continue;
+      if (!Number.isFinite(terrainAt(b, nx, ny).cost.infantry)) continue;
+      return { x: nx, y: ny };
+    }
+    return null;
+  }
+
+  /**
+   * Befria fångar som har en hjälte bredvid sig när spelarfasen tar slut.
+   * De blir allierade (gröna) och agerar redan i den allierade fasen.
+   */
+  function releaseCaptives(b) {
+    const events = [];
+    const def = BATTLES[b.id];
+    for (const c of b.units.filter((u) => u.side === 'captive' && onMap(u))) {
+      if (!sideOf(b, 'player').some((p) => p.kind === 'hero' && dist(p, c) === 1)) continue;
+      c.side = 'ally';
+      events.push({ type: 'freed', bid: c.bid });
+      const scene = (def.captives || []).find((x) => x.ref === c.ref)?.scene;
+      if (scene) events.push({ type: 'scene', id: scene });
+    }
     return events;
   }
 
   /** Gå till nästa fas: spelare → allierade (om några) → fiender → ny tur. */
   function nextPhase(b) {
     if (b.result) return [];
+    const freed = b.phase === 'player' ? releaseCaptives(b) : [];
     let i = PHASES.indexOf(b.phase);
     for (let n = 0; n < PHASES.length; n++) {
       i = (i + 1) % PHASES.length;
@@ -1092,7 +1136,7 @@
       if (PHASES[i] === 'player' || sideOf(b, PHASES[i]).length) break;
     }
     b.phase = PHASES[i];
-    return beginPhase(b);
+    return [...freed, ...beginPhase(b)];
   }
 
   /** Enheter i aktuell fas som ännu inte agerat. */

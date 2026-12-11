@@ -206,6 +206,6 @@ Object.assign(window.FOE.locales.sv, {
     "wet": "Blöt", "burning": "Brinner (rökridå)", "lit": "Helgad mark", "shadow": "Skugga", "stone": "Stenbarriär"
   },
   "enemies": {
-    "bandit": "Bandit", "sellsword": "Legosoldat", "poacher": "Tjuvskytt", "cutpurse": "Ficktjuv", "hedge_mage": "Häxmagiker"
+    "bandit": "Bandit", "sellsword": "Legosoldat", "poacher": "Tjuvskytt", "cutpurse": "Ficktjuv", "hedge_mage": "Häxmagiker", "bandit_rider": "Banditryttare"
   }
 });

@@ -1,8 +1,8 @@
 /**
- * i18n.js – Språkhantering (sv/en) med automatisk detektering.
+ * i18n.js – Språkhantering (sv/en).
  *
- * Ordning för språkval: sparad inställning → webbläsarens språk (sv*) →
- * tidszon Europe/Stockholm → engelska.
+ * Standardspråket är engelska. Svenska väljs under Inställningar och sparas
+ * (settings.language); utan sparat val blir det engelska oavsett webbläsare.
  * Texterna ligger i locales/<lang>.js (vanliga skriptfiler, så att spelet
  * fungerar direkt från index.html utan webbserver) och appliceras på DOM via
  * data-i18n, data-i18n-aria-label och data-i18n-title.
@@ -19,12 +19,8 @@
 
   const dictionary = (lang) => (FOE.locales && FOE.locales[lang]) || {};
 
+  /** Språket när inget val är sparat: alltid engelska (svenska slås på i inställningarna). */
   function detectLanguage() {
-    const langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''];
-    if (langs.some((l) => l && l.toLowerCase().startsWith('sv'))) return 'sv';
-    try {
-      if (Intl.DateTimeFormat().resolvedOptions().timeZone === 'Europe/Stockholm') return 'sv';
-    } catch (e) { /* Intl saknas – ignorera */ }
     return FALLBACK;
   }
 

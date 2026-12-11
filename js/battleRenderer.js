@@ -44,8 +44,8 @@
     water: ['#173a63', '#215083', '#2f68a3', '#4a88c2', '#7fb4e0', '#d4ecfa'],
     rock: ['#3e362c', '#5a4e40', '#776854', '#94836a', '#b3a286', '#d4c6a8'],
   };
-  const SIDE = { player: '#58b4ff', enemy: '#ff5a46', ally: '#62dd62' };
-  const HP_FILL = { player: ['#9ee2ff', '#3a9ae0'], enemy: ['#ffb09a', '#d63c28'], ally: ['#b4f5a4', '#3aa03a'] };
+  const SIDE = { player: '#58b4ff', enemy: '#ff5a46', ally: '#62dd62', captive: '#d8d0b8' };
+  const HP_FILL = { player: ['#9ee2ff', '#3a9ae0'], enemy: ['#ffb09a', '#d63c28'], ally: ['#b4f5a4', '#3aa03a'], captive: ['#f0e8d0', '#a89c80'] };
 
   const rnd32 = (seed) => R.mulberry32(seed >>> 0);
   const circle = (g, x, y, r) => { g.beginPath(); g.arc(x, y, Math.max(0, r), 0, TAU); g.fill(); };
@@ -1713,7 +1713,7 @@
         g.beginPath(); g.ellipse(p.x + 24, p.y + 41, 15, 5, 0, 0, TAU); g.stroke();
         const s = spriteFor(u, this.dpr * this.s * n);
         const done = showActed && u.side === b.phase && u.acted && u.side !== 'enemy';
-        const img = done || (u.stun && u.side === 'enemy') ? s.gray : u.elite ? s.elite : s.normal;
+        const img = done || u.side === 'captive' || (u.stun && u.side === 'enemy') ? s.gray : u.elite ? s.elite : s.normal;
         // lätt idle-guppning (2 px) på bildfigurer som står still
         const lift = s.image && !this.reducedMotion && !this.anims.has(u.bid) && !done
           ? (1 - Math.cos(now / 520 + u.bid * 1.9)) : 0;
@@ -1743,6 +1743,7 @@
         if (u.stun) this.drawStatus(p.x + 34, p.y - 4, 'z', '#ffe38a');
         if (u.dropped) this.drawStatus(p.x + 34, p.y - 4, '!', '#ff9a8a');
         if (u.loot) this.drawStatus(p.x + 2, p.y + 4, '$', '#ffe38a');
+        if (u.side === 'captive') this.drawStatus(p.x + 34, p.y - 4, '?', '#f0e8d0');
         if (this.patterns && u.side !== 'player') this.drawSideMark(p.x + 40, p.y + 30, u.side);
         g.restore();
       }
