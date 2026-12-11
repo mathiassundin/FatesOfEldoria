@@ -82,10 +82,9 @@
       allies: [{ ref: 'elowen', x: 3, y: 2, ai: 'healer' }],
       enemies: [
         { tpl: 'varn', level: 4, x: 11, y: 4, ai: 'boss' },
-        { tpl: 'sellsword', level: 2, x: 10, y: 5, ai: 'guard', wake: 3 },
-        { tpl: 'bandit', level: 1, x: 9, y: 2, ai: 'guard', wake: 2 },
-        { tpl: 'bandit', level: 2, x: 10, y: 6, ai: 'guard', wake: 2 },
-        { tpl: 'poacher', level: 1, x: 10, y: 1, ai: 'guard', wake: 3 },
+        { tpl: 'sellsword', level: 1, x: 10, y: 5, ai: 'guard' }, // livvakt hos Varn
+        { tpl: 'bandit', level: 1, x: 9, y: 2, ai: 'guard', wake: 3 },
+        { tpl: 'poacher', level: 1, x: 10, y: 1, ai: 'guard' }, // vaktar Varn och jagar inte Elowen
         { tpl: 'cutpurse', level: 1, x: 11, y: 7, ai: 'thief' },
       ],
       chests: { '4,8': { item: 'iron_lance' } },
@@ -124,12 +123,10 @@
         { id: 'crates_sacks', x: 13, y: 5 }, { id: 'weapon_rack', x: 9, y: 2, flip: true },
       ],
       enemies: [
-        { tpl: 'varn', level: 5, x: 10, y: 3, ai: 'boss' },
-        { tpl: 'bandit_rider', level: 2, x: 11, y: 5, ai: 'guard', wake: 4 },
-        { tpl: 'hedge_mage', level: 2, x: 12, y: 4, ai: 'guard', wake: 3 },
+        { tpl: 'varn', level: 4, x: 10, y: 3, ai: 'boss' },
+        { tpl: 'bandit_rider', level: 1, x: 11, y: 5, ai: 'guard', wake: 4 },
         { tpl: 'sellsword', level: 2, x: 9, y: 5, ai: 'guard', wake: 3 },
         { tpl: 'poacher', level: 2, x: 8, y: 2, ai: 'guard', wake: 2 },
-        { tpl: 'bandit', level: 2, x: 6, y: 6, ai: 'aggressive' },
       ],
       chests: { '2,7': { gold: 150 } },
       triggers: [

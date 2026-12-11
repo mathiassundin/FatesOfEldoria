@@ -44,7 +44,7 @@
 
   const ITEMS = {
     /* ----- Svärd ----- */
-    rusty_sword:   W('sword', 'E', 4, 85, 0, 30, 200),
+    rusty_sword:   W('sword', 'E', 4, 85, 0, 50, 200), // Aldrics startvapen: svagt men tåligt, ska räcka genom prologen
     iron_sword:    W('sword', 'E', 5, 90, 0, 46, 460),
     steel_sword:   W('sword', 'D', 8, 75, 0, 30, 600),
     killing_edge:  W('sword', 'C', 8, 80, 30, 20, 1300),
