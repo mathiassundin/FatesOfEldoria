@@ -257,7 +257,7 @@ window.FOE.locales.en = {
     "saved": "Settings saved.",
     "reverted": "Changes were undone."
   },
-  "slots": {
+  "saveSlots": {
     "title": "Saved adventures",
     "intro": "You can keep up to three adventures at once. The game saves automatically to the slot you are playing.",
     "slot": "Slot {n}",

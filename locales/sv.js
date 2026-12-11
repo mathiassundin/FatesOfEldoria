@@ -257,7 +257,7 @@ window.FOE.locales.sv = {
     "saved": "Inställningarna har sparats.",
     "reverted": "Ändringarna ångrades."
   },
-  "slots": {
+  "saveSlots": {
     "title": "Sparade äventyr",
     "intro": "Du kan ha upp till tre äventyr samtidigt. Spelet sparar automatiskt på platsen du spelar.",
     "slot": "Plats {n}",

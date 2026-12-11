@@ -98,6 +98,12 @@
 
 html, body { margin: 0; height: 100%; }
 
+/* Ett spel, inte en webbsida: text går inte att markera eller kopiera, och
+   bilder går inte att dra iväg. Undantaget är inmatningsfält (t.ex. filval). */
+html { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea, select, [contenteditable="true"] { -webkit-user-select: text; user-select: text; }
+img, canvas, svg { -webkit-user-drag: none; }
+
 body {
   min-height: 100dvh;
   display: grid;

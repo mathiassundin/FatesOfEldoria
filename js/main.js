@@ -14,7 +14,7 @@ const { audio } = FOE;
 const { TitleScene, GameMasterPortrait, drawItemIcon } = FOE.renderer;
 const { rollDie, travelOutcome, animateD20 } = FOE.dice;
 
-const APP_VERSION = '0.3.10';
+const APP_VERSION = '0.3.11';
 const isHosted = location.protocol === 'http:' || location.protocol === 'https:';
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -599,25 +599,25 @@ function slotCardContent(entry) {
     body.appendChild(el);
     return el;
   };
-  const title = line('slot-card__title', t('slots.slot', { n: entry.slot }));
+  const title = line('slot-card__title', t('saveSlots.slot', { n: entry.slot }));
   const playing = state.game && entry.slot === state.slot;
   if (playing) {
     const badge = document.createElement('span');
     badge.className = 'slot-card__badge';
-    badge.textContent = t('slots.playing');
+    badge.textContent = t('saveSlots.playing');
     title.append(' ', badge);
   }
   if (entry.empty) {
-    line('slot-card__line slot-card__line--muted', t('slots.empty'));
+    line('slot-card__line slot-card__line--muted', t('saveSlots.empty'));
   } else if (!entry.ok) {
-    line('slot-card__line slot-card__line--warn', t('slots.damaged'));
+    line('slot-card__line slot-card__line--warn', t('saveSlots.damaged'));
   } else {
     const g = playing ? state.game : entry.game;
-    line('slot-card__line', t('slots.summary', { mode: t(`modes.${g.mode}`), day: g.day, heroes: Object.keys(g.roster).length, gold: g.gold }));
+    line('slot-card__line', t('saveSlots.summary', { mode: t(`modes.${g.mode}`), day: g.day, heroes: Object.keys(g.roster).length, gold: g.gold }));
     const next = FOE.game.nextStoryBattle(g);
-    line('slot-card__line', next ? t('slots.next', { battle: t(`story.battles.${next}.name`) }) : t('slots.prologueDone'));
+    line('slot-card__line', next ? t('saveSlots.next', { battle: t(`story.battles.${next}.name`) }) : t('saveSlots.prologueDone'));
     const when = storage.lastSavedAt(entry.slot);
-    if (when) line('slot-card__meta', t('slots.saved', { time: formatTime(when) }));
+    if (when) line('slot-card__meta', t('saveSlots.saved', { time: formatTime(when) }));
     const leader = FOE.data.ROSTER_BY_ID[g.party[0] || Object.keys(g.roster)[0]];
     if (leader) FOE.renderer.drawPortrait(face, leader, { crop: 'face' });
   }
@@ -640,7 +640,7 @@ function loadSlot(n) {
   storage.setActiveSlot(n);
   state.playClock = performance.now();
   state.returnToBattle = false;
-  announce(t('slots.loaded', { n }));
+  announce(t('saveSlots.loaded', { n }));
   renderMenu();
   continueGame();
   return true;
@@ -666,11 +666,11 @@ function bindSlotsDialog() {
         b.dataset.slotAction = action;
         b.dataset.slot = String(entry.slot);
         b.textContent = label;
-        b.setAttribute('aria-label', `${label} – ${t('slots.slot', { n: entry.slot })}`);
+        b.setAttribute('aria-label', `${label} – ${t('saveSlots.slot', { n: entry.slot })}`);
         actions.appendChild(b);
       };
-      if (!entry.empty && entry.ok) button('load', t('slots.load'), 'btn--primary');
-      if (!entry.empty) button('delete', t('slots.delete'), 'btn--danger');
+      if (!entry.empty && entry.ok) button('load', t('saveSlots.load'), 'btn--primary');
+      if (!entry.empty) button('delete', t('saveSlots.delete'), 'btn--danger');
       li.appendChild(actions);
       list.appendChild(li);
     }
@@ -686,11 +686,11 @@ function bindSlotsDialog() {
       loadSlot(n);
       return;
     }
-    if (!(await confirmDialog(t('slots.deleteConfirm', { n })))) return;
+    if (!(await confirmDialog(t('saveSlots.deleteConfirm', { n })))) return;
     storage.deleteSave(n);
     if (state.slot === n) { state.game = null; state.slot = null; }
     audio.play('cancel');
-    announce(t('slots.deleted', { n }));
+    announce(t('saveSlots.deleted', { n }));
     renderMenu();
     if (!storage.hasSave()) { dialog.close(); $('.main-menu button:not([hidden])')?.focus(); return; }
     render();
@@ -876,6 +876,11 @@ function bindLifecycle() {
     }
   });
   window.addEventListener('pagehide', () => persist());
+
+  // Ingen kopiering av text eller drag av bilder i spelet (utom i inmatningsfält)
+  const editable = (el) => el instanceof Element && el.closest('input, textarea, select, [contenteditable="true"]');
+  ['copy', 'cut'].forEach((type) => document.addEventListener(type, (e) => { if (!editable(e.target)) e.preventDefault(); }));
+  document.addEventListener('dragstart', (e) => { if (!editable(e.target)) e.preventDefault(); });
 
   systemReducedMotion.addEventListener('change', applySettings);
 
