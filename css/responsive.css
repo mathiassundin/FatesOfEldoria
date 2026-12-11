@@ -143,6 +143,19 @@
   .main-menu .btn { font-size: 1.1rem; min-height: 54px; }
 }
 
+/* ---------- Titelskärmen i låga fönster ----------
+   data-fit sätts av fitTitleLayout() i main.js när spelledarens panel annars
+   skulle krocka med loggan eller menyn (att fälla ihop panelen sköts i JS).
+   1 = tätare logga och meny, 2 = dessutom utan tagline och med mindre vapen. */
+.screen--title:is([data-fit="1"], [data-fit="2"]) .title-overlay { gap: 10px; padding-top: 52px; }
+.screen--title:is([data-fit="1"], [data-fit="2"]) .logo__crest { width: 100px; }
+.screen--title:is([data-fit="1"], [data-fit="2"]) .logo__plaque { font-size: clamp(1.8rem, 7vh, 3.4rem); }
+.screen--title:is([data-fit="1"], [data-fit="2"]) .logo__tagline { margin-top: 6px; }
+.screen--title:is([data-fit="1"], [data-fit="2"]) .main-menu ul { gap: 8px; }
+.screen--title:is([data-fit="1"], [data-fit="2"]) .main-menu .btn { min-height: 44px; padding-block: 8px; font-size: 1rem; }
+.screen--title[data-fit="2"] .logo__tagline { display: none; }
+.screen--title[data-fit="2"] .logo__crest { width: 76px; }
+
 /* ---------- Pekskärmar: inga hover-lägen som "fastnar" ---------- */
 @media (hover: none) {
   .btn:hover, .icon-btn:hover { filter: none; }

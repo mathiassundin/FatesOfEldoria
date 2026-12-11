@@ -11,11 +11,12 @@ window.FOE.locales.en = {
   },
   "title": {
     "tagline": "A tactical RPG where fate is decided by the dice",
-    "sceneDescription": "Three heroes rest by a campfire at dusk, with the castle of Oakhaven in the background."
+    "sceneDescription": "A campfire burns at dusk below the castle of Oakhaven."
   },
   "menu": {
     "label": "Main menu",
     "continue": "Continue",
+    "load": "Load adventure",
     "newGame": "New adventure",
     "codex": "Game guide",
     "settings": "Settings"
@@ -66,7 +67,9 @@ window.FOE.locales.en = {
     "classicDesc": "Permadeath: fallen heroes die and leave the roster.",
     "casual": "Casual",
     "casualDesc": "Fallen heroes return after the battle.",
-    "overwrite": "There is already a saved adventure. It will be overwritten when you start a new one. Export it first if you want to keep it.",
+    "overwrite": "Slot {n} already holds an adventure. It will be overwritten when you start. Export it first if you want to keep it.",
+    "slotLegend": "Save slot",
+    "overwriteConfirm": "Overwrite the adventure in slot {n}? This cannot be undone.",
     "start": "Start the adventure",
     "started": "A new adventure has started in {mode} mode."
   },
@@ -254,20 +257,39 @@ window.FOE.locales.en = {
     "saved": "Settings saved.",
     "reverted": "Changes were undone."
   },
+  "slots": {
+    "title": "Saved adventures",
+    "intro": "You can keep up to three adventures at once. The game saves automatically to the slot you are playing.",
+    "slot": "Slot {n}",
+    "empty": "Empty slot",
+    "damaged": "Damaged save – it cannot be loaded.",
+    "summary": "{mode} · Day {day} · Heroes: {heroes} · {gold} G",
+    "next": "Next: {battle}",
+    "prologueDone": "Prologue complete",
+    "saved": "Saved {time}",
+    "playing": "Playing",
+    "load": "Load",
+    "delete": "Delete",
+    "close": "Close",
+    "deleteConfirm": "Delete the adventure in slot {n}? This cannot be undone. Export it first if you want a copy.",
+    "deleted": "The adventure in slot {n} has been deleted.",
+    "loaded": "The adventure in slot {n} has been loaded."
+  },
   "save": {
     "heading": "Save file",
     "autosaveInfo": "The game saves automatically in the browser after every event. Export a .json file to move your adventure to another device or keep your own copy.",
     "current": "Current adventure",
-    "summary": "{mode} · Day {day} · {heroes} heroes · {gold} G",
+    "currentSlot": "Current adventure – slot {n}",
+    "summary": "{mode} · Day {day} · Heroes: {heroes} · {gold} G",
     "lastSaved": "Last saved: {time}",
     "noSave": "No saved adventure yet.",
     "delete": "Delete saved adventure",
-    "deleteConfirm": "Delete the saved adventure? This cannot be undone. Export it first if you want a copy.",
-    "deleted": "The saved adventure has been deleted.",
+    "deleteConfirm": "Delete the adventure in slot {n}? This cannot be undone. Export it first if you want a copy.",
+    "deleted": "The adventure in slot {n} has been deleted.",
     "exported": "The save file {file} has been downloaded.",
     "exportNone": "There is no adventure to export yet.",
-    "importConfirm": "The imported save will replace your current adventure. Continue?",
-    "imported": "The save file has been imported.",
+    "importConfirm": "All three save slots are in use. The imported save will replace the adventure in slot {n}. Continue?",
+    "imported": "The save file has been imported to slot {n}.",
     "storageUnavailable": "This browser does not allow local storage here. Export your adventure regularly so you don't lose it.",
     "errors": {
       "noFile": "No file was selected.",
@@ -669,8 +691,6 @@ window.FOE.locales.en = {
   },
   "footer": {
     "version": "Version",
-    "online": "Online",
-    "offline": "Offline",
     "offlineReady": "The game is now cached for offline play."
   }
 };

@@ -17,7 +17,7 @@ Därför används inga ES-moduler och ingen `fetch()`, som webbläsare blockerar
 
 ### Sparfil
 
-Spelet sparas automatiskt i webbläsarens `localStorage` efter varje händelse, med en backup av förra sparningen. Under **Inställningar → Spara** kan äventyret exporteras som en `.json`-fil och importeras igen, t.ex. på en annan enhet. Det fungerar även när spelet öppnas som lokal fil.
+Spelet sparas automatiskt i webbläsarens `localStorage` efter varje händelse, med en backup av förra sparningen. Det finns **tre sparplatser**, så man kan ha tre äventyr igång samtidigt. Ett nytt äventyr skrivs aldrig över ett befintligt utan att man själv väljer den platsen och bekräftar. **Ladda äventyr** i huvudmenyn visar platserna. Under **Inställningar → Spara** kan äventyret exporteras som en `.json`-fil och importeras igen, t.ex. på en annan enhet. Det fungerar även när spelet öppnas som lokal fil.
 
 ### Installera som app (valfritt)
 
@@ -33,7 +33,7 @@ css/responsive.css      Mobile-first: porträtt, landskap, desktop
 css/battle.css          Stridsskärmen, stridsprognos, dialogscener
 js/main.js              Uppstart, skärmar, inställningar, sparfil, PWA-registrering
 js/i18n.js              en/sv: engelska som standard, svenska under Inställningar
-js/storage.js           localStorage: inställningar, autosave + backup, export/import
+js/storage.js           localStorage: inställningar, tre sparplatser med autosave + backup, export/import
 js/audio.js             Syntade ljudeffekter, röst-bleeps, chiptune-sequencer
 js/assetLoader.js       Laddar PNG-bilder ur assets/ med tyst reserv till kodgrafiken
 js/renderer.js          Pixel-art-motor: sprites, titelscen, ikoner, scenbakgrunder (SceneStage)

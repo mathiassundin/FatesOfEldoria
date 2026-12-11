@@ -11,11 +11,12 @@ window.FOE.locales.sv = {
   },
   "title": {
     "tagline": "Ett taktiskt rollspel där ödet avgörs av tärningen",
-    "sceneDescription": "Tre hjältar vilar vid en lägereld i skymningen, med Oakhavens slott i bakgrunden."
+    "sceneDescription": "En lägereld brinner i skymningen nedanför Oakhavens slott."
   },
   "menu": {
     "label": "Huvudmeny",
     "continue": "Fortsätt",
+    "load": "Ladda äventyr",
     "newGame": "Nytt äventyr",
     "codex": "Spelguide",
     "settings": "Inställningar"
@@ -66,7 +67,9 @@ window.FOE.locales.sv = {
     "classicDesc": "Permadeath: fallna hjältar dör och försvinner ur rostern.",
     "casual": "Casual",
     "casualDesc": "Fallna hjältar återvänder efter striden.",
-    "overwrite": "Det finns redan ett sparat äventyr. Det skrivs över när du startar ett nytt. Exportera det först om du vill behålla det.",
+    "overwrite": "Plats {n} har redan ett äventyr. Det skrivs över när du startar. Exportera det först om du vill behålla det.",
+    "slotLegend": "Sparplats",
+    "overwriteConfirm": "Skriva över äventyret på plats {n}? Det går inte att ångra.",
     "start": "Starta äventyret",
     "started": "Ett nytt äventyr har startat i läget {mode}."
   },
@@ -254,20 +257,39 @@ window.FOE.locales.sv = {
     "saved": "Inställningarna har sparats.",
     "reverted": "Ändringarna ångrades."
   },
+  "slots": {
+    "title": "Sparade äventyr",
+    "intro": "Du kan ha upp till tre äventyr samtidigt. Spelet sparar automatiskt på platsen du spelar.",
+    "slot": "Plats {n}",
+    "empty": "Tom plats",
+    "damaged": "Trasig sparfil – den går inte att ladda.",
+    "summary": "{mode} · Dag {day} · Hjältar: {heroes} · {gold} G",
+    "next": "Nästa: {battle}",
+    "prologueDone": "Prologen avklarad",
+    "saved": "Sparat {time}",
+    "playing": "Spelas nu",
+    "load": "Ladda",
+    "delete": "Radera",
+    "close": "Stäng",
+    "deleteConfirm": "Radera äventyret på plats {n}? Det går inte att ångra. Exportera det först om du vill ha en kopia.",
+    "deleted": "Äventyret på plats {n} har raderats.",
+    "loaded": "Äventyret på plats {n} har laddats."
+  },
   "save": {
     "heading": "Sparfil",
     "autosaveInfo": "Spelet sparas automatiskt i webbläsaren efter varje händelse. Exportera en .json-fil för att flytta äventyret till en annan enhet eller ha en egen kopia.",
     "current": "Nuvarande äventyr",
-    "summary": "{mode} · Dag {day} · {heroes} hjältar · {gold} G",
+    "currentSlot": "Nuvarande äventyr – plats {n}",
+    "summary": "{mode} · Dag {day} · Hjältar: {heroes} · {gold} G",
     "lastSaved": "Senast sparat: {time}",
     "noSave": "Inget sparat äventyr ännu.",
     "delete": "Radera sparat äventyr",
-    "deleteConfirm": "Vill du radera det sparade äventyret? Det går inte att ångra. Exportera först om du vill ha en kopia.",
-    "deleted": "Det sparade äventyret har raderats.",
+    "deleteConfirm": "Radera äventyret på plats {n}? Det går inte att ångra. Exportera det först om du vill ha en kopia.",
+    "deleted": "Äventyret på plats {n} har raderats.",
     "exported": "Sparfilen {file} har laddats ned.",
     "exportNone": "Det finns inget äventyr att exportera ännu.",
-    "importConfirm": "Den importerade sparfilen ersätter ditt nuvarande äventyr. Vill du fortsätta?",
-    "imported": "Sparfilen har importerats.",
+    "importConfirm": "Alla tre sparplatser är upptagna. Den importerade sparfilen ersätter äventyret på plats {n}. Fortsätta?",
+    "imported": "Sparfilen har importerats till plats {n}.",
     "storageUnavailable": "Webbläsaren tillåter inte lokal lagring här. Exportera äventyret regelbundet så att du inte förlorar det.",
     "errors": {
       "noFile": "Ingen fil valdes.",
@@ -669,8 +691,6 @@ window.FOE.locales.sv = {
   },
   "footer": {
     "version": "Version",
-    "online": "Online",
-    "offline": "Offline",
     "offlineReady": "Spelet är nu sparat för offline-spel."
   }
 };

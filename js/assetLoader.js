@@ -46,7 +46,8 @@
       'castle', 'church', 'dungeon_entrance', 'village_house', 'village_tavern', 'watchtower'],
     scenes: ['worldmap_eldoria', 'bg_oakhaven', 'bg_forge', 'bg_minigame_table', 'camp_scene',
       'tavern_oakhaven', 'tavern_khazadvorn', 'tavern_sylvanor', 'tavern_vaelzar',
-      'village_scene', 'dungeon_scene', 'elderwoods_scene', 'mountain_pass_scene', 'ashen_wastes_scene'],
+      'village_scene', 'dungeon_scene', 'elderwoods_scene', 'mountain_pass_scene', 'ashen_wastes_scene',
+      'title_menu'],
     npc: ['game_master_portrait'],
   });
 

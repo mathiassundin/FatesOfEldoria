@@ -452,13 +452,6 @@
       const gy = this.groundY;
       this._drawFireGlow(ctx, cx, gy, f);
       this._drawFire(ctx, cx, gy, rng);
-
-      // Hjältarna
-      const sprites = getSprites();
-      const bob = (phase) => (this.reducedMotion ? 0 : (Math.floor((f + phase) / 6) % 2));
-      drawSprite(ctx, sprites.rowan, cx - 44, gy - 16 + bob(0));
-      drawSprite(ctx, sprites.elowen, cx - 26, gy - 16 + bob(3));
-      drawSprite(ctx, sprites.aldric, cx + 10, gy - 16 + bob(5), { flip: true });
     }
 
     _drawFireGlow(ctx, cx, gy, f) {

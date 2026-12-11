@@ -439,22 +439,44 @@ main { position: relative; min-height: 0; outline: none; }
 
 .dice-tray { grid-area: dice; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 
-/* ---------- D20 (bärnsten som i konceptbilderna) ---------- */
-.d20 { width: 56px; height: 56px; flex: none; }
-.d20 svg { width: 100%; height: 100%; display: block; }
-.d20__body { fill: #c98a3e; stroke: var(--outline); stroke-width: 1.5; }
-.d20__face { fill: #ecbf72; }
-.d20__edges { stroke: #5a3418; stroke-width: 0.75; fill: none; }
-.d20__value { font: 900 9px var(--font-pixel); fill: var(--ink); }
+/* ---------- D20: en tjugosidig tärning i bärnsten med fasetter (ljus uppifrån vänster) ----------
+   Färgerna ligger i variabler så att 20 (guld) och 1 (rött) bara byter palett.
+   Vila: glimtar ibland. Rullning: skakar. Landning: poppar till rätt storlek;
+   20 glöder guld och 1 blir röd. Minska rörelse stänger av allt (nedan). */
+.d20 {
+  --d1: #fff1c4; --d2: #f3c86c; --d3: #d99d42; --d4: #ad6c2a; --d5: #7a4318;
+  --dface: #ffe39a; --dink: #3a1d08; --drim: #2a1608; --dglow: rgb(255 196 80 / 0);
+  width: 60px; height: 60px; flex: none;
+}
+.d20 svg { width: 100%; height: 100%; display: block; overflow: visible; filter: drop-shadow(0 0 0 var(--dglow)); transition: filter 0.3s; }
+.d20 polygon { stroke-linejoin: round; }
+.d20__f1 { fill: var(--d1); }
+.d20__f2 { fill: var(--d2); }
+.d20__f3 { fill: var(--d3); }
+.d20__f4 { fill: var(--d4); }
+.d20__f5 { fill: var(--d5); }
+.d20__f1, .d20__f2, .d20__f3, .d20__f4, .d20__f5 { stroke: rgb(60 28 8 / 0.55); stroke-width: 0.8; }
+.d20__face { fill: var(--dface); stroke: rgb(60 28 8 / 0.7); stroke-width: 1; }
+.d20__rim { fill: none; stroke: var(--drim); stroke-width: 2.4; }
+.d20__glint { fill: #fff; opacity: 0.55; }
+.d20__shadow { fill: rgb(0 0 0 / 0.35); }
+.d20__value { font: 900 14px var(--font-display); fill: var(--dink); paint-order: stroke; stroke: rgb(255 248 220 / 0.7); stroke-width: 1.6px; }
+
+.d20[data-state="crit"] { --d1: #ffffff; --d2: #fff0b0; --d3: #ffd65a; --d4: #e2a826; --d5: #a8700e; --dface: #fffbe6; --dglow: rgb(255 210 80 / 0.95); }
+.d20[data-state="fumble"] { --d1: #ffc2b8; --d2: #f07a6a; --d3: #c8443a; --d4: #8e2420; --d5: #5a1210; --dface: #ffd6cf; --dink: #3a0806; --dglow: rgb(255 60 40 / 0.7); }
+
+/* Rörelsen är densamma som den första tärningen: en snabb, ryckig skakning
+   medan den rullar och en "pop" ner till rätt storlek när den landar. */
+.d20[data-state="idle"] .d20__glint { animation: d20-glint 5s ease-in-out infinite; }
 .d20[data-state="rolling"] svg { animation: d20-shake calc(90ms * var(--speed)) steps(2) infinite; }
-.d20[data-state="crit"] .d20__body { fill: var(--gold); }
-.d20[data-state="crit"] .d20__face { fill: #fff3c4; }
-.d20[data-state="fumble"] .d20__body { fill: #a83232; }
-.d20[data-state="fumble"] .d20__face { fill: #ffb3b3; }
 .d20[data-state="landed"] svg,
 .d20[data-state="crit"] svg,
 .d20[data-state="fumble"] svg { animation: d20-land calc(300ms * var(--speed)) steps(3); }
 
+@keyframes d20-glint {
+  0%, 80%, 100% { opacity: 0.35; }
+  88% { opacity: 1; }
+}
 @keyframes d20-shake {
   0% { transform: translate(-2px, 1px) rotate(-12deg); }
   100% { transform: translate(2px, -1px) rotate(12deg); }
@@ -463,6 +485,7 @@ main { position: relative; min-height: 0; outline: none; }
   0% { transform: scale(1.3); }
   100% { transform: scale(1); }
 }
+.d20[data-state="crit"] svg, .d20[data-state="fumble"] svg { filter: drop-shadow(0 0 6px var(--dglow)); }
 
 /* ---------- Truppen / karaktärsvy (konceptbild 7 och 12) ---------- */
 .screen--party {
@@ -1510,3 +1533,95 @@ canvas[data-art="image"].gm-panel__sprite, canvas[data-art="image"].gm-note__spr
 canvas[data-art="image"].scene__portrait, canvas[data-art="image"].intro__gm { image-rendering: auto; }
 .gm-panel__sprite.is-talking { animation: gm-nod 0.5s ease-in-out 2; }
 @keyframes gm-nod { 50% { transform: translateY(-2px) rotate(-1.5deg); } }
+
+/* ==========================================================================
+   Titelskärmens målade bakgrund (assets/scenes/title_menu.png)
+   ========================================================================== */
+/* Titelbakgrunden (assets/scenes/title_menu.png) på alla skärmformat.
+   Bilden fyller alltid hela höjden och beskärs högst till 2:1, så himlen och
+   lägerelden syns. Är skärmen ännu bredare fortsätter bilden ut i sidorna som
+   en spegling av sin egen kant: skarv-fri vid bildkanten, sedan tonar den mjukt
+   bort (först en skarp, sedan en lätt suddig spegling) mot en mörk, kraftigt
+   suddig bas. Måtten räknas i containerenheter (cqw/cqh) mot .title-bg-wrap. */
+.title-bg-wrap { position: absolute; inset: 0; overflow: hidden; background: #0d0a14; container-type: size; }
+.title-bg-wrap[hidden] { display: none; }
+.title-bg-fill {
+  position: absolute; inset: -100px;
+  background-size: cover; background-position: 50% 60%;
+  filter: blur(56px) brightness(0.4) saturate(0.85);
+}
+.title-bg {
+  position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+  height: 100%; width: min(100cqw, 200cqh);
+  object-fit: cover; object-position: 50% 70%;
+  display: block; user-select: none;
+}
+.title-bg-mirror {
+  position: absolute; top: 0; height: 100%;
+  width: max(0px, 50cqw - 100cqh + 2px); /* 2 px under bildkanten: ingen hårfin skarv */
+  background-repeat: no-repeat; background-size: 200cqh auto;
+  transform: scaleX(-1);
+}
+/* Före speglingen ligger bildens kant mot skarven: vänster sida har den i
+   elementets vänsterkant, höger sida i högerkanten. Maskerna utgår därifrån. */
+.title-bg-mirror--left {
+  left: 0; background-position: 0% 70%;
+  -webkit-mask-image: linear-gradient(to right, #000, rgba(0,0,0,0.55) 18%, rgba(0,0,0,0.15) 38%, transparent 55%);
+  mask-image: linear-gradient(to right, #000, rgba(0,0,0,0.55) 18%, rgba(0,0,0,0.15) 38%, transparent 55%);
+}
+.title-bg-mirror--right {
+  right: 0; background-position: 100% 70%;
+  -webkit-mask-image: linear-gradient(to left, #000, rgba(0,0,0,0.55) 18%, rgba(0,0,0,0.15) 38%, transparent 55%);
+  mask-image: linear-gradient(to left, #000, rgba(0,0,0,0.55) 18%, rgba(0,0,0,0.15) 38%, transparent 55%);
+}
+.title-bg-mirror--soft { filter: blur(10px) brightness(0.8) saturate(0.9); }
+.title-bg-mirror--soft.title-bg-mirror--left {
+  -webkit-mask-image: linear-gradient(to right, rgba(0,0,0,0.95), rgba(0,0,0,0.75) 30%, rgba(0,0,0,0.4) 60%, rgba(0,0,0,0.12) 85%, transparent);
+  mask-image: linear-gradient(to right, rgba(0,0,0,0.95), rgba(0,0,0,0.75) 30%, rgba(0,0,0,0.4) 60%, rgba(0,0,0,0.12) 85%, transparent);
+}
+.title-bg-mirror--soft.title-bg-mirror--right {
+  -webkit-mask-image: linear-gradient(to left, rgba(0,0,0,0.95), rgba(0,0,0,0.75) 30%, rgba(0,0,0,0.4) 60%, rgba(0,0,0,0.12) 85%, transparent);
+  mask-image: linear-gradient(to left, rgba(0,0,0,0.95), rgba(0,0,0,0.75) 30%, rgba(0,0,0,0.4) 60%, rgba(0,0,0,0.12) 85%, transparent);
+}
+.d20 { cursor: pointer; }
+
+/* ==========================================================================
+   Sparplatser: "Ladda äventyr" och platsväljaren i "Nytt äventyr"
+   ========================================================================== */
+.slot-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.slot-picker { margin: 0; padding: 0; border: 0; display: grid; gap: 8px; }
+.slot-picker legend { margin-bottom: 8px; color: var(--text); }
+.slot-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  color: var(--card-text);
+  background: var(--card-bg);
+  background-color: var(--card-solid);
+  border: 3px solid var(--card-border);
+}
+.slot-card[data-empty="true"] { background: rgb(240 224 185 / 0.55); border-style: dashed; }
+.slot-card__face { width: 52px; height: 52px; border: 2px solid var(--outline); background: var(--wood-900); image-rendering: auto; }
+.slot-card__face[hidden] { display: block; visibility: hidden; }
+.slot-card__body { display: grid; gap: 1px; min-width: 0; }
+.slot-card__title { font: 700 1.05rem var(--font-display); }
+.slot-card__badge { display: inline-block; margin-left: 6px; padding: 0 6px; font: 800 0.7rem var(--font-body); vertical-align: middle; color: #fff8e6; background: var(--green); border: 1px solid var(--outline); }
+.slot-card__line { font-size: 0.9rem; }
+.slot-card__line--muted { color: var(--card-muted); font-style: italic; }
+.slot-card__line--warn { color: #8a1f14; font-weight: 700; }
+.slot-card__meta { font-size: 0.8rem; color: var(--card-muted); }
+.slot-card__actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.slot-card--pick { grid-template-columns: auto auto 1fr; cursor: pointer; }
+.slot-card--pick input { width: 20px; height: 20px; margin: 0; accent-color: var(--gold-deep); }
+.slot-card--pick:has(input:checked) { box-shadow: inset 0 0 0 3px var(--gold); }
+.slot-card--pick:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 3px; }
+@media (max-width: 520px) {
+  .slot-card { grid-template-columns: auto 1fr; }
+  .slot-card__actions { grid-column: 1 / -1; }
+  .slot-card--pick { grid-template-columns: auto auto 1fr; }
+}
+:root[data-contrast="high"] .slot-card { background: #000; color: #fff; border-color: #fff; }
+:root[data-contrast="high"] .slot-card__line--muted, :root[data-contrast="high"] .slot-card__meta { color: #e6e6e6; }

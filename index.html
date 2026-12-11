@@ -86,9 +86,18 @@
   <main id="main" tabindex="-1">
     <!-- ===================== Titelskärm ===================== -->
     <section id="screen-title" class="screen screen--title" aria-labelledby="game-title">
+      <!-- Målad bakgrund (assets/scenes/title_menu.png) när den finns, annars den kodritade scenen -->
+      <div id="title-bg-wrap" class="title-bg-wrap" aria-hidden="true" hidden>
+        <div class="title-bg-fill" data-title-bg></div>
+        <div class="title-bg-mirror title-bg-mirror--left title-bg-mirror--soft" data-title-bg></div>
+        <div class="title-bg-mirror title-bg-mirror--right title-bg-mirror--soft" data-title-bg></div>
+        <div class="title-bg-mirror title-bg-mirror--left" data-title-bg></div>
+        <div class="title-bg-mirror title-bg-mirror--right" data-title-bg></div>
+        <img id="title-bg" class="title-bg" alt="" draggable="false">
+      </div>
       <canvas id="title-scene" class="scene-canvas" role="img"
               data-i18n-aria-label="title.sceneDescription"
-              aria-label="Tre hjältar vilar vid en lägereld i skymningen, med Oakhavens slott i bakgrunden."></canvas>
+              aria-label="A campfire burns at dusk below the castle of Oakhaven."></canvas>
 
       <div class="title-overlay">
         <hgroup class="logo">
@@ -115,6 +124,7 @@
           <h2 id="main-menu-label" class="visually-hidden" data-i18n="menu.label">Huvudmeny</h2>
           <ul role="list">
             <li id="menu-continue" hidden><button type="button" class="btn btn--primary" data-action="continue" data-i18n="menu.continue">Fortsätt</button></li>
+            <li id="menu-load" hidden><button type="button" class="btn" data-action="load" data-i18n="menu.load">Load adventure</button></li>
             <li><button type="button" class="btn btn--primary" data-action="new-game" data-i18n="menu.newGame">Nytt äventyr</button></li>
             <li><button type="button" class="btn" data-action="codex" data-i18n="menu.codex">Spelguide</button></li>
             <li><button type="button" class="btn" data-action="settings" data-i18n="menu.settings">Inställningar</button></li>
@@ -133,11 +143,21 @@
           <div class="dice-tray">
             <button type="button" class="btn btn--small" id="btn-roll" data-i18n="dice.rollD20">Slå D20</button>
             <div class="d20" id="d20" data-state="idle" aria-hidden="true">
-              <svg viewBox="0 0 32 32" shape-rendering="crispEdges">
-                <polygon class="d20__body" points="16,1 30,9 30,23 16,31 2,23 2,9"/>
-                <polygon class="d20__face" points="16,6 26,22 6,22"/>
-                <path class="d20__edges" d="M16 1 16 6M30 9 26 22M2 9 6 22M16 31 26 22M16 31 6 22M30 23 26 22M2 23 6 22M30 9 16 6M2 9 16 6" />
-                <text class="d20__value" id="d20-value" x="16" y="19.5" text-anchor="middle">20</text>
+              <svg viewBox="0 0 64 64">
+                <ellipse class="d20__shadow" cx="32" cy="62" rx="17" ry="1.8"/>
+                <polygon class="d20__f1" points="32,3 6,17.5 32,16"/>
+                <polygon class="d20__f2" points="32,3 58,17.5 32,16"/>
+                <polygon class="d20__f2" points="6,17.5 32,16 17,42"/>
+                <polygon class="d20__f3" points="58,17.5 32,16 47,42"/>
+                <polygon class="d20__f3" points="6,17.5 6,46.5 17,42"/>
+                <polygon class="d20__f4" points="58,17.5 58,46.5 47,42"/>
+                <polygon class="d20__f4" points="6,46.5 32,61 17,42"/>
+                <polygon class="d20__f4" points="32,61 47,42 17,42"/>
+                <polygon class="d20__f5" points="58,46.5 32,61 47,42"/>
+                <polygon class="d20__face" points="32,16 47,42 17,42"/>
+                <polygon class="d20__rim" points="32,3 58,17.5 58,46.5 32,61 6,46.5 6,17.5"/>
+                <polygon class="d20__glint" points="12,17 30,7 31,9 14,18.5"/>
+                <text class="d20__value" id="d20-value" x="32" y="36.5" text-anchor="middle">20</text>
               </svg>
             </div>
           </div>
@@ -277,11 +297,21 @@
           <div class="fate-overlay" id="fate-overlay" aria-hidden="true" hidden>
             <div class="fate-overlay__card">
               <div class="d20 d20--big" id="fate-die" data-state="idle">
-                <svg viewBox="0 0 32 32" shape-rendering="crispEdges">
-                  <polygon class="d20__body" points="16,1 30,9 30,23 16,31 2,23 2,9"/>
-                  <polygon class="d20__face" points="16,6 26,22 6,22"/>
-                  <path class="d20__edges" d="M16 1 16 6M30 9 26 22M2 9 6 22M16 31 26 22M16 31 6 22M30 23 26 22M2 23 6 22M30 9 16 6M2 9 16 6" />
-                  <text class="d20__value" id="fate-value" x="16" y="19.5" text-anchor="middle">20</text>
+                <svg viewBox="0 0 64 64">
+                  <ellipse class="d20__shadow" cx="32" cy="62" rx="17" ry="1.8"/>
+                  <polygon class="d20__f1" points="32,3 6,17.5 32,16"/>
+                  <polygon class="d20__f2" points="32,3 58,17.5 32,16"/>
+                  <polygon class="d20__f2" points="6,17.5 32,16 17,42"/>
+                  <polygon class="d20__f3" points="58,17.5 32,16 47,42"/>
+                  <polygon class="d20__f3" points="6,17.5 6,46.5 17,42"/>
+                  <polygon class="d20__f4" points="58,17.5 58,46.5 47,42"/>
+                  <polygon class="d20__f4" points="6,46.5 32,61 17,42"/>
+                  <polygon class="d20__f4" points="32,61 47,42 17,42"/>
+                  <polygon class="d20__f5" points="58,46.5 32,61 47,42"/>
+                  <polygon class="d20__face" points="32,16 47,42 17,42"/>
+                  <polygon class="d20__rim" points="32,3 58,17.5 58,46.5 32,61 6,46.5 6,17.5"/>
+                  <polygon class="d20__glint" points="12,17 30,7 31,9 14,18.5"/>
+                  <text class="d20__value" id="fate-value" x="32" y="36.5" text-anchor="middle">20</text>
                 </svg>
               </div>
               <p class="fate-overlay__label" id="fate-label"></p>
@@ -382,7 +412,7 @@
   </main>
 
   <footer class="footer">
-    <p><span data-i18n="footer.version">Version</span> <span id="app-version"></span> · <span id="offline-status" data-i18n="footer.online">Online</span></p>
+    <p><span data-i18n="footer.version">Version</span> <span id="app-version"></span></p>
   </footer>
 
   <!-- ===================== Inställningar (GDD 8.1, konceptbild 9) ===================== -->
@@ -529,7 +559,7 @@
             <p data-i18n="save.autosaveInfo"></p>
             <p class="warning" id="storage-warning" data-i18n="save.storageUnavailable" hidden></p>
             <div class="card card--parchment save-card">
-              <h4 data-i18n="save.current">Nuvarande äventyr</h4>
+              <h4 id="save-current">Current adventure</h4>
               <p id="save-summary"></p>
               <p id="save-time" class="hint"></p>
             </div>
@@ -567,7 +597,12 @@
           <span class="mode-card__desc" data-i18n="newGame.classicDesc">Permadeath: fallna hjältar dör och försvinner ur rostern.</span>
         </label>
       </fieldset>
-      <p class="warning" id="newgame-overwrite" data-i18n="newGame.overwrite" hidden></p>
+      <fieldset class="slot-picker">
+        <legend data-i18n="newGame.slotLegend">Save slot</legend>
+        <div class="slot-list" id="newgame-slots" role="radiogroup" aria-labelledby="newgame-slots-label"></div>
+        <span id="newgame-slots-label" class="visually-hidden" data-i18n="newGame.slotLegend">Save slot</span>
+      </fieldset>
+      <p class="warning" id="newgame-overwrite" hidden></p>
       <footer class="dialog__footer">
         <button type="submit" class="btn" value="cancel" data-i18n="common.cancel">Avbryt</button>
         <button type="submit" class="btn btn--primary" value="start" data-i18n="newGame.start">Starta äventyret</button>
@@ -590,6 +625,20 @@
           <button type="button" class="btn btn--primary" id="intro-next"><span id="intro-next-label" data-i18n="storyIntro.next">Next</span> <kbd class="kbd-hint">Enter</kbd></button>
         </footer>
       </div>
+    </div>
+  </dialog>
+
+  <!-- ===================== Sparade äventyr (tre sparplatser) ===================== -->
+  <dialog id="slots-dialog" class="dialog dialog--wide" aria-labelledby="slots-title">
+    <div class="dialog__inner">
+      <header class="dialog__header">
+        <h2 id="slots-title" data-i18n="slots.title">Saved adventures</h2>
+      </header>
+      <p data-i18n="slots.intro"></p>
+      <ul class="slot-list" id="slot-list" role="list"></ul>
+      <footer class="dialog__footer">
+        <button type="button" class="btn" id="slots-close" data-i18n="slots.close">Close</button>
+      </footer>
     </div>
   </dialog>
 

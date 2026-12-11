@@ -14,7 +14,7 @@ const { audio } = FOE;
 const { TitleScene, GameMasterPortrait, drawItemIcon } = FOE.renderer;
 const { rollDie, travelOutcome, animateD20 } = FOE.dice;
 
-const APP_VERSION = '0.3.5';
+const APP_VERSION = '0.3.10';
 const isHosted = location.protocol === 'http:' || location.protocol === 'https:';
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -25,6 +25,7 @@ const state = {
   screen: 'title',
   settings: storage.loadSettings(),
   game: null,          // gameState (js/game.js) eller null
+  slot: null,          // sparplatsen (1–3) som äventyret sparas på
   rolling: false,
   speech: null,        // funktion som returnerar spelledarens aktuella replik (översätts om vid språkbyte)
   partySpeech: null,
@@ -91,13 +92,17 @@ function persist() {
   const now = performance.now();
   state.game.playtimeSec += Math.floor((now - state.playClock) / 1000);
   state.playClock = now;
-  return storage.saveGame(state.game);
+  if (!state.slot) state.slot = storage.firstFreeSlot() || 1;
+  return storage.saveGame(state.game, state.slot);
 }
 
+/** Ladda platsen som spelades senast (vid start). */
 function loadSavedGame() {
-  const r = storage.loadGame();
-  if (r.ok) state.game = r.game;
-  else if (r.reason !== 'noSave') console.warn('[save] Kunde inte läsa sparfilen:', r.reason);
+  const slot = storage.getActiveSlot();
+  if (!slot) return { ok: false, reason: 'noSave' };
+  const r = storage.loadGame(slot);
+  if (r.ok) { state.game = r.game; state.slot = slot; }
+  else console.warn('[save] Kunde inte läsa sparfilen:', r.reason);
   return r;
 }
 
@@ -171,10 +176,11 @@ function formatTime(iso) {
 function renderSavePanel() {
   $('#storage-warning').hidden = storage.canStore;
   const g = state.game;
+  $('#save-current').textContent = g && state.slot ? t('save.currentSlot', { n: state.slot }) : t('save.current');
   $('#save-summary').textContent = g
     ? t('save.summary', { mode: t(`modes.${g.mode}`), day: g.day, heroes: Object.keys(g.roster).length, gold: g.gold })
     : t('save.noSave');
-  const when = storage.lastSavedAt();
+  const when = storage.lastSavedAt(state.slot);
   $('#save-time').textContent = g && when ? t('save.lastSaved', { time: formatTime(when) }) : '';
   const del = $('[data-action="delete-save"]');
   del.toggleAttribute('hidden', !g);
@@ -291,12 +297,19 @@ async function importSave(file) {
     announce(t(`save.errors.${r.reason}`), { assertive: true });
     return;
   }
-  if (state.game && !(await confirmDialog(t('save.importConfirm')))) return;
+  // till en tom plats; är alla upptagna ersätts den som spelas nu (efter bekräftelse)
+  let slot = storage.firstFreeSlot();
+  if (!slot) {
+    slot = state.slot || storage.getActiveSlot() || 1;
+    if (!(await confirmDialog(t('save.importConfirm', { n: slot })))) return;
+  }
+  if (state.game) persist();
   state.game = r.game;
+  state.slot = slot;
   state.playClock = performance.now();
   persist();
   audio.play('levelUp');
-  announce(t('save.imported'));
+  announce(t('save.imported', { n: slot }));
   renderMenu();
   renderSavePanel();
   if (state.screen === 'party') FOE.partyScreen.open();
@@ -306,12 +319,14 @@ async function importSave(file) {
 }
 
 async function deleteSave() {
-  if (!state.game) return;
-  if (!(await confirmDialog(t('save.deleteConfirm')))) return;
-  storage.deleteSave();
+  if (!state.game || !state.slot) return;
+  const n = state.slot;
+  if (!(await confirmDialog(t('save.deleteConfirm', { n })))) return;
+  storage.deleteSave(n);
   state.game = null;
+  state.slot = null;
   audio.play('cancel');
-  announce(t('save.deleted'));
+  announce(t('save.deleted', { n }));
   renderMenu();
   renderSavePanel();
   if (state.screen === 'party' || state.screen === 'battle') showScreen('title');
@@ -346,20 +361,76 @@ function greet() {
   renderSpeech();
 }
 
+function setGmCollapsed(collapsed) {
+  $('#gm-panel').dataset.collapsed = String(collapsed);
+  $('#gm-toggle').setAttribute('aria-expanded', String(!collapsed));
+  requestAnimationFrame(layoutScene);
+}
+
 function bindGmPanel() {
-  const panel = $('#gm-panel');
-  const toggle = $('#gm-toggle');
-  const setCollapsed = (collapsed) => {
-    panel.dataset.collapsed = String(collapsed);
-    toggle.setAttribute('aria-expanded', String(!collapsed));
-    requestAnimationFrame(layoutScene);
-  };
-  toggle.addEventListener('click', () => {
-    setCollapsed(panel.dataset.collapsed !== 'true');
+  $('#gm-toggle').addEventListener('click', () => {
+    const collapse = $('#gm-panel').dataset.collapsed !== 'true';
+    // Öppnar spelaren själv en panel som fällts ihop för att ge plats åt menyn
+    // får den vara öppen tills fönstret blivit stort nog igen.
+    titleFit.userOpened = !collapse && titleFit.autoCollapsed;
+    titleFit.autoCollapsed = false;
+    setGmCollapsed(collapse);
     audio.play('toggle');
   });
-  // Låga skärmar (små mobiler, mobil i landskap): börja hopfällt så att menyn får plats
-  if (window.matchMedia('(max-height: 640px)').matches) setCollapsed(true);
+}
+
+/* ---------- Titelskärmen får plats även i låga fönster ----------
+   Spelledarens panel ligger nere i ett hörn och menyn i mitten. Blir fönstret
+   lågt krockar de, oavsett bredd. Vi mäter därför om panelen överlappar loggan
+   eller menyn och väljer det första alternativ i listan som inte krockar,
+   från minst till mest ingripande:
+     tätare meny → hopfälld panel → båda → även taglinen göms.
+   Varje mätning börjar om från början, så resultatet blir alltid detsamma för
+   en viss fönsterstorlek. data-fit styr CSS:en (responsive.css):
+   1 = tätare logga och meny, 2 = dessutom utan tagline. */
+const titleFit = { fit: 0, autoCollapsed: false, userOpened: false, frame: 0 };
+const TITLE_FIT_STEPS = [
+  { fit: 0, collapse: false },
+  { fit: 1, collapse: false },
+  { fit: 0, collapse: true },
+  { fit: 1, collapse: true },
+  { fit: 2, collapse: true },
+];
+
+function titleCrowded() {
+  const p = $('#gm-panel').getBoundingClientRect();
+  return ['#screen-title .logo', '#screen-title .main-menu'].some((sel) => {
+    const r = $(sel).getBoundingClientRect();
+    return p.left < r.right + 8 && p.right > r.left - 8 && p.top < r.bottom + 8 && p.bottom > r.top - 8;
+  });
+}
+
+function fitTitleLayout() {
+  const screen = $('#screen-title');
+  if (state.screen !== 'title' || screen.hidden) return;
+  const panel = $('#gm-panel');
+  // Panelen som spelaren själv fällt ihop (eller öppnat i trångt läge) lämnas som den är
+  const mayCollapse = titleFit.autoCollapsed || (panel.dataset.collapsed !== 'true' && !titleFit.userOpened);
+  const steps = mayCollapse ? TITLE_FIT_STEPS : TITLE_FIT_STEPS.filter((s) => !s.collapse);
+  let chosen = steps[steps.length - 1];
+  for (const step of steps) {
+    screen.dataset.fit = String(step.fit);
+    if (mayCollapse) panel.dataset.collapsed = String(step.collapse);
+    if (!titleCrowded()) { chosen = step; break; }
+  }
+  screen.dataset.fit = String(chosen.fit);
+  if (mayCollapse) {
+    setGmCollapsed(chosen.collapse);
+    titleFit.autoCollapsed = chosen.collapse;
+  }
+  if (!titleCrowded() && !chosen.collapse && chosen.fit === 0) titleFit.userOpened = false;
+  titleFit.fit = chosen.fit;
+  layoutScene();
+}
+
+function scheduleTitleFit() {
+  cancelAnimationFrame(titleFit.frame);
+  titleFit.frame = requestAnimationFrame(fitTitleLayout);
 }
 
 async function rollTravelDie() {
@@ -388,6 +459,9 @@ async function rollTravelDie() {
 
   state.rolling = false;
   btn.removeAttribute('aria-disabled');
+  // tillbaka till det svävande viloläget en stund efter slaget (siffran står kvar)
+  clearTimeout(rollTravelDie.idleTimer);
+  rollTravelDie.idleTimer = setTimeout(() => { if (!state.rolling) $('#d20').dataset.state = 'idle'; }, 2600);
 }
 
 /* ---------- Skärmar ---------- */
@@ -402,7 +476,7 @@ function showScreen(name) {
 
   if (name === 'title') {
     scene.start();
-    requestAnimationFrame(layoutScene);
+    scheduleTitleFit();
     renderMenu();
   } else {
     scene.stop();
@@ -474,10 +548,29 @@ function openConvoyFromBattle() {
 function renderMenu() {
   const hasGame = !!state.game;
   $('#menu-continue').hidden = !hasGame;
+  $('#menu-load').hidden = !storage.hasSave();
   $('[data-action="new-game"]').classList.toggle('btn--primary', !hasGame);
 }
 
 /* ---------- Titelskärm ---------- */
+/** Målad bakgrund (assets/scenes/title_menu.png) när den finns, annars den kodritade scenen. */
+function applyTitleBackground() {
+  const img = FOE.assets?.scene('title_menu');
+  const bg = $('#title-bg');
+  const wrap = $('#title-bg-wrap');
+  if (img) {
+    if (bg.src !== img.src) {
+      bg.src = img.src;
+      document.querySelectorAll('[data-title-bg]').forEach((el) => { el.style.backgroundImage = `url("${img.src}")`; });
+    }
+    wrap.hidden = false;
+    $('#title-scene').hidden = true;
+  } else {
+    wrap.hidden = true;
+    $('#title-scene').hidden = false;
+  }
+}
+
 function layoutScene() {
   if (!scene || state.screen !== 'title') return;
   const canvasRect = scene.canvas.getBoundingClientRect();
@@ -490,14 +583,173 @@ function layoutScene() {
   scene.setGroundY(top + (bottom - top) * 0.7);
 }
 
+/* ---------- Sparplatser (tre äventyr samtidigt) ---------- */
+/** Kortets innehåll för en sparplats: porträtt, rubrik och sammanfattning. */
+function slotCardContent(entry) {
+  const frag = document.createDocumentFragment();
+  const face = document.createElement('canvas');
+  face.className = 'slot-card__face';
+  face.setAttribute('aria-hidden', 'true');
+  const body = document.createElement('span');
+  body.className = 'slot-card__body';
+  const line = (cls, text) => {
+    const el = document.createElement('span');
+    el.className = cls;
+    el.textContent = text;
+    body.appendChild(el);
+    return el;
+  };
+  const title = line('slot-card__title', t('slots.slot', { n: entry.slot }));
+  const playing = state.game && entry.slot === state.slot;
+  if (playing) {
+    const badge = document.createElement('span');
+    badge.className = 'slot-card__badge';
+    badge.textContent = t('slots.playing');
+    title.append(' ', badge);
+  }
+  if (entry.empty) {
+    line('slot-card__line slot-card__line--muted', t('slots.empty'));
+  } else if (!entry.ok) {
+    line('slot-card__line slot-card__line--warn', t('slots.damaged'));
+  } else {
+    const g = playing ? state.game : entry.game;
+    line('slot-card__line', t('slots.summary', { mode: t(`modes.${g.mode}`), day: g.day, heroes: Object.keys(g.roster).length, gold: g.gold }));
+    const next = FOE.game.nextStoryBattle(g);
+    line('slot-card__line', next ? t('slots.next', { battle: t(`story.battles.${next}.name`) }) : t('slots.prologueDone'));
+    const when = storage.lastSavedAt(entry.slot);
+    if (when) line('slot-card__meta', t('slots.saved', { time: formatTime(when) }));
+    const leader = FOE.data.ROSTER_BY_ID[g.party[0] || Object.keys(g.roster)[0]];
+    if (leader) FOE.renderer.drawPortrait(face, leader, { crop: 'face' });
+  }
+  face.hidden = entry.empty || !entry.ok;
+  frag.append(face, body);
+  return frag;
+}
+
+/** Ladda en sparplats och fortsätt där den slutade. */
+function loadSlot(n) {
+  if (state.game) persist();
+  const r = storage.loadGame(n);
+  if (!r.ok) {
+    audio.play('fumble');
+    announce(t(`save.errors.${r.reason}`), { assertive: true });
+    return false;
+  }
+  state.game = r.game;
+  state.slot = n;
+  storage.setActiveSlot(n);
+  state.playClock = performance.now();
+  state.returnToBattle = false;
+  announce(t('slots.loaded', { n }));
+  renderMenu();
+  continueGame();
+  return true;
+}
+
+function bindSlotsDialog() {
+  const dialog = $('#slots-dialog');
+  const list = $('#slot-list');
+
+  const render = () => {
+    list.textContent = '';
+    for (const entry of storage.listSlots()) {
+      const li = document.createElement('li');
+      li.className = 'slot-card';
+      li.dataset.empty = String(entry.empty);
+      li.appendChild(slotCardContent(entry));
+      const actions = document.createElement('span');
+      actions.className = 'slot-card__actions';
+      const button = (action, label, cls) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `btn btn--small ${cls || ''}`.trim();
+        b.dataset.slotAction = action;
+        b.dataset.slot = String(entry.slot);
+        b.textContent = label;
+        b.setAttribute('aria-label', `${label} – ${t('slots.slot', { n: entry.slot })}`);
+        actions.appendChild(b);
+      };
+      if (!entry.empty && entry.ok) button('load', t('slots.load'), 'btn--primary');
+      if (!entry.empty) button('delete', t('slots.delete'), 'btn--danger');
+      li.appendChild(actions);
+      list.appendChild(li);
+    }
+  };
+
+  $('#slots-close').addEventListener('click', () => { dialog.close(); audio.play('cancel'); });
+  list.addEventListener('click', async (e) => {
+    const btn = e.target.closest('button[data-slot-action]');
+    if (!btn) return;
+    const n = Number(btn.dataset.slot);
+    if (btn.dataset.slotAction === 'load') {
+      dialog.close();
+      loadSlot(n);
+      return;
+    }
+    if (!(await confirmDialog(t('slots.deleteConfirm', { n })))) return;
+    storage.deleteSave(n);
+    if (state.slot === n) { state.game = null; state.slot = null; }
+    audio.play('cancel');
+    announce(t('slots.deleted', { n }));
+    renderMenu();
+    if (!storage.hasSave()) { dialog.close(); $('.main-menu button:not([hidden])')?.focus(); return; }
+    render();
+    list.querySelector('button')?.focus();
+  });
+
+  return () => {
+    if (state.game) persist();
+    render();
+    dialog.showModal();
+    (list.querySelector('[data-slot-action="load"]') || $('#slots-close')).focus();
+    audio.play('confirm');
+  };
+}
+
 function bindNewGameDialog() {
   const dialog = $('#newgame-dialog');
-  dialog.addEventListener('close', () => {
+  const picker = $('#newgame-slots');
+  const warn = $('#newgame-overwrite');
+  const chosenSlot = () => Number(new FormData($('#newgame-form')).get('slot')) || 1;
+  const updateWarning = () => {
+    const n = chosenSlot();
+    warn.hidden = !storage.hasSave(n);
+    warn.textContent = t('newGame.overwrite', { n });
+  };
+
+  /** Sparplatserna som radioknappar; förvald är första tomma platsen. */
+  const renderPicker = () => {
+    picker.textContent = '';
+    const preferred = storage.firstFreeSlot() || state.slot || 1;
+    for (const entry of storage.listSlots()) {
+      const label = document.createElement('label');
+      label.className = 'slot-card slot-card--pick';
+      label.dataset.empty = String(entry.empty);
+      const input = document.createElement('input');
+      input.type = 'radio';
+      input.name = 'slot';
+      input.value = String(entry.slot);
+      input.checked = entry.slot === preferred;
+      label.append(input, slotCardContent(entry));
+      picker.appendChild(label);
+    }
+    updateWarning();
+  };
+  picker.addEventListener('change', () => { updateWarning(); audio.play('click'); });
+
+  dialog.addEventListener('close', async () => {
     if (dialog.returnValue !== 'start') { audio.play('cancel'); return; }
-    const mode = new FormData($('#newgame-form')).get('mode') || 'casual';
+    const form = new FormData($('#newgame-form'));
+    const mode = form.get('mode') || 'casual';
+    const n = Number(form.get('slot')) || storage.firstFreeSlot() || 1;
+    if (storage.hasSave(n) && !(await confirmDialog(t('newGame.overwriteConfirm', { n })))) { audio.play('cancel'); return; }
+    if (state.game) persist(); // det pågående äventyret ligger kvar på sin plats
+    storage.deleteSave(n);
     state.game = FOE.game.createNewGame({ mode });
+    state.slot = n;
     state.playClock = performance.now();
     persist();
+    renderMenu();
     audio.play('levelUp');
     announce(t('newGame.started', { mode: t(`modes.${mode}`) }));
     sayParty(() => t('gm.newGame'));
@@ -508,7 +760,8 @@ function bindNewGameDialog() {
     });
   });
   return () => {
-    $('#newgame-overwrite').hidden = !state.game;
+    if (state.game) persist();
+    renderPicker();
     dialog.returnValue = '';
     dialog.showModal();
     audio.play('confirm');
@@ -534,6 +787,7 @@ function bindMainMenu() {
   const openSettings = bindSettingsDialog();
   openSettingsDialog = openSettings;
   const openNewGame = bindNewGameDialog();
+  const openSlots = bindSlotsDialog();
 
   menu.addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-action]');
@@ -541,6 +795,7 @@ function bindMainMenu() {
     switch (btn.dataset.action) {
       case 'continue': continueGame(); break;
       case 'new-game': openNewGame(); break;
+      case 'load': openSlots(); break;
       case 'codex': openSettings('stab-guide'); break;
       case 'settings': openSettings(); break;
     }
@@ -577,6 +832,7 @@ function bindMainMenu() {
     if (!state.settings.muted) audio.play('confirm');
   });
   $('#btn-roll').addEventListener('click', rollTravelDie);
+  $('#d20').addEventListener('click', rollTravelDie); // tärningen går också att klicka på
   $('#act-battle').addEventListener('click', onBattleButton);
   $('#import-file').addEventListener('change', (e) => {
     const file = e.target.files[0];
@@ -623,19 +879,10 @@ function bindLifecycle() {
 
   systemReducedMotion.addEventListener('change', applySettings);
 
-  const ro = new ResizeObserver(() => layoutScene());
+  const ro = new ResizeObserver(() => scheduleTitleFit());
   ro.observe($('#main'));
   ro.observe($('.title-overlay'));
   ro.observe($('#gm-panel'));
-
-  const updateOnline = () => {
-    const el = $('#offline-status');
-    el.dataset.i18n = navigator.onLine ? 'footer.online' : 'footer.offline';
-    el.textContent = t(el.dataset.i18n);
-  };
-  window.addEventListener('online', updateOnline);
-  window.addEventListener('offline', updateOnline);
-  updateOnline();
 }
 
 /**
@@ -679,10 +926,12 @@ function boot() {
     FOE.assets.init();
     FOE.assets.onChange(() => {
       if (state.screen === 'battle') FOE.battleScreen.render();
+      applyTitleBackground();
     });
   }
 
   scene = new TitleScene($('#title-scene'), { reducedMotion: prefersReducedMotion() });
+  applyTitleBackground();
   gm = new GameMasterPortrait($('#gm-sprite'), { crop: 'bust' });
   gm.reducedMotion = prefersReducedMotion();
   gm.startIdle();

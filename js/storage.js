@@ -2,8 +2,10 @@
  * storage.js – Beständig lagring i localStorage.
  *
  * - Inställningar (foe.settings) med typkontroll.
- * - Spelstatus: auto-save (foe.save.auto) efter varje händelse, med en
- *   reservkopia (foe.save.backup) av föregående sparning.
+ * - Spelstatus i tre sparplatser (foe.save.slot1–3), auto-save efter varje
+ *   händelse, med en reservkopia per plats (foe.save.slotN.backup) av
+ *   föregående sparning. foe.save.active minns platsen som spelades senast.
+ *   En gammal enkel sparfil (foe.save.auto) flyttas till plats 1 vid start.
  * - Export till nedladdningsbar .json och import med validering.
  *   Båda fungerar från file:// (Blob-länk respektive FileReader, ingen fetch).
  */
@@ -12,8 +14,14 @@
 
   const PREFIX = 'foe.';
   const SETTINGS_KEY = 'settings';
-  const SAVE_KEY = 'save.auto';
-  const BACKUP_KEY = 'save.backup';
+  const SLOT_COUNT = 3;
+  const ACTIVE_KEY = 'save.active';
+  const LEGACY_SAVE_KEY = 'save.auto';
+  const LEGACY_BACKUP_KEY = 'save.backup';
+  const slotKey = (n) => `save.slot${n}`;
+  const backupKey = (n) => `save.slot${n}.backup`;
+  const validSlot = (n) => Number.isInteger(n) && n >= 1 && n <= SLOT_COUNT;
+  const SLOTS = Array.from({ length: SLOT_COUNT }, (_, i) => i + 1);
   const SETTINGS_VERSION = 2;
   const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 
@@ -122,39 +130,97 @@
     return { ok: true, game, savedAt: envelope.savedAt };
   }
 
-  function hasSave() {
-    return readJSON(SAVE_KEY) != null;
+  /* ---------- Sparplatser ---------- */
+  /** Flytta en gammal enkel sparfil (före sparplatserna) till plats 1. */
+  function migrateLegacySave() {
+    if (!canStore) return;
+    try {
+      const old = localStorage.getItem(PREFIX + LEGACY_SAVE_KEY);
+      if (old == null) return;
+      if (localStorage.getItem(PREFIX + slotKey(1)) == null) {
+        localStorage.setItem(PREFIX + slotKey(1), old);
+        const oldBackup = localStorage.getItem(PREFIX + LEGACY_BACKUP_KEY);
+        if (oldBackup != null) localStorage.setItem(PREFIX + backupKey(1), oldBackup);
+        writeJSON(ACTIVE_KEY, 1);
+      }
+      remove(LEGACY_SAVE_KEY);
+      remove(LEGACY_BACKUP_KEY);
+    } catch (err) {
+      console.warn('[storage] Kunde inte flytta den gamla sparfilen', err);
+    }
+  }
+  migrateLegacySave();
+
+  /** Finns ett sparat äventyr på platsen (eller på någon plats om slot saknas)? */
+  function hasSave(slot) {
+    if (slot == null) return SLOTS.some((n) => readJSON(slotKey(n)) != null);
+    return validSlot(slot) && readJSON(slotKey(slot)) != null;
   }
 
-  /** Läs auto-save. Faller tillbaka på reservkopian om den senaste är trasig. */
-  function loadGame() {
-    for (const key of [SAVE_KEY, BACKUP_KEY]) {
+  /** Läs en sparplats. Faller tillbaka på reservkopian om den senaste är trasig. */
+  function loadGame(slot) {
+    if (!validSlot(slot)) return { ok: false, reason: 'noSave' };
+    for (const key of [slotKey(slot), backupKey(slot)]) {
       const env = readJSON(key);
       if (!env) continue;
       const r = unwrap(env);
-      if (r.ok) return r;
+      if (r.ok) return { ...r, slot };
     }
-    return { ok: false, reason: hasSave() ? 'invalid' : 'noSave' };
+    return { ok: false, reason: hasSave(slot) ? 'invalid' : 'noSave', slot };
   }
 
-  function saveGame(game) {
-    if (!canStore) return false;
+  function saveGame(game, slot) {
+    if (!canStore || !validSlot(slot)) return false;
     game.updatedAt = new Date().toISOString();
-    const previous = localStorage.getItem(PREFIX + SAVE_KEY);
+    const previous = localStorage.getItem(PREFIX + slotKey(slot));
     if (previous) {
-      try { localStorage.setItem(PREFIX + BACKUP_KEY, previous); } catch { /* full lagring – hoppa över reservkopian */ }
+      try { localStorage.setItem(PREFIX + backupKey(slot), previous); } catch { /* full lagring – hoppa över reservkopian */ }
     }
-    return writeJSON(SAVE_KEY, wrap(game));
+    const ok = writeJSON(slotKey(slot), wrap(game));
+    if (ok) writeJSON(ACTIVE_KEY, slot);
+    return ok;
   }
 
-  function deleteSave() {
-    remove(SAVE_KEY);
-    remove(BACKUP_KEY);
+  function deleteSave(slot) {
+    if (!validSlot(slot)) return;
+    remove(slotKey(slot));
+    remove(backupKey(slot));
+    if (readJSON(ACTIVE_KEY) === slot) remove(ACTIVE_KEY);
   }
 
-  /** Tidpunkt för senaste auto-save (ISO-sträng) eller null. */
-  function lastSavedAt() {
-    return readJSON(SAVE_KEY)?.savedAt ?? null;
+  /** Tidpunkt för senaste sparningen på platsen (ISO-sträng) eller null. */
+  function lastSavedAt(slot) {
+    return validSlot(slot) ? readJSON(slotKey(slot))?.savedAt ?? null : null;
+  }
+
+  /**
+   * Alla sparplatser: { slot, empty } för tomma, annars { slot, ok, game,
+   * savedAt } (ok: false = trasig sparfil som bara kan raderas).
+   */
+  function listSlots() {
+    return SLOTS.map((slot) => {
+      if (!hasSave(slot)) return { slot, empty: true };
+      const r = loadGame(slot);
+      return r.ok ? { slot, empty: false, ok: true, game: r.game, savedAt: r.savedAt } : { slot, empty: false, ok: false };
+    });
+  }
+
+  /** Platsen som spelades senast (eller den senast sparade), null om allt är tomt. */
+  function getActiveSlot() {
+    const active = readJSON(ACTIVE_KEY);
+    if (validSlot(active) && hasSave(active)) return active;
+    const saved = SLOTS.filter((n) => hasSave(n)).map((n) => ({ n, at: lastSavedAt(n) || '' }));
+    saved.sort((a, b) => (a.at < b.at ? 1 : -1));
+    return saved[0]?.n ?? null;
+  }
+
+  function setActiveSlot(slot) {
+    if (validSlot(slot)) writeJSON(ACTIVE_KEY, slot);
+  }
+
+  /** Första tomma platsen, null om alla är upptagna. */
+  function firstFreeSlot() {
+    return SLOTS.find((n) => !hasSave(n)) ?? null;
   }
 
   /* ---------- Export / import (.json) ---------- */
@@ -200,6 +266,7 @@
 
   FOE.storage = {
     SETTINGS_VERSION, DEFAULT_SETTINGS, canStore, readJSON, writeJSON, sanitizeSettings, loadSettings, saveSettings,
-    hasSave, loadGame, saveGame, deleteSave, lastSavedAt, exportGame, importGameFile, unwrap,
+    SLOT_COUNT, hasSave, loadGame, saveGame, deleteSave, lastSavedAt, listSlots, getActiveSlot, setActiveSlot, firstFreeSlot,
+    exportGame, importGameFile, unwrap,
   };
 })(window.FOE = window.FOE || {});
