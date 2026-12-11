@@ -36,9 +36,15 @@
   /** Filer som inte hör till en hjälte eller fiende (enligt mappstrukturen). */
   const CATALOG = Object.freeze({
     tiles: ['grass', 'grass_flowers', 'road', 'sand', 'snow', 'water', 'dungeon_floor', 'dungeon_wall'],
-    props: ['tree_oak', 'tree_pine', 'tree_dead', 'forest_cluster', 'bush_rock', 'pillar_broken', 'statue_moss'],
-    structures: ['ruin_arch', 'ruin_fort', 'camp_tent'],
-    scenes: ['worldmap_eldoria', 'bg_oakhaven', 'bg_tavern_wood', 'bg_tavern_stone', 'bg_tavern_desert', 'bg_forge', 'bg_camp', 'bg_minigame_table'],
+    props: ['tree_oak', 'tree_pine', 'tree_dead', 'forest_cluster', 'bush_rock', 'pillar_broken', 'statue_moss',
+      'mountain_rock', 'chest_closed', 'chest_open', 'campfire', 'altar', 'brazier', 'cactus', 'crates_sacks',
+      'crystal_cluster', 'ice_rock', 'obsidian_spire', 'palm_tree', 'reeds', 'rune_stone', 'snowy_pine',
+      'spike_trap', 'stairs_down', 'throne', 'torch_stand', 'weapon_rack', 'door_locked'],
+    structures: ['ruin_arch', 'ruin_fort', 'camp_tent', 'bandit_hideout', 'blacksmith', 'castle', 'church',
+      'dungeon_entrance', 'village_house', 'village_tavern', 'watchtower'],
+    scenes: ['worldmap_eldoria', 'bg_oakhaven', 'bg_forge', 'bg_minigame_table', 'camp_scene',
+      'tavern_oakhaven', 'tavern_khazadvorn', 'tavern_sylvanor', 'tavern_vaelzar',
+      'village_scene', 'dungeon_scene', 'elderwoods_scene', 'mountain_pass_scene', 'ashen_wastes_scene'],
   });
 
   /** Små bilder (högst SMALL px) räknas som ritade för 64 px rutor och skalas skarpt. */
@@ -57,12 +63,60 @@
     boss: { top: 0.115, foot: 0.905, size: 1.75 },
     props: {
       tree_pine: { top: 0.043, foot: 0.955, size: 1.8 },
-      tree_oak: { top: 0.129, foot: 0.865, size: 1.55 },
-      tree_dead: { top: 0.1, foot: 0.9, size: 1.45 },
-      forest_cluster: { top: 0.1, foot: 0.9, size: 1.7 },
+      tree_oak: { top: 0.061, foot: 0.941, size: 1.6 },
+      tree_dead: { top: 0.113, foot: 0.902, size: 1.45 },
+      forest_cluster: { top: 0.061, foot: 0.941, size: 1.7 },
       bush_rock: { top: 0.305, foot: 0.701, size: 0.5 },
-      pillar_broken: { top: 0.15, foot: 0.9, size: 0.95 },
-      statue_moss: { top: 0.1, foot: 0.9, size: 1.15 },
+      pillar_broken: { top: 0.211, foot: 0.947, size: 0.95 },
+      statue_moss: { top: 0.34, foot: 0.916, size: 1.15 },
+      mountain_rock: { top: 0.313, foot: 0.912, size: 1.1 },
+      chest_closed: { top: 0.262, foot: 0.809, size: 0.55 },
+      chest_open: { top: 0.156, foot: 0.861, size: 0.7 },
+      campfire: { top: 0.229, foot: 0.783, size: 0.6 },
+      altar: { top: 0.195, foot: 0.891, size: 0.8 },
+      brazier: { top: 0.105, foot: 0.928, size: 1 },
+      cactus: { top: 0.109, foot: 0.889, size: 1 },
+      crates_sacks: { top: 0.258, foot: 0.805, size: 0.65 },
+      crystal_cluster: { top: 0.223, foot: 0.811, size: 0.75 },
+      ice_rock: { top: 0.145, foot: 0.896, size: 0.9 },
+      obsidian_spire: { top: 0.063, foot: 0.947, size: 1.6 },
+      palm_tree: { top: 0.109, foot: 0.91, size: 1.6 },
+      reeds: { top: 0.121, foot: 0.904, size: 0.7 },
+      rune_stone: { top: 0.234, foot: 0.795, size: 0.8 },
+      snowy_pine: { top: 0.094, foot: 0.904, size: 1.7 },
+      spike_trap: { top: 0.477, foot: 0.912, size: 0.35 },
+      stairs_down: { top: 0.383, foot: 0.846, size: 0.6 },
+      throne: { top: 0.137, foot: 0.918, size: 1.1 },
+      torch_stand: { top: 0.066, foot: 0.949, size: 1.1 },
+      weapon_rack: { top: 0.141, foot: 0.857, size: 0.9 },
+    },
+    /**
+     * Fotlinje per figur när den skiljer sig från standarden (djur, svävande
+     * varelser, bossar). Skalan är densamma som för andra figurer.
+     */
+    feet: {
+      'heroes/orin_sprite': 0.928,
+      'enemies/ash_imp_sprite': 0.857,
+      'enemies/bandit_rider_sprite': 0.928,
+      'enemies/cave_goblin_sprite': 0.854,
+      'enemies/corrupted_treant_sprite': 0.957,
+      'enemies/cultist_sprite': 0.857,
+      'enemies/dire_wolf_sprite': 0.842,
+      'enemies/frost_wolf_sprite': 0.793,
+      'enemies/troll_sprite': 0.963,
+      'enemies/will_o_wisp_sprite': 0.83,
+      'enemies/skeleton_archer_sprite': 0.928,
+      'enemies/stone_golem_sprite': 0.918,
+      'enemies/fen_lurker_sprite': 0.916,
+      'enemies/dark_mage_sprite': 0.916,
+      'enemies/deserter_knight_sprite': 0.916,
+      'enemies/varn_sprite': 0.914,
+      'bosses/varn_sprite': 0.914,
+      'bosses/boss_bog_hydra_sprite': 0.973,
+      'bosses/boss_duskvault_lich_sprite': 0.955,
+      'bosses/boss_obsidian_sorcerer_sprite': 0.967,
+      'bosses/boss_stone_colossus_sprite': 0.971,
+      'bosses/boss_troll_chieftain_sprite': 0.918,
     },
     prop: { top: 0.1, foot: 0.9, size: 1 },
     /** Markbilder större än SMALL är sömlösa texturer: så här många pixlar per ruta. */
@@ -232,13 +286,21 @@
   const structureKey = (id) => `structures/${id}`;
   const sceneKey = (id) => `scenes/${id}`;
 
-  /** Strids-sprite för en enhet: kind = hero | enemy, ref = roster-id eller fiendemall. */
-  function unitSprite(kind, ref) {
-    if (kind === 'hero') return get(heroSpriteKey(ref));
+  /** Möjliga nycklar för en enhets strids-sprite (bossar: bosses/ före enemies/). */
+  function unitSpriteKeys(kind, ref) {
+    if (kind === 'hero') return [heroSpriteKey(ref)];
     const tpl = FOE.data?.ENEMIES?.[ref];
-    if (tpl?.boss) return first([bossSpriteKey(ref), enemySpriteKey(ref)]);
-    return get(enemySpriteKey(ref));
+    return tpl?.boss ? [bossSpriteKey(ref), enemySpriteKey(ref)] : [enemySpriteKey(ref)];
   }
+
+  /** Strids-sprite för en enhet: kind = hero | enemy, ref = roster-id eller fiendemall. */
+  function unitSprite(kind, ref) { return first(unitSpriteKeys(kind, ref)); }
+
+  /** Nyckeln till den bild unitSprite() använder (null om ingen finns). */
+  function unitSpriteKey(kind, ref) { return unitSpriteKeys(kind, ref).find(has) || null; }
+
+  /** Fotlinjen för en bild (FIT.feet eller standarden för sorten). */
+  function footOf(key, fallback) { return (key && FIT.feet[key]) || fallback; }
 
   /** Alla nycklar spelet känner till: katalogen plus hjältar, fiender och bossar. */
   function knownKeys() {
@@ -248,9 +310,7 @@
     for (const id of CATALOG.structures) keys.push(structureKey(id));
     for (const id of CATALOG.scenes) keys.push(sceneKey(id));
     for (const h of FOE.data?.ROSTER || []) keys.push(heroSpriteKey(h.id), heroPortraitKey(h.id));
-    for (const [id, e] of Object.entries(FOE.data?.ENEMIES || {})) {
-      keys.push(e.boss ? bossSpriteKey(id) : enemySpriteKey(id));
-    }
+    for (const [id, e] of Object.entries(FOE.data?.ENEMIES || {})) keys.push(...unitSpriteKeys('enemy', id));
     return keys;
   }
 
@@ -270,7 +330,7 @@
     load, get, first, has, status, preload, onChange, init, report, url,
     get version() { return version; },
     keys: { heroSprite: heroSpriteKey, heroPortrait: heroPortraitKey, enemySprite: enemySpriteKey, bossSprite: bossSpriteKey, tile: tileKey, prop: propKey, structure: structureKey, scene: sceneKey },
-    unitSprite,
+    unitSprite, unitSpriteKey, footOf,
     heroSprite: (id) => get(heroSpriteKey(id)),
     heroPortrait: (id) => get(heroPortraitKey(id)),
     tile: (id) => get(tileKey(id)),

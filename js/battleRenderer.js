@@ -974,6 +974,7 @@
       const A = FOE.assets;
       const boss = bu.kind === 'enemy' && D.ENEMIES[bu.ref]?.boss;
       const box = A.fitBox(img, boss ? A.FIT.boss : A.FIT.sprite, TS);
+      if (!A.isSmall(img)) box.foot = A.footOf(A.unitSpriteKey(bu.kind, bu.ref), box.foot);
       const pw = Math.max(1, Math.round(box.w * k));
       const ph = Math.max(1, Math.round(box.h * k));
       const key = `img:${bu.kind}:${bu.ref}@${pw}x${ph}`;

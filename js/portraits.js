@@ -1326,7 +1326,7 @@
   const figureCache = new Map();
   function drawFigure(canvas, def, unit, { codeOnly = false } = {}) {
     const img = codeOnly ? null : assetSprite(def);
-    if (img) { drawAssetFigure(canvas, img); return; }
+    if (img) { drawAssetFigure(canvas, img, assetSpriteKey(def)); return; }
     // Figuren beror bara på hjälten och vilket vapen och vilken sköld som bärs
     const weapon = unit?.equipment?.weapon?.id || def.equipment.weapon;
     const shield = unit ? unit.equipment.shield?.id || '' : def.equipment.shield || '';
@@ -1353,6 +1353,12 @@
     if (isHero(def)) return FOE.assets.heroSprite(def.id);
     const enemyId = typeof def.id === 'string' && def.id.startsWith('enemy_') ? def.id.slice(6) : null;
     return enemyId ? FOE.assets.unitSprite('enemy', enemyId) : null;
+  }
+
+  function assetSpriteKey(def) {
+    if (isHero(def)) return FOE.assets.keys.heroSprite(def.id);
+    const enemyId = typeof def.id === 'string' && def.id.startsWith('enemy_') ? def.id.slice(6) : null;
+    return enemyId ? FOE.assets.unitSpriteKey('enemy', enemyId) : null;
   }
 
   /** Största upplösning på canvasen (CSS skalar den sedan). */
@@ -1397,7 +1403,7 @@
    * Helfiguren (40:56): motivet ur bild-spriten (FIT.sprite: överkant till
    * fotlinje), nederst i mitten. Små bilder ritas i naturlig storlek.
    */
-  function drawAssetFigure(canvas, img) {
+  function drawAssetFigure(canvas, img, key = null) {
     const w = img.naturalWidth;
     const h = img.naturalHeight;
     if (FOE.assets.isSmall(img)) {
@@ -1407,7 +1413,7 @@
     }
     const fit = FOE.assets.FIT.sprite;
     const sy = Math.max(0, (fit.top - 0.03) * h);
-    const sh = Math.min(h, (fit.foot + 0.01) * h) - sy;
+    const sh = Math.min(h, (FOE.assets.footOf(key, fit.foot) + 0.01) * h) - sy;
     const sw = Math.min(w, sh * (FW / FH) * 1.25); // lite bredare: vapen och sköld sticker ut
     const sx = (w - sw) / 2;
     const cw = FW * 4;

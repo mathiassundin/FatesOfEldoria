@@ -18,16 +18,17 @@ Lägg in bilderna här i omgångar. Spelet laddar dem vid start via `js/assetLoa
 | `enemies/` | `<enemyId>_sprite.png` | ca 64×64 | Fiender på slagfältet. |
 | `bosses/` | `<bossId>_sprite.png` | större, t.ex. 96×96 | Bossar. Om filen saknas här provas `enemies/`. |
 | `tiles/` | `grass`, `grass_flowers`, `road`, `sand`, `snow`, `water`, `dungeon_floor`, `dungeon_wall` | 64×64 | Basmarken under allt annat. `grass_flowers` blandas in bland `grass`. |
-| `props/` | `tree_oak`, `tree_pine`, `tree_dead`, `forest_cluster`, `bush_rock`, `pillar_broken`, `statue_moss` | 64×64 eller 64×96 | Ritas ovanpå marken med foten i rutans nederkant. |
-| `structures/` | `ruin_arch` (3×2), `ruin_fort` (3×3), `camp_tent` (2×2) | 64 px per ruta | Byggnader och ruiner över flera rutor. |
-| `scenes/` | `worldmap_eldoria`, `bg_oakhaven`, `bg_tavern_wood`, `bg_tavern_stone`, `bg_tavern_desert`, `bg_forge`, `bg_camp`, `bg_minigame_table` | fritt, gärna 16:9 | Textfria bakgrunder bakom menyerna. |
+| `props/` | se `CATALOG.props` i `js/assetLoader.js` (träd, stenar, kistor, dungeonföremål …) | 64×64/64×96 eller 1024×1024 | Ritas ovanpå marken med foten i rutans nederkant. |
+| `structures/` | `ruin_arch` (3×2), `ruin_fort` (3×3), `camp_tent` (2×2) och byggnaderna i `CATALOG.structures` | 64 px per ruta eller stor | Byggnader och ruiner över flera rutor. |
+| `scenes/` | `worldmap_eldoria`, `bg_oakhaven`, `bg_forge`, `bg_minigame_table`, `camp_scene`, `tavern_oakhaven`, `tavern_khazadvorn`, `tavern_sylvanor`, `tavern_vaelzar`, `village_scene`, `dungeon_scene`, `elderwoods_scene`, `mountain_pass_scene`, `ashen_wastes_scene` | 16:9 (t.ex. 1344×756) | Textfria bakgrunder bakom menyerna. En taverna per region. |
 
 **Hjältarnas id:**
 aldric, rowan, elowen, thrainor, isolde, pip, morwen, garrick, brynja, faelar, zara, vespera, durnik, lyra, caelum, soren, aurelia, kaelen, mirella, malakor, talia, bram, seraphina, orin, nyx
 
 **Fiender och bossar just nu:**
 - Fiender i `enemies/`: bandit, sellsword, poacher, cutpurse, hedge_mage.
-- Boss i `bosses/`: varn.
+- Boss: varn, i `bosses/` eller `enemies/`.
+- Fotlinjer för figurer som inte står som hjältarna (djur, svävare, bossar) står i `FIT.feet`.
 
 **Byggnadernas rutor:**
 - Vilka rutor under en byggnad som är mur, öppning eller fri mark står i `js/data/terrain.js` under `STRUCTURES`.
