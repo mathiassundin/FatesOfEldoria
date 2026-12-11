@@ -233,14 +233,23 @@
   /**
    * Ge XP. 100 XP = 1 level. Returnerar { gained, levels: [{level, gains}], capped }.
    */
-  function gainXp(unit, amount, rng = Math.random) {
+  /** XP efter föremålens XP-bonus (xpBonus i procent). */
+  function withXpBonus(unit, amount) {
+    return Math.max(0, Math.floor(amount * (1 + xpBonusPct(unit) / 100)));
+  }
+
+  /**
+   * Lägg till XP och rulla nya nivåer. bonus: false när beloppet redan har
+   * föremålens XP-bonus (striden sparar XP med bonus och betalar ut vid segern).
+   */
+  function gainXp(unit, amount, rng = Math.random, { bonus = true } = {}) {
     const result = { gained: 0, levels: [], capped: false };
     if (isLevelCapped(unit)) {
       unit.xp = 0;
       result.capped = true;
       return result;
     }
-    const gained = Math.max(0, Math.floor(amount * (1 + xpBonusPct(unit) / 100)));
+    const gained = bonus ? withXpBonus(unit, amount) : Math.max(0, Math.floor(amount));
     result.gained = gained;
     unit.xp += gained;
     while (unit.xp >= LEVELS.XP_PER_LEVEL && !isLevelCapped(unit)) {
@@ -565,7 +574,7 @@
     makeItem, convoyAdd, convoyTake, addMaterial, weaponStats,
     rankOf, rankProgress, addWeaponExp,
     createUnit, classOf, tierOf, activeSkills, getStats, getDerived,
-    maxLevelFor, isLevelCapped, gainXp, rollGrowth, promotionOptions, promote,
+    maxLevelFor, isLevelCapped, gainXp, withXpBonus, rollGrowth, promotionOptions, promote,
     canEquip, equipFromConvoy, unequip, equipConsumable, unequipConsumable,
     skillStatus, skillList, equipSkill, unequipSkill,
     createNewGame, recruit, supportKey, advanceTime, validateGame, migrate, nextStoryBattle,

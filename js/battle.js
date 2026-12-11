@@ -13,7 +13,8 @@
  *
  * Regler i korthet:
  *   Träff: 2RN (medel av två slag 0–99 < Hit).  Crit: 3x skada.
- *   Dubbelattack: SPD minst 4 högre.  Motattack: om angriparen är inom räckhåll.
+ *   Dubbelattack: SPD minst 6 högre (followUp-effekter sänker kravet).  Motattack: om angriparen är inom räckhåll.
+ *   XP: bara för att fälla en fiende och för att läka. Betalas ut efter segern.
  *   Vapen-/magitriangeln: +20 Hit och +20 % skada vid övertag, lika mycket minus vid underläge.
  *   Attackval (konceptbild 8): Standardslag 1x, Sköldstöt 0,7x −15 Hit + bedövning,
  *   Elementhugg 1,4x + element-resonans, kostar 1 Ödets Tärning.
@@ -33,11 +34,16 @@
     bash:     { mult: 0.7, hit: -15, stun: 1, needsShield: true, maxRange: 1 },
     element:  { mult: 1.4, hit: 0, fateCost: 1 },
   });
-  const FOLLOW_UP_SPEED = 4;
+  const FOLLOW_UP_SPEED = 6;
   const FATE_CRIT = 20;
   const FATE_CRIT_DAMAGE = 1.5;
-  /** XP (GDD 6.1): skada 15–30, besegra 60–100 efter nivåskillnad, läka 20. */
-  const XP = Object.freeze({ hitBase: 20, hitPerLevel: 2, hitMin: 15, hitMax: 30, killBase: 70, killPerLevel: 5, killMin: 60, killMax: 100, bossBonus: 20, miss: 5, heal: 20 });
+  /**
+   * XP: bara för att fälla en fiende (60–100 efter nivåskillnad, +20 för en
+   * boss) och för att läka med stav (20), så att helare också kan gå upp.
+   * XP:n sparas på enheten under striden (xpEarned) och betalas ut i
+   * segersammanfattningen (applyVictory). Förlust ger ingen XP.
+   */
+  const XP = Object.freeze({ killBase: 70, killPerLevel: 5, killMin: 60, killMax: 100, bossBonus: 20, heal: 20 });
   const WEAPON_EXP = Object.freeze({ attack: 2, staff: 3 });
   const PHASES = Object.freeze(['player', 'ally', 'enemy']);
   const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -613,6 +619,15 @@
     };
   }
 
+  /**
+   * SPD-övertag som krävs för att slå två gånger. Grunden är FOLLOW_UP_SPEED;
+   * skills och utrustning med effekten followUp: n sänker kravet med n
+   * (progression: dubbelattacker låses upp med föremål och skills).
+   */
+  function followUpNeed(bu) {
+    return Math.max(1, FOLLOW_UP_SPEED - effectValue(bu, 'followUp') - itemEffect(bu, 'followUp'));
+  }
+
   function canCounterAt(b, B, A, d) {
     if (!onMap(B) || B.stun || B.dropped) return false;
     return inRange(counterRange(b, B), d) && !!A;
@@ -633,9 +648,9 @@
       const canCounter = canCounterAt(b, B, A, d);
       const attacker = strikeCalc(b, A, B, { role: 'attacker', dist: d, choice, enemyCanCounter: canCounter });
       const defender = canCounter ? strikeCalc(b, B, A, { role: 'defender', dist: d, choice: 'standard', enemyCanCounter: true }) : null;
-      attacker.count = attacker.spd - (defender ? defender.spd : statsOf(B).spd) >= FOLLOW_UP_SPEED ? 2 : 1;
+      attacker.count = attacker.spd - (defender ? defender.spd : statsOf(B).spd) >= followUpNeed(A) ? 2 : 1;
       if (defender) {
-        defender.count = defender.spd - attacker.spd >= FOLLOW_UP_SPEED ? 2 : 1;
+        defender.count = defender.spd - attacker.spd >= followUpNeed(B) ? 2 : 1;
         defender.first = effectsOf(B).some((e) => e.counterFirst && conditionHolds(b, e, B, A, { role: 'defender', dist: d }));
       }
       return { attacker, defender, dist: d, choice, aHp: A.u.hp, aMax: maxHp(A), bHp: B.u.hp, bMax: maxHp(B) };
@@ -651,20 +666,21 @@
   }
 
   /* ---------- Erfarenhet ---------- */
-  function hitXp(bu, foe) {
-    return clamp(XP.hitBase + (foe.u.level - bu.u.level) * XP.hitPerLevel, XP.hitMin, XP.hitMax);
-  }
   function killXp(bu, foe) {
     const base = clamp(XP.killBase + (foe.u.level - bu.u.level) * XP.killPerLevel, XP.killMin, XP.killMax);
     return Math.min(XP.killMax, base + (foe.boss ? XP.bossBonus : 0));
   }
 
-  /** Ge XP och vapen-EXP till en hjälte i spelarens trupp. */
+  /**
+   * Vapen-EXP direkt och XP till striden "kassa" (bu.xpEarned) för en hjälte i
+   * spelarens trupp. Nivåerna kommer först i segersammanfattningen.
+   */
   function grantXp(b, bu, amount, weaponType, wexp, events) {
-    if (bu.side !== 'player' || !onMap(bu) || amount <= 0) return;
-    const res = G.gainXp(bu.u, amount, () => rand(b));
+    if (bu.side !== 'player' || !onMap(bu)) return;
     const rank = weaponType ? G.addWeaponExp(bu.u, weaponType, wexp) : null;
-    events.push({ type: 'xp', bid: bu.bid, gained: res.gained, levels: res.levels, capped: res.capped, rank, weaponType });
+    const gained = amount > 0 && !G.isLevelCapped(bu.u) ? G.withXpBonus(bu.u, amount) : 0;
+    if (gained > 0) bu.xpEarned = (bu.xpEarned || 0) + gained;
+    if (gained > 0 || rank) events.push({ type: 'xp', bid: bu.bid, gained, total: bu.xpEarned || 0, rank, weaponType });
   }
 
   /* ---------- Slitage ---------- */
@@ -837,7 +853,6 @@
     if (aCount === 2) seq.push('a');
     if (dCount === 2) seq.push('d');
 
-    const dealt = new Map([[A.bid, 0], [B.bid, 0]]);
     const swung = new Set();
     let resonated = false;
 
@@ -873,7 +888,6 @@
         saved = true;
       }
       const done = before - Y.u.hp;
-      dealt.set(X.bid, dealt.get(X.bid) + done);
       events.push({
         type: 'strike', from: X.bid, to: Y.bid, hit, crit, dmg: done, hp: Y.u.hp, max: maxHp(Y),
         effective: hit && calc.effective, fate: isA && fateCrit, saved, choice: isA ? choice : 'standard',
@@ -902,9 +916,7 @@
     // XP och vapen-EXP (bara spelarens hjältar)
     for (const [me, foe] of [[A, B], [B, A]]) {
       if (me.side !== 'player' || !swung.has(me.bid)) continue;
-      let xp = XP.miss;
-      if (!foe.alive) xp = killXp(me, foe);
-      else if (dealt.get(me.bid) > 0) xp = hitXp(me, foe);
+      const xp = foe.alive ? 0 : killXp(me, foe); // XP bara för att fälla fienden
       const type = me === A ? fc.attacker.weaponType : fc.defender?.weaponType;
       grantXp(b, me, xp, type, WEAPON_EXP.attack, events);
     }
@@ -1167,7 +1179,7 @@
    */
   function applyVictory(game, b) {
     const def = BATTLES[b.id];
-    const summary = { gold: 0, items: [], recruits: [], fallen: [], returned: [] };
+    const summary = { gold: 0, items: [], recruits: [], fallen: [], returned: [], xp: [] };
     for (const bu of b.units.filter((u) => u.side === 'player' && u.kind === 'hero')) {
       const u = bu.u;
       if (!bu.alive && game.mode === 'classic') {
@@ -1178,6 +1190,11 @@
         continue;
       }
       if (!bu.alive) summary.returned.push(bu.ref);
+      // XP:n från striden betalas ut nu (bonusen är redan med i xpEarned)
+      const before = { level: u.level, xp: u.xp };
+      const earned = bu.xpEarned || 0;
+      const res = earned > 0 ? G.gainXp(u, earned, () => rand(b), { bonus: false }) : { gained: 0, levels: [], capped: G.isLevelCapped(u) };
+      summary.xp.push({ id: bu.ref, before, gained: res.gained, levels: res.levels, after: { level: u.level, xp: u.xp }, capped: res.capped });
       u.alive = true;
       u.hp = G.getStats(u).hp;
       game.roster[bu.ref] = u;

@@ -293,7 +293,7 @@ window.FOE.locales.sv = {
     "travelTitle": "Resetärningen",
     "travelText": "När truppen reser slås en D20: 1–4 bakhåll, 5–10 händelse, 11–16 lugn resa och 17–20 lyckokast.",
     "levelTitle": "Nivåer och klassbyte",
-    "levelText": "100 XP ger en ny nivå. Från nivå 10 kan en hjälte byta till en Tier 2-klass med en Master Seal. På nivå 20 stannar XP:n tills klassbytet är gjort. Maxnivån är 40.",
+    "levelText": "Hjältar tjänar XP genom att fälla fiender (60–100, mer mot starkare fiender och bossar) och genom att läka (20). XP:n betalas ut i sammanfattningen efter en vunnen strid. 100 XP ger en ny nivå. Från nivå 10 kan en hjälte byta till en Tier 2-klass med en Master Seal. På nivå 20 stannar XP:n tills klassbytet är gjort. Maxnivån är 40.",
     "more": "Den fullständiga spelguiden byggs ut i ett senare steg."
   },
   "battle": {
@@ -345,7 +345,6 @@ window.FOE.locales.sv = {
     "terrainAvoid": "AVOID +{value} %",
     "terrainHeal": "Helar {value} % HP per tur",
     "fateLeft": "Ödets Tärning: {count}",
-    "levelUp": "{name} når nivå {level}!",
     "phases": {
       "prep": "Förberedelser",
       "player": "Spelarens fas",
@@ -533,7 +532,7 @@ window.FOE.locales.sv = {
       "item": "{name} använder {item}.",
       "defeated": "{name} är besegrad.",
       "fallen": "{name} har fallit!",
-      "xp": "{name} får {xp} XP.",
+      "xp": "{name} tjänar {xp} XP (betalas ut efter striden).",
       "rank": "{name} når rank {rank} med {type}.",
       "broken": "{name}s {item} gick sönder.",
       "chest": "{name} öppnar kistan: {loot}.",
@@ -620,6 +619,14 @@ window.FOE.locales.sv = {
     "result": {
       "victory": "Seger!",
       "defeat": "Nederlag",
+      "xpTitle": "Erfarenhet",
+      "xpGain": "+{xp} XP",
+      "noXp": "Ingen XP",
+      "lv": "Nv {level}",
+      "levelUp": "NY NIVÅ!",
+      "maxed": "MAX",
+      "xpSay": "{name}: +{xp} XP, nivå {level}.",
+      "levelSay": "{name} når nivå {level}: {gains}.",
       "gold": "+{gold} G",
       "item": "Föremål: {item}",
       "recruit": "{name}, {epithet}, ansluter till truppen!",

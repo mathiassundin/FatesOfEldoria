@@ -287,10 +287,6 @@
               <p class="fate-overlay__label" id="fate-label"></p>
             </div>
           </div>
-          <div class="levelup hud-panel" id="levelup" aria-hidden="true" hidden>
-            <p class="levelup__title" id="levelup-title"></p>
-            <ul class="levelup__gains" id="levelup-gains" role="list"></ul>
-          </div>
         </div>
 
         <!-- Order bredvid hjälten (konceptbild 8): kommandon, attackval, föremål, byte, förberedelser -->
@@ -630,6 +626,10 @@
     <div class="dialog__inner">
       <h2 id="result-title" class="result__title"></h2>
       <p id="result-text"></p>
+      <section class="result-xp" id="result-xp-section" aria-labelledby="result-xp-title" hidden>
+        <h3 class="result-xp__title" id="result-xp-title" data-i18n="battle.result.xpTitle">Experience</h3>
+        <ul class="result-xp__list" id="result-xp" role="list"></ul>
+      </section>
       <ul id="result-list" class="result__list" role="list"></ul>
       <footer class="dialog__footer" id="result-actions"></footer>
     </div>

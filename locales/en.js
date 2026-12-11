@@ -293,7 +293,7 @@ window.FOE.locales.en = {
     "travelTitle": "The travel die",
     "travelText": "When the party travels, a D20 is rolled: 1–4 ambush, 5–10 event, 11–16 calm journey and 17–20 lucky find.",
     "levelTitle": "Levels and class change",
-    "levelText": "100 XP grants a new level. From level 10 a hero can change to a Tier 2 class with a Master Seal. At level 20, XP stops until the class change is made. The level cap is 40.",
+    "levelText": "Heroes earn XP by defeating enemies (60–100, more against stronger foes and bosses) and by healing (20). The XP is paid out in the summary after a won battle. 100 XP grants a new level. From level 10 a hero can change to a Tier 2 class with a Master Seal. At level 20, XP stops until the class change is made. The level cap is 40.",
     "more": "The full game guide will be expanded in a later step."
   },
   "battle": {
@@ -345,7 +345,6 @@ window.FOE.locales.en = {
     "terrainAvoid": "AVOID +{value}%",
     "terrainHeal": "Heals {value}% HP per turn",
     "fateLeft": "Fate Dice: {count}",
-    "levelUp": "{name} reaches level {level}!",
     "phases": {
       "prep": "Preparations",
       "player": "Player Phase",
@@ -533,7 +532,7 @@ window.FOE.locales.en = {
       "item": "{name} uses {item}.",
       "defeated": "{name} is defeated.",
       "fallen": "{name} has fallen!",
-      "xp": "{name} gains {xp} XP.",
+      "xp": "{name} earns {xp} XP (paid out after the battle).",
       "rank": "{name} reaches rank {rank} in {type}.",
       "broken": "{name}'s {item} broke.",
       "chest": "{name} opens the chest: {loot}.",
@@ -620,6 +619,14 @@ window.FOE.locales.en = {
     "result": {
       "victory": "Victory!",
       "defeat": "Defeat",
+      "xpTitle": "Experience",
+      "xpGain": "+{xp} XP",
+      "noXp": "No XP",
+      "lv": "Lv {level}",
+      "levelUp": "LEVEL UP!",
+      "maxed": "MAX",
+      "xpSay": "{name}: +{xp} XP, level {level}.",
+      "levelSay": "{name} reaches level {level}: {gains}.",
       "gold": "+{gold} G",
       "item": "Item: {item}",
       "recruit": "{name}, {epithet}, joins the party!",

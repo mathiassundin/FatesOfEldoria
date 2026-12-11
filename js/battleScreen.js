@@ -1428,26 +1428,6 @@
     overlay.hidden = true;
   }
 
-  async function showLevelUp(bu, lv) {
-    const box = $('#levelup');
-    $('#levelup-title').textContent = t('battle.levelUp', { name: unitName(bu), level: lv.level });
-    const list = $('#levelup-gains');
-    list.textContent = '';
-    const parts = [];
-    for (const k of D.STAT_KEYS) {
-      if (!lv.gains[k]) continue;
-      const li = document.createElement('li');
-      li.textContent = `${t(`stats.${k}`)} +${lv.gains[k]}`;
-      list.appendChild(li);
-      parts.push(`${t(`statsLong.${k}`) || t(`stats.${k}`)} +${lv.gains[k]}`);
-    }
-    box.hidden = false;
-    audio.play('levelUp');
-    announce(`${t('battle.levelUp', { name: unitName(bu), level: lv.level })} ${parts.join(', ')}.`, { assertive: true });
-    await sleep(ms(1700));
-    box.hidden = true;
-  }
-
   async function playEvents(events) {
     const say = [];
     for (const ev of events) {
@@ -1514,9 +1494,8 @@
           else if (bu.boss) gmSay('battle.gm.bossDown', { name: unitName(bu) });
           break;
         case 'xp':
-          view.floater(midX(bu), bu.y, t('battle.float.xp', { xp: ev.gained }), 'info', 1000);
-          say.push(t('battle.say.xp', { name: unitName(bu), xp: ev.gained }));
-          for (const lv of ev.levels) await showLevelUp(bu, lv);
+          if (ev.gained) view.floater(midX(bu), bu.y, t('battle.float.xp', { xp: ev.gained }), 'info', 1000);
+          if (ev.gained) say.push(t('battle.say.xp', { name: unitName(bu), xp: ev.gained }));
           if (ev.rank) say.push(t('battle.say.rank', { name: unitName(bu), type: t(`weaponTypes.${ev.weaponType}`), rank: ev.rank }));
           break;
         case 'break':
@@ -1657,6 +1636,113 @@
     showResult(res, summary, def);
   }
 
+  /* ---------- XP i segersammanfattningen ----------
+   * Varje hjälte i striden får ett kort: porträtt, XP-mätare under bilden,
+   * nivå och intjänad XP. Mätaren fylls från XP:n före striden. Vid ny nivå
+   * slår den i taket, kortet visar "LEVEL UP!" och statsökningarna, mätaren
+   * nollställs och fortsätter med resterande XP. Hastigheten följer
+   * animationsinställningen (Hoppa över = direkt till slutläget).
+   */
+  const XP_PER_LEVEL = D.LEVELS.XP_PER_LEVEL;
+  const XP_BAR_MS = 1100; // tid för en hel mätare
+  let xpToken = 0;
+
+  function xpCard(entry) {
+    const def = D.ROSTER_BY_ID[entry.id];
+    const li = document.createElement('li');
+    li.className = 'xp-card';
+    li.innerHTML = '<div class="xp-card__portrait"><canvas aria-hidden="true"></canvas><span class="xp-card__ding" aria-hidden="true"></span></div>'
+      + '<div class="xp-bar" aria-hidden="true"><div class="xp-bar__fill"></div></div>'
+      + '<p class="xp-card__name"></p><p class="xp-card__meta"><span class="xp-card__lv"></span><span class="xp-card__gain"></span></p>'
+      + '<ul class="xp-card__gains" role="list" aria-hidden="true"></ul>';
+    R.drawPortrait(li.querySelector('canvas'), def);
+    li.querySelector('.xp-card__name').textContent = def.name;
+    li.querySelector('.xp-card__ding').textContent = t('battle.result.levelUp');
+    li.querySelector('.xp-card__gain').textContent = entry.gained
+      ? t('battle.result.xpGain', { xp: entry.gained })
+      : t(entry.capped ? 'battle.result.maxed' : 'battle.result.noXp');
+    setXpCard(li, entry.before.level, entry.before.xp, entry.capped && !entry.levels.length);
+    return li;
+  }
+
+  function setXpCard(li, level, xp, capped = false) {
+    li.querySelector('.xp-card__lv').textContent = t('battle.result.lv', { level });
+    li.querySelector('.xp-bar__fill').style.width = `${capped ? 100 : (xp / XP_PER_LEVEL) * 100}%`;
+    li.classList.toggle('is-max', capped);
+  }
+
+  /** Mätaren från from till to (XP inom nivån). ease = mjuk inbromsning på sista biten. */
+  function tweenXpBar(li, from, to, alive, ease) {
+    const fill = li.querySelector('.xp-bar__fill');
+    const dur = ms(Math.max(220, ((to - from) / XP_PER_LEVEL) * XP_BAR_MS));
+    if (dur <= 0 || to <= from) {
+      fill.style.width = `${(to / XP_PER_LEVEL) * 100}%`;
+      return Promise.resolve();
+    }
+    return new Promise((resolve) => {
+      const t0 = performance.now();
+      const step = (now) => {
+        if (!alive()) { resolve(); return; }
+        const k = Math.min(1, (now - t0) / dur);
+        const e = ease ? 1 - (1 - k) ** 2 : k;
+        fill.style.width = `${((from + (to - from) * e) / XP_PER_LEVEL) * 100}%`;
+        if (k < 1) requestAnimationFrame(step); else resolve();
+      };
+      requestAnimationFrame(step);
+    });
+  }
+
+  /** Ny nivå på kortet: nivåsiffran, "LEVEL UP!" och de sammanlagda statsökningarna. */
+  function dingXpCard(li, level, totals) {
+    li.querySelector('.xp-card__lv').textContent = t('battle.result.lv', { level });
+    const ul = li.querySelector('.xp-card__gains');
+    ul.textContent = '';
+    for (const k of D.STAT_KEYS) {
+      if (!totals[k]) continue;
+      const chip = document.createElement('li');
+      chip.textContent = `${t(`stats.${k}`)} +${totals[k]}`;
+      ul.appendChild(chip);
+    }
+    li.classList.remove('is-ding');
+    void li.offsetWidth; // starta om animationen vid flera nivåer i rad
+    li.classList.add('is-ding', 'is-levelup');
+  }
+
+  async function animateXp(cards, entries, alive) {
+    await sleep(ms(400));
+    await Promise.all(entries.map(async (e, i) => {
+      const li = cards[i];
+      await sleep(ms(i * 160));
+      let xp = e.before.xp;
+      const totals = {};
+      for (const lv of e.levels) {
+        await tweenXpBar(li, xp, XP_PER_LEVEL, alive, false);
+        if (!alive()) return;
+        for (const [k, v] of Object.entries(lv.gains)) totals[k] = (totals[k] || 0) + v;
+        dingXpCard(li, lv.level, totals);
+        audio.play('levelUp');
+        await sleep(ms(700));
+        if (!alive()) return;
+        xp = 0;
+        setXpCard(li, lv.level, 0);
+      }
+      if (e.capped) { setXpCard(li, e.after.level, 0, true); return; }
+      await tweenXpBar(li, xp, e.after.xp, alive, true);
+    }));
+  }
+
+  /** Text för skärmläsare: XP och nya nivåer per hjälte. */
+  function xpSummaryText(entries) {
+    return entries.map((e) => {
+      const name = D.ROSTER_BY_ID[e.id].name;
+      if (!e.levels.length) return t('battle.result.xpSay', { name, xp: e.gained, level: e.after.level });
+      const totals = {};
+      for (const lv of e.levels) for (const [k, v] of Object.entries(lv.gains)) totals[k] = (totals[k] || 0) + v;
+      const gains = D.STAT_KEYS.filter((k) => totals[k]).map((k) => `${t(`statsLong.${k}`) || t(`stats.${k}`)} +${totals[k]}`).join(', ');
+      return `${t('battle.result.xpSay', { name, xp: e.gained, level: e.after.level })} ${t('battle.result.levelSay', { name, level: e.after.level, gains })}`;
+    }).join(' ');
+  }
+
   function showResult(res, summary, def) {
     const dialog = $('#result-dialog');
     dialog.dataset.result = res.type;
@@ -1672,6 +1758,12 @@
     } else {
       $('#result-text').textContent = t(`battle.defeat.${res.reason === 'protect' ? res.ref : 'wiped'}`, { name: res.ref ? D.ROSTER_BY_ID[res.ref]?.name : '' });
     }
+    // XP-korten (bara vid seger)
+    const xpEntries = res.type === 'victory' ? summary.xp || [] : [];
+    const xpList = $('#result-xp');
+    xpList.textContent = '';
+    const cards = xpEntries.map((e) => xpList.appendChild(xpCard(e)));
+    $('#result-xp-section').hidden = !cards.length;
     const list = $('#result-list');
     list.textContent = '';
     for (const l of lines) {
@@ -1700,7 +1792,9 @@
     dialog.addEventListener('cancel', (e) => e.preventDefault(), { once: true });
     dialog.showModal();
     first.focus();
-    announce(`${t(`battle.result.${res.type}`)}. ${$('#result-text').textContent} ${lines.join('. ')}`);
+    const token = ++xpToken;
+    if (cards.length) animateXp(cards, xpEntries, () => dialog.open && token === xpToken);
+    announce(`${t(`battle.result.${res.type}`)}. ${$('#result-text').textContent} ${lines.join('. ')} ${xpSummaryText(xpEntries)}`);
   }
 
   /* ---------- Meny ---------- */
@@ -1883,7 +1977,7 @@
     session += 1;
     busy = false;
     view?.stop();
-    for (const id of ['#fate-overlay', '#levelup', '#phase-splash']) $(id).hidden = true;
+    for (const id of ['#fate-overlay', '#phase-splash']) $(id).hidden = true;
   }
 
   /** Inställningar som påverkar kartan (minskad rörelse, mönster, kontrast). */

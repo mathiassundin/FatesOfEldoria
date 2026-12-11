@@ -1086,9 +1086,9 @@
         const l = (p[i] * 0.3 + p[i + 1] * 0.59 + p[i + 2] * 0.11) * 0.75;
         p[i] = l; p[i + 1] = l; p[i + 2] = l + 6;
       });
-      const white = variant((p, i) => { p[i] = 255; p[i + 1] = 255; p[i + 2] = 255; });
+      const hurt = variant((p, i) => { p[i] = 255; p[i + 1] = 48; p[i + 2] = 36; });
       const elite = variant((p, i) => { p[i] = Math.min(255, p[i] * 0.8 + 60); p[i + 1] *= 0.72; p[i + 2] *= 0.72; });
-      spriteCache.set(key, { normal: cv, gray, white, elite, w: FW, h: FH, foot: 1, image: false });
+      spriteCache.set(key, { normal: cv, gray, hurt, elite, w: FW, h: FH, foot: 1, image: false });
     }
     return spriteCache.get(key);
   }
@@ -1113,7 +1113,7 @@
     return {
       normal: img,
       gray: make((g) => { fill(g, 'saturation', '#808080'); fill(g, 'multiply', '#b4b4bc'); }),
-      white: make((g) => fill(g, 'source-atop', '#ffffff')),
+      hurt: make((g) => fill(g, 'source-atop', '#ff3024')),
       elite: make((g) => { fill(g, 'multiply', '#ffb0a0'); fill(g, 'source-atop', 'rgb(255 60 40 / 0.12)'); }),
       w: box.w,
       h: box.h,
@@ -1233,7 +1233,7 @@
       this.bg = null;
       this.overlay = {};
       this.anims = new Map();      // bid → { x, y } logisk position under animation
-      this.flashes = new Map();    // bid → sluttid
+      this.flashes = new Map();    // bid → { start, dur } för den röda träfftonen
       this.fades = new Map();      // bid → { start, dur }
       this.floaters = [];
       this.pulses = [];
@@ -1392,9 +1392,10 @@
       this.anims.delete(bu.bid);
     }
 
+    /** Röd ton över en träffad enhet som tonar ut (spriten syns hela tiden under). */
     flash(bu, ms) {
-      if (this.reducedMotion) return;
-      this.flashes.set(bu.bid, performance.now() + ms);
+      const dur = Math.max(ms, 120) * 1.8;
+      this.flashes.set(bu.bid, { start: performance.now(), dur });
     }
 
     async fadeOut(bu, ms) {
@@ -1721,10 +1722,15 @@
         const blit = (im) => blitSprite(g, im, s, p.x, p.y, facing, lift);
         blit(img);
         const flash = this.flashes.get(u.bid);
-        if (flash && flash > now) {
-          g.globalAlpha = alpha * 0.75;
-          blit(s.white);
-          g.globalAlpha = alpha;
+        if (flash) {
+          const k = (now - flash.start) / flash.dur;
+          if (k >= 1) this.flashes.delete(u.bid);
+          else {
+            // snabbt upp till full ton, sedan mjukt ut
+            g.globalAlpha = alpha * 0.62 * (k < 0.15 ? k / 0.15 : 1 - (k - 0.15) / 0.85);
+            blit(s.hurt);
+            g.globalAlpha = alpha;
+          }
         }
         // HP-mätare (konceptbild 5)
         const max = FOE.battle.maxHp(u);
