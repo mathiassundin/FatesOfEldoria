@@ -11,6 +11,8 @@
  *   equipment  vapen (och ev. sköld)
  *   signature  valfri skill (samma effekter som hjältarnas)
  *   name       egennamn för bossar (översätts aldrig), annars locales → enemies.<id>
+ *   size       2 = jätte som täcker 2x2 rutor (raid-bossar, GDD: "tar upp 2x2 rutor")
+ *   art        bildnamn i assets/ om det skiljer sig från id:t (t.ex. boss_ignis_dragon)
  *
  * Nivåskalning: stats = base + avrundad tillväxt × (nivå − mallens nivå).
  */
@@ -57,6 +59,15 @@
       equipment: { weapon: 'steel_axe' },
       look: { face: 'broad', skin: SKIN.ruddy, hair: '#1c1414', hairStyle: 'wild', beard: 'full', scar: true, headgear: 'horned', outfit: '#3a2a22', outfitStyle: 'fur', accent: '#8a2a2a', eyes: '#3a2a1a' },
     },
+
+    /* ----- Raid-bossar (2x2 rutor) ----- */
+    ignis: {
+      classId: 'dragon', element: 'fire', level: 30, tags: ['fierce', 'proud'], name: 'Ignis', boss: true, size: 2, art: 'boss_ignis_dragon',
+      signature: 'inner_glow',
+      base: S(80, 20, 22, 18, 12, 8, 18, 14), growth: G(0, 0, 0, 0, 0, 0, 0, 0),
+      equipment: { weapon: 'dragon_breath' },
+      look: { face: 'broad', skin: '#b8402a', hair: '#3a1a12', hairStyle: 'bald', headgear: 'horned', outfit: '#7a2a1a', outfitStyle: 'fur', accent: '#f0a030', eyes: '#ffd040' },
+    },
   };
 
   /* ---------- Kontroll vid uppstart ---------- */
@@ -69,6 +80,7 @@
       for (const itemId of Object.values(e.equipment)) if (!ITEMS[itemId]) throw new Error(`Fiende ${id}: okänt föremål ${itemId}`);
       if (!cls.weapons.includes(ITEMS[e.equipment.weapon].type)) throw new Error(`Fiende ${id}: klassen kan inte bära ${e.equipment.weapon}`);
       if (e.signature && !SKILLS[e.signature]) throw new Error(`Fiende ${id}: okänd skill ${e.signature}`);
+      if (e.size && ![1, 2].includes(e.size)) throw new Error(`Fiende ${id}: storlek måste vara 1 eller 2`);
     }
   })();
 

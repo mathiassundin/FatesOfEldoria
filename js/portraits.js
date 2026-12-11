@@ -1312,6 +1312,16 @@
   function drawPortrait(canvas, def, { crop } = {}) {
     const img = assetPortrait(def);
     if (img) { drawAssetPortrait(canvas, img, crop); return; }
+    // monster utan porträttfil: huvudet ur strids-spriten (FIT.spriteFaces)
+    const sprite = assetSprite(def);
+    const face = sprite && FOE.assets.FIT.spriteFaces[assetSpriteKey(def)];
+    if (face) {
+      const [fx, fy, fs] = face;
+      const side = Math.min(sprite.naturalWidth, sprite.naturalHeight);
+      const out = Math.max(1, Math.round(Math.min(fs * side, crop === 'face' ? FACE_MAX : PORTRAIT_MAX)));
+      blitRegion(canvas, sprite, fx * sprite.naturalWidth, fy * sprite.naturalHeight, fs * side, fs * side, out, out);
+      return;
+    }
     const src = getPortrait(def);
     const [sx, sy, s] = crop === 'face' ? [34, 24, 68] : [0, 0, PS];
     canvas.width = s;
@@ -1346,7 +1356,11 @@
      ======================================================================= */
   const isHero = (def) => !!(def && FOE.data?.ROSTER_BY_ID?.[def.id]);
   function assetPortrait(def) {
-    return FOE.assets && isHero(def) ? FOE.assets.heroPortrait(def.id) : null;
+    if (!FOE.assets || !def) return null;
+    if (isHero(def)) return FOE.assets.heroPortrait(def.id);
+    // fiender: bara bossar och fiender med egen porträttfil (bosses/ eller enemies/)
+    const enemyId = typeof def.id === 'string' && def.id.startsWith('enemy_') ? def.id.slice(6) : null;
+    return enemyId ? FOE.assets.unitPortrait('enemy', enemyId) : null;
   }
   function assetSprite(def) {
     if (!FOE.assets || !def) return null;

@@ -78,6 +78,8 @@
     thunder_tome:  W('anima', 'D', 8, 80, 5, 35, 700, { element: 'wind' }),
     flame_storm:   W('anima', 'B', 11, 80, 0, 25, 1300, { element: 'fire' }),
     bolt_storm:    W('anima', 'A', 14, 75, 5, 20, 1800, { element: 'wind' }),
+    /* Monstervapen: bara fiender bär dem (säljs, smids och tappas aldrig) */
+    dragon_breath: W('anima', 'A', 14, 85, 5, 99, 0, { element: 'fire', monsterOnly: true }),
 
     /* ----- Ljus ----- */
     glimmer:       W('light', 'E', 4, 95, 5, 40, 500, { element: 'light' }),

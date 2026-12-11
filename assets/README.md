@@ -7,7 +7,7 @@ Lägg in bilderna här i omgångar. Spelet laddar dem vid start via `js/assetLoa
   - **Små bilder** (högst 160 px) räknas som ritade för 64 px rutor. En 64×64-bild fyller exakt en ruta.
   - **Stora bilder** (t.ex. 1024×1024 med luft runt motivet) passas in efter var motivet sitter. Det anges i `FIT` i `js/assetLoader.js`: överkant, fotlinje och höjd i rutor. Värdena är uppmätta på bilderna som finns nu. Ändra dem om nya bilder har motivet på ett annat ställe eller ska vara större eller mindre.
   - **Stora markbilder** (`tiles/`) blir sömlösa texturer som täcker flera rutor: 512 px per ruta, så en 2048 px gräsbild täcker 4×4 rutor.
-- **Byggnader** (`structures/`) fyller sin bredd i rutor (3 rutor för `ruin_arch`). Höjden följer bildens proportioner.
+- **Byggnader** (`structures/`): motivet fyller byggnadens bredd i rutor och står på den nedersta raden. Det som är högre sticker upp över rutorna bakom, som träden. Motivets kanter och fotlinje står i `FIT.structures` i `js/assetLoader.js`.
 - **Riktning och bakgrund:** sprites har transparent bakgrund och tittar **åt höger**. Spelet spegelvänder dem själv när en enhet rör sig eller tittar åt vänster.
 - **Text:** inga bilder får ha inbakad text eller menyer.
 
@@ -17,23 +17,30 @@ Lägg in bilderna här i omgångar. Spelet laddar dem vid start via `js/assetLoa
 | `heroes/` | `<id>_portrait.png` | kvadratisk, t.ex. 128×128 eller 1024×1024 | Dialoger, truppen och stridsprognosen. Ansiktsutsnittet tas ur den övre mitten. |
 | `enemies/` | `<enemyId>_sprite.png` | ca 64×64 | Fiender på slagfältet. |
 | `bosses/` | `<bossId>_sprite.png` | större, t.ex. 96×96 | Bossar. Om filen saknas här provas `enemies/`. |
+| `bosses/` | `<bossId>_portrait.png` | kvadratisk | Bossens porträtt i dialoger och prognosen. Om filen saknas här provas `enemies/<id>_portrait.png`, annars kodporträttet. |
 | `tiles/` | `grass`, `grass_flowers`, `road`, `sand`, `snow`, `water`, `dungeon_floor`, `dungeon_wall` | 64×64 | Basmarken under allt annat. `grass_flowers` blandas in bland `grass`. |
 | `props/` | se `CATALOG.props` i `js/assetLoader.js` (träd, stenar, kistor, dungeonföremål …) | 64×64/64×96 eller 1024×1024 | Ritas ovanpå marken med foten i rutans nederkant. |
-| `structures/` | `ruin_arch` (3×2), `ruin_fort` (3×3), `camp_tent` (2×2) och byggnaderna i `CATALOG.structures` | 64 px per ruta eller stor | Byggnader och ruiner över flera rutor. |
+| `structures/` | se `STRUCTURES` i `js/data/terrain.js`: `ruin_arch` (3×2), `ruin_fort` (3×3), `ruin_wall` (3×1), `camp_tent` (2×2), `bridge_stone` (3×1, vågrät; `bridge_stone_v` är samma bild vriden), `village_house`, `church`, `bandit_hideout`, `dungeon_entrance` (2×2), `village_tavern`, `blacksmith` (3×2), `castle` (3×3), `watchtower` och `door_locked` (1×1) | 64 px per ruta eller stor | Byggnader och ruiner över flera rutor. Bron ritas under markeringarna. |
 | `scenes/` | `worldmap_eldoria`, `bg_oakhaven`, `bg_forge`, `bg_minigame_table`, `camp_scene`, `tavern_oakhaven`, `tavern_khazadvorn`, `tavern_sylvanor`, `tavern_vaelzar`, `village_scene`, `dungeon_scene`, `elderwoods_scene`, `mountain_pass_scene`, `ashen_wastes_scene` | 16:9 (t.ex. 1344×756) | Textfria bakgrunder bakom menyerna. En taverna per region. |
 
 **Hjältarnas id:**
-aldric, rowan, elowen, thrainor, isolde, pip, morwen, garrick, brynja, faelar, zara, vespera, durnik, lyra, caelum, soren, aurelia, kaelen, mirella, malakor, talia, bram, seraphina, orin, nyx
+aldric, rowan, elowen, thrainor, isolde, pip, morwen, garrick, brynja, faelar, zara, vespera, durnik, lyra, caelum, soren, aurelia, kaelen, mirella, malakor, talia, bram, seraphina, orin, nyx, cassian, orion, ragnar, sylphie, thorin
 
 **Fiender och bossar just nu:**
 - Fiender i `enemies/`: bandit, sellsword, poacher, cutpurse, hedge_mage.
 - Boss: varn, i `bosses/` eller `enemies/`.
+- Raid-boss på 2x2 rutor: ignis (bilden `bosses/boss_ignis_dragon_sprite.png`, mallens `art`). Storleken per bild står i `FIT.sizes`, och porträttet tas ur spriten (`FIT.spriteFaces`) tills en porträttfil finns.
+- Murar och fort direkt i kartsträngen klipps ur `ruin_wall` och `ruin_fort` (`FIT.crops`).
 - Fotlinjer för figurer som inte står som hjältarna (djur, svävare, bossar) står i `FIT.feet`.
 
 **Byggnadernas rutor:**
 - Vilka rutor under en byggnad som är mur, öppning eller fri mark står i `js/data/terrain.js` under `STRUCTURES`.
 - I `ruin_arch` är vänster och höger kolumn murar (går inte att passera). Mittkolumnen är valvet, som ger DEF +1 och Avoid +20.
 - Ändra strängarna där om din bild har väggarna på andra ställen.
+
+**Miljöer (`biome` i striden):**
+- `BIOMES` i `js/data/terrain.js` väljer mark, träd, berg och buskar: forest (ek/gran), desert (palm/kaktus, sand), snow (snötäckt gran, isklippa) och dungeon (döda träd, kristaller, golv och murar).
+- Dekor som inte ändrar terrängen (lägereld, altare, fackla, lådor …) placeras med `props: [{ id, x, y, flip }]` i striden.
 
 **Felsökning:**
 - Skriv `FOE.assets.report()` i webbläsarens konsol för att se vilka bilder som hittades.

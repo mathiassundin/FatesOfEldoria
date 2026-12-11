@@ -22,7 +22,8 @@ Object.assign(window.FOE.locales.en, {
     "berserker": "Berserker", "warsmith": "Warsmith", "swordmaster": "Swordmaster", "assassin": "Assassin",
     "halberdier": "Halberdier", "lance_knight": "Lance Knight", "sniper": "Sniper", "bow_knight": "Bow Knight",
     "sage": "Sage", "necromancer": "Necromancer", "druid": "Druid", "bishop": "Bishop",
-    "tactician": "Tactician", "falcon_knight": "Falcon Knight", "dark_pegasus": "Dark Pegasus", "wyvern_lord": "Wyvern Lord"
+    "tactician": "Tactician", "falcon_knight": "Falcon Knight", "dark_pegasus": "Dark Pegasus", "wyvern_lord": "Wyvern Lord",
+    "dragon": "Dragon"
   },
   "items": {
     "rusty_sword": { "name": "Rusty Sword" },
@@ -50,6 +51,7 @@ Object.assign(window.FOE.locales.en, {
     "wind_tome": { "name": "Wind Blade" },
     "thunder_tome": { "name": "Thunder" },
     "flame_storm": { "name": "Flame Storm" },
+    "dragon_breath": { "name": "Dragonfire" },
     "bolt_storm": { "name": "Bolt Storm" },
     "glimmer": { "name": "Glimmer" },
     "radiance": { "name": "Radiance" },
@@ -132,6 +134,11 @@ Object.assign(window.FOE.locales.en, {
     "inner_glow": { "name": "Inner Glow", "desc": "Immune to burning tiles and heals 2 HP on them instead." },
     "breakthrough": { "name": "Breakthrough", "desc": "+2 damage after moving at least 3 tiles." },
     "fates_favor": { "name": "Fate's Favor", "desc": "Starts every battle with 2 Fate Die charges." },
+    "silver_oath": { "name": "Silver Oath", "desc": "+10% Hit and +10 Avoid at full HP." },
+    "frozen_focus": { "name": "Frozen Focus", "desc": "+10% Hit and +10% Crit if the unit has not moved." },
+    "raiders_rush": { "name": "Raider's Rush", "desc": "+15% Crit after moving at least 4 tiles." },
+    "leaf_dance": { "name": "Leaf Dance", "desc": "+10 Avoid on grass and in forests." },
+    "mountain_blood": { "name": "Mountain Blood", "desc": "+3 DEF and +10 Avoid on ruins, forts and mountains." },
     "iron_skin": { "name": "Iron Skin", "desc": "+2 DEF." },
     "elemental_resonance": { "name": "Elemental Resonance", "desc": "+15% damage on illuminated tiles." },
     "fate_focus": { "name": "Fate Focus", "desc": "+5% Fate Die chance." },
@@ -184,6 +191,11 @@ Object.assign(window.FOE.locales.en, {
     "bram": { "bio": "Bram used to run a popular inn in Alderford until a gang of trolls wrecked his wine cellar. Furious, he grabbed his biggest iron-bound oak barrel as a shield and set out for revenge. He is kind-hearted, enormously strong and always buys a round after a battle." },
     "seraphina": { "bio": "A dramatic mage who loves giving long speeches about the purifying power of light and flame before hurling fireballs. Despite her theatrical manner she has a heart of gold and uses her warm flames to keep the party cosy on cold nights in The Wild Peaks." },
     "orin": { "bio": "A quiet guardian who rode out from Oakhaven to track down his missing mentor. He and his warhorse, Granite, move as a single unit and plough straight through enemy lines with the force of a landslide." },
+    "cassian": { "bio": "Cassian swore his silver oath at Oakhaven's cathedral at the age of twelve and has never broken it since – not even when it would have been far more convenient. He polishes his shield every evening, greets bandits politely before defeating them and takes every promise so seriously that the guild has learned never to say \"see you tomorrow\" without meaning it." },
+    "orion": { "bio": "Orion grew up among the frost-covered pines of the northern Elderwoods, where elven hunters learn to breathe so slowly that snowflakes settle on the arrow. He rarely says more than he must and believes most problems can be solved with patience and a well-aimed arrow. Rumour has it his arrows leave hoarfrost in their wake." },
+    "ragnar": { "bio": "Ragnar arrived in Oakhaven aboard a half-burnt trading ship and claims he set it on fire himself – by accident, but with great enthusiasm. He loves a good fight, an even better meal and charging straight into enemy lines before anyone has finished explaining the plan. Nobody has yet managed to make him walk slowly." },
+    "sylphie": { "bio": "Sylphie is a young elven archer who ran away from home to see the world beyond the forest. She moves between the trees so lightly that the leaves barely rustle and has a habit of climbing onto rooftops to \"get a better view\". She is kind to everyone – except those who cut down trees without asking first." },
+    "thorin": { "bio": "Thorin has guarded the forges of Khazadvorn for over a hundred years and refuses to believe anything can be forged properly south of the mountains. He complains about everything from the ale to the weather, yet he is always first in line when the party needs protecting. His horned helmet has been handed down for seven generations and, according to him, has never once been dented." },
     "nyx": { "bio": "An enigmatic rider dressed in star-strewn clothes who appears during nighttime expeditions. Nyx claims to have seen the guild's entire fate written in the night sky – every dice roll included – and comes along to see whether they can defy the stars." }
   },
   "terrain": {

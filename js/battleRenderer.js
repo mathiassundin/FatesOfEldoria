@@ -657,6 +657,41 @@
   }
 
   /**
+   * Rita ett urklipp (FOE.assets.FIT.crops) i rektangeln dx, dy, dw, dh.
+   * Hela bilden skalas ned i förväg så att urklippet blir skarpt i skärmstorlek.
+   */
+  function drawCrop(g, img, box, dx, dy, dw, dh, k) {
+    const A = FOE.assets;
+    const src = A.isSmall(img) ? img : A.scaled(img, (dw * k) / box[2], (dh * k) / box[3]);
+    const sw = src.naturalWidth || src.width;
+    const sh = src.naturalHeight || src.height;
+    g.drawImage(src, box[0] * sw, box[1] * sh, box[2] * sw, box[3] * sh, dx, dy, dw, dh);
+  }
+
+  /**
+   * Byggnad över flera rutor (data/terrain.js → STRUCTURES), inpassad efter
+   * FOE.assets.FIT.structures: motivet fyller rutornas bredd och står på den
+   * nedersta raden. rotate: 90 vrider bilden ett kvarts varv medurs.
+   */
+  function drawStructure(g, img, st, def, k) {
+    const A = FOE.assets;
+    const id = (def.image || st.id).split('/').pop();
+    const rot = def.rotate === 90;
+    const cols = rot ? def.h : def.w;
+    const rows = rot ? def.w : def.h;
+    const box = A.structureBox(img, id, cols, rows, TS);
+    const src = A.isSmall(img) ? img : A.scaled(img, box.w * k, box.h * k);
+    const x = st.x * TS;
+    const y = MT + st.y * TS;
+    if (!rot) { g.drawImage(src, x + box.x, y + box.y, box.w, box.h); return; }
+    g.save();
+    g.translate(x + rows * TS, y);
+    g.rotate(Math.PI / 2);
+    g.drawImage(src, box.x, box.y, box.w, box.h);
+    g.restore();
+  }
+
+  /**
    * Dagsljus, väder och nedtoning utanför kartan. atop = bara där lagret redan
    * har pixlar (föremålslagret är genomskinligt mellan träden).
    */
@@ -738,8 +773,8 @@
     const covered = new Set();
     const structs = [];
     for (const st of b.structures || []) {
-      const img = asset('structure', st.id);
       const def = D.STRUCTURES[st.id];
+      const img = def && FOE.assets ? FOE.assets.get(def.image || FOE.assets.keys.structure(st.id)) : null;
       if (!img || !def) continue;
       structs.push({ st, def, img });
       for (let dy = 0; dy < def.h; dy++) for (let dx = 0; dx < def.w; dx++) covered.add(`${st.x + dx},${st.y + dy}`);
@@ -800,6 +835,17 @@
       paintTexturedPath(g, dryRoads, b.w, b.h, rnd, roadPat, { base: 17, jitter: 6, extend: 4, shadow: 'rgb(30 20 8 / 0.35)', edge: PAL.dirt[1], tufts: !groundImg });
     } else paintRoads(g, dryRoads, b.w, b.h, rnd);
 
+    // urklipp ur byggnadsbilderna för enskilda mur- och fortrutor (FIT.crops)
+    const crop = (id) => {
+      const c = FOE.assets ? FOE.assets.FIT.crops[id] : null;
+      const img = c ? FOE.assets.get(c.key) : null;
+      return img ? { img, ...c } : null;
+    };
+    const fortTower = crop('fort_tower');
+    const fortFloor = crop('fort_floor');
+    const wallCrops = wallImg ? [] : [crop('wall_a'), crop('wall_b')].filter(Boolean);
+    const isFort = (tx, ty) => tile(tx, ty) === 'fort';
+
     // golv: ruiner, fort, valv, pölar, broar och murar som markrutor (grottor)
     const stoneLike = (tx, ty) => ['ruin', 'fort', 'wall', 'arch'].includes(tile(tx, ty));
     for (let y = 0; y < b.h; y++) {
@@ -812,6 +858,14 @@
         const open = { n: !stoneLike(x, y - 1), s: !stoneLike(x, y + 1), w: !stoneLike(x - 1, y), e: !stoneLike(x + 1, y) };
         if (['ruin', 'fort', 'arch'].includes(id) && floorPat) { g.fillStyle = floorPat; g.fillRect(px, py, TS, TS); continue; }
         if (id === 'wall' && wallPat) { g.fillStyle = wallPat; g.fillRect(px, py, TS, TS); continue; }
+        if (id === 'fort' && (fortTower || fortFloor)) {
+          // ensam fortruta: tornkrön; flera i rad: gårdens stenläggning
+          const alone = !isFort(x - 1, y) && !isFort(x + 1, y) && !isFort(x, y - 1) && !isFort(x, y + 1);
+          const c = (alone && fortTower) || fortFloor || fortTower;
+          if (c === fortTower) drawCrop(g, c.img, c.box, px - 3, py - 6, TS + 6, TS + 6, k);
+          else drawCrop(g, c.img, c.box, px, py, TS, TS, k);
+          continue;
+        }
         if (id === 'ruin' || id === 'arch') flagstones(g, px, py, r2, PAL.stone, open);
         if (id === 'fort') flagstones(g, px, py, r2, ['#2e2c28', '#4a4740', '#5e5a52', '#8a857a', '#a39d90', '#bdb7a8', '#dcd6c6'], open);
         if (id === 'puddle') paintPuddle(g, px, py, r2);
@@ -827,6 +881,9 @@
       }
     }
 
+    // byggnader som hör till marken (broar): under markeringarna
+    for (const { st, def, img } of structs) if (def.ground) drawStructure(g, img, st, def, k);
+
     // svagt rutnät över spelplanen (konceptbild 8)
     g.strokeStyle = 'rgb(255 255 230 / 0.07)';
     g.lineWidth = 0.6;
@@ -836,24 +893,32 @@
     g.stroke();
 
     // höga föremål i radordning (föremålslagret): kartans terräng + dekor runt kartan
-    const trees = { pine: asset('prop', 'tree_pine'), leaf: asset('prop', 'tree_oak'), dead: asset('prop', 'tree_dead') };
+    // träd, berg och buskar efter kartans miljö (data/terrain.js → BIOMES)
+    const bt = biome.trees || { pine: 'tree_pine', leaf: 'tree_oak' };
+    const trees = { pine: asset('prop', bt.pine), leaf: asset('prop', bt.leaf), dead: asset('prop', 'tree_dead') };
     const anyTree = trees.pine || trees.leaf;
-    const treeId = (kind) => (kind === 'pine' ? (trees.pine ? 'tree_pine' : 'tree_oak') : (trees.leaf ? 'tree_oak' : 'tree_pine'));
+    const treeId = (kind) => (kind === 'pine' ? (trees.pine ? bt.pine : bt.leaf) : (trees.leaf ? bt.leaf : bt.pine));
     const treeImg = (kind) => asset('prop', treeId(kind));
     const pfit = (id) => FOE.assets.FIT.props[id] || FOE.assets.FIT.prop;
-    const cluster = asset('prop', 'forest_cluster');
-    const bushImg = asset('prop', 'bush_rock');
+    const cluster = biome === D.BIOMES.forest ? asset('prop', 'forest_cluster') : null;
+    const bushId = asset('prop', biome.bush || 'bush_rock') ? biome.bush || 'bush_rock' : 'bush_rock';
+    const bushImg = asset('prop', bushId);
+    const rockId = asset('prop', biome.rock || 'mountain_rock') ? biome.rock || 'mountain_rock' : 'mountain_rock';
+    const rockImg = asset('prop', rockId);
+    const rockFit = rockImg ? { ...pfit(rockId), size: Math.max(1.2, pfit(rockId).size) } : null;
     const pillarImg = asset('prop', 'pillar_broken');
     const statueImg = asset('prop', 'statue_moss');
     const objs = [];
     for (const { st, def, img } of structs) {
-      // byggnaden fyller sin bredd i rutor; höjden följer bildens proportioner
-      objs.push({ by: MT + (st.y + def.h) * TS, draw: () => {
-        const w = def.w * TS;
-        const h = w * (img.naturalHeight / img.naturalWidth);
-        const src = FOE.assets.isSmall(img) ? img : FOE.assets.scaled(img, w * k, h * k);
-        gp.drawImage(src, st.x * TS, MT + (st.y + def.h) * TS - h, w, h);
-      } });
+      if (def.ground) continue;
+      objs.push({ by: MT + (st.y + def.h) * TS, draw: () => drawStructure(gp, img, st, def, k) });
+    }
+    // dekor som striden placerar ut (battles.js → props): ändrar inte terrängen
+    for (const p of b.props || []) {
+      const img = asset('prop', p.id);
+      if (!img) continue;
+      const by = MT + p.y * TS + TS - 4;
+      objs.push({ by, draw: () => drawPropImg(gp, img, p.x * TS + TS / 2, by, p.flip, pfit(p.id), k) });
     }
     for (let y = 0; y < b.h; y++) {
       for (let x = 0; x < b.w; x++) {
@@ -885,9 +950,22 @@
             objs.push({ by: py + sy, draw: () => (k === 'pine' ? pineTree(gp, px + sx, py + sy, size, r2) : leafTree(gp, px + sx, py + sy, size, r2)) });
           }
         } else if (id === 'mountain') {
-          objs.push({ by: py + TS - 2, draw: () => mountain(gp, px, py, r2) });
+          if (rockImg) {
+            const flip = r2() < 0.5;
+            objs.push({ by: py + TS - 2, draw: () => drawPropImg(gp, rockImg, px + 24, py + TS - 2, flip, rockFit, k) });
+          } else objs.push({ by: py + TS - 2, draw: () => mountain(gp, px, py, r2) });
         } else if (id === 'wall') {
           if (wallImg) continue;
+          if (wallCrops.length) {
+            // murbitar ur ruin_wall, omväxlande vänster och höger del i en rad
+            const row = tile(x - 1, y) === 'wall' || tile(x + 1, y) === 'wall';
+            const c = wallCrops[row ? x % wallCrops.length : 0];
+            const ih = c.img.naturalHeight * c.box[3];
+            const iw = c.img.naturalWidth * c.box[2];
+            const h = TS * (ih / iw);
+            objs.push({ by: py + TS, draw: () => drawCrop(gp, c.img, c.box, px, py + TS - h * c.foot, TS, h, k) });
+            continue;
+          }
           const same = (tx, ty) => tile(tx, ty) === 'wall';
           objs.push({ by: py + TS, draw: () => wallBlock(gp, px, py, r2, { n: same(x, y - 1), s: same(x, y + 1), w: same(x - 1, y), e: same(x + 1, y) }) });
         } else if (id === 'tent') {
@@ -903,10 +981,10 @@
             objs.push({ by: py + 40, draw: () => rubble(gp, px + 24, py + 40, r2) });
           }
         } else if (id === 'fort') {
-          objs.push({ by: py + 2, draw: () => fortPieces(gp, px, py, r2) });
+          if (!fortTower && !fortFloor) objs.push({ by: py + 2, draw: () => fortPieces(gp, px, py, r2) });
         } else if (id === 'grass' && r2() < 0.06) {
           const cx = px + 12 + r2() * 24;
-          objs.push({ by: py + 30, draw: () => (bushImg ? drawPropImg(gp, bushImg, px + 24, py + 34, false, pfit('bush_rock'), k) : bush(gp, cx, py + 30, 5 + r2() * 2, r2)) });
+          objs.push({ by: py + 30, draw: () => (bushImg ? drawPropImg(gp, bushImg, px + 24, py + 34, false, pfit(bushId), k) : bush(gp, cx, py + 30, 5 + r2() * 2, r2)) });
         }
       }
     }
@@ -932,7 +1010,7 @@
           const size = pine ? 34 + rnd() * 16 : 13 + rnd() * 6;
           objs.push({ by: jy, draw: () => (pine ? pineTree(gp, jx, jy, size, rnd) : leafTree(gp, jx, jy, size, rnd)) });
         } else if (roll < 0.58) {
-          objs.push({ by: jy, draw: () => (bushImg ? drawPropImg(gp, bushImg, jx, jy, false, pfit('bush_rock'), k) : bush(gp, jx, jy, 5 + rnd() * 3, rnd)) });
+          objs.push({ by: jy, draw: () => (bushImg ? drawPropImg(gp, bushImg, jx, jy, false, pfit(bushId), k) : bush(gp, jx, jy, 5 + rnd() * 3, rnd)) });
         } else if (roll < 0.61 && !bushImg) {
           objs.push({ by: jy, draw: () => boulder(gp, jx, jy, 5 + rnd() * 4, rnd) });
         }
@@ -973,8 +1051,11 @@
     if (img) {
       const A = FOE.assets;
       const boss = bu.kind === 'enemy' && D.ENEMIES[bu.ref]?.boss;
-      const box = A.fitBox(img, boss ? A.FIT.boss : A.FIT.sprite, TS);
-      if (!A.isSmall(img)) box.foot = A.footOf(A.unitSpriteKey(bu.kind, bu.ref), box.foot);
+      const artKey = A.unitSpriteKey(bu.kind, bu.ref);
+      const base = boss ? A.FIT.boss : A.FIT.sprite;
+      const fit = A.FIT.sizes[artKey] ? { ...base, size: A.FIT.sizes[artKey] } : base;
+      const box = A.fitBox(img, fit, TS);
+      if (!A.isSmall(img)) box.foot = A.footOf(artKey, box.foot);
       const pw = Math.max(1, Math.round(box.w * k));
       const ph = Math.max(1, Math.round(box.h * k));
       const key = `img:${bu.kind}:${bu.ref}@${pw}x${ph}`;
@@ -1422,6 +1503,12 @@
       const { ctx: g, b } = this;
       for (const [key, c] of Object.entries(b.chests)) {
         const [cx, cy] = key.split(',').map(Number);
+        const img = asset('prop', c.opened ? 'chest_open' : 'chest_closed');
+        if (img) {
+          const id = c.opened ? 'chest_open' : 'chest_closed';
+          drawPropImg(g, img, cx * TS + TS / 2, cy * TS + TS - 8, false, FOE.assets.FIT.props[id], this.dpr * this.s);
+          continue;
+        }
         const x = cx * TS + 10;
         const y = cy * TS + 18;
         shadowBlob(g, x + 16, y + 21, 16, 4, 0.4);
@@ -1522,7 +1609,7 @@
       if (o.selected != null) {
         const u = FOE.battle.byBid(this.b, o.selected);
         if (u && u.x >= 0) {
-          this.drawTileSet(new Set([u.y * this.b.w + u.x]), 'rgb(120 220 255 / 0.30)', 'rgb(255 230 140 / 1)', null);
+          this.drawTileSet(new Set(FOE.battle.cellsOf(this.b, u)), 'rgb(120 220 255 / 0.30)', 'rgb(255 230 140 / 1)', null);
         }
       }
     }
@@ -1552,8 +1639,9 @@
       const { ctx: g } = this;
       const x0 = a.from.x * TS + TS / 2;
       const y0 = a.from.y * TS + TS / 2;
-      const x1 = a.to.x * TS + TS / 2;
-      const y1 = a.to.y * TS + TS / 2;
+      const tn = FOE.battle.sizeOf(a.to);
+      const x1 = a.to.x * TS + (TS * tn) / 2;
+      const y1 = a.to.y * TS + (TS * tn) / 2;
       const ang = Math.atan2(y1 - y0, x1 - x0);
       const len = Math.hypot(x1 - x0, y1 - y0);
       const start = 16;
@@ -1600,7 +1688,9 @@
       const { ctx: g, b } = this;
       const list = b.units.filter((u) => (u.alive || this.fades.has(u.bid)) && !u.escaped && u.x >= 0);
       const posOf = (u) => this.anims.get(u.bid) || { x: u.x * TS, y: u.y * TS };
-      list.sort((a, c) => posOf(a).y - posOf(c).y);
+      const sizeOf = FOE.battle.sizeOf;
+      // ritordning efter fötterna (2x2-enheter står på sin nedre rad)
+      list.sort((a, c) => posOf(a).y + (sizeOf(a) - 1) * TS - posOf(c).y - (sizeOf(c) - 1) * TS);
       const showActed = b.phase === 'player' || b.phase === 'prep';
       for (const u of list) {
         const p = posOf(u);
@@ -1612,13 +1702,16 @@
         }
         g.save();
         g.globalAlpha = alpha;
+        // 2x2-enheter (raid-bossar): allt ritas i dubbel skala över fyra rutor
+        const n = sizeOf(u);
+        if (n > 1) { g.translate(p.x, p.y); g.scale(n, n); g.translate(-p.x, -p.y); }
         // skugga och färgring under fötterna
         g.fillStyle = 'rgb(0 0 0 / 0.4)';
         ellipse(g, p.x + 24, p.y + 41, 15, 5);
         g.strokeStyle = SIDE[u.side];
         g.lineWidth = 1.6;
         g.beginPath(); g.ellipse(p.x + 24, p.y + 41, 15, 5, 0, 0, TAU); g.stroke();
-        const s = spriteFor(u, this.dpr * this.s);
+        const s = spriteFor(u, this.dpr * this.s * n);
         const done = showActed && u.side === b.phase && u.acted && u.side !== 'enemy';
         const img = done || (u.stun && u.side === 'enemy') ? s.gray : u.elite ? s.elite : s.normal;
         // lätt idle-guppning (2 px) på bildfigurer som står still
@@ -1665,8 +1758,9 @@
         if (!u || !u.alive || u.x < 0) continue;
         const big = info.focus;
         const bob = this.reducedMotion ? 0 : Math.sin(now / 200 + bid) * (big ? 2.2 : 1.2);
-        const cx = u.x * TS + TS / 2;
-        const cy = u.y * TS - 12 + bob - (big ? 6 : 0);
+        const n = FOE.battle.sizeOf(u);
+        const cx = u.x * TS + (TS * n) / 2;
+        const cy = u.y * TS - 12 + bob - (big ? 6 : 0) - (n - 1) * 16;
         const r = big ? 11 : 8.5;
         const ring = info.kind === 'heal' ? '#7cf08a' : big ? '#ffd060' : '#ff8a6a';
         g.save();

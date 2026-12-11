@@ -68,13 +68,35 @@
   const idxOf = (b, x, y) => y * b.w + x;
   const posOf = (b, i) => ({ x: i % b.w, y: Math.floor(i / b.w) });
   const inBounds = (b, x, y) => x >= 0 && y >= 0 && x < b.w && y < b.h;
-  const dist = (a, c) => Math.abs(a.x - c.x) + Math.abs(a.y - c.y);
+  /**
+   * Storlek i rutor: 1 för vanliga enheter, 2 för jättar (raid-bossar, GDD 5.x
+   * "tar upp 2x2 rutor"). x, y är alltid den övre vänstra rutan.
+   */
+  const sizeOf = (u) => (u && u.size) || 1;
+  /** Position med storlek (för en enhet som tänks stå på en annan ruta). */
+  const at = (bu, p) => ({ x: p.x, y: p.y, size: sizeOf(bu) });
+  /** Avstånd mellan två rutor eller fotavtryck (Manhattan mellan närmaste rutorna). */
+  function dist(a, c) {
+    const as = sizeOf(a);
+    const cs = sizeOf(c);
+    const dx = Math.max(0, a.x - (c.x + cs - 1), c.x - (a.x + as - 1));
+    const dy = Math.max(0, a.y - (c.y + cs - 1), c.y - (a.y + as - 1));
+    return dx + dy;
+  }
+  const covers = (u, x, y) => x >= u.x && y >= u.y && x < u.x + sizeOf(u) && y < u.y + sizeOf(u);
   const tileId = (b, x, y) => b.tiles[idxOf(b, x, y)];
   const terrainAt = (b, x, y) => TERRAIN[tileId(b, x, y)];
   const fxAt = (b, x, y) => b.fx[idxOf(b, x, y)] || null;
   const onMap = (u) => u.alive && !u.escaped && u.x >= 0;
   const units = (b) => b.units.filter(onMap);
-  const unitAt = (b, x, y) => b.units.find((u) => onMap(u) && u.x === x && u.y === y) || null;
+  const unitAt = (b, x, y) => b.units.find((u) => onMap(u) && covers(u, x, y)) || null;
+  /** Rutorna (index) en enhet täcker, på sin plats eller på p. */
+  function cellsOf(b, bu, p = bu) {
+    const n = sizeOf(bu);
+    const out = [];
+    for (let dy = 0; dy < n; dy++) for (let dx = 0; dx < n; dx++) out.push((p.y + dy) * b.w + p.x + dx);
+    return out;
+  }
   const byBid = (b, bid) => b.units.find((u) => u.bid === bid) || null;
   const isFoe = (a, c) => (a.side === 'enemy') !== (c.side === 'enemy');
   const sideOf = (b, side) => units(b).filter((u) => u.side === side);
@@ -148,6 +170,7 @@
     return addUnit(b, {
       side: 'enemy', kind: 'enemy', ref: e.tpl, u: makeEnemyUnit(e.tpl, e.level), x: e.x, y: e.y,
       ai: e.ai || 'aggressive', wake: e.wake || 0, boss: !!tpl.boss, elite: !!(e.elite || tpl.elite), element: tpl.element, fate: 0,
+      size: tpl.size || 1,
     });
   }
 
@@ -175,6 +198,7 @@
     }
     const b = {
       v: 1, id: battleId, w, h, tiles, fx: {}, structures, biome: def.biome || 'forest',
+      props: (def.props || []).map((p) => ({ id: p.id, x: p.x, y: p.y, flip: !!p.flip })),
       chests: Object.fromEntries(Object.entries(def.chests || {}).map(([k, c]) => [k, { ...c, opened: false }])),
       units: [], nextBid: 1, turn: 1, phase: 'prep',
       timeOfDay: def.timeOfDay || game.timeOfDay, weather: def.weather || game.currentWeather,
@@ -276,6 +300,30 @@
   function reachable(b, bu, { limit, from } = {}) {
     const mov = limit ?? movePoints(b, bu);
     const start = from || bu;
+    const n = sizeOf(bu);
+    // stora enheter: hela fotavtrycket måste få plats (kostnaden räknas på den dyraste rutan)
+    const stepCost = (x, y) => {
+      if (n === 1) return moveCost(b, bu, x, y);
+      let worst = 0;
+      for (let dy = 0; dy < n; dy++) {
+        for (let dx = 0; dx < n; dx++) {
+          if (!inBounds(b, x + dx, y + dy)) return Infinity;
+          worst = Math.max(worst, moveCost(b, bu, x + dx, y + dy));
+          const occ = unitAt(b, x + dx, y + dy);
+          if (occ && occ !== bu && isFoe(occ, bu)) return Infinity;
+        }
+      }
+      return worst;
+    };
+    const freeFor = (x, y) => {
+      for (let dy = 0; dy < n; dy++) {
+        for (let dx = 0; dx < n; dx++) {
+          const occ = unitAt(b, x + dx, y + dy);
+          if (occ && occ !== bu) return false;
+        }
+      }
+      return true;
+    };
     const s = idxOf(b, start.x, start.y);
     const nodes = new Map([[s, { cost: 0, prev: -1 }]]);
     const open = [s];
@@ -288,7 +336,7 @@
         const nx = x + dx;
         const ny = y + dy;
         if (!inBounds(b, nx, ny)) continue;
-        const c = moveCost(b, bu, nx, ny);
+        const c = stepCost(nx, ny);
         if (!Number.isFinite(c)) continue;
         const occ = unitAt(b, nx, ny);
         if (occ && isFoe(occ, bu)) continue;
@@ -303,8 +351,7 @@
     }
     const stops = [...nodes.keys()].filter((i) => {
       const p = posOf(b, i);
-      const occ = unitAt(b, p.x, p.y);
-      return !occ || occ === bu;
+      return freeFor(p.x, p.y);
     });
     return { nodes, stops };
   }
@@ -368,15 +415,17 @@
 
   const inRange = (r, d) => !!r && d >= r[0] && d <= r[1];
 
-  /** Rutor inom ett avståndsintervall från en position. */
-  function tilesInRange(b, x, y, r) {
+  /** Rutor inom ett avståndsintervall från en position (size = fotavtryckets storlek). */
+  function tilesInRange(b, x, y, r, size = 1) {
     const out = [];
     if (!r) return out;
-    for (let dy = -r[1]; dy <= r[1]; dy++) {
-      for (let dx = -r[1]; dx <= r[1]; dx++) {
-        const d = Math.abs(dx) + Math.abs(dy);
-        if (d < r[0] || d > r[1] || !inBounds(b, x + dx, y + dy)) continue;
-        out.push(idxOf(b, x + dx, y + dy));
+    const from = { x, y, size };
+    for (let ty = y - r[1]; ty <= y + size - 1 + r[1]; ty++) {
+      for (let tx = x - r[1]; tx <= x + size - 1 + r[1]; tx++) {
+        if (!inBounds(b, tx, ty)) continue;
+        const d = dist(from, { x: tx, y: ty });
+        if (d < r[0] || d > r[1]) continue;
+        out.push(idxOf(b, tx, ty));
       }
     }
     return out;
@@ -386,13 +435,13 @@
   function attackTargets(b, bu, pos = bu) {
     const r = attackRange(b, bu);
     if (!r) return [];
-    return units(b).filter((t) => isFoe(t, bu) && inRange(r, dist(pos, t)));
+    return units(b).filter((t) => isFoe(t, bu) && inRange(r, dist(at(bu, pos), t)));
   }
 
   function healTargets(b, bu, pos = bu) {
     const r = staffRange(b, bu);
     if (!r) return [];
-    return units(b).filter((t) => t !== bu && !isFoe(t, bu) && t.u.hp < maxHp(t) && inRange(r, dist(pos, t)));
+    return units(b).filter((t) => t !== bu && !isFoe(t, bu) && t.u.hp < maxHp(t) && inRange(r, dist(at(bu, pos), t)));
   }
 
   function tradePartners(b, bu) {
@@ -405,7 +454,7 @@
     const out = [{ id: 'standard', ok: true }];
     const shield = bu.u.equipment.shield && ITEMS[bu.u.equipment.shield.id].category === 'shield';
     const w = weaponOf(bu);
-    if (shield) out.push({ id: 'bash', ok: !target || dist(pos, target) <= ATTACKS.bash.maxRange, reason: 'range' });
+    if (shield) out.push({ id: 'bash', ok: !target || dist(at(bu, pos), target) <= ATTACKS.bash.maxRange, reason: 'range' });
     if (w) out.push({ id: 'element', ok: bu.fate >= ATTACKS.element.fateCost, reason: 'fate', element: bu.element });
     return out;
   }
@@ -419,7 +468,7 @@
     const spots = stays ? [idxOf(b, bu.x, bu.y)] : reachable(b, bu).stops;
     for (const s of spots) {
       const p = posOf(b, s);
-      for (const t of tilesInRange(b, p.x, p.y, r)) set.add(t);
+      for (const t of tilesInRange(b, p.x, p.y, r, sizeOf(bu))) set.add(t);
     }
     return set;
   }
@@ -568,7 +617,7 @@
    * pos = rutan angriparen anfaller från (kan vara en annan än den står på).
    */
   function forecast(b, A, B, { pos, choice = 'standard' } = {}) {
-    const aPos = pos || { x: A.x, y: A.y };
+    const aPos = at(A, pos || A);
     const d = dist(aPos, B);
     const savedX = A.x;
     const savedY = A.y;
@@ -1115,7 +1164,7 @@
   FOE.battle = {
     ATTACKS, FOLLOW_UP_SPEED, FATE_CRIT, XP,
     createBattle, deployable, setDeployed, swapStart, refreshDeployed, startBattle, startTiles, isStart, deployed,
-    rand, trueHitChance, idxOf, posOf, inBounds, dist, tileId, terrainAt, fxAt, isWet, units, unitAt, byBid, isFoe, sideOf,
+    rand, trueHitChance, idxOf, posOf, inBounds, dist, sizeOf, at, cellsOf, tileId, terrainAt, fxAt, isWet, units, unitAt, byBid, isFoe, sideOf,
     statsOf, maxHp, weaponOf, moveTypeOf, effectsOf, movePoints, reachable, pathTo, moveUnit, undoMove,
     attackRange, staffRange, inRange, tilesInRange, attackTargets, healTargets, tradePartners, attackChoices,
     threatOf, dangerZone, terrainBonus, triangleOf, forecast, fateCritMin,

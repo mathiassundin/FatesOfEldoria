@@ -50,6 +50,11 @@
     inner_glow:          SIG({ immuneTo: 'burning', healOnBurning: 2 }),
     breakthrough:        SIG({ when: 'movedAtLeast', tiles: 3, bonus: { damage: 2 } }),
     fates_favor:         SIG({ fateCharges: 2 }),
+    silver_oath:         SIG({ when: 'hpFull', bonus: { hit: 10, avoid: 10 } }),
+    frozen_focus:        SIG({ when: 'didNotMove', bonus: { hit: 10, crit: 10 } }),
+    raiders_rush:        SIG({ when: 'movedAtLeast', tiles: 4, bonus: { crit: 15 } }),
+    leaf_dance:          SIG({ when: 'onTerrain', terrain: ['forest', 'grass'], bonus: { avoid: 10 } }),
+    mountain_blood:      SIG({ when: 'onTerrain', terrain: ['ruin', 'fort', 'mountain'], bonus: { def: 3, avoid: 10 } }),
 
     /* ----- Utbytbara skills (Slot A/B) – konceptbild 12 ----- */
     iron_skin:           SK('camp', { type: 'camp' }, null, { def: 2 }),

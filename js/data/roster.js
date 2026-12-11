@@ -1,5 +1,6 @@
 /**
- * data/roster.js – De 25 rekryterbara hjältarna (GDD 6.2, designbeslut §2.1).
+ * data/roster.js – De 30 rekryterbara hjältarna: GDD:ns 25 (GDD 6.2, designbeslut
+ * §2.1) plus Cassian, Orion, Ragnar, Sylphie och Thorin (designbeslut §2.1, tillägg).
  *
  * Namn och epitet översätts aldrig (designbeslut rad 10). Bakgrundstexter
  * ligger i locales/data.*.js → characters.<id>.bio.
@@ -205,6 +206,42 @@
       signature: 'fates_favor', ranks: { lance: 'B', dark: 'C' },
       equipment: { weapon: 'steel_lance' }, consumables: ['potion'],
       look: { face: 'soft', skin: SKIN.fair, hair: '#3a2a5a', hairStyle: 'long', headgear: 'circlet', outfit: '#1e2a4a', outfitStyle: 'cloak', accent: '#e0e0ff', eyes: '#c0a0ff' } }),
+
+    /* ----- Tillägg utöver GDD:ns 25 (gjorda efter bilderna i assets/heroes/) ----- */
+    C({ id: 'cassian', name: 'Cassian', epithet: 'The Silver Oath', classId: 'paladin', element: 'light', tags: ['noble', 'loyal'],
+      recruit: 'tavern', rarity: 'gold', level: 21,
+      base: S(40, 15, 2, 13, 12, 9, 14, 8), growth: G(65, 40, 10, 40, 35, 40, 35, 25),
+      signature: 'silver_oath', ranks: { sword: 'B', lance: 'C' },
+      equipment: { weapon: 'steel_sword', shield: 'kite_shield' }, consumables: ['potion'],
+      look: { face: 'strong', skin: SKIN.light, hair: '#5a3a22', hairStyle: 'short', outfit: '#9aa4ad', outfitStyle: 'plate', accent: '#2f4f9a', eyes: '#3b5dc9' } }),
+
+    C({ id: 'orion', name: 'Orion', epithet: 'The Frostarrow', classId: 'sniper', element: 'water', tags: ['calm', 'proud'],
+      recruit: 'tavern', rarity: 'silver', level: 21,
+      base: S(34, 14, 2, 19, 15, 8, 9, 8), growth: G(55, 40, 10, 55, 45, 35, 20, 25),
+      signature: 'frozen_focus', ranks: { bow: 'B' },
+      equipment: { weapon: 'steel_bow' }, consumables: ['potion'],
+      look: { face: 'young', skin: SKIN.fair, hair: '#b8c4d0', hairStyle: 'short', ears: 'elf', outfit: '#2f5a5a', outfitStyle: 'cloak', accent: '#73eff7', eyes: '#73eff7' } }),
+
+    C({ id: 'ragnar', name: 'Ragnar', epithet: 'The Emberborn', classId: 'fighter', element: 'fire', tags: ['energetic', 'fierce'],
+      recruit: 'tavern', rarity: 'bronze', level: 5,
+      base: S(24, 9, 0, 6, 7, 4, 5, 1), growth: G(85, 55, 0, 40, 40, 30, 30, 10),
+      signature: 'raiders_rush', ranks: { axe: 'D' },
+      equipment: { weapon: 'iron_axe' }, consumables: ['potion'],
+      look: { face: 'strong', skin: SKIN.light, hair: '#6a5a3a', hairStyle: 'wild', beard: 'short', outfit: '#5a4a3a', outfitStyle: 'fur', accent: '#9aa4ad', eyes: '#3b5dc9' } }),
+
+    C({ id: 'sylphie', name: 'Sylphie', epithet: 'The Leafdancer', classId: 'archer', element: 'wind', tags: ['energetic', 'kind'],
+      recruit: 'tavern', rarity: 'bronze', level: 3,
+      base: S(17, 5, 0, 8, 9, 7, 3, 3), growth: G(55, 40, 10, 55, 60, 55, 15, 30),
+      signature: 'leaf_dance', ranks: { bow: 'D' },
+      equipment: { weapon: 'iron_bow' }, consumables: ['potion'],
+      look: { face: 'young', skin: SKIN.fair, hair: '#c0602a', hairStyle: 'long', ears: 'elf', headgear: 'hood', outfit: '#3e6b3a', outfitStyle: 'cloak', accent: '#8a5a2b', eyes: '#2f7a4a' } }),
+
+    C({ id: 'thorin', name: 'Thorin', epithet: 'The Anvil Guard', classId: 'general', element: 'earth', tags: ['grumpy', 'protective'],
+      recruit: 'tavern', rarity: 'silver', level: 21,
+      base: S(44, 16, 0, 11, 6, 6, 20, 4), growth: G(75, 45, 0, 30, 15, 25, 40, 10),
+      signature: 'mountain_blood', ranks: { axe: 'B', lance: 'D' },
+      equipment: { weapon: 'steel_axe' }, consumables: ['potion'],
+      look: { face: 'broad', skin: SKIN.ruddy, hair: '#a8452a', hairStyle: 'short', beard: 'braided', headgear: 'horned', outfit: '#5a6270', outfitStyle: 'plate', accent: '#6b4a2e', eyes: '#3a2a1a' } }),
   ];
 
   const ROSTER_BY_ID = Object.fromEntries(ROSTER.map((c) => [c.id, c]));

@@ -54,7 +54,7 @@
     if (!r) return null;
     let best = null;
     for (const s of spots) {
-      const pos = B.posOf(b, s);
+      const pos = B.at(bu, B.posOf(b, s));
       for (const t of foesOf(b, bu)) {
         if (!B.inRange(r, B.dist(pos, t))) continue;
         const score = scoreAttack(b, bu, t, pos);
@@ -75,7 +75,7 @@
     let bestNode = -1;
     let bestCost = Infinity;
     for (const [i, n] of all.nodes) {
-      const p = B.posOf(b, i);
+      const p = B.at(bu, B.posOf(b, i));
       if (goals.some((g) => (adjacent ? B.dist(p, g) <= 1 : sameSpot(p, g))) && n.cost < bestCost) {
         bestCost = n.cost;
         bestNode = i;
@@ -87,7 +87,7 @@
       // Inget mål går att nå: närma dig fågelvägen
       let best = null;
       for (const s of stops) {
-        const p = B.posOf(b, s);
+        const p = B.at(bu, B.posOf(b, s));
         const d = Math.min(...goals.map((g) => B.dist(p, g)));
         if (!best || d < best.d) best = { d, p };
       }
@@ -105,7 +105,7 @@
   /* ---------- Roller ---------- */
   /** Hur farlig en ruta är för en helare: antal hot, minus skyddet från terrängen. */
   function danger(b, bu, threat, s) {
-    const pos = B.posOf(b, s);
+    const pos = B.at(bu, B.posOf(b, s));
     const tb = B.terrainBonus(b, bu, pos);
     return (threat.get(s) || 0) * 10 - tb.def - tb.avoid / 10;
   }
@@ -116,7 +116,7 @@
     let best = null;
     if (r) {
       for (const s of stops) {
-        const pos = B.posOf(b, s);
+        const pos = B.at(bu, B.posOf(b, s));
         for (const t of friendsOf(b, bu)) {
           const missing = B.maxHp(t) - t.u.hp;
           if (missing <= 0 || !B.inRange(r, B.dist(pos, t))) continue;
@@ -134,7 +134,7 @@
     const wounded = friendsOf(b, bu).filter((f) => f.u.hp <= B.maxHp(f) - 5);
     let spot = null;
     for (const s of stops) {
-      const pos = B.posOf(b, s);
+      const pos = B.at(bu, B.posOf(b, s));
       const toWounded = wounded.length ? Math.min(...wounded.map((f) => B.dist(pos, f))) : 0;
       const score = -danger(b, bu, threat, s) - Math.max(0, toWounded - 2) * 0.8 - (sameSpot(pos, bu) ? 0 : 0.5);
       if (!spot || score > spot.score) spot = { score, pos };

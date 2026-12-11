@@ -48,7 +48,7 @@ js/battleScreen.js      Stridsskärmen: markör, menyer, prognos, scener, tillg�
 js/data/classes.js      Klasser i Tier 1/2, stat-tak, nivåer
 js/data/items.js        Vapen, sköldar, rustningar, smycken, förbrukningsvaror, material, recept
 js/data/skills.js       Signatur-skills och utbytbara skills
-js/data/roster.js       De 25 hjältarna
+js/data/roster.js       De 30 hjältarna (GDD:ns 25 + 5 tillägg)
 js/data/terrain.js      Terräng och rutornas elementeffekter
 js/data/enemies.js      Fiendemallar (bl.a. Varn)
 js/data/battles.js      Kartor och upplägg för striderna (prologen)
@@ -67,7 +67,7 @@ icons/*.svg             Pixel-art-ikoner som SVG-rektanglar
 - [x] **Steg 1 – Grund & vision:** teknisk grund, pixel-art-motor, ljudmotor, i18n, PWA, responsiv layout, WCAG-bas, titelskärm med spelledare och D20
 - [x] **Steg 2 – Speldata & tema:** 25 hjältar, klasser i Tier 1/2, vapen, vapenranker, skills, föremål och recept, truppskärm med utrustning och skills, sparfil med autosave och export/import, trä- och pergamenttema
 - [x] **Steg 3 – Stridsmotor & prolog:** rutnätsstrid med faser, vapen- och magitriangel, tre attackval, Ödets Tärning, elementresonans, stridsprognos, Danger Zone, fiende-AI, Battle Prep och sparning mitt i strid. Prologen har två strider: man börjar med bara Aldric, Rowan ansluter efter den första och Elowen efter den andra
-- [x] **Bildstöd:** `js/assetLoader.js` laddar riktiga pixel-art-bilder ur `assets/` (hjältar, fiender, bossar, mark, föremål, byggnader och scener). Saknas en bild används kodgrafiken. Se `assets/README.md`
+- [x] **Bildstöd:** `js/assetLoader.js` laddar riktiga pixel-art-bilder ur `assets/` (hjältar, fiender, bossar, mark, föremål, byggnader och scener). Byggnader (även bro, mur och hus), fristående murar och fort, berg, kistor, träd per miljö, dekor och bossporträtt är inkopplade. Fem extra hjältar (Cassian, Orion, Ragnar, Sylphie, Thorin) och raid-bossen Ignis på 2x2 rutor finns i datan. Saknas en bild används kodgrafiken. Se `assets/README.md`
 - [ ] Steg 4 – Världskarta & Pen-and-Paper-läge (sektion 4)
 - [ ] Steg 5 – Oakhaven: smedja, marknad, gille, taverna (sektion 6)
 - [ ] Steg 6 – Lägret

@@ -22,7 +22,8 @@ Object.assign(window.FOE.locales.sv, {
     "berserker": "Bärsärk", "warsmith": "Stridssmed", "swordmaster": "Svärdsmästare", "assassin": "Lönnmördare",
     "halberdier": "Hällebardier", "lance_knight": "Lansriddare", "sniper": "Krypskytt", "bow_knight": "Beriden bågskytt",
     "sage": "Ärkemagiker", "necromancer": "Nekromantiker", "druid": "Druid", "bishop": "Biskop",
-    "tactician": "Taktiker", "falcon_knight": "Falkriddare", "dark_pegasus": "Mörk pegasus", "wyvern_lord": "Wyvernherre"
+    "tactician": "Taktiker", "falcon_knight": "Falkriddare", "dark_pegasus": "Mörk pegasus", "wyvern_lord": "Wyvernherre",
+    "dragon": "Drake"
   },
   "items": {
     "rusty_sword": { "name": "Rostigt svärd" },
@@ -50,6 +51,7 @@ Object.assign(window.FOE.locales.sv, {
     "wind_tome": { "name": "Vindskär" },
     "thunder_tome": { "name": "Åska" },
     "flame_storm": { "name": "Flamstorm" },
+    "dragon_breath": { "name": "Drakeld" },
     "bolt_storm": { "name": "Blixtstorm" },
     "glimmer": { "name": "Glimt" },
     "radiance": { "name": "Strålglans" },
@@ -132,6 +134,11 @@ Object.assign(window.FOE.locales.sv, {
     "inner_glow": { "name": "Inre Glöd", "desc": "Immun mot brinnande rutor och helas 2 HP där i stället." },
     "breakthrough": { "name": "Genombrott", "desc": "+2 skada efter att ha rört sig minst 3 rutor." },
     "fates_favor": { "name": "Ödets Gunst", "desc": "Börjar varje strid med 2 laddningar av Ödets Tärning." },
+    "silver_oath": { "name": "Silvereden", "desc": "+10 % Hit och +10 Avoid när HP är fullt." },
+    "frozen_focus": { "name": "Frusen Fokus", "desc": "+10 % Hit och +10 % Crit om enheten inte har rört sig." },
+    "raiders_rush": { "name": "Plundrarstorm", "desc": "+15 % Crit efter att ha rört sig minst 4 rutor." },
+    "leaf_dance": { "name": "Lövdans", "desc": "+10 Avoid på gräs och i skog." },
+    "mountain_blood": { "name": "Bergsblod", "desc": "+3 DEF och +10 Avoid på ruiner, fort och berg." },
     "iron_skin": { "name": "Järnhud", "desc": "+2 DEF." },
     "elemental_resonance": { "name": "Element-resonans", "desc": "+15 % skada på upplysta rutor." },
     "fate_focus": { "name": "Tärningsfokus", "desc": "+5 % chans på Ödets Tärning." },
@@ -184,6 +191,11 @@ Object.assign(window.FOE.locales.sv, {
     "bram": { "bio": "Bram drev tidigare ett populärt värdshus i Alderford tills ett gäng troll förstörde hans vinkällare. Rasande grep han sin största järnbeslagna ekfatstunna som sköld och gav sig ut för att hämnas. Han är godhjärtad, superstark och bjuder alltid på en runda efter strid." },
     "seraphina": { "bio": "En dramatisk magiker som gärna håller långa tal om ljusets och eldens renande kraft innan hon kastar eldklot. Trots sin teatraliska framtoning har hon ett hjärta av guld och använder sina varma lågor för att hålla laget varmt under kalla nätter i The Wild Peaks." },
     "orin": { "bio": "En tystlåten väktare som red ut från Oakhaven för att spåra upp sin försvunne mentor. Han och hans stridshäst, Granite, rör sig som en enda enhet och plöjer rakt igenom fiendens led med kraften av ett jordskred." },
+    "cassian": { "bio": "Cassian svor sin silvered vid Oakhavens katedral redan som tolvåring och har inte brutit den en enda gång sedan dess – inte ens när det hade varit betydligt bekvämare. Han putsar skölden varje kväll, hälsar artigt på banditer innan han besegrar dem och tar varje löfte på så stort allvar att gillet har lärt sig att aldrig säga \"vi ses imorgon\" i onödan." },
+    "orion": { "bio": "Orion växte upp bland frostklädda tallar i norra Elderwoods, där alvernas jägare lär sig att andas så långsamt att snöflingorna hinner landa på pilen. Han säger sällan mer än nödvändigt och tycker att de flesta problem kan lösas med tålamod och en välriktad pil. Ryktet säger att hans pilar lämnar rimfrost efter sig." },
+    "ragnar": { "bio": "Ragnar kom till Oakhaven på ett halvbränt handelsskepp och påstår att han själv tände eld på det – av misstag, men med stor entusiasm. Han älskar en god strid, en ännu bättre måltid och att springa rakt in i fiendens led innan någon hunnit förklara planen. Ingen har ännu lyckats få honom att gå långsamt." },
+    "sylphie": { "bio": "Sylphie är en ung alvisk bågskytt som rymde hemifrån för att se världen utanför skogen. Hon rör sig mellan träden så lätt att löven knappt prasslar och har en ovana att klättra upp på hustak för att \"få bättre utsikt\". Hon är snäll mot alla – utom mot dem som hugger ned träd utan att be om lov." },
+    "thorin": { "bio": "Thorin har vaktat smedjorna i Khazadvorn i över hundra år och vägrar tro att något kan smidas ordentligt söder om bergen. Han klagar på allt från ölet till vädret, men ställer sig alltid först i ledet när truppen behöver skydd. Hans hornhjälm har gått i arv i sju generationer och har enligt honom aldrig blivit buckligt." },
     "nyx": { "bio": "En gåtfull ryttare klädd i stjärnbeströdda kläder som dyker upp under nattliga expeditioner. Nyx påstår att hon har sett hela gillets öde utskrivet i natthimlen – inklusive varje tärningskast – och följer med för att se om de lyckas trotsa stjärnorna." }
   },
   "terrain": {

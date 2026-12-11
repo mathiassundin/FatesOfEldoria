@@ -65,20 +65,46 @@
    *   t  tältduk (kan inte passeras)
    *   *  behåll kartans egen terräng (bilden hänger bara över rutan)
    * Rita om `cells` om en bild har väggar eller öppningar på andra rutor.
+   *
+   * Övriga fält:
+   *   ground  ritas i marklagret (under rörelse- och attackmarkeringarna), t.ex. broar
+   *   image   annan bildnyckel än structures/<id> (sökväg under assets/ utan .png)
+   *   rotate  90 = bilden vrids ett kvarts varv medurs (en vertikal bro av den vågräta)
+   * Bilden passas in efter FOE.assets.FIT.structures: motivet fyller rutornas
+   * bredd och står på den nedersta raden; högre motiv sticker upp bakom.
    */
   const STRUCTURES = Object.freeze({
     ruin_arch: { w: 3, h: 2, cells: ['#a#', '#a#'] },
     ruin_fort: { w: 3, h: 3, cells: ['#F#', 'FFF', '#F#'] },
-    camp_tent: { w: 2, h: 2, cells: ['tt', '**'] },
+    ruin_wall: { w: 3, h: 1, cells: ['#r#'] },
+    camp_tent: { w: 2, h: 2, cells: ['**', 'tt'] },
+    bridge_stone: { w: 3, h: 1, cells: ['==='], ground: true },
+    bridge_stone_v: { w: 1, h: 3, cells: ['=', '=', '='], ground: true, image: 'structures/bridge_stone', rotate: 90 },
+    door_locked: { w: 1, h: 1, cells: ['#'], image: 'props/door_locked' },
+    watchtower: { w: 1, h: 1, cells: ['#'] },
+    village_house: { w: 2, h: 2, cells: ['##', '##'] },
+    church: { w: 2, h: 2, cells: ['##', '##'] },
+    bandit_hideout: { w: 2, h: 2, cells: ['##', '##'] },
+    dungeon_entrance: { w: 2, h: 2, cells: ['##', '##'] },
+    village_tavern: { w: 3, h: 2, cells: ['###', '###'] },
+    blacksmith: { w: 3, h: 2, cells: ['###', '###'] },
+    castle: { w: 3, h: 3, cells: ['###', '###', '###'] },
   });
   const STRUCTURE_CHARS = Object.freeze({ a: 'arch', t: 'tent' });
 
-  /** Kartans miljö: vilken basmark som ritas (assets/tiles/). Standard är forest. */
+  /**
+   * Kartans miljö (standard forest):
+   *   ground  basmark (assets/tiles/), första = huvudmark, resten = inslag
+   *   wall / floor  markbild för murar och golv (grottor)
+   *   trees   bilder för skogsrutor och dekoren runt kartan: { pine, leaf } (assets/props/)
+   *   rock    bild för bergsrutor
+   *   bush    småbuskar på gräset och runt kartan
+   */
   const BIOMES = Object.freeze({
-    forest:  { ground: ['grass', 'grass_flowers'], wall: null, floor: null },
-    desert:  { ground: ['sand'], wall: null, floor: null },
-    snow:    { ground: ['snow'], wall: null, floor: null },
-    dungeon: { ground: ['dungeon_floor'], wall: 'dungeon_wall', floor: 'dungeon_floor' },
+    forest:  { ground: ['grass', 'grass_flowers'], wall: null, floor: null, trees: { pine: 'tree_pine', leaf: 'tree_oak' }, rock: 'mountain_rock', bush: 'bush_rock' },
+    desert:  { ground: ['sand'], wall: null, floor: null, trees: { pine: 'palm_tree', leaf: 'cactus' }, rock: 'mountain_rock', bush: 'bush_rock' },
+    snow:    { ground: ['snow'], wall: null, floor: null, trees: { pine: 'snowy_pine', leaf: 'snowy_pine' }, rock: 'ice_rock', bush: 'bush_rock' },
+    dungeon: { ground: ['dungeon_floor'], wall: 'dungeon_wall', floor: 'dungeon_floor', trees: { pine: 'tree_dead', leaf: 'tree_dead' }, rock: 'mountain_rock', bush: 'crystal_cluster' },
   });
 
   FOE.data = FOE.data || {};

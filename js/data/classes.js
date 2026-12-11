@@ -68,6 +68,9 @@
     falcon_knight: { tier: 2, weapons: ['lance', 'sword', 'staff'], moveType: 'flying', mov: 8, promo: S(2, 1, 1, 2, 2, 0, 1, 2) },
     dark_pegasus:  { tier: 2, weapons: ['lance', 'dark'], moveType: 'flying', mov: 8, promo: S(2, 1, 2, 1, 2, 0, 1, 2) },
     wyvern_lord:   { tier: 2, weapons: ['lance', 'axe'], moveType: 'flying', mov: 7, promo: S(3, 2, 0, 1, 1, 0, 3, 1) },
+
+    /* ----- Monster (bara fiender, ingen befordran leder hit) ----- */
+    dragon:        { tier: 2, weapons: ['anima'], moveType: 'infantry', mov: 4, monster: true, promo: S(0, 0, 0, 0, 0, 0, 0, 0) },
   };
 
   // Kontroll vid uppstart: varje befordran pekar på en befintlig Tier 2-klass.

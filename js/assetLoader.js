@@ -12,9 +12,10 @@
  *   heroes/<id>_portrait      porträtt (dialoger, taverna, truppen, prognosen)
  *   enemies/<enemyId>_sprite  fiendens strids-sprite
  *   bosses/<bossId>_sprite    större sprite för bossar
+ *   bosses/<bossId>_portrait  bossens porträtt (annars enemies/<id>_portrait, annars kod)
  *   tiles/<terrainId>         basmark 64x64 (grass, road, water …)
  *   props/<propId>            natur och miljö, 64x64 eller 64x96, transparent
- *   structures/<structId>     byggnader/ruiner över flera rutor (64 px per ruta)
+ *   structures/<structId>     byggnader/ruiner över flera rutor (FIT.structures)
  *   scenes/<sceneId>          textfria bakgrundsscener
  *
  * Regler:
@@ -40,8 +41,8 @@
       'mountain_rock', 'chest_closed', 'chest_open', 'campfire', 'altar', 'brazier', 'cactus', 'crates_sacks',
       'crystal_cluster', 'ice_rock', 'obsidian_spire', 'palm_tree', 'reeds', 'rune_stone', 'snowy_pine',
       'spike_trap', 'stairs_down', 'throne', 'torch_stand', 'weapon_rack', 'door_locked'],
-    structures: ['ruin_arch', 'ruin_fort', 'camp_tent', 'bandit_hideout', 'blacksmith', 'castle', 'church',
-      'dungeon_entrance', 'village_house', 'village_tavern', 'watchtower'],
+    structures: ['ruin_arch', 'ruin_fort', 'ruin_wall', 'camp_tent', 'bridge_stone', 'bandit_hideout', 'blacksmith',
+      'castle', 'church', 'dungeon_entrance', 'village_house', 'village_tavern', 'watchtower'],
     scenes: ['worldmap_eldoria', 'bg_oakhaven', 'bg_forge', 'bg_minigame_table', 'camp_scene',
       'tavern_oakhaven', 'tavern_khazadvorn', 'tavern_sylvanor', 'tavern_vaelzar',
       'village_scene', 'dungeon_scene', 'elderwoods_scene', 'mountain_pass_scene', 'ashen_wastes_scene'],
@@ -69,7 +70,8 @@
       bush_rock: { top: 0.305, foot: 0.701, size: 0.5 },
       pillar_broken: { top: 0.211, foot: 0.947, size: 0.95 },
       statue_moss: { top: 0.34, foot: 0.916, size: 1.15 },
-      mountain_rock: { top: 0.313, foot: 0.912, size: 1.1 },
+      mountain_rock: { top: 0.313, foot: 0.912, size: 1.3 },
+      door_locked: { top: 0.102, foot: 0.93, size: 1.05 },
       chest_closed: { top: 0.262, foot: 0.809, size: 0.55 },
       chest_open: { top: 0.156, foot: 0.861, size: 0.7 },
       campfire: { top: 0.229, foot: 0.783, size: 0.6 },
@@ -117,10 +119,62 @@
       'bosses/boss_obsidian_sorcerer_sprite': 0.967,
       'bosses/boss_stone_colossus_sprite': 0.971,
       'bosses/boss_troll_chieftain_sprite': 0.918,
+      'bosses/boss_ignis_dragon_sprite': 0.98,
+    },
+    /**
+     * Figurens höjd i rutor när den skiljer sig från standarden (sprite/boss).
+     * 2x2-enheter ritas i dubbel skala, så 1.15 blir 2,3 rutor på kartan.
+     */
+    sizes: {
+      'bosses/boss_ignis_dragon_sprite': 1.15,
+    },
+    /**
+     * Byggnader (data/terrain.js → STRUCTURES): motivets vänster- och högerkant
+     * och fotlinje som andelar av bilden. Motivets bredd fyller byggnadens
+     * rutor och fotlinjen hamnar i underkanten av den nedersta raden; det som
+     * är högre än rutorna sticker upp över rutorna bakom (som träden).
+     * Saknas en rad här fylls rutorna av hela bilden.
+     */
+    structures: {
+      ruin_arch: { left: 0.099, right: 0.901, foot: 0.925 },
+      ruin_fort: { left: 0.068, right: 0.93, foot: 0.879 },
+      ruin_wall: { left: 0, right: 1, foot: 0.88 },
+      camp_tent: { left: 0.092, right: 0.906, foot: 0.658 },
+      bridge_stone: { left: 0, right: 1, foot: 1 },
+      bandit_hideout: { left: 0.074, right: 0.934, foot: 0.869 },
+      blacksmith: { left: 0.066, right: 0.957, foot: 0.828 },
+      castle: { left: 0.076, right: 0.922, foot: 0.934 },
+      church: { left: 0.18, right: 0.838, foot: 0.861 },
+      dungeon_entrance: { left: 0.057, right: 0.943, foot: 0.924 },
+      village_house: { left: 0.137, right: 0.861, foot: 0.916 },
+      village_tavern: { left: 0.068, right: 0.922, foot: 0.84 },
+      watchtower: { left: 0.264, right: 0.699, foot: 0.922 },
+      door_locked: { left: 0.098, right: 0.881, foot: 0.93 },
+    },
+    /**
+     * Urklipp ur större bilder för enskilda rutor i kartsträngen (när ingen
+     * egen bild finns): box = [x, y, bredd, höjd] som andelar av bilden,
+     * foot = fotlinjen i urklippet (stående delar som murar).
+     *   wall_a / wall_b   mur ('#'): vänster och höger tredjedel av ruin_wall, omväxlande
+     *   fort_tower        ensam fortruta ('F'): tornkrönet ur ruin_fort, enheten står i ringen
+     *   fort_floor        fortrutor bredvid varandra: gårdens stenläggning ur ruin_fort
+     */
+    crops: {
+      wall_a: { key: 'structures/ruin_wall', box: [0, 0, 1 / 3, 1], foot: 0.88 },
+      wall_b: { key: 'structures/ruin_wall', box: [2 / 3, 0, 1 / 3, 1], foot: 0.88 },
+      fort_tower: { key: 'structures/ruin_fort', box: [0.07, 0.35, 0.16, 0.16] },
+      fort_floor: { key: 'structures/ruin_fort', box: [0.43, 0.49, 0.11, 0.11] },
     },
     prop: { top: 0.1, foot: 0.9, size: 1 },
     /** Markbilder större än SMALL är sömlösa texturer: så här många pixlar per ruta. */
     texturePxPerTile: 512,
+    /**
+     * Porträtt ur strids-spriten för monster utan porträttfil (drakar m.m.):
+     * x, y, storlek som andelar av spriten.
+     */
+    spriteFaces: {
+      'bosses/boss_ignis_dragon_sprite': [0.64, 0.1, 0.32],
+    },
     /** Porträttens ansiktsutsnitt (x, y, storlek som andel av bilden). */
     face: [0.25, 0.08, 0.54],
   });
@@ -145,6 +199,18 @@
     }
     const h = (fit.size * tile) / Math.max(0.05, fit.foot - fit.top);
     return { w: h * ar, h, foot: fit.foot };
+  }
+
+  /**
+   * Ritmått för en byggnad (FIT.structures) i förhållande till dess övre vänstra
+   * ruta: x, y, bredd och höjd i logiska pixlar. cols × rows = rutorna bilden
+   * ska fylla (för en vriden byggnad: rutorna före vridningen).
+   */
+  function structureBox(img, id, cols, rows, tile) {
+    const f = (!isSmall(img) && FIT.structures[id]) || { left: 0, right: 1, foot: 1 };
+    const w = (cols * tile) / Math.max(0.05, f.right - f.left);
+    const h = w * (img.naturalHeight / img.naturalWidth);
+    return { x: -f.left * w, y: rows * tile - f.foot * h, w, h };
   }
 
   /**
@@ -281,6 +347,8 @@
   const heroPortraitKey = (id) => `heroes/${id}_portrait`;
   const enemySpriteKey = (id) => `enemies/${id}_sprite`;
   const bossSpriteKey = (id) => `bosses/${id}_sprite`;
+  const enemyPortraitKey = (id) => `enemies/${id}_portrait`;
+  const bossPortraitKey = (id) => `bosses/${id}_portrait`;
   const tileKey = (id) => `tiles/${id}`;
   const propKey = (id) => `props/${id}`;
   const structureKey = (id) => `structures/${id}`;
@@ -290,7 +358,8 @@
   function unitSpriteKeys(kind, ref) {
     if (kind === 'hero') return [heroSpriteKey(ref)];
     const tpl = FOE.data?.ENEMIES?.[ref];
-    return tpl?.boss ? [bossSpriteKey(ref), enemySpriteKey(ref)] : [enemySpriteKey(ref)];
+    const art = tpl?.art || ref; // bildnamn om det skiljer sig från mallens id
+    return tpl?.boss ? [bossSpriteKey(art), enemySpriteKey(art)] : [enemySpriteKey(art)];
   }
 
   /** Strids-sprite för en enhet: kind = hero | enemy, ref = roster-id eller fiendemall. */
@@ -298,6 +367,17 @@
 
   /** Nyckeln till den bild unitSprite() använder (null om ingen finns). */
   function unitSpriteKey(kind, ref) { return unitSpriteKeys(kind, ref).find(has) || null; }
+
+  /** Möjliga nycklar för en enhets porträtt (bossar: bosses/ före enemies/). */
+  function unitPortraitKeys(kind, ref) {
+    if (kind === 'hero') return [heroPortraitKey(ref)];
+    const tpl = FOE.data?.ENEMIES?.[ref];
+    const art = tpl?.art || ref;
+    return tpl?.boss ? [bossPortraitKey(art), enemyPortraitKey(art)] : [enemyPortraitKey(art)];
+  }
+
+  /** Porträtt för en enhet (null om ingen bild finns – då ritas kodporträttet). */
+  function unitPortrait(kind, ref) { return first(unitPortraitKeys(kind, ref)); }
 
   /** Fotlinjen för en bild (FIT.feet eller standarden för sorten). */
   function footOf(key, fallback) { return (key && FIT.feet[key]) || fallback; }
@@ -310,7 +390,10 @@
     for (const id of CATALOG.structures) keys.push(structureKey(id));
     for (const id of CATALOG.scenes) keys.push(sceneKey(id));
     for (const h of FOE.data?.ROSTER || []) keys.push(heroSpriteKey(h.id), heroPortraitKey(h.id));
-    for (const [id, e] of Object.entries(FOE.data?.ENEMIES || {})) keys.push(...unitSpriteKeys('enemy', id));
+    for (const [id, e] of Object.entries(FOE.data?.ENEMIES || {})) {
+      keys.push(...unitSpriteKeys('enemy', id));
+      if (e.boss) keys.push(bossPortraitKey(e.art || id));
+    }
     return keys;
   }
 
@@ -326,11 +409,11 @@
 
   FOE.assets = {
     BASE, CATALOG, GRID, SMALL, FIT,
-    isSmall, textureTiles, fitBox, scaled,
+    isSmall, textureTiles, fitBox, structureBox, scaled,
     load, get, first, has, status, preload, onChange, init, report, url,
     get version() { return version; },
-    keys: { heroSprite: heroSpriteKey, heroPortrait: heroPortraitKey, enemySprite: enemySpriteKey, bossSprite: bossSpriteKey, tile: tileKey, prop: propKey, structure: structureKey, scene: sceneKey },
-    unitSprite, unitSpriteKey, footOf,
+    keys: { heroSprite: heroSpriteKey, heroPortrait: heroPortraitKey, enemySprite: enemySpriteKey, bossSprite: bossSpriteKey, enemyPortrait: enemyPortraitKey, bossPortrait: bossPortraitKey, tile: tileKey, prop: propKey, structure: structureKey, scene: sceneKey },
+    unitSprite, unitSpriteKey, unitPortrait, footOf,
     heroSprite: (id) => get(heroSpriteKey(id)),
     heroPortrait: (id) => get(heroPortraitKey(id)),
     tile: (id) => get(tileKey(id)),

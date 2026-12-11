@@ -17,6 +17,8 @@
  *   scenes      dialoger (locales/story.*.js → story.scenes.<id>)
  *   biome       basmarken som ritas: forest (standard) | desert | snow | dungeon
  *   structures  byggnader över flera rutor: [{ id, x, y }] (data/terrain.js → STRUCTURES)
+ *   props       dekor som inte ändrar terrängen: [{ id, x, y, flip? }] (assets/props/<id>.png,
+ *               t.ex. campfire, altar, brazier, torch_stand, crates_sacks, weapon_rack)
  *   rewards     guld, föremål och rekryter vid seger
  *   next        nästa strid i storyn
  */
@@ -108,7 +110,8 @@
       for (const p of b.deploy.starts) if (!inside(p)) fail('startruta utanför kartan');
       for (const e of b.enemies) {
         if (!ENEMIES[e.tpl]) fail(`okänd fiende ${e.tpl}`);
-        if (!inside([e.x, e.y])) fail(`fiende ${e.tpl} utanför kartan`);
+        const n = ENEMIES[e.tpl].size || 1;
+        if (!inside([e.x, e.y]) || !inside([e.x + n - 1, e.y + n - 1])) fail(`fiende ${e.tpl} utanför kartan`);
       }
       for (const a of b.allies) if (!ROSTER_BY_ID[a.ref]) fail(`okänd allierad ${a.ref}`);
       for (const [key, c] of Object.entries(b.chests)) {
@@ -122,6 +125,10 @@
         const def = STRUCTURES[st.id];
         if (!def) fail(`okänd byggnad ${st.id}`);
         if (!inside([st.x, st.y]) || !inside([st.x + def.w - 1, st.y + def.h - 1])) fail(`byggnad ${st.id} hamnar utanför kartan`);
+      }
+      for (const pr of b.props || []) {
+        if (typeof pr.id !== 'string' || !pr.id) fail('föremål utan id');
+        if (!inside([pr.x, pr.y])) fail(`föremål ${pr.id} utanför kartan`);
       }
     }
   })();

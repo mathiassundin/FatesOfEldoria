@@ -22,6 +22,8 @@
   const D = FOE.data;
   const R = FOE.renderer;
   const { BattleView, portraitDef, TILE } = FOE.battleRenderer;
+  /** Mitten i x-led för en enhet (2x2-bossar: mellan de två kolumnerna). */
+  const midX = (u) => u.x + (B.sizeOf(u) - 1) / 2;
   const { audio } = FOE;
 
   const $ = (sel, root = document) => root.querySelector(sel);
@@ -304,7 +306,7 @@
     const stopSet = new Set(stops);
     for (const s of stops) {
       const p = B.posOf(b, s);
-      for (const i of B.tilesInRange(b, p.x, p.y, r)) if (!stopSet.has(i)) out.add(i);
+      for (const i of B.tilesInRange(b, p.x, p.y, r, B.sizeOf(bu))) if (!stopSet.has(i)) out.add(i);
     }
     return out;
   }
@@ -336,7 +338,7 @@
       const foes = B.units(b).filter((u) => B.isFoe(u, s));
       const hurt = B.units(b).filter((u) => u !== s && !B.isFoe(u, s) && u.u.hp < B.maxHp(u));
       for (const i of reach.stops) {
-        const p = B.posOf(b, i);
+        const p = B.at(s, B.posOf(b, i));
         const atk = r ? foes.filter((f) => B.inRange(r, B.dist(p, f))).map((f) => f.bid) : [];
         const heal = sr ? hurt.filter((f) => B.inRange(sr, B.dist(p, f))).map((f) => f.bid) : [];
         reach.targetsFrom.set(i, atk);
@@ -356,7 +358,7 @@
     const here = B.idxOf(b, s.x, s.y);
     let best = null;
     for (const i of reach.stops) {
-      const p = B.posOf(b, i);
+      const p = B.at(s, B.posOf(b, i));
       const d = B.dist(p, foe);
       if (!B.inRange(r, d)) continue;
       const cost = i === here ? -1 : reach.nodes.get(i).cost;
@@ -416,17 +418,20 @@
       if (e && e.alive) {
         const stays = e.ai === 'boss' || (e.ai === 'guard' && (!e.wake || b.turn < e.wake));
         const stops = stays ? [B.idxOf(b, e.x, e.y)] : B.reachable(b, e).stops;
-        o.move = idxSet(stops);
+        // stora enheter (2x2) står på flera rutor från varje stoppläge
+        const cells = stops.flatMap((i) => B.cellsOf(b, e, B.posOf(b, i)));
+        o.move = idxSet(cells);
         o.attack = fringe(e, stops);
+        for (const i of cells) o.attack.delete(i);
       }
     }
     if ((ui.mode === 'target' || ui.mode === 'heal') && s) {
       const heal = ui.mode === 'heal';
       const r = heal ? B.staffRange(b, s) : B.attackRange(b, s);
-      const tiles = idxSet(B.tilesInRange(b, s.x, s.y, r));
+      const tiles = idxSet(B.tilesInRange(b, s.x, s.y, r, B.sizeOf(s)));
       if (heal) o.heal = tiles; else o.attack = tiles;
       const list = heal ? B.healTargets(b, s) : B.attackTargets(b, s);
-      o.targets = idxSet(list.map((u) => B.idxOf(b, u.x, u.y)));
+      o.targets = idxSet(list.flatMap((u) => B.cellsOf(b, u)));
       const kind = heal ? 'heal' : badgeKind(s);
       for (const u of list) o.badges.set(u.bid, { kind, focus: u.bid === ui.target });
       const tg = ui.target ? B.byBid(b, ui.target) : null;
@@ -1450,7 +1455,7 @@
         case 'phase': await phaseSplash(ev); break;
         case 'fate': await showFate(ev); break;
         case 'fumble':
-          view.floater(bu.x, bu.y, t('battle.float.fumble'), 'miss');
+          view.floater(midX(bu), bu.y, t('battle.float.fumble'), 'miss');
           say.push(t('battle.say.fumble', { name: unitName(bu) }));
           await sleep(ms(500));
           break;
@@ -1461,13 +1466,13 @@
           if (ev.hit) {
             view.flash(Y, ms(180));
             audio.play(ev.crit ? 'crit' : 'hit');
-            view.floater(Y.x, Y.y, ev.crit ? `${ev.dmg}!` : String(ev.dmg), ev.crit ? 'crit' : 'damage');
-            if (ev.effective) view.floater(Y.x, Y.y - 0.4, t('battle.float.effective'), 'info');
+            view.floater(midX(Y), Y.y, ev.crit ? `${ev.dmg}!` : String(ev.dmg), ev.crit ? 'crit' : 'damage');
+            if (ev.effective) view.floater(midX(Y), Y.y - 0.4, t('battle.float.effective'), 'info');
           } else {
             audio.play('cancel');
-            view.floater(Y.x, Y.y, t('battle.float.miss'), 'miss');
+            view.floater(midX(Y), Y.y, t('battle.float.miss'), 'miss');
           }
-          if (ev.saved) view.floater(Y.x, Y.y - 0.4, t('battle.float.saved'), 'info');
+          if (ev.saved) view.floater(midX(Y), Y.y - 0.4, t('battle.float.saved'), 'info');
           const key = !ev.hit ? 'miss' : ev.crit ? 'crit' : 'hit';
           say.push(t(`battle.say.strike.${key}`, { a: unitName(X), b: unitName(Y), dmg: ev.dmg, hp: ev.hp, max: ev.max }));
           if (ev.crit && X.side === 'player') gmSay('battle.gm.crit');
@@ -1475,7 +1480,7 @@
           break;
         }
         case 'stun':
-          view.floater(bu.x, bu.y, t('battle.float.stun'), 'info');
+          view.floater(midX(bu), bu.y, t('battle.float.stun'), 'info');
           say.push(t('battle.say.stun', { name: unitName(bu) }));
           await sleep(ms(300));
           break;
@@ -1486,18 +1491,18 @@
           break;
         case 'damage':
           view.flash(bu, ms(160));
-          view.floater(bu.x, bu.y, String(ev.amount), 'damage');
+          view.floater(midX(bu), bu.y, String(ev.amount), 'damage');
           say.push(t(`battle.say.damage.${ev.source}`, { name: unitName(bu), amount: ev.amount, hp: ev.hp }));
           await sleep(ms(320));
           break;
         case 'heal':
-          view.floater(bu.x, bu.y, `+${ev.amount}`, 'heal');
+          view.floater(midX(bu), bu.y, `+${ev.amount}`, 'heal');
           audio.play('confirm');
           say.push(t(`battle.say.heal.${ev.source}`, { name: unitName(bu), amount: ev.amount, hp: ev.hp, from: ev.from ? unitName(B.byBid(b, ev.from)) : '', item: ev.item ? itemName(ev.item) : '' }));
           await sleep(ms(320));
           break;
         case 'item':
-          view.floater(bu.x, bu.y, itemName(ev.item), 'info');
+          view.floater(midX(bu), bu.y, itemName(ev.item), 'info');
           say.push(t('battle.say.item', { name: unitName(bu), item: itemName(ev.item) }));
           await sleep(ms(300));
           break;
@@ -1508,19 +1513,19 @@
           else if (bu.boss) gmSay('battle.gm.bossDown', { name: unitName(bu) });
           break;
         case 'xp':
-          view.floater(bu.x, bu.y, t('battle.float.xp', { xp: ev.gained }), 'info', 1000);
+          view.floater(midX(bu), bu.y, t('battle.float.xp', { xp: ev.gained }), 'info', 1000);
           say.push(t('battle.say.xp', { name: unitName(bu), xp: ev.gained }));
           for (const lv of ev.levels) await showLevelUp(bu, lv);
           if (ev.rank) say.push(t('battle.say.rank', { name: unitName(bu), type: t(`weaponTypes.${ev.weaponType}`), rank: ev.rank }));
           break;
         case 'break':
-          view.floater(bu.x, bu.y, t('battle.float.broken'), 'miss');
+          view.floater(midX(bu), bu.y, t('battle.float.broken'), 'miss');
           say.push(t('battle.say.broken', { name: unitName(bu), item: itemName(ev.item) }));
           break;
         case 'chest':
         case 'loot': {
           const loot = ev.loot.item ? itemName(ev.loot.item) : t('battle.gold', { gold: ev.loot.gold });
-          view.floater(bu.x, bu.y, loot, 'info', 1200);
+          view.floater(midX(bu), bu.y, loot, 'info', 1200);
           audio.play(ev.type === 'chest' && ev.side === 'enemy' ? 'fumble' : 'levelUp');
           say.push(t(ev.type === 'chest' ? (ev.side === 'enemy' ? 'battle.say.chestStolen' : 'battle.say.chest') : 'battle.say.loot', { name: unitName(bu), loot }));
           await sleep(ms(500));
@@ -1532,19 +1537,19 @@
           await sleep(ms(300));
           break;
         case 'fateGain':
-          view.floater(bu.x, bu.y, '+1 D20', 'info');
+          view.floater(midX(bu), bu.y, '+1 D20', 'info');
           say.push(t('battle.say.fateGain', { name: unitName(bu) }));
           break;
         case 'stunned':
-          view.floater(bu.x, bu.y, t('battle.float.stunned'), 'info');
+          view.floater(midX(bu), bu.y, t('battle.float.stunned'), 'info');
           say.push(t('battle.say.stunned', { name: unitName(bu) }));
           break;
         case 'pickup':
-          view.floater(bu.x, bu.y, t('battle.float.pickup'), 'info');
+          view.floater(midX(bu), bu.y, t('battle.float.pickup'), 'info');
           say.push(t('battle.say.pickup', { name: unitName(bu) }));
           break;
         case 'spawn':
-          view.pulse([B.idxOf(b, bu.x, bu.y)], 'rgb(255 80 60 / 0.6)', ms(800));
+          view.pulse(B.cellsOf(b, bu), 'rgb(255 80 60 / 0.6)', ms(800));
           say.push(t('battle.say.spawn', { name: unitName(bu), cell: coord(bu.x, bu.y) }));
           break;
         case 'scene':
