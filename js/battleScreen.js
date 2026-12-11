@@ -113,7 +113,11 @@
     }
   }
 
-  const isWide = () => window.matchMedia('(min-width: 900px)').matches;
+  // Sidolayouten (panelerna bredvid kartan) används på breda skärmar och på alla
+  // liggande skärmar från 640 px. Annars blir kartan på en mobil på tvären så hög
+  // att knapparna hamnar utanför bild. Samma villkor finns i battle.css.
+  const WIDE_LAYOUT = '(min-width: 900px), (min-width: 640px) and (orientation: landscape)';
+  const isWide = () => window.matchMedia(WIDE_LAYOUT).matches;
 
   /**
    * Scenens storlek och kartans plats. På breda skärmar fyller scenen hela ytan och
@@ -121,8 +125,32 @@
    * under panelerna). På smala skärmar är scenen lika bred som skärmen och panelerna
    * ligger under kartan.
    */
+  /**
+   * Vänsterspalten ska rymmas utan att scrolla. Vi provar stegvis tätare
+   * varianter (data-fit på #battle-root, se battle.css) och väljer den första
+   * som ryms: 1 = utan spelledarens rad, 2 = kompakt, 3 = ännu kompaktare,
+   * 4 = utan terrängkort och turordning. Varje mätning börjar om från 0.
+   * I den staplade mobillayouten scrollar sidan i stället (steg 0).
+   */
+  const HUD_FIT_MAX = 4;
+  let hudFitFrame = 0;
+  function fitHud() {
+    const root = $('#battle-root');
+    const hud = $('#battle-hud');
+    if (!isWide() || $('#screen-battle').hidden) { root.dataset.fit = '0'; return; }
+    for (let level = 0; level <= HUD_FIT_MAX; level++) {
+      root.dataset.fit = String(level);
+      if (hud.scrollHeight <= hud.clientHeight + 1) return;
+    }
+  }
+  function scheduleHudFit() {
+    cancelAnimationFrame(hudFitFrame);
+    hudFitFrame = requestAnimationFrame(fitHud);
+  }
+
   function layoutStage() {
     if (!b || !view || $('#screen-battle').hidden) return;
+    fitHud();
     const stage = $('#battle-stage');
     let W;
     let H;
@@ -159,6 +187,10 @@
     const box = $('#battle-actions');
     const fc = $('#forecast');
     if (!isWide()) {
+      $('#battle-root').classList.remove('is-compact');
+      box.classList.remove('is-over-hud');
+      fc.style.width = '';
+      box.style.width = '';
       $('#screen-battle').style.setProperty('--sheet-h', `${box.hidden ? 0 : box.offsetHeight}px`);
       return;
     }
@@ -168,13 +200,22 @@
     const W = view.cssW;
     const H = view.cssH;
     const minLeft = Math.min(300, Math.round(W * 0.3)) + 4;
+    // Prognosen får aldrig bli bredare än ytan till höger om vänsterspalten
+    fc.style.width = `${Math.min(560, W - minLeft - 8)}px`;
+
+    // Ordermenyn placeras helst bredvid hjälten. Går det inte utan att den
+    // krockar med prognosen eller striden (och alltid i låga eller smala fönster,
+    // t.ex. mobil på tvären) läggs den i stället över vänsterspalten. Hjältens
+    // värden står ändå i prognosen. Prognosen blir då tätare (is-compact).
+    const compact = H < 600 || W < 960;
+    $('#battle-root').classList.toggle('is-compact', compact);
+    const menuWanted = !box.hidden && !box.classList.contains('is-docked') && !!s;
     const hits = (a, r) => a.left < r.right && a.right > r.left && a.top < r.bottom && a.bottom > r.top;
     const tileBox = (u) => {
       const r = view.tileRect(u.x, u.y);
       return { left: r.x, right: r.x + r.width, top: r.y - 14, bottom: r.y + r.height };
     };
     const fighters = [s, target].filter(Boolean).map(tileBox);
-    const menuOn = !box.hidden && !box.classList.contains('is-docked') && !!s;
 
     const fcAt = (low) => {
       const w = fc.offsetWidth;
@@ -211,29 +252,41 @@
       return fallback || { left: Math.max(minLeft, Math.min(W - w - 8, xs[0])), top: Math.max(8, Math.min(H - h - 8, cy)), ok: false };
     };
 
-    let fcBox = null;
-    let menu = null;
-    if (!fc.hidden) {
-      const prefLow = Math.max(s?.y ?? 0, target?.y ?? 0) >= b.h * 0.6;
-      const tries = [fcAt(prefLow), fcAt(!prefLow)];
-      let best = null;
-      for (const f of tries) {
-        const fcClear = !fighters.some((x) => hits(f, x));
-        const m = menuOn ? menuAt(f) : null;
-        const score = (fcClear ? 2 : 0) + (!m || m.ok ? 1 : 0);
-        if (!best || score > best.score) best = { f, m, score };
-        if (score === 3) break;
+    const place = (overHud) => {
+      const onHud = overHud && menuWanted;
+      box.classList.toggle('is-over-hud', onHud);
+      box.style.width = onHud ? `${minLeft - 10}px` : '';
+      const menuOn = menuWanted && !onHud;
+      let fcBox = null;
+      let menu = onHud ? { left: 6, top: 6, ok: true } : null;
+      if (!fc.hidden) {
+        const prefLow = Math.max(s?.y ?? 0, target?.y ?? 0) >= b.h * 0.6;
+        const tries = [fcAt(prefLow), fcAt(!prefLow)];
+        let best = null;
+        for (const f of tries) {
+          const fcClear = !fighters.some((x) => hits(f, x));
+          const m = menuOn ? menuAt(f) : null;
+          const score = (fcClear ? 2 : 0) + (!m || m.ok ? 1 : 0);
+          if (!best || score > best.score) best = { f, m, score };
+          if (score === 3) break;
+        }
+        fcBox = best.f;
+        if (menuOn) menu = best.m;
+      } else if (menuOn) {
+        menu = menuAt(null);
       }
-      fcBox = best.f;
-      menu = best.m;
-      fc.style.left = `${fcBox.left}px`;
-      fc.style.top = `${fcBox.top}px`;
-    } else if (menuOn) {
-      menu = menuAt(null);
+      return { fcBox, menu };
+    };
+
+    let res = place(compact);
+    if (!compact && res.menu && !res.menu.ok) res = place(true);
+    if (res.fcBox) {
+      fc.style.left = `${res.fcBox.left}px`;
+      fc.style.top = `${res.fcBox.top}px`;
     }
-    if (menu) {
-      box.style.left = `${menu.left}px`;
-      box.style.top = `${Math.max(8, menu.top)}px`;
+    if (res.menu) {
+      box.style.left = `${res.menu.left}px`;
+      box.style.top = `${Math.max(6, res.menu.top)}px`;
     }
   }
 
@@ -805,7 +858,7 @@
     body.appendChild(fate);
 
     const row = document.createElement('div');
-    row.className = 'cmd-list';
+    row.className = 'cmd-list battle-actions__confirm';
     row.appendChild(actionButton(t('battle.hud.attackWith', { name: choiceName(s, ui.choice) }) + (ui.fate ? ` + ${t('battle.hud.fateShort')}` : ''), confirmAttack, { kbd: 'Enter', primary: true, icon: CMD_ICON.attack, key: 'confirm', id: 'fc-confirm' }));
     row.appendChild(actionButton(t('common.back'), cancel, { kbd: 'Esc', icon: CMD_ICON.back, key: 'back', id: 'fc-cancel' }));
     body.appendChild(row);
@@ -1918,6 +1971,10 @@
       e.preventDefault();
       chooseAttack(list[n].dataset.choice);
     });
+    // Spalten mäts om när innehållet ändras (annan hjälte vald, nytt väder osv.)
+    const hudRo = new ResizeObserver(scheduleHudFit);
+    [...$('#battle-hud').children].forEach((el) => hudRo.observe(el));
+    hudRo.observe($('#battle-hud'));
     let resizeTimer = 0;
     window.addEventListener('resize', () => {
       clearTimeout(resizeTimer);

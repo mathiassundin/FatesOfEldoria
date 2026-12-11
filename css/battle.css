@@ -84,17 +84,19 @@ body[data-screen="battle"] .topbar {
   left: max(10px, env(safe-area-inset-left));
   top: 10px;
   bottom: 10px;
-  width: 276px;
+  width: min(276px, calc(30% - 14px)); /* ryms i kartans vänstermarginal (layoutStage) */
   display: flex;
   flex-direction: column;
   gap: 8px;
   overflow-y: auto;
-  scrollbar-width: none;
+  overscroll-behavior: contain;
+  /* tunn, synlig list om spalten ändå inte ryms, så att man ser att den går att scrolla */
+  scrollbar-width: thin;
+  scrollbar-color: var(--hud-line-dim) transparent;
   pointer-events: none;
   z-index: 3;
 }
 .battle__hud > * { pointer-events: auto; }
-.battle__hud::-webkit-scrollbar { display: none; }
 
 .battle__bar {
   position: absolute;
@@ -583,20 +585,75 @@ body[data-screen="battle"] .topbar {
   :root[data-reduce-motion="system"] .phase-splash.is-on { animation: none; }
 }
 
-/* ---------- Smala skärmar: kartan överst, panelerna under ---------- */
-/* låga breda skärmar: kompaktare vänsterkolumn så att inget klipps */
-@media (min-width: 900px) and (max-height: 860px) {
-  .battle__hud { gap: 6px; }
-  .battle__hud .hud-hint { font-size: 0.8rem; line-height: 1.3; }
-  .terrain-card { padding: 5px 8px; }
-  .terrain-card__thumb { width: 44px; height: 44px; }
-  .battle__gm { font-size: 0.8rem; }
-}
-@media (min-width: 900px) and (max-height: 760px) {
-  .battle__gm { display: none; }
+/* ---------- Vänsterspalten ryms i låga fönster ----------
+   fitHud() i battleScreen.js sätter data-fit på #battle-root till det första
+   steget där spalten ryms utan att scrolla (bara i sidolayouten). Stegen bygger
+   på varandra: 1 = utan spelledarens rad, 2 = kompakt, 3 = ännu kompaktare,
+   4 = utan terrängkort och turordning (Nästa hjälte väljer ändå hjältar). */
+.battle:is([data-fit="1"], [data-fit="2"], [data-fit="3"], [data-fit="4"]) .battle__gm { display: none; }
+.battle:is([data-fit="1"], [data-fit="2"], [data-fit="3"], [data-fit="4"]) .battle__hud { gap: 6px; }
+.battle:is([data-fit="1"], [data-fit="2"], [data-fit="3"], [data-fit="4"]) .battle__hud .hud-hint { font-size: 0.8rem; line-height: 1.3; }
+.battle:is([data-fit="1"], [data-fit="2"], [data-fit="3"], [data-fit="4"]) .terrain-card { padding: 5px 8px; }
+.battle:is([data-fit="1"], [data-fit="2"], [data-fit="3"], [data-fit="4"]) .terrain-card__thumb { width: 44px; height: 44px; }
+
+.battle:is([data-fit="2"], [data-fit="3"], [data-fit="4"]) .battle__hud { top: 6px; bottom: 6px; gap: 5px; }
+.battle:is([data-fit="2"], [data-fit="3"], [data-fit="4"]) .phase-banner { padding: 5px 26px 5px 10px; font-size: 0.85rem; }
+.battle:is([data-fit="2"], [data-fit="3"], [data-fit="4"]) .battle__info { padding: 5px 8px; font-size: 0.75rem; }
+.battle:is([data-fit="2"], [data-fit="3"], [data-fit="4"]) .battle__name { font-size: 0.85rem; }
+.battle:is([data-fit="2"], [data-fit="3"], [data-fit="4"]) .battle__weather { display: none; }
+.battle:is([data-fit="2"], [data-fit="3"], [data-fit="4"]) .battle__hud .hud-hint { display: none; }
+.battle:is([data-fit="2"], [data-fit="3"], [data-fit="4"]) .terrain-card { padding: 4px 8px; gap: 8px; }
+.battle:is([data-fit="2"], [data-fit="3"], [data-fit="4"]) .terrain-card__thumb { width: 34px; height: 34px; }
+.battle:is([data-fit="2"], [data-fit="3"], [data-fit="4"]) .terrain-card__name { font-size: 0.85rem; }
+.battle:is([data-fit="2"], [data-fit="3"], [data-fit="4"]) .terrain-card__stats { font-size: 0.75rem; }
+.battle:is([data-fit="2"], [data-fit="3"], [data-fit="4"]) .turn-order__btn canvas { width: 36px; height: 36px; }
+.battle:is([data-fit="2"], [data-fit="3"], [data-fit="4"]) .battle-unit { gap: 4px; padding: 6px 8px; }
+.battle:is([data-fit="2"], [data-fit="3"], [data-fit="4"]) .battle-unit__face { width: 44px; height: 44px; }
+.battle:is([data-fit="2"], [data-fit="3"], [data-fit="4"]) .battle-unit__name { font-size: 0.9rem; }
+.battle:is([data-fit="2"], [data-fit="3"], [data-fit="4"]) .battle-unit__stats { font-size: 0.72rem; gap: 1px 8px; }
+.battle:is([data-fit="2"], [data-fit="3"], [data-fit="4"]) .battle-unit__weapon { font-size: 0.75rem; }
+.battle:is([data-fit="2"], [data-fit="3"], [data-fit="4"]) .battle-unit__weapon canvas { width: 18px; height: 18px; }
+
+.battle:is([data-fit="3"], [data-fit="4"]) .turn-order__label,
+.battle:is([data-fit="3"], [data-fit="4"]) .turn-order__btn span,
+.battle:is([data-fit="3"], [data-fit="4"]) .battle__clock { display: none; }
+
+.battle[data-fit="4"] .terrain-card,
+.battle[data-fit="4"] .turn-order { display: none; }
+
+/* Tät prognos när ordermenyn ligger över vänsterspalten (is-compact, positionFloats) */
+.battle.is-compact .forecast__side { padding: 2px 8px; font-size: 0.95rem; gap: 6px; }
+.battle.is-compact .forecast__side canvas { width: 30px; height: 30px; }
+.battle.is-compact .forecast__vs { padding: 0 6px; font-size: 0.85rem; }
+.battle.is-compact .forecast__body { padding: 5px 8px 6px; gap: 3px 10px; }
+.battle.is-compact .forecast__table th { font-size: 0.72rem; padding: 0 4px; }
+.battle.is-compact .forecast__table td { font-size: 0.9rem; padding: 0 6px; }
+.battle.is-compact .forecast__meta { gap: 4px; max-width: 180px; }
+.battle.is-compact .forecast__triangle, .battle.is-compact .forecast__chosen { font-size: 0.74rem; }
+.battle.is-compact .forecast__notes { font-size: 0.7rem; }
+.battle.is-compact .battle-actions { padding: 8px; gap: 6px; }
+/* Ordermenyn över vänsterspalten: hela höjden, och Anfall/Tillbaka står alltid kvar
+   längst ned även när attackerna behöver scrollas */
+.battle-actions.is-over-hud { max-height: calc(100% - 12px); background: linear-gradient(180deg, #202f4a, #0f1727); }
+.battle:has(.battle-actions.is-over-hud:not([hidden])) .battle__hud { visibility: hidden; }
+.battle-actions.is-over-hud .battle-actions__confirm {
+  position: sticky; bottom: -8px; z-index: 1;
+  margin: 0 -8px -8px; padding: 6px 8px 8px;
+  background: var(--hud-solid); border-top: 1px solid var(--hud-line-dim);
 }
 
-@media (max-width: 899px) {
+/* Knappraden och sidfoten i låga liggande fönster */
+@media (min-width: 640px) and (orientation: landscape) and (max-height: 640px) {
+  .battle__bar { bottom: 6px; }
+  .battle__bar .hud-btn { min-height: 40px; padding: 4px 10px; font-size: 0.82rem; }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  body[data-screen="battle"] .footer { display: none; } /* bara versionsnumret: kartan får plats */
+}
+
+/* Smala skärmar i porträtt (och allra minsta): kartan överst, panelerna under.
+   Komplementet till sidolayouten i battleScreen.js (WIDE_LAYOUT). */
+@media (max-width: 899px) and (orientation: portrait), (max-width: 639px) {
   .screen--battle { overflow-y: auto; overscroll-behavior: contain; }
   .battle { height: auto; display: flex; flex-direction: column; gap: 8px; padding-bottom: calc(10px + var(--sheet-h, 0px)); }
   .battle__stage { position: relative; inset: auto; order: 1; flex: none; }
