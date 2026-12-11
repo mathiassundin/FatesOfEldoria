@@ -1157,7 +1157,8 @@ button.bag-cell { cursor: pointer; }
 
 /* Inställningar: flikar + paneler */
 .settings { display: grid; gap: 12px; min-height: 0; }
-.settings__tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+/* Luft runt flikarna så att fokusramen (3 px + 3 px avstånd) inte klipps av scrollytan */
+.settings__tabs { display: flex; gap: 6px; overflow-x: auto; padding: 6px; margin: -6px; scrollbar-width: thin; }
 .settings__tab {
   display: flex;
   align-items: center;

@@ -107,7 +107,7 @@
 
   /* Inställningar: lodräta flikar till vänster som i konceptbild 9 */
   .settings { grid-template-columns: 210px minmax(0, 1fr); align-items: start; }
-  .settings__tabs { flex-direction: column; overflow: visible; padding: 0; }
+  .settings__tabs { flex-direction: column; overflow: visible; padding: 0; margin: 0; }
   .settings__tab { width: 100%; }
   .settings__tab[aria-selected="true"] { margin-right: -10px; }
   .settings__panels { max-height: min(60dvh, 520px); overflow-y: auto; padding-right: 4px; }
@@ -167,6 +167,28 @@
   .hero-card__plate { min-height: 0; padding-block: 8px 10px; }
   .action-bar { padding: 6px 10px max(6px, env(safe-area-inset-bottom)); margin-top: 0; }
   .action-bar .btn { min-height: 40px; padding: 4px 10px; font-size: 0.82rem; }
+}
+
+/* ---------- Dialoger i låga fönster (inställningar, spelguide, sparplatser m.fl.) ----------
+   Rubrik, flikar och knappar krymper så att innehållet får mer av höjden */
+@media (max-height: 520px) {
+  .dialog__inner { gap: 8px; padding: 10px 14px 12px; }
+  .dialog__header { padding-bottom: 6px; }
+  .dialog__header h2, .dialog--small h2 { font-size: 1.1rem; }
+  .dialog__header .icon-btn { min-width: 40px; min-height: 40px; }
+  .dialog__footer .btn { min-height: 40px; padding-block: 6px; font-size: 0.88rem; }
+  .settings { gap: 8px; }
+  .settings__tab { min-height: 40px; padding: 4px 10px; font-size: 0.85rem; gap: 6px; }
+  .settings__tab svg { width: 18px; height: 18px; }
+  .settings__heading { font-size: 1rem; margin-bottom: 0; }
+  .setting-row { padding: 5px 10px; }
+  /* Knappraden står kvar längst ned när dialogens innehåll behöver scrollas */
+  .dialog__inner > .dialog__footer {
+    position: sticky; bottom: -12px; z-index: 2;
+    margin: 0 -14px -12px; padding: 8px 14px 12px;
+    background: linear-gradient(180deg, var(--wood-700), var(--wood-800));
+    border-top: 2px solid var(--gold-deep);
+  }
 }
 
 /* ---------- Titelskärmen i låga fönster ----------

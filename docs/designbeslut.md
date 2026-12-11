@@ -136,6 +136,7 @@ Specen lämnar de här punkterna öppna. Värdena finns i `js/data/` och `js/gam
 | Textmarkering | Text i spelet går inte att markera eller kopiera, och bilder går inte att dra iväg. Det är ett spel, inte en webbsida. Undantaget är inmatningsfält. |
 | Striden i låga fönster | Panelerna ligger bredvid kartan på breda skärmar och på alla liggande skärmar från 640 px, så att knapparna aldrig hamnar under kartan på en mobil på tvären. Bara stående smala skärmar staplar allt under kartan. Vänsterspalten mäts och komprimeras stegvis tills den ryms: först försvinner spelledarens rad, sedan blir allt kompaktare, och till sist göms terrängkortet och turordningen. Ordermenyn ligger bredvid hjälten när det finns plats. Annars, och alltid i låga fönster, läggs den över vänsterspalten med Anfall och Tillbaka fast längst ned, och prognosen blir tätare. |
 | Truppskärmen i låga fönster | Knapparna står på en rad när de får plats, även på mobil. I låga liggande fönster blir rubriken, hjälteraden, porträttet och knappraden tätare. Liggande fönster mellan 700 och 959 px får två kolumner, med hjältekortet till vänster och hjälteraden bredvid spelledaren. Skärmen scrollar som förut. |
+| Dialoger i låga fönster | Upp till 520 px höjd krymper rubrik, flikar och knappar i alla dialoger, bland annat inställningar, spelguiden, nytt äventyr och sparplatser. Knappraden står kvar längst ned när innehållet behöver scrollas. Flikraden i inställningarna har luft runt sig, så att fokusramen inte klipps. |
 
 ## 3.2 Beslut tagna i steg 3 (stridsmotor och prolog)
 
