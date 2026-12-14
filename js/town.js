@@ -181,7 +181,7 @@
   /**
    * Blanda 2–3 ingredienser. En känd blandning ger sin dryck och skrivs in i
    * receptboken. En blandning utan recept förbrukar ingenting.
-   * simple = bara två ingredienser (Lägret, steg 6).
+   * simple = bara två ingredienser och ingen avgift (Lägret, steg 6).
    */
   function brewStatus(game, ingredients, { simple = false } = {}) {
     if (ingredients.length < 2 || ingredients.length > (simple ? 2 : 3)) return fail('brewCount');
@@ -193,15 +193,16 @@
     const key = brewKey(ingredients);
     const brew = BREWS[key];
     if (!brew) return fail('noRecipe', { key });
-    if (game.gold < brew.fee) return fail('gold', { need: brew.fee - game.gold, key, brew });
+    const fee = simple ? 0 : brew.fee;
+    if (game.gold < fee) return fail('gold', { need: fee - game.gold, key, brew });
     if (!convoyFits(game, brew.result, 1)) return fail('convoyFull', { key, brew });
-    return { ok: true, key, brew, need };
+    return { ok: true, key, brew, need, fee };
   }
 
   function brew(game, ingredients, opts) {
     const st = brewStatus(game, ingredients, opts);
     if (!st.ok) return st;
-    game.gold -= st.brew.fee;
+    game.gold -= st.fee;
     takeMaterials(game, st.need);
     giveItem(game, st.brew.result, 1);
     const isNew = !game.town.recipes.includes(st.key);
@@ -299,7 +300,7 @@
 
   FOE.town = {
     stayNight,
-    convoyFits, buy, sellables, sell,
+    convoyFits, takeMaterials, buy, sellables, sell,
     craftStatus, craft, weapons, upgradeStatus, upgrade, repairCost, repair,
     brewStatus, brew, activeBuff, order, rumor,
     lineup, recruitPrice, hire,

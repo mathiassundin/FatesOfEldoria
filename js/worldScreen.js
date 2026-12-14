@@ -227,7 +227,8 @@
     if (!here) {
       add(t('world.travel'), () => travelTo(id), { primary: true, key: 'travel' });
     } else if (n.kind === 'camp') {
-      add(t('world.rest'), restHere, { primary: true, key: 'rest' });
+      add(t('world.makeCamp'), () => ctx.openCamp(), { primary: true, key: 'camp' });
+      add(t('world.rest'), restHere, { key: 'rest' });
     } else if (n.kind !== 'cross') {
       add(t(n.kind === 'dungeon' ? 'world.enterDungeon' : 'world.visit', { name: nodeName(id) }), () => visit(id), { primary: true, key: 'visit' });
     }
@@ -602,7 +603,7 @@
 
   /* ---------- Öppna / stäng ---------- */
   /**
-   * Visa kartan. reason: 'prologueDone' | 'ambushWon' | 'retreat' | 'continue' | undefined.
+   * Visa kartan. reason: 'prologueDone' | 'ambushWon' | 'retreat' | 'continue' | 'town' | 'camp' | undefined.
    * En resa som avbröts mitt i en händelse (omladdning) vänder tillbaka utan kostnad.
    */
   function open({ reason } = {}) {
@@ -618,6 +619,8 @@
       say(() => t('world.gm.ambushWon', { place: placeName(g.location) }), { speak: false });
     } else if (reason === 'town') {
       say(() => t('world.gm.leftTown'), { speak: false });
+    } else if (reason === 'camp') {
+      say(() => t('world.gm.leftCamp'), { speak: false });
     } else if (reason === 'prologueDone' || !g.world.seen.includes('intro')) {
       if (!g.world.seen.includes('intro')) g.world.seen.push('intro');
       ctx.persist();

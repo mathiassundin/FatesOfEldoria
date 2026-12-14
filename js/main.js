@@ -14,7 +14,7 @@ const { audio } = FOE;
 const { TitleScene, GameMasterPortrait, drawItemIcon } = FOE.renderer;
 const { rollDie, travelOutcome, animateD20 } = FOE.dice;
 
-const APP_VERSION = '0.5.0';
+const APP_VERSION = '0.6.0';
 const isHosted = location.protocol === 'http:' || location.protocol === 'https:';
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -31,7 +31,8 @@ const state = {
   partySpeech: null,
   playClock: performance.now(),
   returnToBattle: false, // truppskärmen öppnad från Battle Prep
-  partyFrom: null,       // 'town' när truppskärmen öppnats i Oakhaven (Tillbaka går dit)
+  partyFrom: null,       // 'town' eller 'camp' när truppskärmen öppnats därifrån (Tillbaka går dit)
+  campMode: 'field',     // lägret: 'field' (lägereld) eller 'garrison' (gillet i Oakhaven)
 };
 
 let scene;
@@ -87,6 +88,7 @@ function changeLanguage(lang) {
   if (state.screen === 'battle') FOE.battleScreen.render();
   if (state.screen === 'world') FOE.worldScreen.render();
   if (state.screen === 'town') FOE.townScreen.render();
+  if (state.screen === 'camp') FOE.campScreen.render();
   renderGuideTips();
 }
 
@@ -356,7 +358,7 @@ async function importSave(file) {
   renderMenu();
   renderSavePanel();
   if (state.screen === 'party') FOE.partyScreen.open();
-  if (state.screen === 'battle' || state.screen === 'world' || state.screen === 'town') showScreen('title');
+  if (state.screen === 'battle' || state.screen === 'world' || state.screen === 'town' || state.screen === 'camp') showScreen('title');
   say(() => t('gm.imported'));
   sayParty(() => t('gm.imported'));
 }
@@ -536,6 +538,7 @@ function showScreen(name, opts = {}) {
   $('#screen-party').hidden = name !== 'party';
   $('#screen-world').hidden = name !== 'world';
   $('#screen-town').hidden = name !== 'town';
+  $('#screen-camp').hidden = name !== 'camp';
   $('#screen-battle').hidden = name !== 'battle';
   $('#btn-to-title').hidden = name === 'title';
 
@@ -549,7 +552,8 @@ function showScreen(name, opts = {}) {
   if (leaving === 'battle' && name !== 'battle') FOE.battleScreen.close();
   if (leaving === 'world' && name !== 'world') FOE.worldScreen.close();
   if (leaving === 'town' && name !== 'town') FOE.townScreen.close();
-  if (name !== 'party') { state.returnToBattle = false; if (name !== 'town') state.partyFrom = null; }
+  if (leaving === 'camp' && name !== 'camp') FOE.campScreen.close();
+  if (name !== 'party') { state.returnToBattle = false; if (name !== 'town' && name !== 'camp') state.partyFrom = null; }
   if (name === 'party') {
     FOE.partyScreen.open();
     renderBattleButton();
@@ -557,6 +561,7 @@ function showScreen(name, opts = {}) {
   if (name === 'battle') FOE.battleScreen.open();
   if (name === 'world') FOE.worldScreen.open(opts);
   if (name === 'town') FOE.townScreen.open(opts);
+  if (name === 'camp') FOE.campScreen.open(opts);
   $('#main').scrollTop = 0;
   $('#screen-party').scrollTop = 0;
 }
@@ -638,6 +643,12 @@ function partyBack() {
     openTown({ resume: true });
     return;
   }
+  if (g && state.partyFrom === 'camp' && !g.battle) {
+    audio.play('cancel');
+    persist();
+    openCamp(state.campMode, { resume: true });
+    return;
+  }
   if (g && !g.battle && !FOE.game.nextStoryBattle(g)) {
     audio.play('cancel');
     persist();
@@ -659,6 +670,32 @@ function openTown({ resume = false } = {}) {
 function leaveTown() {
   persist();
   openWorld('town');
+}
+
+/** Lägret (steg 6): vid en lägereld ('field') eller i gillet i Oakhaven ('garrison'). */
+function openCamp(mode = 'field', { resume = false } = {}) {
+  persist();
+  state.campMode = mode;
+  showScreen('camp', { mode, resume });
+  state.partyFrom = null;
+  $('#camp-title').focus();
+}
+
+/** Lämna lägret: gillet leder tillbaka till Oakhaven, lägerelden till kartan. */
+function leaveCamp(mode) {
+  persist();
+  if (mode === 'garrison') openTown({ resume: true });
+  else openWorld('camp');
+}
+
+/** Truppskärmen från lägret: Tillbaka leder till lägret igen. */
+function openPartyFromCamp() {
+  audio.play('confirm');
+  persist();
+  state.partyFrom = 'camp';
+  showScreen('party');
+  sayParty(() => t('gm.partyFromCamp'));
+  $('#party-title').focus();
 }
 
 /** Truppskärmen från Oakhaven: Tillbaka leder till samma byggnad igen. */
@@ -1111,6 +1148,7 @@ function boot() {
       if (state.screen === 'battle') FOE.battleScreen.render();
       if (state.screen === 'world') FOE.worldScreen.render();
       if (state.screen === 'town') FOE.townScreen.render();
+      if (state.screen === 'camp') FOE.campScreen.render();
       applyTitleBackground();
     });
   }
@@ -1123,7 +1161,7 @@ function boot() {
 
   // Spelledarens lilla porträtt på truppskärmen och i striden (bilden när den laddats)
   // och ikonerna i spelguiden
-  const drawGmNotes = () => ['#party-gm-sprite', '#world-gm-sprite', '#town-gm-sprite', '#battle-gm-sprite', '#battle-tip-sprite'].forEach((sel) => FOE.renderer.drawGameMaster($(sel), 'idle', { crop: 'face' }));
+  const drawGmNotes = () => ['#party-gm-sprite', '#world-gm-sprite', '#town-gm-sprite', '#camp-gm-sprite', '#battle-gm-sprite', '#battle-tip-sprite'].forEach((sel) => FOE.renderer.drawGameMaster($(sel), 'idle', { crop: 'face' }));
   drawGmNotes();
   if (FOE.assets) FOE.assets.onChange(drawGmNotes);
   document.querySelectorAll('canvas[data-item-icon]').forEach((c) => drawItemIcon(c, c.dataset.itemIcon));
@@ -1161,6 +1199,7 @@ function boot() {
     startBattle,
     openParty: openPartyFromWorld,
     openTown: () => { audio.play('confirm'); openTown(); },
+    openCamp: () => { audio.play('confirm'); openCamp('field'); },
     isOpen: () => state.screen === 'world',
   });
 
@@ -1170,7 +1209,17 @@ function boot() {
     announce,
     openParty: openPartyFromTown,
     leave: leaveTown,
+    openCamp: () => { audio.play('confirm'); openCamp('garrison'); },
     isOpen: () => state.screen === 'town',
+  });
+
+  FOE.campScreen.init({
+    getGame: () => state.game,
+    persist,
+    announce,
+    openParty: openPartyFromCamp,
+    leave: leaveCamp,
+    isOpen: () => state.screen === 'camp',
   });
 
   applySettings();

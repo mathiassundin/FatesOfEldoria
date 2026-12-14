@@ -41,6 +41,7 @@ window.FOE.locales.sv = {
     "prologueDone": "Bra kämpat! Prologen är slut och truppen är samlad i Oakhaven.",
     "partyFromMap": "Truppen slår läger en stund. Byt utrustning och gå sedan tillbaka till kartan.",
     "prep": "Förrådskistan står öppen. Dela ut drycker och vapen och gå sedan tillbaka till förberedelserna.",
+    "partyFromCamp": "Truppen samlas vid elden. Byt utrustning och gå sedan tillbaka till lägret.",
     "partyFromTown": "Truppen samlas i gillet. Byt utrustning och gå sedan tillbaka ut i staden."
   },
   "dice": {
@@ -519,6 +520,7 @@ window.FOE.locales.sv = {
       "rerolled": "(Falskspelare: en etta slogs om.)"
     },
     "float": {
+      "fateShared": "Delat öde!",
       "miss": "Miss",
       "fumble": "Fummel!",
       "effective": "Effektivt!",
@@ -573,7 +575,9 @@ window.FOE.locales.sv = {
         "burning": "{name} bränns: {amount} skada, {hp} HP kvar.",
         "chain": "Blixten träffar {name}: {amount} skada, {hp} HP kvar."
       },
+      "fateShared": "{from} delar ödet med {name}: {count} laddning.",
       "heal": {
+        "camp": "{name} är utvilad: +{amount} HP ({hp}).",
         "staff": "{from} helar {name}: +{amount} HP ({hp}).",
         "item": "{name} använder {item}: +{amount} HP ({hp}).",
         "fort": "Fortet helar {name}: +{amount} HP.",
@@ -643,6 +647,7 @@ window.FOE.locales.sv = {
     },
     "prep": {
       "title": "Förberedelser",
+      "reserve": "reserv",
       "intro": "Välj upp till {max} hjältar och placera dem på de blå startrutorna. Tryck på Starta strid när ni är redo.",
       "required": "måste vara med",
       "cannotRemove": "{name} måste vara med i den här striden.",
@@ -650,7 +655,8 @@ window.FOE.locales.sv = {
         "required": "Den hjälten måste vara med.",
         "full": "Det får bara vara {max} hjältar med.",
         "missing": "Hjälten finns inte i truppen.",
-        "notPrep": "Striden har redan börjat."
+        "notPrep": "Striden har redan börjat.",
+        "onErrand": "Hjälten är ute på ärende."
       },
       "swapHint": "Byt plats: välj en hjälte på kartan och sedan en blå ruta.",
       "pickTile": "Välj en blå startruta åt {name}.",
@@ -689,6 +695,13 @@ window.FOE.locales.sv = {
         "next": "Bra kämpat! Nästa strid väntar.",
         "done": "Prologen är klar. Truppen samlas i Oakhaven.",
         "ambush": "Stråtrövarna är besegrade. Vägen är fri."
+      },
+      "camp": {
+        "rank": "{a} och {b} når rank {rank}!",
+        "train": "{name} tränade i lägret: +{xp} XP.",
+        "trainLevel": "{name} tränade i lägret: +{xp} XP och når nivå {level}!",
+        "skill": "{name} lärde sig {skill} på träningen!",
+        "returned": "{name} kom hem ({errand}): {finds}."
       },
       "nextBattle": "Till nästa strid",
       "toParty": "Till truppen",
@@ -739,6 +752,7 @@ window.FOE.locales.sv = {
     "dangerous": "Farliga vägar: fienderna här är som nivå {level} och uppåt.",
     "nightRisk": "Natt: −{n} på resetärningen.",
     "travel": "Res hit",
+    "makeCamp": "Slå läger",
     "rest": "Vila vid elden",
     "visit": "Besök {name}",
     "enterDungeon": "Gå in",
@@ -966,6 +980,7 @@ window.FOE.locales.sv = {
       "retreat": "Truppen drar sig tillbaka till {place} för att slicka såren.",
       "retreatLost": "Truppen flyr tillbaka till {place} och tappar {gold} G i flykten.",
       "interrupted": "Resan avbröts. Truppen står kvar vid {place}.",
+      "leftCamp": "Truppen släcker elden och packar ihop. Vart bär det av?",
       "leftTown": "Truppen lämnar Oakhaven. Vart bär det av?",
       "town": "{name} hälsar er välkomna, men stadens dörrar öppnar sig längre fram i äventyret.",
       "trade": "Handlarna packar fortfarande upp. Kom tillbaka när marknaderna öppnat.",
@@ -1164,6 +1179,8 @@ window.FOE.locales.sv = {
       "rest": "Övernatta till gryningen",
       "rested": "Truppen sover gott i gillets sovsal. Dag {day} gryr, och vädret är {weather}.",
       "partyHelp": "Byt utrustning och hantera förrådskistan.",
+      "campHelp": "Reserven bor i gillet: byt hjältar, träna, laga mat och lyssna på samtalen.",
+      "openCamp": "Lägret och reserven",
       "openParty": "Truppen och förrådskistan"
     },
     "rumors": {
@@ -1194,6 +1211,361 @@ window.FOE.locales.sv = {
         "recipes": "Receptboken. Frågetecknen väntar på att någon ska våga prova.",
         "apothecary": "Apoteket. Lägg två eller tre ingredienser i grytan och se vad som händer.",
         "recruit": "Välj en hjälte i listan för att se vad hen går för."
+      }
+    }
+  },
+  "camp": {
+    "title": "Lägret",
+    "titleGarrison": "Gillets läger",
+    "buffsLabel": "Förstärkningar",
+    "tabsLabel": "Lägrets delar",
+    "toGuild": "Tillbaka till gillet",
+    "breakCamp": "Bryt lägret",
+    "rest": "Vila",
+    "battles": "{n} vunna strider",
+    "battlesOne": "1 vunnen strid",
+    "days": "{n} dygn",
+    "daysOne": "1 dygn",
+    "tabs": {
+      "party": "Truppen",
+      "songs": "Visor",
+      "cook": "Mat",
+      "brew": "Brygd",
+      "talks": "Samtal"
+    },
+    "chips": {
+      "drink": "Dryck: {name}",
+      "meal": "Måltid: {name}",
+      "song": "Visa: {name}"
+    },
+    "effect": {
+      "fate": "+{n} laddning av Ödets Tärning",
+      "regen": "+{n} HP per tur",
+      "regenPct": "läker {n} % per tur"
+    },
+    "reasons": {
+      "missing": "Hjälten finns inte.",
+      "inParty": "Hjälten är redan i truppen.",
+      "onErrand": "Hjälten är ute på ärende.",
+      "partyFull": "Truppen är full (högst {max}).",
+      "notInParty": "Hjälten är inte i truppen.",
+      "lastHero": "Truppen behöver minst en hjälte.",
+      "notReserve": "Bara hjältar i reserven kan göra det.",
+      "unknown": "Det går inte.",
+      "errandsFull": "Högst {max} hjältar kan vara ute på ärenden samtidigt.",
+      "notOnErrand": "Hjälten är inte ute på ärende.",
+      "noMusician": "Ingen i lägret kan spela.",
+      "songLevel": "Visan kräver en musiker på nivå {level}.",
+      "alreadyActive": "Den visan spelas redan.",
+      "sangToday": "{name} har redan spelat i dag. Vila till nästa dygn.",
+      "pickMain": "Välj kött eller fisk först.",
+      "materials": "Det saknas: {list}.",
+      "alreadyAte": "Truppen har precis ätit. Vila en stund först.",
+      "convoyFull": "Förrådskistan är full."
+    },
+    "party": {
+      "inParty": "I truppen",
+      "onErrand": "{errand} (kvar: {n})",
+      "training": "Tränar ({pct} %)",
+      "trainingDone": "Tränar",
+      "resting": "Vilar",
+      "toReserve": "Till reserven",
+      "toParty": "Till truppen",
+      "rest": "Vila",
+      "train": "Träna",
+      "recall": "Kalla hem",
+      "nextSkill": "Nästa lägerskill: {skill} ({pct} %)",
+      "meterLabel": "Träning mot {skill}",
+      "trainHelp": "Tränar: får en fjärdedel av stridens XP och fyller mätaren med 20 % per vunnen strid.",
+      "restHelp": "Vilar: knyter band (+1 support per vunnen strid) med andra som vilar. Välj Träna för XP och lägerskills.",
+      "allSkills": "Alla lägerskills är upplärda. Träningen ger fortfarande XP.",
+      "errandsTitle": "Ärenden",
+      "errandCount": "{n} / {max} ute",
+      "forager": "hittar 50 % mer",
+      "send": "Skicka",
+      "bonds": "Band: {list}",
+      "activeTitle": "Aktiva truppen",
+      "reserveTitle": "Reserven",
+      "noReserve": "Ingen i reserven ännu. Fler hjältar finns i tavernan i Oakhaven.",
+      "newsTitle": "Nytt i lägret",
+      "joined": "{name} går med i truppen.",
+      "benched": "{name} går till reserven.",
+      "startsTraining": "{name} börjar träna.",
+      "startsResting": "{name} vilar vid elden.",
+      "sent": "{name} ger sig av: {errand}. Tillbaka efter {battles}.",
+      "recalled": "{name} kallas hem i förtid och kommer tomhänt."
+    },
+    "errands": {
+      "herbs": {
+        "name": "Plocka örter och bär",
+        "desc": "Örter och bär till bryggning och matlagning."
+      },
+      "hunt": {
+        "name": "Jaga",
+        "desc": "Kött till lägrets gryta."
+      },
+      "fish": {
+        "name": "Fiska",
+        "desc": "Fisk till lägrets gryta."
+      },
+      "ore": {
+        "name": "Bryta malm",
+        "desc": "Järnmalm till smedjan och lite guld."
+      },
+      "trade": {
+        "name": "Handla i byarna",
+        "desc": "Säljer överskott och kommer hem med guld."
+      }
+    },
+    "log": {
+      "skill": "Dag {day}: {name} lärde sig {skill} på träningen.",
+      "rank": "Dag {day}: {a} och {b} når rank {rank}.",
+      "errand": "Dag {day}: {name} kom hem ({errand}) med {finds}.",
+      "nothing": "ingenting"
+    },
+    "songs": {
+      "help": "En musiker i lägret kan spela en visa per dygn. Visan gäller hela truppen i {battles} eller {days}, det som kommer först. En ny visa ersätter den gamla.",
+      "musicians": "Musiker: {list}",
+      "noMusicians": "Ingen i lägret kan spela. Musiker kan rekryteras längs vägen.",
+      "player": "{name} spelar",
+      "needs": "kräver en musiker på nivå {level}",
+      "activeNow": "spelas nu, {battles} eller {days} kvar",
+      "play": "Spela",
+      "played": "{name} spelar {song}. Truppen lyssnar.",
+      "playedReplace": "{name} spelar {song}. Den ersätter {old}.",
+      "reaction": "{name} sjunger med: +{n} support med {player}.",
+      "hymn": {
+        "name": "Gryningshymnen",
+        "effect": "+2 DEF och +2 RES"
+      },
+      "lullaby": {
+        "name": "Vaggvisa för trötta vandrare",
+        "effect": "Läker 15 % av max-HP i början av varje egen tur"
+      },
+      "march": {
+        "name": "Marschvisan",
+        "effect": "+1 MOVE och +5 AVOID"
+      },
+      "ballad": {
+        "name": "Balladen om de fem sigillen",
+        "effect": "+1 laddning av Ödets Tärning och +5 CRIT"
+      }
+    },
+    "dishes": {
+      "venison": "Hjortstek",
+      "boar": "Vildsvinsgryta",
+      "fowl": "Grillad fågel",
+      "trout": "Stekt öring",
+      "salmon": "Rökt lax",
+      "eel": "Ålsoppa"
+    },
+    "sides": {
+      "herbs": "örter",
+      "heartberry": "hjärtbärssås",
+      "dewberry": "daggbärskompott",
+      "bitterberry": "bitterbärschutney",
+      "emberberry": "glödbärsglaze",
+      "shadeberry": "skuggbärssylt"
+    },
+    "cook": {
+      "help": "Laga en måltid av kött eller fisk, gärna med ett tillbehör. Den gäller hela truppen i nästa strid och äts upp vid seger.",
+      "current": "Truppen har ätit {dish}: {effect}. En ny måltid ersätter den.",
+      "potTitle": "Grytan",
+      "slot": {
+        "main": "Kött eller fisk",
+        "side": "Tillbehör"
+      },
+      "empty": {
+        "main": "Tom plats för kött eller fisk",
+        "side": "Tom plats för tillbehör"
+      },
+      "remove": "Ta bort {name}",
+      "preview": "{dish}: {effect}",
+      "pickMain": "Välj kött eller fisk.",
+      "cook": "Laga",
+      "clear": "Töm",
+      "mainsTitle": "Kött och fisk",
+      "sidesTitle": "Tillbehör (valfritt)",
+      "where": "Kött och fisk köps på marknaden i Oakhaven. Jakt och fiske från reserven fyller också på.",
+      "noneLeft": "Inga {name} kvar.",
+      "dishWith": "{dish} med {side}",
+      "cooked": "{dish} puttrar över elden. Truppen äter sig stark inför nästa strid.",
+      "cookedReplace": "{dish} ersätter förra måltiden. Truppen äter sig stark inför nästa strid."
+    },
+    "brew": {
+      "title": "Lägerbryggning",
+      "help": "Vid elden går det att brygga enkla drycker av två ingredienser, utan avgift. Drycker med tre ingredienser kräver apoteket i Oakhaven.",
+      "pickTwo": "Välj två ingredienser.",
+      "full": "Grytan är full. Ta bort en ingrediens först.",
+      "becomes": "Blir: {item}",
+      "known": "Kända recept (två ingredienser)",
+      "noneKnown": "Inga recept ännu. Prova dig fram!"
+    },
+    "talks": {
+      "help": "När två hjältar når en ny rank sätter de sig vid elden och pratar. Banden ger bonusar i strid när de står högst två rutor ifrån varandra.",
+      "talksTitle": "Samtal vid elden",
+      "none": "Inga samtal ännu. Band knyts i strid och i reserven.",
+      "title": "{a} och {b} (rank {rank})",
+      "new": "Nytt samtal",
+      "heard": "Hört",
+      "listen": "Lyssna",
+      "again": "Lyssna igen",
+      "hide": "Dölj",
+      "bondsTitle": "Band",
+      "noBonds": "Inga band ännu.",
+      "toNext": "{points} poäng, rank {rank} vid {need}",
+      "maxed": "{points} poäng, högsta rank",
+      "rankLabel": "Rank {rank}",
+      "noRank": "Ingen rank än",
+      "bonusHelp": "C: +5 HIT och +5 AVOID. B: dessutom +1 skada och +1 DEF. A: dessutom +10 CRIT och delad Ödets Tärning.",
+      "rankUp": "{a} och {b} når rank {rank}!",
+      "newCount": "{n} nya samtal",
+      "lines": {
+        "c_funny": {
+          "a": "{b}, vet du varför skelett aldrig slåss? De har inte magen för det.",
+          "b": "Jag låtsas att jag inte hörde det, {a}. Men jag log nog lite."
+        },
+        "c_grumpy": {
+          "a": "Sluta nynna, {b}. Vissa av oss försöker sura i lugn och ro.",
+          "b": "Då nynnar jag tystare. Du får sura i takt."
+        },
+        "c_greedy": {
+          "a": "Hörde du klirret, {b}? Banditerna tappade en hel börs. Vi delar sextio–fyrtio?",
+          "b": "Femtio–femtio, {a}. Och jag räknar själv."
+        },
+        "c_kind": {
+          "a": "Du ser frusen ut, {b}. Ta min filt, jag sitter närmast elden ändå.",
+          "b": "Tack, {a}. Ingen har gjort så för mig på länge."
+        },
+        "c_proud": {
+          "a": "Såg du mitt hugg i dag, {b}? Rena läroboken.",
+          "b": "Jag såg det. Jag såg också att du snubblade efteråt."
+        },
+        "c_calm": {
+          "a": "Lyssna, {b}. Hör du vinden i trädtopparna? I morgon blir det klart väder.",
+          "b": "Jag hör bara min mage, {a}. Men jag litar på dig."
+        },
+        "c_energetic": {
+          "a": "{b}! Är du vaken? Jag kan inte sova. Ska vi springa ett varv runt lägret?",
+          "b": "Det är mitt i natten, {a}. … Ett varv. Bara ett."
+        },
+        "c_element": {
+          "a": "Känner du det också, {b}? Samma kraft rör sig i oss båda.",
+          "b": "Ja. Som två lågor från samma eld."
+        },
+        "c_any": {
+          "a": "Vi har slagits sida vid sida ett tag nu, {b}.",
+          "b": "Det har vi. Fortsätt gärna täcka min vänstra sida, {a}."
+        },
+        "b_loyal": {
+          "a": "Vad som än händer, {b}, står jag kvar. Det är ett löfte.",
+          "b": "Jag vet, {a}. Det är därför jag vågar kliva fram."
+        },
+        "b_clumsy": {
+          "a": "Förlåt för i dag, {b}. Det var min sköld som slog dig i huvudet.",
+          "b": "Det var tredje gången, {a}. Jag börjar se det som en hälsning."
+        },
+        "b_smart": {
+          "a": "Jag har räknat på det, {b}. Står vi nära varandra täcker vi varandras svagheter.",
+          "b": "Jag förstod hälften, {a}. Men jag ställer mig där du säger."
+        },
+        "b_mysterious": {
+          "a": "Det finns saker om mig du inte vet, {b}. Kanske berättar jag en dag.",
+          "b": "Ta den tid du behöver, {a}. Jag går ingenstans."
+        },
+        "b_fierce": {
+          "a": "Ingen rör dig så länge jag andas, {b}. Hör du det?",
+          "b": "Hela lägret hörde det, {a}. Men tack."
+        },
+        "b_naive": {
+          "a": "{b}, tror du att banditerna också har mammor som väntar på dem?",
+          "b": "… Det har jag aldrig tänkt på, {a}. Nu kommer jag inte kunna sova."
+        },
+        "b_sarcastic": {
+          "a": "Fantastisk plan i dag, {b}. Särskilt delen där vi nästan dog.",
+          "b": "Men vi dog inte, {a}. Det kallar jag en lyckad plan."
+        },
+        "b_element": {
+          "a": "När vi slåss nära varandra blir min kraft starkare, {b}. Har du också märkt det?",
+          "b": "Varje gång. Som om elementet känner igen oss."
+        },
+        "b_any": {
+          "a": "Jag litar på dig, {b}. Det säger jag inte till vem som helst.",
+          "b": "Detsamma, {a}. Din rygg är min."
+        },
+        "a_noble": {
+          "a": "När allt det här är över vill jag att du står vid min sida i Oakhavens hall, {b}.",
+          "b": "Jag står där, {a}. Om de serverar mat efteråt."
+        },
+        "a_protective": {
+          "a": "Om något händer dig, {b}, förlåter jag mig aldrig.",
+          "b": "Då ser vi till att inget händer, {a}. Tillsammans."
+        },
+        "a_greedy": {
+          "a": "Jag har tänkt, {b}. Allt guld i världen är inte värt hälften så mycket som du.",
+          "b": "Hälften så mycket? {a}, det är det finaste du någonsin sagt."
+        },
+        "a_grumpy": {
+          "a": "Du är irriterande, {b}. Du är också den enda jag vill ha bredvid mig när det blir mörkt.",
+          "b": "Det där var nästan en komplimang, {a}. Jag skriver upp det."
+        },
+        "a_funny": {
+          "a": "Lova en sak, {b}. Om jag faller: säg att jag var lång och stilig.",
+          "b": "Du faller inte, {a}. Och jag ljuger inte för spelledaren."
+        },
+        "a_stoic": {
+          "a": "Jag säger inte mycket, {b}. Men jag ser allt du gör för oss.",
+          "b": "Det räcker, {a}. Det har alltid räckt."
+        },
+        "a_element": {
+          "a": "Vår kraft flyter ihop nu, {b}. Behöver du mitt öde, så ta det.",
+          "b": "Och mitt är ditt, {a}. Tärningen rullar för oss båda."
+        },
+        "a_any": {
+          "a": "Vi har gått igenom mycket, {b}. Jag är glad att det var med dig.",
+          "b": "Jag också, {a}. Vart vägen än leder."
+        },
+        "aldric_aurelia_C": {
+          "a": "{b}, vi kunde öva ihop i morgon. Som när vi var små.",
+          "b": "När vi var små välte du vapenstället över mig, {a}. Men visst. Håll avstånd."
+        },
+        "aldric_aurelia_B": {
+          "a": "Jag har aldrig sagt det, men jag är stolt över dig, syster.",
+          "b": "… Ta inte ut segern i förskott, bror. Men tack."
+        },
+        "aldric_aurelia_A": {
+          "a": "Pumporna var inte mitt fel, {b}. Det var hästens.",
+          "b": "Jag vet, {a}. Det var jag som släppte ut hästen."
+        },
+        "elowen_malakor_C": {
+          "a": "{b}, du äter ingenting. Vill du ha lite av min soppa?",
+          "b": "Mörkrets mästare äter inte soppa. … Är det rotsaker i den?"
+        },
+        "elowen_malakor_B": {
+          "a": "Jag har bett för dig varje kväll, {b}.",
+          "b": "Det märks. Min gamla förbannelse har börjat nynna psalmer."
+        },
+        "elowen_malakor_A": {
+          "a": "Du är inte den du var, {b}. Du är en av oss nu.",
+          "b": "Då är det bäst att jag förtjänar det, {a}. Ljus och mörker, sida vid sida."
+        }
+      }
+    },
+    "gm": {
+      "first": "Lägret! Här vilar reserven, här lagar vi mat och här sjunger vi. Och här pratar hjältarna med varandra, när de väl kommit överens.",
+      "welcome": [
+        "Elden sprakar. Vad gör truppen i kväll?",
+        "Tältduken fladdrar. Pip har redan hittat något ätbart.",
+        "Lägerelden brinner. Dags att byta folk i truppen?"
+      ],
+      "garrison": "Gillets bakgård fungerar som läger. Reserven tränar och vilar här.",
+      "talks": "Det pratas vid elden. Nya samtal väntar under Samtal: {n}.",
+      "tab": {
+        "party": "Byt hjältar mellan truppen och reserven. Reserven tränar, vilar eller går på ärenden.",
+        "songs": "En visa per dygn. Välj med omsorg.",
+        "cook": "Kött eller fisk, och kanske ett tillbehör.",
+        "brew": "Två ingredienser, ingen avgift.",
+        "talks": "Lyssna på vad hjältarna har att säga varandra."
       }
     }
   },

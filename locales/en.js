@@ -41,6 +41,7 @@ window.FOE.locales.en = {
     "prologueDone": "Well fought! The prologue is over and the party has gathered in Oakhaven.",
     "partyFromMap": "The party makes camp for a while. Change gear, then head back to the map.",
     "prep": "The convoy is open. Hand out potions and weapons, then head back to the preparations.",
+    "partyFromCamp": "The party gathers by the fire. Change equipment, then head back to camp.",
     "partyFromTown": "The party gathers at the guild. Change equipment, then head back out into town."
   },
   "dice": {
@@ -519,6 +520,7 @@ window.FOE.locales.en = {
       "rerolled": "(Cardsharp: a 1 was rerolled.)"
     },
     "float": {
+      "fateShared": "Shared fate!",
       "miss": "Miss",
       "fumble": "Fumble!",
       "effective": "Effective!",
@@ -573,7 +575,9 @@ window.FOE.locales.en = {
         "burning": "{name} is burned: {amount} damage, {hp} HP left.",
         "chain": "Lightning strikes {name}: {amount} damage, {hp} HP left."
       },
+      "fateShared": "{from} shares fate with {name}: {count} charge.",
       "heal": {
+        "camp": "{name} feels rested: +{amount} HP ({hp}).",
         "staff": "{from} heals {name}: +{amount} HP ({hp}).",
         "item": "{name} uses {item}: +{amount} HP ({hp}).",
         "fort": "The fort heals {name}: +{amount} HP.",
@@ -643,6 +647,7 @@ window.FOE.locales.en = {
     },
     "prep": {
       "title": "Preparations",
+      "reserve": "reserve",
       "intro": "Choose up to {max} heroes and place them on the blue starting tiles. Press Start battle when you're ready.",
       "required": "must join",
       "cannotRemove": "{name} must take part in this battle.",
@@ -650,7 +655,8 @@ window.FOE.locales.en = {
         "required": "That hero must take part.",
         "full": "Only {max} heroes can take part.",
         "missing": "That hero is not in the party.",
-        "notPrep": "The battle has already begun."
+        "notPrep": "The battle has already begun.",
+        "onErrand": "That hero is out on an errand."
       },
       "swapHint": "Swap places: select a hero on the map, then a blue tile.",
       "pickTile": "Choose a blue starting tile for {name}.",
@@ -689,6 +695,13 @@ window.FOE.locales.en = {
         "next": "Well fought! The next battle awaits.",
         "done": "The prologue is complete. The party gathers in Oakhaven.",
         "ambush": "The highwaymen are beaten. The road is clear."
+      },
+      "camp": {
+        "rank": "{a} and {b} reach rank {rank}!",
+        "train": "{name} trained in camp: +{xp} XP.",
+        "trainLevel": "{name} trained in camp: +{xp} XP and reaches level {level}!",
+        "skill": "{name} learned {skill} in training!",
+        "returned": "{name} came home ({errand}): {finds}."
       },
       "nextBattle": "To the next battle",
       "toParty": "To the party",
@@ -739,6 +752,7 @@ window.FOE.locales.en = {
     "dangerous": "Dangerous roads: the enemies here are like level {level} and up.",
     "nightRisk": "Night: −{n} on the travel die.",
     "travel": "Travel here",
+    "makeCamp": "Make camp",
     "rest": "Rest by the fire",
     "visit": "Visit {name}",
     "enterDungeon": "Enter",
@@ -966,6 +980,7 @@ window.FOE.locales.en = {
       "retreat": "The party falls back to {place} to lick its wounds.",
       "retreatLost": "The party flees back to {place} and drops {gold} G on the way.",
       "interrupted": "The journey was interrupted. The party is still at {place}.",
+      "leftCamp": "The party puts out the fire and packs up. Where to?",
       "leftTown": "The party leaves Oakhaven. Where to?",
       "town": "{name} welcomes you, but the town's doors open later in the adventure.",
       "trade": "The traders are still unpacking. Come back once the markets are open.",
@@ -1164,6 +1179,8 @@ window.FOE.locales.en = {
       "rest": "Stay until dawn",
       "rested": "The party sleeps soundly in the guild hall. Day {day} dawns, and the weather is {weather}.",
       "partyHelp": "Change equipment and manage the convoy.",
+      "campHelp": "The reserve lives at the guild: swap heroes, train, cook and listen to the talks.",
+      "openCamp": "Camp and reserve",
       "openParty": "Party and convoy"
     },
     "rumors": {
@@ -1194,6 +1211,361 @@ window.FOE.locales.en = {
         "recipes": "The recipe book. The question marks are waiting for someone brave enough to try.",
         "apothecary": "The apothecary. Put two or three ingredients in the pot and see what happens.",
         "recruit": "Pick a hero in the list to see what they are made of."
+      }
+    }
+  },
+  "camp": {
+    "title": "Camp",
+    "titleGarrison": "Guild camp",
+    "buffsLabel": "Boons",
+    "tabsLabel": "Camp sections",
+    "toGuild": "Back to the guild",
+    "breakCamp": "Break camp",
+    "rest": "Rest",
+    "battles": "{n} battles won",
+    "battlesOne": "1 battle won",
+    "days": "{n} days",
+    "daysOne": "1 day",
+    "tabs": {
+      "party": "Party",
+      "songs": "Songs",
+      "cook": "Food",
+      "brew": "Brew",
+      "talks": "Talks"
+    },
+    "chips": {
+      "drink": "Drink: {name}",
+      "meal": "Meal: {name}",
+      "song": "Song: {name}"
+    },
+    "effect": {
+      "fate": "+{n} Die of Fate charge",
+      "regen": "+{n} HP per turn",
+      "regenPct": "heals {n}% per turn"
+    },
+    "reasons": {
+      "missing": "That hero is gone.",
+      "inParty": "That hero is already in the party.",
+      "onErrand": "That hero is out on an errand.",
+      "partyFull": "The party is full (at most {max}).",
+      "notInParty": "That hero is not in the party.",
+      "lastHero": "The party needs at least one hero.",
+      "notReserve": "Only heroes in the reserve can do that.",
+      "unknown": "That is not possible.",
+      "errandsFull": "At most {max} heroes can be out on errands at once.",
+      "notOnErrand": "That hero is not out on an errand.",
+      "noMusician": "Nobody in camp can play.",
+      "songLevel": "This song needs a musician at level {level}.",
+      "alreadyActive": "That song is already playing.",
+      "sangToday": "{name} has already played today. Rest until the next day.",
+      "pickMain": "Pick meat or fish first.",
+      "materials": "Missing: {list}.",
+      "alreadyAte": "The party has just eaten. Rest a while first.",
+      "convoyFull": "The convoy is full."
+    },
+    "party": {
+      "inParty": "In the party",
+      "onErrand": "{errand} ({n} left)",
+      "training": "Training ({pct}%)",
+      "trainingDone": "Training",
+      "resting": "Resting",
+      "toReserve": "To the reserve",
+      "toParty": "To the party",
+      "rest": "Rest",
+      "train": "Train",
+      "recall": "Call back",
+      "nextSkill": "Next camp skill: {skill} ({pct}%)",
+      "meterLabel": "Training toward {skill}",
+      "trainHelp": "Training: gets a quarter of the battle's XP and fills the meter by 20% per battle won.",
+      "restHelp": "Resting: builds bonds (+1 support per battle won) with others who rest. Choose Train for XP and camp skills.",
+      "allSkills": "Every camp skill is learned. Training still gives XP.",
+      "errandsTitle": "Errands",
+      "errandCount": "{n} / {max} out",
+      "forager": "finds 50% more",
+      "send": "Send",
+      "bonds": "Bonds: {list}",
+      "activeTitle": "Active party",
+      "reserveTitle": "Reserve",
+      "noReserve": "Nobody in the reserve yet. More heroes wait at the tavern in Oakhaven.",
+      "newsTitle": "News from camp",
+      "joined": "{name} joins the party.",
+      "benched": "{name} goes to the reserve.",
+      "startsTraining": "{name} starts training.",
+      "startsResting": "{name} rests by the fire.",
+      "sent": "{name} sets off: {errand}. Back after {battles}.",
+      "recalled": "{name} is called back early and returns empty-handed."
+    },
+    "errands": {
+      "herbs": {
+        "name": "Gather herbs and berries",
+        "desc": "Herbs and berries for brewing and cooking."
+      },
+      "hunt": {
+        "name": "Hunt",
+        "desc": "Meat for the camp pot."
+      },
+      "fish": {
+        "name": "Fish",
+        "desc": "Fish for the camp pot."
+      },
+      "ore": {
+        "name": "Mine ore",
+        "desc": "Iron ore for the smithy and a little gold."
+      },
+      "trade": {
+        "name": "Trade in the villages",
+        "desc": "Sells the surplus and comes home with gold."
+      }
+    },
+    "log": {
+      "skill": "Day {day}: {name} learned {skill} in training.",
+      "rank": "Day {day}: {a} and {b} reach rank {rank}.",
+      "errand": "Day {day}: {name} came home ({errand}) with {finds}.",
+      "nothing": "nothing"
+    },
+    "songs": {
+      "help": "A musician in camp can play one song per day. The song helps the whole party for {battles} or {days}, whichever comes first. A new song replaces the old one.",
+      "musicians": "Musicians: {list}",
+      "noMusicians": "Nobody in camp can play. Musicians can be recruited along the way.",
+      "player": "{name} plays",
+      "needs": "needs a musician at level {level}",
+      "activeNow": "playing now, {battles} or {days} left",
+      "play": "Play",
+      "played": "{name} plays {song}. The party listens.",
+      "playedReplace": "{name} plays {song}. It replaces {old}.",
+      "reaction": "{name} sings along: +{n} support with {player}.",
+      "hymn": {
+        "name": "Hymn of the Dawn",
+        "effect": "+2 DEF and +2 RES"
+      },
+      "lullaby": {
+        "name": "Lullaby for Weary Wanderers",
+        "effect": "Heals 15% of max HP at the start of each of your turns"
+      },
+      "march": {
+        "name": "The Marching Song",
+        "effect": "+1 MOVE and +5 AVOID"
+      },
+      "ballad": {
+        "name": "Ballad of the Five Seals",
+        "effect": "+1 Die of Fate charge and +5 CRIT"
+      }
+    },
+    "dishes": {
+      "venison": "Roast venison",
+      "boar": "Boar stew",
+      "fowl": "Grilled fowl",
+      "trout": "Fried trout",
+      "salmon": "Smoked salmon",
+      "eel": "Eel soup"
+    },
+    "sides": {
+      "herbs": "herbs",
+      "heartberry": "heartberry sauce",
+      "dewberry": "dewberry compote",
+      "bitterberry": "bitterberry chutney",
+      "emberberry": "emberberry glaze",
+      "shadeberry": "shadeberry jam"
+    },
+    "cook": {
+      "help": "Cook a meal of meat or fish, ideally with a side. It helps the whole party in the next battle and is eaten up on victory.",
+      "current": "The party has eaten {dish}: {effect}. A new meal replaces it.",
+      "potTitle": "The pot",
+      "slot": {
+        "main": "Meat or fish",
+        "side": "Side"
+      },
+      "empty": {
+        "main": "Empty slot for meat or fish",
+        "side": "Empty slot for a side"
+      },
+      "remove": "Remove {name}",
+      "preview": "{dish}: {effect}",
+      "pickMain": "Pick meat or fish.",
+      "cook": "Cook",
+      "clear": "Empty",
+      "mainsTitle": "Meat and fish",
+      "sidesTitle": "Sides (optional)",
+      "where": "Meat and fish are sold at the market in Oakhaven. Hunting and fishing errands from the reserve also add to the stock.",
+      "noneLeft": "No {name} left.",
+      "dishWith": "{dish} with {side}",
+      "cooked": "{dish} simmers over the fire. The party eats well before the next battle.",
+      "cookedReplace": "{dish} replaces the previous meal. The party eats well before the next battle."
+    },
+    "brew": {
+      "title": "Campfire brewing",
+      "help": "By the fire you can brew simple draughts from two ingredients, free of charge. Draughts with three ingredients need the apothecary in Oakhaven.",
+      "pickTwo": "Pick two ingredients.",
+      "full": "The pot is full. Remove an ingredient first.",
+      "becomes": "Makes: {item}",
+      "known": "Known recipes (two ingredients)",
+      "noneKnown": "No recipes yet. Experiment!"
+    },
+    "talks": {
+      "help": "When two heroes reach a new rank they sit down by the fire and talk. Bonds give bonuses in battle when they stand at most two tiles apart.",
+      "talksTitle": "Fireside talks",
+      "none": "No talks yet. Bonds grow in battle and in the reserve.",
+      "title": "{a} and {b} (rank {rank})",
+      "new": "New talk",
+      "heard": "Heard",
+      "listen": "Listen",
+      "again": "Listen again",
+      "hide": "Hide",
+      "bondsTitle": "Bonds",
+      "noBonds": "No bonds yet.",
+      "toNext": "{points} points, rank {rank} at {need}",
+      "maxed": "{points} points, highest rank",
+      "rankLabel": "Rank {rank}",
+      "noRank": "No rank yet",
+      "bonusHelp": "C: +5 HIT and +5 AVOID. B: also +1 damage and +1 DEF. A: also +10 CRIT and a shared Die of Fate.",
+      "rankUp": "{a} and {b} reach rank {rank}!",
+      "newCount": "{n} new talks",
+      "lines": {
+        "c_funny": {
+          "a": "{b}, know why skeletons never fight? They don't have the guts.",
+          "b": "I'll pretend I didn't hear that, {a}. But I might have smiled."
+        },
+        "c_grumpy": {
+          "a": "Stop humming, {b}. Some of us are trying to sulk in peace.",
+          "b": "Then I'll hum quieter. You can sulk in time."
+        },
+        "c_greedy": {
+          "a": "Hear that jingle, {b}? The bandits dropped a whole purse. Sixty–forty?",
+          "b": "Fifty–fifty, {a}. And I do the counting."
+        },
+        "c_kind": {
+          "a": "You look cold, {b}. Take my blanket, I'm closest to the fire anyway.",
+          "b": "Thank you, {a}. Nobody has done that for me in a long time."
+        },
+        "c_proud": {
+          "a": "Did you see my swing today, {b}? Straight out of the textbook.",
+          "b": "I saw it. I also saw you trip afterwards."
+        },
+        "c_calm": {
+          "a": "Listen, {b}. Hear the wind in the treetops? Clear skies tomorrow.",
+          "b": "All I hear is my stomach, {a}. But I trust you."
+        },
+        "c_energetic": {
+          "a": "{b}! You awake? I can't sleep. Run a lap around camp with me?",
+          "b": "It's the middle of the night, {a}. … One lap. Just one."
+        },
+        "c_element": {
+          "a": "Do you feel it too, {b}? The same power moves in both of us.",
+          "b": "Yes. Like two flames from the same fire."
+        },
+        "c_any": {
+          "a": "We've fought side by side for a while now, {b}.",
+          "b": "We have. Feel free to keep covering my left, {a}."
+        },
+        "b_loyal": {
+          "a": "Whatever happens, {b}, I'll stand my ground. That's a promise.",
+          "b": "I know, {a}. That's why I dare to step forward."
+        },
+        "b_clumsy": {
+          "a": "Sorry about today, {b}. That was my shield hitting you in the head.",
+          "b": "Third time, {a}. I'm starting to take it as a greeting."
+        },
+        "b_smart": {
+          "a": "I've done the math, {b}. If we stay close, we cover each other's weaknesses.",
+          "b": "I followed half of that, {a}. But I'll stand where you say."
+        },
+        "b_mysterious": {
+          "a": "There are things about me you don't know, {b}. Maybe I'll tell you one day.",
+          "b": "Take your time, {a}. I'm not going anywhere."
+        },
+        "b_fierce": {
+          "a": "Nobody touches you while I'm breathing, {b}. Hear me?",
+          "b": "The whole camp heard you, {a}. But thanks."
+        },
+        "b_naive": {
+          "a": "{b}, do you think bandits have mothers waiting for them too?",
+          "b": "… I never thought about that, {a}. Now I won't be able to sleep."
+        },
+        "b_sarcastic": {
+          "a": "Fantastic plan today, {b}. Especially the part where we nearly died.",
+          "b": "But we didn't, {a}. I call that a successful plan."
+        },
+        "b_element": {
+          "a": "When we fight close together my power grows stronger, {b}. Have you noticed?",
+          "b": "Every time. As if the element recognizes us."
+        },
+        "b_any": {
+          "a": "I trust you, {b}. I don't say that to just anyone.",
+          "b": "Same, {a}. I've got your back."
+        },
+        "a_noble": {
+          "a": "When all this is over, I want you at my side in Oakhaven's hall, {b}.",
+          "b": "I'll be there, {a}. If they serve food afterwards."
+        },
+        "a_protective": {
+          "a": "If anything happens to you, {b}, I'll never forgive myself.",
+          "b": "Then we'll make sure nothing does, {a}. Together."
+        },
+        "a_greedy": {
+          "a": "I've been thinking, {b}. All the gold in the world isn't worth half as much as you.",
+          "b": "Half as much? {a}, that's the nicest thing you've ever said."
+        },
+        "a_grumpy": {
+          "a": "You're annoying, {b}. You're also the only one I want beside me when it gets dark.",
+          "b": "That was almost a compliment, {a}. I'm writing it down."
+        },
+        "a_funny": {
+          "a": "Promise me one thing, {b}. If I fall, tell them I was tall and handsome.",
+          "b": "You won't fall, {a}. And I don't lie to the game master."
+        },
+        "a_stoic": {
+          "a": "I don't say much, {b}. But I see everything you do for us.",
+          "b": "That's enough, {a}. It always has been."
+        },
+        "a_element": {
+          "a": "Our power flows together now, {b}. If you need my fate, take it.",
+          "b": "And mine is yours, {a}. The die rolls for us both."
+        },
+        "a_any": {
+          "a": "We've been through a lot, {b}. I'm glad it was with you.",
+          "b": "Me too, {a}. Wherever the road leads."
+        },
+        "aldric_aurelia_C": {
+          "a": "{b}, we could practise together tomorrow. Like when we were small.",
+          "b": "When we were small you knocked the weapon rack over on me, {a}. But fine. Keep your distance."
+        },
+        "aldric_aurelia_B": {
+          "a": "I've never said it, but I'm proud of you, sister.",
+          "b": "… Don't count your victories early, brother. But thank you."
+        },
+        "aldric_aurelia_A": {
+          "a": "The pumpkins weren't my fault, {b}. It was the horse.",
+          "b": "I know, {a}. I'm the one who let the horse out."
+        },
+        "elowen_malakor_C": {
+          "a": "{b}, you're not eating. Would you like some of my soup?",
+          "b": "Masters of darkness do not eat soup. … Are there root vegetables in it?"
+        },
+        "elowen_malakor_B": {
+          "a": "I've prayed for you every night, {b}.",
+          "b": "It shows. My old curse has started humming hymns."
+        },
+        "elowen_malakor_A": {
+          "a": "You're not who you were, {b}. You're one of us now.",
+          "b": "Then I had better earn it, {a}. Light and dark, side by side."
+        }
+      }
+    },
+    "gm": {
+      "first": "Camp! The reserve rests here, we cook here and we sing here. And the heroes talk to each other here, once they get along.",
+      "welcome": [
+        "The fire crackles. What's the party doing tonight?",
+        "The tent flaps in the wind. Pip has already found something edible.",
+        "The campfire burns. Time to swap someone in the party?"
+      ],
+      "garrison": "The guild's backyard doubles as a camp. The reserve trains and rests here.",
+      "talks": "There's talk by the fire. New talks waiting under Talks: {n}.",
+      "tab": {
+        "party": "Swap heroes between the party and the reserve. The reserve trains, rests or runs errands.",
+        "songs": "One song per day. Choose with care.",
+        "cook": "Meat or fish, and perhaps a side.",
+        "brew": "Two ingredients, no fee.",
+        "talks": "Listen to what the heroes have to say to each other."
       }
     }
   },

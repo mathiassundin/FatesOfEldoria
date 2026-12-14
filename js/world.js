@@ -196,12 +196,12 @@
 
   const between = (rng, [lo, hi]) => lo + Math.floor(rng() * (hi - lo + 1));
 
-  /** Material som hittas längs vägen i varje region (bär och kött kommer i steg 5–6). */
+  /** Material som hittas längs vägen i varje region: örter, bär, kött och fisk (steg 6), malm och kol. */
   const FIND_MATERIALS = Object.freeze({
-    green: { herbs: 3 },
-    elder: { herbs: 4 },
-    peaks: { iron_ore: 2 },
-    ashen: { glowing_coal: 2 },
+    green: { herbs: 3, heartberry: 2, fowl: 1 },
+    elder: { herbs: 4, dewberry: 2, trout: 1 },
+    peaks: { iron_ore: 2, venison: 1 },
+    ashen: { glowing_coal: 2, emberberry: 1 },
   });
 
   /** Lyckokastet: kista, material eller en genväg (som redan sparat tiden i beginHop). */

@@ -7,7 +7,7 @@
  * versioner: nätet först (så att en utbytt bild syns direkt), cachen offline.
  * Saknade filer (404) cachas aldrig och stoppar inte installationen.
  */
-const CACHE_VERSION = 'foe-v0.5.0';
+const CACHE_VERSION = 'foe-v0.6.0';
 const ASSET_CACHE = 'foe-assets-v1';
 
 const PRECACHE = [
@@ -19,6 +19,7 @@ const PRECACHE = [
   'css/battle.css',
   'css/world.css',
   'css/town.css',
+  'css/camp.css',
   'js/i18n.js',
   'js/data/classes.js',
   'js/data/items.js',
@@ -29,6 +30,7 @@ const PRECACHE = [
   'js/data/battles.js',
   'js/data/world.js',
   'js/data/town.js',
+  'js/data/camp.js',
   'js/data/assetsBundle.js',
   'js/assetLoader.js',
   'js/game.js',
@@ -46,7 +48,9 @@ const PRECACHE = [
   'js/world.js',
   'js/worldScreen.js',
   'js/town.js',
+  'js/camp.js',
   'js/townScreen.js',
+  'js/campScreen.js',
   'js/main.js',
   'locales/sv.js',
   'locales/data.sv.js',

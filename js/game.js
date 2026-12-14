@@ -449,8 +449,9 @@
       materials: {},
       supports: {},
       flags: { prologueStep: 0 },
-      buffs: [],           // förstärkningar inför nästa strid: [{ id }] (data/town.js → BUFFS)
+      buffs: [],           // förstärkningar: [{ id }], måltid { id: 'meal', main, side }, visa { id, battles, until }
       town: newTown(),     // Oakhaven (steg 5, js/town.js)
+      camp: newCamp(),     // Lägret (steg 6, js/camp.js)
       stats: { battles: 0, victories: 0 },
       battle: null,        // pågående strid (js/battle.js), sparas efter varje handling
       world: newWorld('oakhaven'), // världskartan (steg 4, js/world.js)
@@ -479,6 +480,20 @@
     return { recipes: [], rumors: [] };
   }
 
+  /**
+   * Lägrets tillstånd (steg 6, js/camp.js):
+   *   training  { id: true } hjältar i reserven som tränar (övriga vilar)
+   *   meter     { id: 0–99 } träningsmätaren mot nästa lägerskill
+   *   errands   [{ id, kind, left }] hjältar på ärende, left = vunna strider kvar
+   *   talks     [{ a, b, rank, seen }] lägerelds-samtal när ett par nått en ny rank
+   *   log       senaste nyheterna i lägret (hemkomster, nya skills)
+   *   songDay   dygnet då en visa senast spelades (en per dygn)
+   *   cookedAt  tidsindex då truppen senast åt (en måltid per läger)
+   */
+  function newCamp() {
+    return { training: {}, meter: {}, errands: [], talks: [], log: [], songDay: 0, cookedAt: -1 };
+  }
+
   /** Lägg till en karaktär i rostern. Hamnar i aktiva truppen om det finns plats. */
   function recruit(state, charId) {
     if (state.roster[charId]) return state.roster[charId];
@@ -492,11 +507,23 @@
     return [a, b].sort().join('_');
   }
 
-  /** Gryning → Dag → Skymning → Natt → (nytt dygn). Används från steg 4. */
+  /** Tiden som ett löpande tal: fyra steg per dygn (för visornas varaktighet). */
+  function timeIndex(state) {
+    return (state.day - 1) * TIMES.length + Math.max(0, TIMES.indexOf(state.timeOfDay));
+  }
+
+  /**
+   * Gryning → Dag → Skymning → Natt → (nytt dygn). Används från steg 4.
+   * Visor som tagit slut (until) försvinner (designbeslut rad 8).
+   */
   function advanceTime(state) {
     const i = TIMES.indexOf(state.timeOfDay);
     state.timeOfDay = TIMES[(i + 1) % TIMES.length];
     if (state.timeOfDay === 'dawn') state.day += 1;
+    if (Array.isArray(state.buffs)) {
+      const now = timeIndex(state);
+      state.buffs = state.buffs.filter((b) => b.until == null || now < b.until);
+    }
   }
 
   /* ---------- Validering av sparfiler ---------- */
@@ -579,7 +606,18 @@
     if (!isObj(w) || !Array.isArray(w.visited) || w.visited.some((id) => !NODES[id]) || !Array.isArray(w.seen)) err('invalid world');
     else if (w.travel != null && (!isObj(w.travel) || !NODES[w.travel.from] || !NODES[w.travel.to])) err('invalid travel');
     // Oakhaven (steg 5): förstärkningar, receptbok och rykten
-    if (!Array.isArray(g.buffs) || g.buffs.some((b) => !isObj(b) || !D.BUFFS[b.id])) err('invalid buffs');
+    if (!Array.isArray(g.buffs) || g.buffs.some((b) => !isObj(b) || !D.buffDef(b)
+      || (b.battles != null && !isInt(b.battles, 1, 99)) || (b.until != null && !isInt(b.until, 0)))) err('invalid buffs');
+    // Lägret (steg 6)
+    const c = g.camp;
+    const known = (id) => !!g.roster[id];
+    if (!isObj(c) || !isObj(c.training) || !isObj(c.meter) || !Array.isArray(c.errands) || !Array.isArray(c.talks) || !Array.isArray(c.log)
+      || Object.keys(c.training).some((id) => !known(id))
+      || Object.entries(c.meter).some(([id, v]) => !known(id) || !isInt(v, 0, 100))
+      || c.errands.some((e) => !isObj(e) || !known(e.id) || !D.CAMP.ERRANDS[e.kind] || !isInt(e.left, 0, 9) || g.party.includes(e.id))
+      || c.errands.length > D.CAMP.MAX_ERRANDS
+      || c.talks.some((x) => !isObj(x) || !ROSTER_BY_ID[x.a] || !ROSTER_BY_ID[x.b] || !['C', 'B', 'A'].includes(x.rank))
+      || !isInt(c.songDay ?? 0, 0) || !Number.isInteger(c.cookedAt ?? -1)) err('invalid camp');
     const tw = g.town;
     if (!isObj(tw) || !Array.isArray(tw.recipes) || tw.recipes.some((k) => !D.BREWS[k])
       || !Array.isArray(tw.rumors) || tw.rumors.some((r) => !D.TOWN.RUMORS.includes(r))) err('invalid town');
@@ -622,7 +660,11 @@
       if (bu?.u?.equipment) for (const slot of EQUIP_SLOTS) if (!(slot in bu.u.equipment)) bu.u.equipment[slot] = null;
     }
     if (!Array.isArray(g.buffs)) g.buffs = [];
-    g.buffs = g.buffs.filter((b) => b && D.BUFFS[b.id]);
+    g.buffs = g.buffs.filter((b) => b && D.buffDef(b));
+    // Lägret (steg 6)
+    if (!g.camp || typeof g.camp !== 'object') g.camp = newCamp();
+    const fresh = newCamp();
+    for (const k of Object.keys(fresh)) if (g.camp[k] == null || typeof g.camp[k] !== typeof fresh[k] || Array.isArray(g.camp[k]) !== Array.isArray(fresh[k])) g.camp[k] = fresh[k];
     if (!g.town || typeof g.town !== 'object') g.town = newTown();
     if (!Array.isArray(g.town.recipes)) g.town.recipes = [];
     if (!Array.isArray(g.town.rumors)) g.town.rumors = [];
@@ -642,6 +684,6 @@
     maxLevelFor, isLevelCapped, gainXp, withXpBonus, rollGrowth, promotionOptions, promote,
     canEquip, equipFromConvoy, unequip, equipConsumable, unequipConsumable,
     skillStatus, skillList, equipSkill, unequipSkill,
-    createNewGame, newWorld, newTown, recruit, supportKey, advanceTime, validateGame, migrate, nextStoryBattle,
+    createNewGame, newWorld, newTown, newCamp, recruit, supportKey, timeIndex, advanceTime, validateGame, migrate, nextStoryBattle,
   };
 })(window.FOE = window.FOE || {});

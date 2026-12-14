@@ -174,8 +174,8 @@
     master_seal:   USE(2500, { effect: 'promote', icon: 'master_seal' }),
     /* Bryggda drycker (apoteket, designbeslut 3.4). regen = HP i början av
        varje egen fas, boost = gäller resten av striden (power = STR/MAG). */
-    regen_potion:  USE(120, { regen: { amount: 5, turns: 3 }, tint: 'water' }),
-    cure_potion:   USE(90, { heal: 8, effect: 'cure', icon: 'antidote', tint: 'heart' }),
+    regen_potion:  USE(100, { regen: { amount: 5, turns: 3 }, tint: 'water' }),
+    cure_potion:   USE(80, { heal: 8, effect: 'cure', icon: 'antidote', tint: 'heart' }),
     ember_draught: USE(200, { boost: { power: 2 }, tint: 'ember' }),
     shade_draught: USE(200, { boost: { avoid: 10 }, tint: 'shade' }),
     hero_draught:  USE(600, { heal: 10, boost: { power: 2, avoid: 10 }, tint: 'gold' }),
@@ -201,6 +201,13 @@
     bitterberry:   MAT(20, { icon: 'berry', tint: 'bitter' }),
     emberberry:    MAT(60, { icon: 'berry', tint: 'ember' }),
     shadeberry:    MAT(60, { icon: 'berry', tint: 'shade' }),
+    /* Kött och fisk (designbeslut 3.4, steg 6): huvudråvaran i lägrets måltider */
+    venison:       MAT(40, { icon: 'meat' }),
+    boar:          MAT(50, { icon: 'meat', tint: 'rust' }),
+    fowl:          MAT(30, { icon: 'meat', tint: 'cloth' }),
+    trout:         MAT(30, { icon: 'fish', tint: 'earth' }),
+    salmon:        MAT(50, { icon: 'fish', tint: 'salmon' }),
+    eel:           MAT(40, { icon: 'fish', tint: 'dark' }),
     /* Ädelstenar: säljs för fullt pris (sellFull) och används i smycken och vid +4/+5 */
     diamond:       MAT(500, { icon: 'gem', sellFull: true, noShop: true }),
     ruby:          MAT(250, { icon: 'gem', tint: 'fire', sellFull: true, noShop: true }),
@@ -286,7 +293,9 @@
    * Bryggning (designbeslut 3.4): 2–3 ingredienser (bär och örter) ger en
    * bestämd dryck. Nyckeln är ingredienserna sorterade och hopfogade med '+'.
    * Två ingredienser = enkel dryck (även i Lägret, steg 6), tre = stark dryck
-   * (bara apoteket i staden). fee = apotekets avgift i guld.
+   * (bara apoteket i staden). fee = apotekets avgift i guld. Lägret brygger
+   * utan avgift, så en dryck av två ingredienser får aldrig kosta mindre i
+   * ingredienser än den säljs för (kontrolleras nedan).
    */
   const BREW_INGREDIENTS = Object.freeze(['herbs', 'heartberry', 'dewberry', 'bitterberry', 'emberberry', 'shadeberry']);
   const brewKey = (ids) => [...ids].sort().join('+');
@@ -323,7 +332,7 @@
     if (ITEMS[b.result]?.category !== 'consumable') throw new Error(`Bryggd ${key}: okänd dryck ${b.result}`);
     if (b.ingredients.some((m) => !BREW_INGREDIENTS.includes(m)) || b.ingredients.length < 2 || b.ingredients.length > 3) throw new Error(`Bryggd ${key}: ogiltiga ingredienser`);
     // en bryggd får inte gå med vinst att sälja (ingredienser + avgift ≥ försäljningspriset)
-    const cost = b.ingredients.reduce((s, m) => s + ITEMS[m].price, b.fee);
+    const cost = b.ingredients.reduce((s, m) => s + ITEMS[m].price, b.ingredients.length === 2 ? 0 : b.fee);
     if (cost < sellPrice({ id: b.result })) throw new Error(`Bryggd ${key}: billigare än försäljningspriset`);
   }
   for (const [id, def] of Object.entries(ITEMS)) {

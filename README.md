@@ -33,6 +33,7 @@ css/responsive.css      Mobile-first: porträtt, landskap, desktop
 css/battle.css          Stridsskärmen, stridsprognos, dialogscener
 css/world.css           Världskartan, resetärningen och händelsedialogen
 css/town.css            Oakhaven: torget, byggnaderna, butiksrader, apoteket och tavernan
+css/camp.css            Lägret: reserven, träningsmätaren, grytan och samtalen (bygger på town.css)
 js/main.js              Uppstart, skärmar, inställningar, sparfil, PWA-registrering
 js/i18n.js              en/sv: engelska som standard, svenska under Inställningar
 js/storage.js           localStorage: inställningar, tre sparplatser med autosave + backup, export/import
@@ -52,6 +53,8 @@ js/world.js             Världskartans regler: resor, resetärning, tid och väd
 js/worldScreen.js       Världskartan: platser, panel, resa, tärning och händelsedialog
 js/town.js              Oakhavens regler: köp, sälj, smide, uppgradering, lagning, bryggning, drycker, rekrytering
 js/townScreen.js        Oakhaven: torget, smedjan, marknaden med apoteket, tavernan och gillet
+js/camp.js              Lägrets regler: trupprotation, träning, ärenden, visor, matlagning, Support Lite och samtal
+js/campScreen.js        Lägret: truppen och reserven, visor, mat, bryggning och samtal vid elden
 js/data/classes.js      Klasser i Tier 1/2, stat-tak, nivåer
 js/data/items.js        Vapen, sköldar, rustningar, nio utrustningsplatser, smycken, förbrukningsvaror, material, recept, bryggningar
 js/data/skills.js       Signatur-skills och utbytbara skills
@@ -61,6 +64,7 @@ js/data/enemies.js      Fiendemallar (bl.a. Varn)
 js/data/battles.js      Kartor och upplägg för striderna (prologen) och kontrollen av en strid
 js/data/world.js        Världskartans platser, regioner och vägar
 js/data/town.js         Oakhavens byggnader, sortiment, tavernans drycker, rykten och dryckernas effekter
+js/data/camp.js         Lägret: visor, måltider, ärenden, träning, Support Lite och samtalens mallar
 js/data/assetsBundle.js Valfritt: bilder som data-URI (window.ASSET_BUNDLE)
 assets/                 Pixel-art-bilder (PNG) – se assets/README.md
 locales/sv.js, en.js    Gränssnittstexter ("Fates of Eldoria" översätts aldrig)
@@ -79,7 +83,7 @@ icons/*.svg             Pixel-art-ikoner som SVG-rektanglar
 - [x] **Bildstöd:** `js/assetLoader.js` laddar riktiga pixel-art-bilder ur `assets/` (hjältar, fiender, bossar, mark, föremål, byggnader och scener). Byggnader (även bro, mur och hus), fristående murar och fort, berg, kistor, träd per miljö, dekor och bossporträtt är inkopplade. Fem extra hjältar (Cassian, Orion, Ragnar, Sylphie, Thorin) och raid-bossen Ignis på 2x2 rutor finns i datan. Saknas en bild används kodgrafiken. Se `assets/README.md`
 - [x] **Steg 4 – Världskarta & Pen-and-Paper-läge:** den målade kartan över Eldoria med 25 platser i fyra regioner. Truppen reser etapp för etapp, och varje etapp slår resetärningen (D20): bakhåll, händelser med DC-slag, lugna resor och lyckokast. Bakhåll blir strider på slumpade terrängkartor. Dag/natt-cykel (natten ger −2 på tärningen), väder per region, vila vid lägereldar och spelledarens kommentarer. Fungerar i alla fönsterstorlekar (kartan panoreras på smala skärmar)
 - [x] **Steg 5 – Oakhaven:** en målad stadsvy med fyra byggnader. **Smedjan** smider, uppgraderar till +5 och lagar vapen. **Marknaden** köper och säljer, och dess **apotek** brygger drycker av bär och örter med en receptbok. **Tavernan** har drycker inför nästa strid, rykten och fyra nya hjältar att hyra varje dygn. **Gillet** har uppdragstavlan, rykten och övernattning. Nio utrustningsplatser (hjälm, byxor, handskar och skor har tillkommit) och en bild per föremålstyp, färgad efter material och med +N-glöd för uppgraderade vapen
-- [ ] Steg 6 – Lägret
+- [x] **Steg 6 – Lägret:** slå läger vid lägereldarna (eller i gillet i Oakhaven). **Trupprotation** mellan aktiva truppen och reserven, och reserven **tränar** (XP och lägerskills), **vilar** (band) eller går på **ärenden** (örter, jakt, fiske, malm, handel). **Visor** ger hela truppen en förstärkning i tre strider, **matlagning** av kött eller fisk inför nästa strid och **enkel bryggning** utan avgift. **Support Lite:** hjältar som slåss nära varandra knyter band (rank C, B och A) med bonusar i strid och delad Ödets Tärning på A, och de pratar vid elden när de når en ny rank
 - [ ] Steg 7 – Krogspel
 - [ ] Steg 8 – Dungeons, raids & endgame (sektion 7)
 - [ ] Steg 9 – Story efter prologen, sidouppdrag & spelguide (sektion 8.2)

@@ -135,21 +135,28 @@
     return 1 + effectValue(bu, 'fateCharges') + itemEffect(bu, 'fateCharges') + (u.tempBonus?.fate || 0);
   }
 
+  /** Effekten för en förstärkning i striden (äldre sparade strider har bara id:n). */
+  const buffOf = (x) => (typeof x === 'string' ? D.BUFFS?.[x] : D.buffDef?.(x)) || null;
+  const buffId = (x) => (typeof x === 'string' ? x : x?.id);
+
   /**
-   * Tavernans förstärkningar (data/town.js → BUFFS) på en hjälte i striden.
-   * De läggs på kopian (bu.u.tempBonus) och tas bort när resultatet skrivs
-   * tillbaka till rostern, så att de aldrig blir permanenta.
+   * Förstärkningar inför striden på en hjälte: tavernans dryck (data/town.js),
+   * lägrets måltid och visa (data/camp.js). De läggs på kopian (bu.u.tempBonus)
+   * och tas bort när resultatet skrivs tillbaka till rostern, så att de aldrig
+   * blir permanenta. regen/regenPct läker i början av varje egen fas.
    */
   function applyPartyBuffs(b, bu) {
     const ids = b.partyBuffs || [];
     if (!ids.length) return;
-    const tb = { stats: {}, derived: {}, fate: 0 };
-    for (const id of ids) {
-      const def = D.BUFFS?.[id];
+    const tb = { stats: {}, derived: {}, fate: 0, regen: 0, regenPct: 0 };
+    for (const x of ids) {
+      const def = buffOf(x);
       if (!def) continue;
       for (const [k, v] of Object.entries(def.stats || {})) tb.stats[k] = (tb.stats[k] || 0) + v;
       for (const [k, v] of Object.entries(def.derived || {})) tb.derived[k] = (tb.derived[k] || 0) + v;
       tb.fate += def.fate || 0;
+      tb.regen += def.regen || 0;
+      tb.regenPct += def.regenPct || 0;
     }
     bu.u.tempBonus = tb;
     bu.u.hp = Math.min(maxHp(bu), bu.u.hp + (tb.stats.hp || 0));
@@ -205,8 +212,16 @@
   }
 
   /** Hjältar i aktiva truppen som kan delta (levande). */
-  function deployable(game) {
-    return game.party.filter((id) => game.roster[id]?.alive !== false);
+  /**
+   * Hjältar som kan ställas upp: aktiva truppen, och med reserve även reserven i
+   * lägret (steg 6, designbeslut 3.7) utom de som är ute på ärenden.
+   */
+  const onErrand = (game, id) => (game.camp?.errands || []).some((e) => e.id === id);
+  function deployable(game, { reserve = false } = {}) {
+    const alive = (id) => game.roster[id]?.alive !== false;
+    const ids = game.party.filter(alive);
+    if (!reserve) return ids;
+    return [...ids, ...Object.keys(game.roster).filter((id) => alive(id) && !ids.includes(id) && !onErrand(game, id))];
   }
 
   /**
@@ -241,12 +256,15 @@
       timeOfDay: def.timeOfDay || game.timeOfDay, weather: def.weather || game.currentWeather,
       rng: (seed ?? Math.floor(Math.random() * 4294967296)) | 0,
       triggered: [], rewards: { gold: 0, items: [] }, fallen: [], result: null,
-      // tavernans förstärkningar inför striden (data/town.js); ölet utökar
-      // Ödets Tärnings crit-intervall till 18–20 (designbeslut rad 7)
-      partyBuffs: (game.buffs || []).map((x) => x.id).filter((id) => D.BUFFS?.[id]),
+      // förstärkningar inför striden: tavernans dryck, lägrets måltid och visa.
+      // Ölet utökar Ödets Tärnings crit-intervall till 18–20 (designbeslut rad 7)
+      partyBuffs: (game.buffs || []).filter((x) => buffOf(x)).map((x) => ({ ...x })),
       fateCritBonus: 0,
+      // Support Lite (GDD 5.7): parens poäng när striden börjar och det som samlas under den
+      supports: { ...(game.supports || {}) },
+      supportGain: {},
     };
-    b.fateCritBonus = b.partyBuffs.reduce((s, id) => s + (D.BUFFS[id].fateCrit || 0), 0);
+    b.fateCritBonus = b.partyBuffs.reduce((s, x) => s + (buffOf(x)?.fateCrit || 0), 0);
     for (const a of def.allies || []) {
       const u = G.createUnit({ nextUid: 1 }, a.ref);
       addHero(b, u, 'ally', a.x, a.y, { ai: a.ai || 'healer' });
@@ -288,6 +306,7 @@
     if (existing) return { ok: true };
     if (current.length >= def.max) return { ok: false, reason: 'full' };
     if (!game.roster[charId] || game.roster[charId].alive === false) return { ok: false, reason: 'missing' };
+    if (onErrand(game, charId)) return { ok: false, reason: 'onErrand' };
     const free = startTiles(b).find((p) => !unitAt(b, p.x, p.y));
     if (!free) return { ok: false, reason: 'full' };
     addHero(b, clone(game.roster[charId]), 'player', free.x, free.y);
@@ -508,7 +527,7 @@
     const shield = bu.u.equipment.shield && ITEMS[bu.u.equipment.shield.id].category === 'shield';
     const w = weaponOf(bu);
     if (shield) out.push({ id: 'bash', ok: !target || dist(at(bu, pos), target) <= ATTACKS.bash.maxRange, reason: 'range' });
-    if (w) out.push({ id: 'element', ok: bu.fate >= ATTACKS.element.fateCost, reason: 'fate', element: bu.element });
+    if (w) out.push({ id: 'element', ok: fatePool(b, bu, pos) >= ATTACKS.element.fateCost, reason: 'fate', element: bu.element });
     return out;
   }
 
@@ -621,6 +640,85 @@
     return 0;
   }
 
+  /* ---------- Support Lite (GDD 5.7, designbeslut 3.7) ---------- */
+  const isHero = (u) => u.side === 'player' && u.kind === 'hero';
+  const RANK_ORDER = { C: 1, B: 2, A: 3 };
+  const NO_SUPPORT = Object.freeze({ hit: 0, avoid: 0, damage: 0, def: 0, crit: 0, rank: null, partner: null });
+
+  /** Hjältar i truppen inom 2 rutor som enheten har en rank med (från pos). */
+  function supportPartners(b, bu, pos = bu) {
+    if (!isHero(bu) || !D.CAMP) return [];
+    const range = D.CAMP.SUPPORT.range;
+    return units(b)
+      .filter((t) => t !== bu && isHero(t) && t.ref !== bu.ref && dist(pos, t) <= range)
+      .map((t) => ({ unit: t, rank: D.supportRank(b.supports?.[G.supportKey(bu.ref, t.ref)] || 0) }))
+      .filter((p) => p.rank);
+  }
+
+  /** Bonusen från den bästa partnern i närheten. */
+  function supportBonus(b, bu, pos = bu) {
+    let best = null;
+    for (const p of supportPartners(b, bu, pos)) if (!best || RANK_ORDER[p.rank] > RANK_ORDER[best.rank]) best = p;
+    if (!best) return NO_SUPPORT;
+    const bonus = D.CAMP.SUPPORT.bonus[best.rank];
+    return { hit: bonus.hit || 0, avoid: bonus.avoid || 0, damage: bonus.damage || 0, def: bonus.def || 0, crit: bonus.crit || 0, rank: best.rank, partner: best.unit.ref };
+  }
+
+  /** +1 supportpoäng för ett par (högst perBattle per strid). Skrivs till spelet vid seger. */
+  function gainSupport(b, x, y) {
+    if (!x || !y || !isHero(x) || !isHero(y) || x.ref === y.ref || !D.CAMP) return;
+    b.supportGain ||= {};
+    const k = G.supportKey(x.ref, y.ref);
+    if ((b.supportGain[k] || 0) < D.CAMP.SUPPORT.perBattle) b.supportGain[k] = (b.supportGain[k] || 0) + 1;
+  }
+
+  /** Spelarfasen slutar: hjältar som står bredvid varandra får en poäng. */
+  function supportNeighbours(b) {
+    const heroes = sideOf(b, 'player').filter(isHero);
+    for (let i = 0; i < heroes.length; i++) {
+      for (let j = i + 1; j < heroes.length; j++) if (dist(heroes[i], heroes[j]) === 1) gainSupport(b, heroes[i], heroes[j]);
+    }
+  }
+
+  /** Partner på A-rank inom räckhåll som har Ödets Tärning kvar (delas, GDD 5.7). */
+  function fateSharers(b, bu, pos = bu) {
+    return supportPartners(b, bu, pos).filter((p) => p.rank === 'A' && D.CAMP.SUPPORT.bonus.A.shareFate && p.unit.fate > 0).map((p) => p.unit);
+  }
+  /** Laddningar som hjälten kan använda: egna och A-partnerns. */
+  function fatePool(b, bu, pos = bu) {
+    return (bu.fate || 0) + fateSharers(b, bu, pos).reduce((s, u) => s + u.fate, 0);
+  }
+  /** Dra laddningar: egna först, sedan från A-partnern. Returnerar lånen. */
+  function spendFate(b, bu, n) {
+    const own = Math.min(bu.fate, n);
+    bu.fate -= own;
+    let left = n - own;
+    const borrowed = [];
+    for (const p of fateSharers(b, bu)) {
+      if (!left) break;
+      const take = Math.min(p.fate, left);
+      p.fate -= take;
+      left -= take;
+      borrowed.push({ bid: p.bid, amount: take });
+    }
+    return borrowed;
+  }
+
+  /** Efter seger: dryck och måltid förbrukas, en visa har en strid mindre kvar. */
+  function consumeBuffs(list, used) {
+    const usedIds = new Set(used.map(buffId));
+    const out = [];
+    for (const x of list) {
+      const def = buffOf(x);
+      if (!def || !usedIds.has(x.id)) { out.push(x); continue; }
+      if (def.group === 'song') {
+        const left = (x.battles ?? 1) - 1;
+        if (left > 0) out.push({ ...x, battles: left });
+      }
+    }
+    return out;
+  }
+
   /* ---------- Stridsberäkning ---------- */
   /** Värden för en sida (A slår B). ctx: { role, dist, choice, enemyCanCounter, aPos, bPos }. */
   function strikeCalc(b, A, B, ctx) {
@@ -641,22 +739,24 @@
     const aTime = timeMods(b, A);
     const bTime = timeMods(b, B);
     const terrain = terrainBonus(b, B, bPos);
+    const aSup = supportBonus(b, A, aPos);
+    const bSup = supportBonus(b, B, bPos);
 
-    let power = aD.attack + (A.buffs.mt || 0) + (A.buffs.power || 0) + aBon.damage + (effective ? w.mt * 2 : 0);
+    let power = aD.attack + (A.buffs.mt || 0) + (A.buffs.power || 0) + aBon.damage + aSup.damage + (effective ? w.mt * 2 : 0);
     const pct = tri * TRIANGLE_BONUS.damagePct + aTime.damagePct + weatherPct(b, element) + aBon.damagePct;
     power = Math.floor((power * (100 + pct)) / 100);
-    const defense = (magic ? bS.res : bS.def) + terrain.def + bBon.def;
+    const defense = (magic ? bS.res : bS.def) + terrain.def + bBon.def + bSup.def;
     let dmg = Math.max(0, power - defense);
     dmg = Math.floor(dmg * choice.mult);
     dmg = Math.max(0, dmg + effectValue(B, 'damageTaken'));
 
     const fog = b.weather === 'fog' && ctx.dist >= 2 ? -15 : 0;
-    const hit = aD.hit + aBon.hit + tri * TRIANGLE_BONUS.hit + aTime.hit + choice.hit + fog
-      - (bD.avoid + terrain.avoid + bBon.avoid + bTime.avoid + (B.buffs.avoid || 0));
-    const crit = aD.crit + aBon.crit - bD.critAvoid;
+    const hit = aD.hit + aBon.hit + aSup.hit + tri * TRIANGLE_BONUS.hit + aTime.hit + choice.hit + fog
+      - (bD.avoid + terrain.avoid + bBon.avoid + bSup.avoid + bTime.avoid + (B.buffs.avoid || 0));
+    const crit = aD.crit + aBon.crit + aSup.crit - bD.critAvoid;
     return {
       dmg, hit: clamp(hit), crit: clamp(crit), triangle: tri, effective, magic, element,
-      weaponType: w.type, spd: aS.spd,
+      weaponType: w.type, spd: aS.spd, support: aSup.rank ? { rank: aSup.rank, partner: aSup.partner } : null,
     };
   }
 
@@ -860,10 +960,11 @@
     const pick = choices.find((c) => c.id === choice);
     if (!pick || !pick.ok) return events;
     const cost = (choice === 'element' ? ATTACKS.element.fateCost : 0) + (fate ? 1 : 0);
-    if (cost > A.fate) return events;
+    if (cost > fatePool(b, A)) return events;
 
     const fc = forecast(b, A, B, { choice });
-    A.fate -= cost;
+    const shared = spendFate(b, A, cost);
+    for (const s of shared) events.push({ type: 'fateShared', bid: A.bid, from: s.bid, amount: s.amount });
     let fateRes = null;
     if (fate) {
       let roll = rollD20(b);
@@ -975,6 +1076,7 @@
     wearWeapon(healer, events);
     healer.acted = true;
     healer.moved = true;
+    gainSupport(b, healer, target);
     grantXp(b, healer, XP.heal, 'staff', WEAPON_EXP.staff, events);
     return events;
   }
@@ -1043,6 +1145,7 @@
     }
     from.u.consumables[index] = null;
     from.traded = true;
+    gainSupport(b, from, to);
     return true;
   }
 
@@ -1117,6 +1220,15 @@
         if (regen > 0) {
           bu.u.hp += regen;
           events.push({ type: 'heal', bid: bu.bid, amount: regen, hp: bu.u.hp, source: 'regen' });
+        }
+      }
+      // lägrets måltid (tillbehöret daggbär) och Skogens vaggvisa
+      const camp = bu.u.tempBonus;
+      if (camp && (camp.regen || camp.regenPct)) {
+        const amount = Math.min((camp.regen || 0) + Math.floor((maxHp(bu) * (camp.regenPct || 0)) / 100), maxHp(bu) - bu.u.hp);
+        if (amount > 0) {
+          bu.u.hp += amount;
+          events.push({ type: 'heal', bid: bu.bid, amount, hp: bu.u.hp, source: 'camp' });
         }
       }
       if (bu.stun) {
@@ -1201,6 +1313,7 @@
   /** Gå till nästa fas: spelare → allierade (om några) → fiender → ny tur. */
   function nextPhase(b) {
     if (b.result) return [];
+    if (b.phase === 'player') supportNeighbours(b);
     const freed = b.phase === 'player' ? releaseCaptives(b) : [];
     let i = PHASES.indexOf(b.phase);
     for (let n = 0; n < PHASES.length; n++) {
@@ -1267,8 +1380,8 @@
       u.hp = G.getStats(u).hp;
       game.roster[bu.ref] = u;
     }
-    // förstärkningarna från tavernan är förbrukade
-    if (b.partyBuffs?.length) game.buffs = (game.buffs || []).filter((x) => !b.partyBuffs.includes(x.id));
+    // förstärkningarna: dryck och måltid är förbrukade, en visa räknar ned (3 strider)
+    if (b.partyBuffs?.length) game.buffs = consumeBuffs(game.buffs || [], b.partyBuffs);
     const gold = (def.rewards?.gold || 0) + b.rewards.gold;
     game.gold = Math.min(9999999, game.gold + gold);
     summary.gold = gold;
@@ -1279,6 +1392,8 @@
       if (!game.roster[id]) { G.recruit(game, id); summary.recruits.push(id); }
     }
     if (def.chapter === 'prologue' && (game.flags.prologueStep ?? 0) === def.step) game.flags.prologueStep = def.step + 1;
+    // Support Lite och lägret: poängen från striden, reservens träning och ärenden (js/camp.js)
+    summary.camp = FOE.camp ? FOE.camp.afterBattle(game, b, summary) : null;
     // bakhåll på världskartan: truppen tar sig fram till resmålet (js/world.js)
     if (def.kind === 'ambush') FOE.world?.arrive(game);
     game.stats.battles += 1;
@@ -1300,7 +1415,7 @@
     rand, trueHitChance, idxOf, posOf, inBounds, dist, sizeOf, at, cellsOf, tileId, terrainAt, fxAt, isWet, units, unitAt, byBid, isFoe, sideOf,
     statsOf, maxHp, weaponOf, moveTypeOf, effectsOf, movePoints, reachable, pathTo, moveUnit, undoMove,
     attackRange, staffRange, inRange, tilesInRange, attackTargets, healTargets, tradePartners, attackChoices,
-    threatOf, dangerZone, terrainBonus, triangleOf, forecast, fateCritMin,
+    threatOf, dangerZone, terrainBonus, triangleOf, forecast, fateCritMin, fatePool, supportPartners, supportBonus,
     resolveAttack, resolveHeal, usableItems, useItem, tradeItem, chestAt, openChest, onEdge, escape, wait,
     beginPhase, nextPhase, readyUnits, checkEnd, applyVictory, applyDefeat,
   };

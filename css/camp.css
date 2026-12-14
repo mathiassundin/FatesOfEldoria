@@ -1,0 +1,146 @@
+/* =========================================================================
+   Fates of Eldoria – camp.css
+   Lägret (steg 6, konceptbild 11 och 18). Bygger på town.css: samma
+   rubrikplanka, bild till vänster och panel med flikar till höger. Bilden är
+   bara dekor (inga figurer) och döljs i stående och låga fönster, precis som
+   byggnaderna i staden. Här finns bara det som är nytt för lägret.
+   ========================================================================= */
+
+body[data-screen="camp"] .topbar {
+  background-color: var(--wood-800);
+  background-image: repeating-linear-gradient(0deg, rgb(0 0 0 / 0.10) 0 2px, transparent 2px 9px), linear-gradient(180deg, var(--wood-700), var(--wood-900));
+  border-bottom: 3px solid var(--outline);
+  box-shadow: inset 0 -2px 0 var(--gold-deep), 0 4px 10px rgb(0 0 0 / 0.4);
+}
+:root[data-contrast="high"] body[data-screen="camp"] .topbar { background: #000; border-bottom-color: #fff; box-shadow: none; }
+
+.town[data-view="camp"] { --tp-w: clamp(330px, 38vw, 540px); }
+.camp .town__scene .scene-stage__frame { filter: saturate(0.95); }
+
+/* förstärkningarna i rubriken: dryck, måltid och visa */
+/* på en rad: chippen kortas med … (hela texten finns i title och för skärmläsare) */
+.camp__buffs { list-style: none; margin: 0; padding: 0; display: flex; flex: 1 1 160px; flex-wrap: nowrap; gap: 4px; min-width: 0; }
+.camp__buffs:empty { display: none; }
+.camp__buffs .town__buff { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* flikarnas bricka: nya samtal */
+.camp-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.4em;
+  height: 1.4em;
+  margin-left: 6px;
+  padding: 0 4px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: var(--ink);
+  background: var(--gold-bright);
+  border: 2px solid var(--outline);
+  border-radius: 999px;
+}
+
+/* truppen och reserven */
+.camp-row { grid-template-columns: 40px minmax(0, 1fr) minmax(0, auto); }
+.camp-row__status { max-width: 12em; font-size: 0.78rem; font-weight: 700; line-height: 1.2; text-align: right; color: var(--card-muted); }
+.camp-row--party .camp-row__status { color: #2f6b2a; }
+.camp-row--train .camp-row__status { color: #7a4a12; }
+.camp-row--errand { border-style: dashed; }
+.camp-row--errand .camp-row__status { color: #1d6a8a; }
+@container (max-width: 380px) {
+  .camp-row { grid-template-columns: 40px minmax(0, 1fr); }
+  .camp-row__status { grid-column: 2; max-width: none; text-align: left; }
+}
+
+.camp-card__status { margin: 2px 0 0; font-size: 0.85rem; font-weight: 800; color: #7a4a12; }
+.camp-card__actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.camp-card__actions .btn[aria-pressed="true"] { background: #fff6dc; color: var(--ink); box-shadow: inset 0 0 0 2px var(--gold); }
+.camp-card__bonds { margin: 0; font-size: 0.85rem; color: var(--card-muted); }
+.camp-card .town-section { margin-top: 4px; }
+
+.camp-train { display: grid; gap: 4px; }
+.camp-train__label { margin: 0; font-size: 0.85rem; font-weight: 700; }
+.camp-train .town-note { margin: 0; }
+.camp-meter {
+  height: 12px;
+  background: rgb(0 0 0 / 0.12);
+  border: 2px solid var(--outline);
+  overflow: hidden;
+}
+.camp-meter__fill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(180deg, var(--gold-bright), var(--gold-deep));
+  transition: width 0.3s ease-out;
+}
+@media (prefers-reduced-motion: reduce) { .camp-meter__fill { transition: none; } }
+
+.camp-log li { font-style: normal; }
+
+/* matlagning och bryggning: två platser */
+.brew-slots--two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.brew-slot__hint { font-size: 0.75rem; font-weight: 700; color: var(--card-muted); }
+.brew-ingredient.is-chosen { background: #fff6dc; border-color: var(--gold-deep); box-shadow: inset 0 0 0 2px var(--gold); }
+
+/* samtal och band */
+.camp-talks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.camp-talks__item.is-new .shop-row { border-color: var(--gold-deep); background: #fff6dc; }
+.camp-talk {
+  display: grid;
+  gap: 8px;
+  margin-top: 4px;
+  padding: 10px;
+  background: var(--parch-50);
+  border: 2px solid var(--card-border);
+  border-top: 0;
+}
+.camp-talk__line { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 8px; align-items: start; }
+.camp-talk__line:nth-child(even) { grid-template-columns: minmax(0, 1fr) 40px; }
+.camp-talk__line:nth-child(even) .camp-talk__face { order: 2; }
+.camp-talk__line p { margin: 0; padding: 6px 10px; font-size: 0.9rem; line-height: 1.35; background: rgb(255 255 255 / 0.55); border: 2px solid var(--parch-400); border-radius: 6px; }
+.camp-talk__face { width: 40px; height: 40px; border: 2px solid var(--outline); background: var(--wood-800); }
+
+.camp-rank {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2em;
+  height: 2em;
+  font: 700 1rem var(--font-display);
+  color: var(--card-muted);
+  border: 2px solid var(--parch-400);
+}
+.camp-rank--C { color: #6b4a2a; border-color: #8a5424; background: #f3e1c4; }
+.camp-rank--B { color: #3e4c5a; border-color: #4f5f70; background: #e4e9ee; }
+.camp-rank--A { color: #6a4a00; border-color: #8a6408; background: #fff0b8; }
+
+/* hög kontrast */
+:root[data-contrast="high"] .camp-badge { background: #ffe14d; color: #000; border-color: #fff; }
+:root[data-contrast="high"] .camp-row__status,
+:root[data-contrast="high"] .camp-card__status,
+:root[data-contrast="high"] .camp-card__bonds { color: #fff; }
+:root[data-contrast="high"] .camp-meter { background: #000; border-color: #fff; }
+:root[data-contrast="high"] .camp-meter__fill { background: #ffe14d; }
+:root[data-contrast="high"] .camp-talk,
+:root[data-contrast="high"] .camp-talk__line p,
+:root[data-contrast="high"] .camp-talks__item.is-new .shop-row,
+:root[data-contrast="high"] .brew-ingredient.is-chosen,
+:root[data-contrast="high"] .camp-card__actions .btn[aria-pressed="true"] { background: #000; color: #fff; border-color: #fff; box-shadow: none; }
+:root[data-contrast="high"] .camp-talks__item.is-new .shop-row,
+:root[data-contrast="high"] .brew-ingredient.is-chosen,
+:root[data-contrast="high"] .camp-card__actions .btn[aria-pressed="true"] { border-color: #ffe14d; box-shadow: inset 0 0 0 2px #ffe14d; }
+:root[data-contrast="high"] .camp-rank { background: #000; color: #fff; border-color: #fff; }
+
+/* fem flikar: de delar på bredden och rullar i sidled först när det inte räcker */
+#camp-tabs .town-tab { flex: 1 0 auto; padding-inline: 10px; }
+
+/* tre knappar (bryt lägret, vila, truppen) på en rad */
+#camp-actions { grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); }
+@media (max-height: 400px) and (orientation: landscape) {
+  #camp-root .town__side { grid-template-columns: minmax(0, 1fr) minmax(280px, 50%); }
+  #camp-actions { grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); }
+  .camp .town__bar { flex-wrap: nowrap; }
+}
+@media (max-width: 400px) {
+  #camp-tabs { gap: 3px; padding-inline: 5px; }
+  #camp-tabs .town-tab { padding-inline: 6px; font-size: 0.82rem; }
+  #camp-tabs .camp-badge { margin-left: 3px; }
+}

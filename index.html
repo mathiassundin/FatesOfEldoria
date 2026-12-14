@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="css/battle.css">
   <link rel="stylesheet" href="css/world.css">
   <link rel="stylesheet" href="css/town.css">
+  <link rel="stylesheet" href="css/camp.css">
   <!-- Vanliga skript (inga moduler/fetch): spelet startar direkt från index.html utan server.
        Ordningen spelar roll. manifest.json + sw.js kopplas in av main.js endast när spelet ligger på en webbadress. -->
   <script defer src="locales/sv.js"></script>
@@ -31,6 +32,7 @@
   <script defer src="js/data/battles.js"></script>
   <script defer src="js/data/world.js"></script>
   <script defer src="js/data/town.js"></script>
+  <script defer src="js/data/camp.js"></script>
   <script defer src="js/data/assetsBundle.js"></script>
   <script defer src="js/assetLoader.js"></script>
   <script defer src="js/game.js"></script>
@@ -48,7 +50,9 @@
   <script defer src="js/world.js"></script>
   <script defer src="js/worldScreen.js"></script>
   <script defer src="js/town.js"></script>
+  <script defer src="js/camp.js"></script>
   <script defer src="js/townScreen.js"></script>
+  <script defer src="js/campScreen.js"></script>
   <script defer src="js/main.js"></script>
 </head>
 <body data-screen="title">
@@ -369,6 +373,31 @@
             <div class="town__body" id="town-body"></div>
           </div>
           <div class="town__actions" id="town-actions"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ===================== Lägret (steg 6, konceptbild 11 och 18) ===================== -->
+    <section id="screen-camp" class="screen screen--town screen--camp" aria-labelledby="camp-title" hidden>
+      <div class="town camp" id="camp-root" data-view="camp" data-mode="field">
+        <header class="town__bar">
+          <h2 id="camp-title" class="town__title" tabindex="-1"><span id="camp-place" data-i18n="camp.title">Lägret</span><span class="town__sub" id="camp-sub"></span></h2>
+          <p class="town__clock"><span class="world__sky" id="camp-sky" data-time="day" aria-hidden="true"></span><span id="camp-clock-text"></span></p>
+          <ul class="camp__buffs" id="camp-buffs" role="list" data-i18n-aria-label="camp.buffsLabel" aria-label="Förstärkningar"></ul>
+          <p class="town__gold"><span class="visually-hidden" data-i18n="party.goldLabel">Guld</span><span id="camp-gold"></span></p>
+        </header>
+
+        <div class="town__scenewrap" aria-hidden="true">
+          <div class="town__scene" id="camp-scene"></div>
+        </div>
+
+        <aside class="town__side" aria-labelledby="camp-title">
+          <p class="gm-note town__gm" id="camp-gm"><canvas class="gm-note__sprite" id="camp-gm-sprite" width="16" height="16" aria-hidden="true"></canvas><span id="camp-gm-text" aria-live="off"></span></p>
+          <div class="town__panel card card--parchment">
+            <div class="town__tabs tabs" id="camp-tabs" role="tablist" data-i18n-aria-label="camp.tabsLabel" aria-label="Lägrets delar"></div>
+            <div class="town__body" id="camp-body" role="tabpanel"></div>
+          </div>
+          <div class="town__actions" id="camp-actions"></div>
         </aside>
       </div>
     </section>

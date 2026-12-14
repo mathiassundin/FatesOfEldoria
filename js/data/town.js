@@ -34,7 +34,7 @@
       'leather_armor', 'chainmail', 'mage_robe', 'travel_trousers', 'leather_pants', 'leather_gloves', 'archer_gloves',
       'soft_boots', 'leather_boots', 'guard_ring', 'luck_charm', 'moonstone']),
     consumables: Object.freeze(['potion', 'hi_potion', 'antidote', 'door_key', 'lockpick', 'weapon_oil']),
-    materials: Object.freeze(['iron_ore', 'iron_ingot', 'glowing_coal', 'crystal_fire', 'crystal_water', 'crystal_wind', 'crystal_earth']),
+    materials: Object.freeze(['iron_ore', 'iron_ingot', 'glowing_coal', 'crystal_fire', 'crystal_water', 'crystal_wind', 'crystal_earth', 'venison', 'boar', 'fowl', 'trout', 'salmon', 'eel']),
   });
   const MARKET_TABS = Object.freeze(['weapons', 'gear', 'consumables', 'materials']);
 

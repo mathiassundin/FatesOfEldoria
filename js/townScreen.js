@@ -748,6 +748,8 @@
         button(t('town.guild.rest'), doRest, { key: 'rest' }),
         el('p', { class: 'town-note', text: t('town.guild.partyHelp') }),
         button(t('town.guild.openParty'), () => ctx.openParty(), { key: 'guildparty' }),
+        el('p', { class: 'town-note', text: t('town.guild.campHelp') }),
+        button(t('town.guild.openCamp'), () => ctx.openCamp(), { key: 'guildcamp', primary: true }),
       ])),
     ];
   }

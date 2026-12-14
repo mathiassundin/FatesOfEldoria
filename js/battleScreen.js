@@ -102,7 +102,7 @@
   const aiming = () => ui.mode === 'target' && !!ui.target;
   const terrainBonus = () => { const ter = D.TERRAIN[B.tileId(b, ui.cursor.x, ui.cursor.y)]; return !!(ter.def || ter.avoid || ter.heal); };
   // Prolog I har ingen förberedelse (bara Aldric): striden passerar ändå kort genom prep-läget
-  const soloDeploy = () => B.defOf(b).deploy.max <= 1 || B.deployable(ctx.getGame()).length <= 1;
+  const soloDeploy = () => B.defOf(b).deploy.max <= 1 || B.deployable(ctx.getGame(), { reserve: true }).length <= 1;
   const fateReady = () => { const f = $('#fc-fate'); return !!f && !f.hasAttribute('aria-disabled'); };
   const TIPS = [
     { id: 'prep', when: () => ui.mode === 'prep' && !soloDeploy(), done: () => b.phase !== 'prep', mark: '#battle-actions' },
@@ -740,7 +740,7 @@
       $('#bu-weapon-name').textContent = bu.kind === 'hero' ? `${itemName(w.id)} (${w.uses}/${def.uses})` : itemName(w.id);
     }
     const status = [];
-    if (bu.kind === 'hero') status.push(t('battle.fateLeft', { count: bu.fate }));
+    if (bu.kind === 'hero') status.push(t('battle.fateLeft', { count: B.fatePool(b, bu) }));
     if (bu.stun) status.push(t('battle.status.stunned'));
     if (bu.dropped) status.push(t('battle.status.dropped'));
     if (bu.loot) status.push(t('battle.status.loot'));
@@ -946,7 +946,7 @@
 
     // Ödets Tärning som en tydlig av/på-knapp
     const fateCost = 1 + (ui.choice === 'element' ? 1 : 0);
-    const canFate = s.fate >= fateCost;
+    const canFate = B.fatePool(b, s) >= fateCost;
     if (!canFate && ui.fate) ui.fate = false;
     const fate = document.createElement('button');
     fate.type = 'button';
@@ -958,7 +958,7 @@
     fate.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><path d="M8 1l6 4v6l-6 4-6-4V5z" fill="#c98a3e"/><path d="M8 4l4 7H4z" fill="#ecbf72"/></svg>';
     const strong = document.createElement('strong');
     strong.className = 'fate-toggle__title';
-    strong.textContent = t('battle.fc.fate', { count: s.fate });
+    strong.textContent = t('battle.fc.fate', { count: B.fatePool(b, s) });
     const small = document.createElement('small');
     small.className = 'fate-toggle__desc';
     const min = B.fateCritMin(b, s);
@@ -1002,8 +1002,9 @@
     list.className = 'prep-list';
     list.setAttribute('role', 'list');
     const deployed = B.deployed(b);
-    for (const id of B.deployable(game)) {
+    for (const id of B.deployable(game, { reserve: true })) {
       const on = deployed.some((u) => u.ref === id);
+      const benched = !game.party.includes(id);
       const li = document.createElement('li');
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -1017,7 +1018,8 @@
       R.drawPortrait(cv, D.ROSTER_BY_ID[id], { crop: 'face' });
       const label = document.createElement('span');
       const u = game.roster[id];
-      label.textContent = `${D.ROSTER_BY_ID[id].name} · ${t('battle.lv', { level: u.level })}${required ? ` · ${t('battle.prep.required')}` : ''}`;
+      label.textContent = `${D.ROSTER_BY_ID[id].name} · ${t('battle.lv', { level: u.level })}${required ? ` · ${t('battle.prep.required')}` : benched ? ` · ${t('battle.prep.reserve')}` : ''}`;
+      if (benched) btn.classList.add('prep-hero--reserve');
       btn.append(cv, label);
       btn.addEventListener('click', () => {
         if (required) { audio.play('cancel'); announce(t('battle.prep.cannotRemove', { name: D.ROSTER_BY_ID[id].name })); return; }
@@ -1314,7 +1316,7 @@
     ui.reach = null;
     const s = sel();
     audio.play('click');
-    announce(t('battle.say.commands', { name: unitName(s), list: commandsFor(s).map((c) => (c === 'fate' ? t('battle.cmd.fate', { count: s.fate }) : t(`battle.cmd.${c}`))).join(', ') }));
+    announce(t('battle.say.commands', { name: unitName(s), list: commandsFor(s).map((c) => (c === 'fate' ? t('battle.cmd.fate', { count: B.fatePool(b, s) }) : t(`battle.cmd.${c}`))).join(', ') }));
     render();
     const first = $('#battle-actions-body button');
     if (first) first.focus();
@@ -1414,7 +1416,7 @@
     const s = sel();
     if (ui.mode !== 'target' || !s) return;
     const cost = 1 + (ui.choice === 'element' ? 1 : 0);
-    if (!ui.fate && s.fate < cost) { audio.play('cancel'); announce(t('battle.say.noFate')); return; }
+    if (!ui.fate && B.fatePool(b, s) < cost) { audio.play('cancel'); announce(t('battle.say.noFate')); return; }
     ui.fate = !ui.fate;
     audio.play(ui.fate ? 'diceTick' : 'cancel');
     announce(t(ui.fate ? 'battle.say.fateOn' : 'battle.say.fateOff'));
@@ -1614,6 +1616,13 @@
       switch (ev.type) {
         case 'phase': await phaseSplash(ev); break;
         case 'fate': await showFate(ev); break;
+        case 'fateShared': {
+          const from = B.byBid(b, ev.from);
+          view.floater(midX(from), from.y, t('battle.float.fateShared'), 'info');
+          say.push(t('battle.say.fateShared', { name: unitName(bu), from: unitName(from), count: ev.amount }));
+          await sleep(ms(350));
+          break;
+        }
         case 'fumble':
           view.floater(midX(bu), bu.y, t('battle.float.fumble'), 'miss');
           say.push(t('battle.say.fumble', { name: unitName(bu) }));
@@ -1925,6 +1934,25 @@
     }).join(' ');
   }
 
+  /** Nyheter från lägret efter en seger (steg 6): band, träning och ärenden. */
+  function campLines(camp) {
+    if (!camp) return [];
+    const name = (id) => D.ROSTER_BY_ID[id]?.name || id;
+    const out = [];
+    for (const r of camp.ranks || []) out.push(t('battle.result.camp.rank', { a: name(r.a), b: name(r.b), rank: r.rank }));
+    for (const x of camp.xp || []) {
+      if (x.levels.length) out.push(t('battle.result.camp.trainLevel', { name: name(x.id), xp: x.gained, level: x.levels[x.levels.length - 1] }));
+      else if (x.gained) out.push(t('battle.result.camp.train', { name: name(x.id), xp: x.gained }));
+      if (x.skill) out.push(t('battle.result.camp.skill', { name: name(x.id), skill: t(`skills.${x.skill}.name`) }));
+    }
+    for (const r of camp.returns || []) {
+      const finds = Object.entries(r.materials || {}).map(([id, n]) => `${n} ${itemName(id)}`);
+      if (r.gold) finds.push(`${r.gold} G`);
+      out.push(t('battle.result.camp.returned', { name: name(r.id), errand: t(`camp.errands.${r.kind}.name`), finds: finds.join(', ') || t('camp.log.nothing') }));
+    }
+    return out;
+  }
+
   function showResult(res, summary, def) {
     const dialog = $('#result-dialog');
     dialog.dataset.result = res.type;
@@ -1936,6 +1964,7 @@
       for (const id of summary.recruits) lines.push(t('battle.result.recruit', { name: D.ROSTER_BY_ID[id].name, epithet: D.ROSTER_BY_ID[id].epithet }));
       for (const id of summary.returned) lines.push(t('battle.result.returned', { name: D.ROSTER_BY_ID[id].name }));
       for (const id of summary.fallen) lines.push(t('battle.result.fallen', { name: D.ROSTER_BY_ID[id].name }));
+      lines.push(...campLines(summary.camp));
       $('#result-text').textContent = t(`battle.result.text.${def.next ? 'next' : def.kind === 'ambush' ? 'ambush' : 'done'}`);
     } else {
       $('#result-text').textContent = t(`battle.defeat.${res.reason === 'protect' ? res.ref : 'wiped'}`, { name: res.ref ? D.ROSTER_BY_ID[res.ref]?.name : '' });

@@ -694,6 +694,8 @@
         if (itemId === 'dragon_scale') return ['crystal', { X: 'h' }];
         if (def.icon === 'berry') return ['crystal', { X: { heart: 'r', water: 'b', bitter: 'h', ember: 'o', shade: 'p' }[def.tint] || 'r' }];
         if (def.icon === 'gem') return ['crystal', { X: { fire: 'r', water: 'b', wind: 'h' }[def.tint] || 'c' }];
+        if (def.icon === 'meat') return ['ore', { X: 'r' }];
+        if (def.icon === 'fish') return ['ore', { X: 'c' }];
         return ['ore', { X: { iron_ore: 'n', glowing_coal: 'o', fire_stone: 'r', mithril: 'c', rune_stone: 'b' }[itemId] || 'n' }];
       default:
         return ['ore', { X: 'n' }];
@@ -741,6 +743,7 @@
     bitter: ['multiply', '#b8d050', 0.9],
     ember: ['multiply', '#ff9a30', 0.9],
     shade: ['multiply', '#8a6ad0', 0.9],
+    salmon: ['multiply', '#f4a07a', 0.85],
   });
   /** Elementfärgen för skenet runt elementvapen (CSS --item-glow). */
   const ELEMENT_GLOW = Object.freeze({ fire: '#ff7a3a', water: '#5aaeff', wind: '#6ae08a', earth: '#d8a85a', light: '#ffe880', dark: '#b07aff' });
