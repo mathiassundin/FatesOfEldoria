@@ -950,8 +950,14 @@
    * smedjan, lägret, spelbordet) med HTML ovanpå: hotspots, noder, rutter och
    * figurer placeras i procent (x, y = 0–100) av bilden, så att de hamnar rätt
    * oavsett skärmstorlek. Ramen får alltid bildens proportioner.
-   *   fit: 'contain' visar hela bilden (världskartan), 'cover' fyller ytan.
-   *   fallback(ctx, w, h): kodritad reservscen när bilden saknas.
+   *   fit: 'contain' (standard) visar hela bilden. Ytan runt den fylls med en
+   *        suddig, mörkad kopia av samma bild i stället för tomma svarta band.
+   *        Alla menyer och vyer använder den (designbeslut 3.8).
+   *   fit: 'cover' fyller ytan och beskär kanterna. Bara för stämningsbilder
+   *        bakom en ruta som ändå täcker en del av bilden (inledningen).
+   *   sceneId: ett id eller en lista [egen bild, reserv, …]: den första som
+   *        finns visas, så att en ny bild tar över av sig själv när filen läggs in.
+   *   fallback(ctx, w, h): kodritad reservscen när ingen bild finns.
    * Dagsljus och väder läggs som ett halvgenomskinligt filter (setTint).
    */
   const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -981,6 +987,7 @@
       this.items = new Map();
       this.routes = new Map();
       root.classList.add('scene-stage');
+      this.fill = mkEl('div', 'scene-stage__fill', { 'aria-hidden': 'true' });
       this.frame = mkEl('div', 'scene-stage__frame');
       this.img = mkEl('img', 'scene-stage__bg', { alt: '', 'aria-hidden': 'true', draggable: 'false' });
       this.img.hidden = true;
@@ -993,7 +1000,7 @@
       this.tint = mkEl('div', 'scene-stage__tint', { 'aria-hidden': 'true' });
       this.layer = mkEl('div', 'scene-stage__layer');
       this.frame.append(this.img, this.canvas, this.svg, this.tint, this.layer);
-      root.replaceChildren(this.frame);
+      root.replaceChildren(this.fill, this.frame);
       this.pixelScale = pixelScale;
       this.unsub = FOE.assets ? FOE.assets.onChange(() => this.refresh()) : null;
       this.ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => this.paintFallback()) : null;
@@ -1012,15 +1019,21 @@
 
     /** Bilden om den finns, annars reservscenen. Figurer byter också till bild när den kommer. */
     refresh() {
-      const img = this.sceneId && FOE.assets ? FOE.assets.scene(this.sceneId) : null;
+      let img = null;
+      if (FOE.assets) for (const id of [].concat(this.sceneId || [])) if ((img = FOE.assets.scene(id))) break;
       const ar = img ? img.naturalWidth / img.naturalHeight : this.aspect;
       this.root.style.setProperty('--scene-ar', String(ar));
       if (img) {
-        if (this.img.src !== img.src) this.img.src = img.src;
+        if (this.img.src !== img.src) {
+          this.img.src = img.src;
+          this.fill.style.backgroundImage = `url("${img.src}")`;
+        }
         this.img.hidden = false;
+        this.fill.hidden = false;
         this.canvas.hidden = true;
       } else {
         this.img.hidden = true;
+        this.fill.hidden = true;
         this.canvas.hidden = false;
         this.paintFallback();
       }

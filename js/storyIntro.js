@@ -24,7 +24,7 @@
     const dialog = $('#intro-dialog');
     if (!dialog || !Array.isArray(pages) || !pages.length) return Promise.resolve();
     const audio = FOE.audio;
-    if (!stage) stage = new FOE.renderer.SceneStage($('#intro-stage'), { fit: 'cover' });
+    if (!stage) stage = new FOE.renderer.SceneStage($('#intro-stage'), { fit: 'contain' });
 
     let i = 0;
     const show = () => {
@@ -33,7 +33,7 @@
       dialog.classList.remove('is-shown');
       void dialog.offsetWidth; // starta om intoningen
       dialog.classList.add('is-shown');
-      stage.setScene(page.scene, { fit: 'cover' });
+      stage.setScene(page.scene, { fit: 'contain' });
       $('#intro-title').textContent = page.title;
       $('#intro-text').textContent = page.text;
       $('.intro__card').scrollTop = 0; // ny sida börjar överst om kortet scrollar (låga fönster)

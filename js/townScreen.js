@@ -39,7 +39,11 @@
     tavern: ['bar', 'recruit'],
     guild: [],
   };
-  const DECOR = { forge: 'bg_forge', market: 'bg_oakhaven', guild: 'bg_oakhaven', tavern: 'tavern_oakhaven', square: 'bg_oakhaven' };
+  // egen bild först, sedan reserven (SceneStage visar den första som finns, designbeslut 3.8)
+  const DECOR = {
+    forge: 'bg_forge', tavern: 'tavern_oakhaven', square: 'bg_oakhaven',
+    market: ['market_oakhaven', 'bg_oakhaven'], guild: ['guild_oakhaven', 'bg_oakhaven'],
+  };
 
   const game = () => ctx.getGame();
   const fmt = (n) => new Intl.NumberFormat(getLanguage()).format(n);
@@ -122,8 +126,8 @@
    * inte blir full när listan växer (designbeslut 3.6). */
   function renderScene() {
     const sceneId = DECOR[view];
-    // torget och tavernan visas hela (tavernans bord och bar ska synas), övriga fyller ytan
-    const fit = view === 'square' || view === 'tavern' ? 'contain' : 'cover';
+    // hela bilden visas alltid; ytan runt den fylls av SceneStage (designbeslut 3.8)
+    const fit = 'contain';
     if (!stage) stage = new R.SceneStage($('#town-scene'), { sceneId, fit });
     const key = `${view}|${getLanguage()}`;
     if (stageView === key) return;
