@@ -79,6 +79,14 @@
     trade: f({ battles: 2, gold: f([40, 80]) }),
   });
   const ERRAND_ORDER = f(['herbs', 'hunt', 'fish', 'ore', 'trade']);
+
+  /* ---------- Platserna runt elden i camp_scene ----------
+   * Aktiva truppen (högst 6) sitter på stubbar och stockar: [x %, y %] för
+   * fötterna i bilden, främre stubbarna först. Figurerna vänds mot elden.
+   * Reserven och hjältar på ärenden visas bara i panelen (designbeslut 3.7). */
+  const SEATS = f([[31.4, 85], [66.7, 84], [58.8, 67.5], [35.5, 69], [71.5, 70], [80.3, 76.5]].map(f));
+  const SEAT_HEIGHT = 18;
+  const FIRE_X = 50;
   const FORAGERS = f(['lyra', 'faelar']);
 
   /* ---------- Support Lite (GDD 5.7) ----------
@@ -185,12 +193,14 @@
     const [a, b] = pair.split('_');
     if (ROSTER_BY_ID[a]?.partner !== b || supportKey(a, b) !== pair) throw new Error(`Partnerpar ${pair} stämmer inte med rostern`);
   }
+  if (SEATS.length < D.MAX_ACTIVE_PARTY) throw new Error('Lägret har för få platser runt elden');
   for (const r of ['C', 'B', 'A']) if (!TALKS.some((x) => x.rank === r && !x.tag && !x.sameElement)) throw new Error(`Samtal saknar reserv för rank ${r}`);
 
   Object.assign(D, {
     CAMP: f({
       SONGS, SONG_ORDER, SONG_DURATION, SONG_SUPPORT, MEAL_MAINS, MEAL_SIDES,
       TRAINING, CAMP_SKILLS, MAX_ERRANDS, POOLS, ERRANDS, ERRAND_ORDER, FORAGERS,
+      SEATS, SEAT_HEIGHT, FIRE_X,
       SUPPORT, TALKS, PARTNER_TALKS,
     }),
     buffDef, mealDef, supportRank, rankMin,

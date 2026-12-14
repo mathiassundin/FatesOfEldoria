@@ -1216,6 +1216,8 @@ window.FOE.locales.en = {
   },
   "camp": {
     "title": "Camp",
+    "sceneLabel": "The party around the fire",
+    "scenePlaying": "Playing {song}",
     "titleGarrison": "Guild camp",
     "buffsLabel": "Boons",
     "tabsLabel": "Camp sections",

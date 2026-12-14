@@ -607,7 +607,7 @@
     else if (w.travel != null && (!isObj(w.travel) || !NODES[w.travel.from] || !NODES[w.travel.to])) err('invalid travel');
     // Oakhaven (steg 5): förstärkningar, receptbok och rykten
     if (!Array.isArray(g.buffs) || g.buffs.some((b) => !isObj(b) || !D.buffDef(b)
-      || (b.battles != null && !isInt(b.battles, 1, 99)) || (b.until != null && !isInt(b.until, 0)))) err('invalid buffs');
+      || (b.battles != null && !isInt(b.battles, 1, 99)) || (b.until != null && !isInt(b.until, 0)) || (b.by != null && typeof b.by !== 'string'))) err('invalid buffs');
     // Lägret (steg 6)
     const c = g.camp;
     const known = (id) => !!g.roster[id];

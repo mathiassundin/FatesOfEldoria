@@ -225,7 +225,7 @@
     const song = CAMP.SONGS[songId];
     const replaced = activeOf(game, 'song');
     game.buffs = game.buffs.filter((x) => x !== replaced);
-    game.buffs.push({ id: song.buff, battles: CAMP.SONG_DURATION.battles, until: G.timeIndex(game) + CAMP.SONG_DURATION.steps });
+    game.buffs.push({ id: song.buff, battles: CAMP.SONG_DURATION.battles, until: G.timeIndex(game) + CAMP.SONG_DURATION.steps, by: st.player });
     game.camp.songDay = game.day;
     const listeners = game.party.filter((id) => id !== st.player && isAlive(game, id));
     const listener = listeners.length ? listeners[Math.floor(rng() * listeners.length)] : null;
@@ -233,12 +233,12 @@
     return { ok: true, player: st.player, listener, rankUp, replaced: replaced ? D.buffDef(replaced).song : null };
   }
 
-  /** Visan som gäller nu: { song, battles, days } eller null. */
+  /** Visan som gäller nu: { song, battles, days, player } eller null (player: musikern, om den är känd). */
   function activeSong(game) {
     const x = activeOf(game, 'song');
     if (!x) return null;
     const stepsLeft = Math.max(0, (x.until ?? 0) - G.timeIndex(game));
-    return { song: D.buffDef(x).song, battles: x.battles ?? 1, days: Math.ceil(stepsLeft / G.TIMES.length) };
+    return { song: D.buffDef(x).song, battles: x.battles ?? 1, days: Math.ceil(stepsLeft / G.TIMES.length), player: typeof x.by === 'string' ? x.by : null };
   }
 
   /* ---------- Matlagning ---------- */

@@ -28,6 +28,7 @@
   const TABS = ['party', 'songs', 'cook', 'brew', 'talks'];
   let ctx = null;
   let stage = null;
+  let stageKey = null;
   let mode = 'field';
   let tab = 'party';
   let gmText = null;
@@ -168,11 +169,36 @@
     return n?.name || t(`world.kinds.${n?.kind || 'camp'}`);
   }
 
-  /* ---------- Bilden (dekor) ---------- */
+  /* ---------- Bilden: aktiva truppen runt elden ----------
+   * Bara aktiva truppen (högst 6, lika många platser) sitter på stubbarna.
+   * Reserven och hjältar på ärenden finns bara i panelen (designbeslut 3.7).
+   * En figur är en knapp som väljer hjälten i panelen. Musikern som spelar
+   * dagens visa har noter runt sig. */
   function renderScene() {
     if (!stage) stage = new R.SceneStage($('#camp-scene'), { sceneId: 'camp_scene', fit: 'contain' });
     const g = game();
     stage.setTint(g.timeOfDay, g.currentWeather);
+    const song = C.activeSong(g);
+    const key = `${g.party.join(',')}|${song?.player || ''}|${getLanguage()}`;
+    if (stageKey !== key) {
+      stageKey = key;
+      stage.clear();
+      g.party.slice(0, CAMP.SEATS.length).forEach((id, i) => {
+        const [x, y] = CAMP.SEATS[i];
+        const node = stage.addSprite({
+          id: `hero:${id}`, hero: id, x, y, height: CAMP.SEAT_HEIGHT, flip: x > CAMP.FIRE_X,
+          label: song?.player === id ? `${heroName(id)}. ${t('camp.scenePlaying', { song: songName(song.song) })}` : heroName(id),
+          onClick: () => pickHero(id),
+        });
+        node.dataset.key = `seat:${id}`;
+        if (song?.player === id) node.dataset.effect = 'notes';
+      });
+    }
+    for (const it of stage.items.values()) {
+      if (it.type !== 'sprite') continue;
+      it.node.classList.toggle('is-selected', it.id === `hero:${selected}`);
+      it.node.setAttribute('aria-pressed', String(it.id === `hero:${selected}`));
+    }
   }
 
   /* ---------- Flikarna ---------- */
@@ -236,8 +262,8 @@
     const focusTab = active?.classList?.contains('town-tab') ? active.dataset.tab : null;
     $('#camp-root').dataset.mode = mode;
     renderBar();
-    renderScene();
     renderPanel();
+    renderScene();
     renderActions();
     if (focusKey) $(`#screen-camp [data-key="${CSS.escape(focusKey)}"]`)?.focus({ preventScroll: true });
     else if (focusTab) $(`#camp-tab-${focusTab}`)?.focus({ preventScroll: true });
@@ -277,6 +303,7 @@
   function pickHero(id) {
     selected = id;
     audio.play('click');
+    if (tab !== 'party') { tab = 'party'; openTalk = null; $('#camp-body').scrollTop = 0; }
     render();
     const g = game();
     ctx.announce(`${heroName(id)}. ${statusOf(g, id).text}`);
@@ -710,6 +737,7 @@
   function refresh() {
     if (!ctx?.isOpen()) return;
     stage?.setScene('camp_scene', { fit: 'contain' });
+    stageKey = null; // figurerna ritas om (ny bild eller nytt språk)
     render();
     if (gmText) $('#camp-gm-text').textContent = gmText();
   }

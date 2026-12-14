@@ -1216,6 +1216,8 @@ window.FOE.locales.sv = {
   },
   "camp": {
     "title": "Lägret",
+    "sceneLabel": "Truppen runt elden",
+    "scenePlaying": "Spelar {song}",
     "titleGarrison": "Gillets läger",
     "buffsLabel": "Förstärkningar",
     "tabsLabel": "Lägrets delar",

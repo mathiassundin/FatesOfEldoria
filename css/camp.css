@@ -144,3 +144,11 @@ body[data-screen="camp"] .topbar {
   #camp-tabs .town-tab { padding-inline: 6px; font-size: 0.82rem; }
   #camp-tabs .camp-badge { margin-left: 3px; }
 }
+
+/* aktiva truppen på stubbarna runt elden (klick väljer hjälten i panelen) */
+#camp-scene .scene-sprite.is-selected .scene-sprite__art { filter: drop-shadow(0 0 3px var(--gold-bright)) drop-shadow(0 0 8px rgb(255 214 120 / 0.85)); }
+#camp-scene .scene-sprite:focus-visible .scene-sprite__art { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 6px #6fe3ff); }
+:root[data-contrast="high"] #camp-scene .scene-sprite.is-selected .scene-sprite__art { filter: drop-shadow(0 0 2px #ffe14d) drop-shadow(0 0 4px #ffe14d); }
+
+/* knapparna: lite smalare utfyllnad så att "Bryt lägret" ryms på en rad */
+#camp-actions .btn { padding-inline: 6px; }
