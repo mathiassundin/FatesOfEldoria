@@ -52,6 +52,7 @@ const PRECACHE = [
   'js/townScreen.js',
   'js/campScreen.js',
   'js/main.js',
+  'js/dev.js',
   'locales/sv.js',
   'locales/data.sv.js',
   'locales/en.js',

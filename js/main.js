@@ -1235,7 +1235,7 @@ function boot() {
   enablePwa();
 }
 
-FOE.app = { APP_VERSION, announce, state, persist, showScreen };
+FOE.app = { APP_VERSION, announce, state, persist, showScreen, openWorld, openTown, openCamp, startBattle };
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
 else boot();

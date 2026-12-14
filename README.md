@@ -23,6 +23,25 @@ Spelet sparas automatiskt i webbläsarens `localStorage` efter varje händelse, 
 
 Webbläsare tillåter bara PWA-installation för sidor som ligger på en webbadress. Lägger man upp mappen på t.ex. GitHub Pages kopplar `main.js` automatiskt in `manifest.json` och `sw.js`. Då kan spelet installeras på hemskärmen och fungerar offline. När spelet öppnas som lokal fil hoppas detta över, eftersom spelet då redan körs helt lokalt.
 
+### Utvecklarverktyg
+
+Öppna konsolen (F12) och skriv `dev.help()`. Verktyget ändrar äventyret som är laddat, sparar och ritar om skärmen. Exempel:
+
+```js
+dev.win()                    // vinn striden direkt (dev.lose() förlorar)
+dev.skipPrologue()           // prologen klar, världskartan öppnas
+dev.goto('irondeep')         // res direkt (id eller namn), dev.town() = Oakhaven
+dev.camp()                   // öppna lägret
+dev.level(10)                // aktiva truppen till nivå 10 ('all' eller ett id som andra argument)
+dev.recruit()                // rekrytera alla hjältar, eller dev.recruit('lyra')
+dev.gold(5000)               // guld
+dev.item('steel_sword', 2)   // föremål eller material, dev.mats(20) ger alla material
+dev.support('aldric', 'rowan', 45)  // band och samtal vid elden
+dev.time('night'); dev.weather('rain'); dev.pass(4)
+```
+
+Skriver man fel id föreslår verktyget det närmaste (`dev.goto('oakhavn')` → *Menade du: oakhaven?*).
+
 ## Struktur
 
 ```
@@ -35,6 +54,7 @@ css/world.css           Världskartan, resetärningen och händelsedialogen
 css/town.css            Oakhaven: torget, byggnaderna, butiksrader, apoteket och tavernan
 css/camp.css            Lägret: reserven, träningsmätaren, grytan och samtalen (bygger på town.css)
 js/main.js              Uppstart, skärmar, inställningar, sparfil, PWA-registrering
+js/dev.js               Utvecklarverktyg i konsolen (F12): dev.help()
 js/i18n.js              en/sv: engelska som standard, svenska under Inställningar
 js/storage.js           localStorage: inställningar, tre sparplatser med autosave + backup, export/import
 js/audio.js             Syntade ljudeffekter, röst-bleeps, chiptune-sequencer

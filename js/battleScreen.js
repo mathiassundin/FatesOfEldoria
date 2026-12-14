@@ -2236,5 +2236,23 @@
     }
   }
 
-  FOE.battleScreen = { init, open, close, render: () => { if (b && !$('#screen-battle').hidden) { applyView(); layoutStage(); render(); } }, applyView, refreshFromRoster };
+  /**
+   * Utvecklarverktyget (js/dev.js): avgör striden direkt. Seger tar bort alla
+   * fiender, förlust alla hjältar. Sedan visas segerskärmen som vanligt.
+   */
+  function devFinish(type) {
+    if (!b || b.result || $('#screen-battle').hidden) return false;
+    if (type === 'victory') {
+      for (const u of b.units) if (u.side === 'enemy' && u.alive) { u.alive = false; u.hp = 0; }
+      if (!B.checkEnd(b)) b.result = { type: 'victory', reason: 'rout' };
+    } else {
+      b.result = { type: 'defeat', reason: 'wiped' };
+    }
+    b.phase = b.result.type;
+    busy = false;
+    finish();
+    return true;
+  }
+
+  FOE.battleScreen = { devFinish, init, open, close, render: () => { if (b && !$('#screen-battle').hidden) { applyView(); layoutStage(); render(); } }, applyView, refreshFromRoster };
 })(window.FOE = window.FOE || {});
