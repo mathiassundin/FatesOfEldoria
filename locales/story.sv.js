@@ -50,8 +50,7 @@ Object.assign(window.FOE.locales.sv, {
         { "who": "gm", "text": "Landsvägen mot Alderford slingrar sig genom stilla jordbruksbygd. Lite för stilla. En ensam riddare i buckig rustning rider fram och nynnar på en marschsång, lätt falskt." },
         { "who": "aldric", "text": "Sir Aldric av Oakhavens äventyrargille, på uppdrag! …Nåja. Jag ska leverera ett brev. Men det är ett väldigt viktigt brev." },
         { "who": "bandit", "text": "Se där, gubbar! En plåtburk på hästryggen. Den där rustningen är värd minst tio silver – om vi skrapar bort rosten." },
-        { "who": "aldric", "text": "Rost? Det där är patina! Ädel, historisk patina!" },
-        { "who": "gm", "text": "Ett tips från mig: välj Aldric och klicka på en blå ruta för att flytta honom. Röda rutor visar vad han kan anfalla. Svärd slår yxa, så banditerna biter knappt på honom – men akta dig för lansarna." }
+        { "who": "aldric", "text": "Rost? Det där är patina! Ädel, historisk patina!" }
       ],
       "p1_rowan": [
         { "who": "gm", "text": "En pil viner ut ur skogen i norr och borrar sig in i ett träd, ett fingerbredd från en bandits öra." },

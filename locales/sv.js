@@ -255,7 +255,11 @@ window.FOE.locales.sv = {
     "import": "Importera spara",
     "back": "Tillbaka",
     "saved": "Inställningarna har sparats.",
-    "reverted": "Ändringarna ångrades."
+    "reverted": "Ändringarna ångrades.",
+    "tips": "Spelledarens tips i striden",
+    "tipsResetLabel": "Visa alla tips igen",
+    "tipsReset": "Visa igen",
+    "tipsResetDone": "Alla tips visas igen nästa gång de blir aktuella."
   },
   "saveSlots": {
     "title": "Sparade äventyr",
@@ -316,9 +320,27 @@ window.FOE.locales.sv = {
     "travelText": "När truppen reser slås en D20: 1–4 bakhåll, 5–10 händelse, 11–16 lugn resa och 17–20 lyckokast.",
     "levelTitle": "Nivåer och klassbyte",
     "levelText": "Hjältar tjänar XP genom att fälla fiender (60–100, mer mot starkare fiender och bossar) och genom att läka (20). XP:n betalas ut i sammanfattningen efter en vunnen strid. 100 XP ger en ny nivå. Från nivå 10 kan en hjälte byta till en Tier 2-klass med en Master Seal. På nivå 20 stannar XP:n tills klassbytet är gjort. Maxnivån är 40.",
+    "tipsTitle": "Spelledarens tips",
     "more": "Den fullständiga spelguiden byggs ut i ett senare steg."
   },
   "battle": {
+    "tips": {
+      "title": "Spelledarens tips",
+      "ok": "Uppfattat",
+      "expand": "Visa tipset",
+      "off": "Jag kan det här – stäng av tipsen",
+      "offSaid": "Tipsen är avstängda. Du kan slå på dem igen under Inställningar → Spelguide.",
+      "text": {
+        "select": "Din tur! Välj en hjälte på kartan. Blå rutor visar vart den kan gå och röda vad den kan anfalla. Välj en fiende för att se hur långt den når.",
+        "command": "Välj vad hjälten gör härnäst. Vänta avslutar hjältens drag. När alla hjältar har agerat blir de grå och fienderna tar över – eller tryck Avsluta turen.",
+        "forecast": "Prognosen visar skada, träffchans och crit för båda sidor. Når fienden tillbaka slår den tillbaka. Välj anfall i menyn och bekräfta med Anfall.",
+        "triangle": "Pilen är vapentriangeln: svärd slår yxa, yxa slår lans och lans slår svärd. Uppåt ger +20 % träff och +20 % skada, nedåt lika mycket minus.",
+        "fate": "Ödets Tärning: slå en D20 före anfallet. Höga slag ger bättre träff och crit, en 20:a ger säker träff och dubbelattack, en 1:a ett fummel. Varje hjälte har 1 laddning per strid.",
+        "danger": "Fienderna har gjort sitt drag. Danger Zone (Z) visar alla rutor de når nästa tur – ställ dig utanför om du vill slippa anfall.",
+        "terrain": "Terrängen spelar roll: skog, berg, ruiner och fort ger försvar och undanmanöver, och ett fort helar den som står där. Rutans värden står i terrängrutan.",
+        "prep": "Förberedelser: välj vilka hjältar som är med, byt plats genom att välja en hjälte och sedan en blå ruta, och dela ut föremål ur förrådskistan. Starta striden när du är redo."
+      }
+    },
     "hud": {
       "waitHint": "Klar här? Välj Vänta, eller klicka på hjälten igen.",
       "noTargets": "Ingen fiende inom räckhåll härifrån.",

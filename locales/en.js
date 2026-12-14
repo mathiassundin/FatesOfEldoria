@@ -255,7 +255,11 @@ window.FOE.locales.en = {
     "import": "Import save",
     "back": "Back",
     "saved": "Settings saved.",
-    "reverted": "Changes were undone."
+    "reverted": "Changes were undone.",
+    "tips": "Game Master's tips in battle",
+    "tipsResetLabel": "Show all tips again",
+    "tipsReset": "Show again",
+    "tipsResetDone": "All tips will show again the next time they apply."
   },
   "saveSlots": {
     "title": "Saved adventures",
@@ -316,9 +320,27 @@ window.FOE.locales.en = {
     "travelText": "When the party travels, a D20 is rolled: 1–4 ambush, 5–10 event, 11–16 calm journey and 17–20 lucky find.",
     "levelTitle": "Levels and class change",
     "levelText": "Heroes earn XP by defeating enemies (60–100, more against stronger foes and bosses) and by healing (20). The XP is paid out in the summary after a won battle. 100 XP grants a new level. From level 10 a hero can change to a Tier 2 class with a Master Seal. At level 20, XP stops until the class change is made. The level cap is 40.",
+    "tipsTitle": "Game Master's tips",
     "more": "The full game guide will be expanded in a later step."
   },
   "battle": {
+    "tips": {
+      "title": "Game Master's tip",
+      "ok": "Got it",
+      "expand": "Show tip",
+      "off": "I know this – turn tips off",
+      "offSaid": "Tips are off. You can turn them back on under Settings → Game guide.",
+      "text": {
+        "select": "Your turn! Select a hero on the map. Blue tiles show where it can move and red tiles what it can attack. Select an enemy to see how far it reaches.",
+        "command": "Choose what the hero does next. Wait ends the hero's move. When every hero has acted they turn grey and the enemies take over – or press End turn.",
+        "forecast": "The forecast shows damage, hit chance and crit for both sides. If the enemy can reach back, it strikes back. Pick an attack in the menu and confirm with Attack.",
+        "triangle": "The arrow is the weapon triangle: sword beats axe, axe beats lance and lance beats sword. Up gives +20% hit and +20% damage, down the same as a penalty.",
+        "fate": "Fate Die: roll a D20 before the attack. High rolls improve hit and crit, a 20 means a sure hit and a double attack, a 1 is a fumble. Each hero has 1 charge per battle.",
+        "danger": "The enemies have moved. Danger Zone (Z) shows every tile they can reach next turn – stay outside it to avoid being attacked.",
+        "terrain": "Terrain matters: forests, mountains, ruins and forts give defence and avoid, and a fort heals whoever stands on it. The tile's values are shown in the terrain box.",
+        "prep": "Preparations: choose which heroes take part, swap places by selecting a hero and then a blue tile, and hand out items from the convoy. Start the battle when you are ready."
+      }
+    },
     "hud": {
       "waitHint": "Done here? Choose Wait, or click the hero again.",
       "noTargets": "No enemy in reach from here.",

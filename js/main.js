@@ -14,7 +14,7 @@ const { audio } = FOE;
 const { TitleScene, GameMasterPortrait, drawItemIcon } = FOE.renderer;
 const { rollDie, travelOutcome, animateD20 } = FOE.dice;
 
-const APP_VERSION = '0.3.25';
+const APP_VERSION = '0.3.26';
 const isHosted = location.protocol === 'http:' || location.protocol === 'https:';
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -84,6 +84,7 @@ function changeLanguage(lang) {
   renderSavePanel();
   if (state.screen === 'party') { FOE.partyScreen.render(); renderBattleButton(); }
   if (state.screen === 'battle') FOE.battleScreen.render();
+  renderGuideTips();
 }
 
 /* ---------- Spelstatus och auto-save ---------- */
@@ -180,6 +181,17 @@ function fillSettingsForm(form) {
     else el.value = s[el.name];
   }
   form.querySelectorAll('output[data-for]').forEach((out) => { out.textContent = `${s[out.dataset.for]}%`; });
+}
+
+/** Spelguiden listar spelledarens tips i striden, så att de går att läsa i efterhand. */
+function renderGuideTips() {
+  const list = $('#guide-tips');
+  const tips = FOE.i18n.tRaw('battle.tips.text') || {};
+  list.replaceChildren(...Object.values(tips).map((text) => {
+    const li = document.createElement('li');
+    li.textContent = text;
+    return li;
+  }));
 }
 
 function formatTime(iso) {
@@ -280,12 +292,22 @@ function bindSettingsDialog() {
       case 'export': exportSave(); break;
       case 'import': $('#import-file').click(); break;
       case 'delete-save': await deleteSave(); break;
+      case 'reset-tips': {
+        // Ångras med Tillbaka som allt annat (listan byts ut, ändras aldrig på plats)
+        updateSetting('tipsSeen', []);
+        updateSetting('tips', true);
+        form.elements.tips.checked = true;
+        audio.play('toggle');
+        announce(t('settings.tipsResetDone'));
+        break;
+      }
     }
   });
 
   return (tabId = 'stab-audio') => {
     snapshot = { ...state.settings };
     fillSettingsForm(form);
+    renderGuideTips();
     renderSavePanel();
     selectTab(tablist, document.getElementById(tabId), { focus: false });
     dialog.showModal();
@@ -1011,7 +1033,7 @@ function boot() {
 
   // Spelledarens lilla porträtt på truppskärmen och i striden (bilden när den laddats)
   // och ikonerna i spelguiden
-  const drawGmNotes = () => ['#party-gm-sprite', '#battle-gm-sprite'].forEach((sel) => FOE.renderer.drawGameMaster($(sel), 'idle', { crop: 'face' }));
+  const drawGmNotes = () => ['#party-gm-sprite', '#battle-gm-sprite', '#battle-tip-sprite'].forEach((sel) => FOE.renderer.drawGameMaster($(sel), 'idle', { crop: 'face' }));
   drawGmNotes();
   if (FOE.assets) FOE.assets.onChange(drawGmNotes);
   document.querySelectorAll('canvas[data-item-icon]').forEach((c) => drawItemIcon(c, c.dataset.itemIcon));
@@ -1037,6 +1059,7 @@ function boot() {
     openConvoy: openConvoyFromBattle,
     openSettings: (tab) => openSettingsDialog(tab),
     confirm: confirmDialog,
+    updateSetting,
   });
 
   applySettings();

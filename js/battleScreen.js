@@ -88,6 +88,86 @@
     return $('#battle-gm-text').textContent;
   }
 
+  /* ---------- Spelledarens tips (onboarding, designbeslut 3.2 "Tips i striden") ----------
+   * Ett kort tips i taget, ett tips en gång, precis när något blir aktuellt. Rutan
+   * blockerar inte spelet. Den stängs när spelaren gör det tipset handlar om
+   * (tipset räknas då som visat), med Uppfattat, eller för gott med "stäng av
+   * tipsen". Visade tips sparas i inställningarna (tipsSeen), inte i äventyret,
+   * så ett nytt äventyr visar dem inte igen. Listans ordning är prioriteten.
+   *   when: när tipset får visas · hold: (valfri) så länge det får stå kvar när
+   *   det väl visas · done: spelaren har gjort det tipset handlar om · mark: det
+   *   som lyser med guldram · after: ett tips som måste ha visats först.
+   */
+  const inPlay = () => b.phase === 'player' && !busy;
+  const aiming = () => ui.mode === 'target' && !!ui.target;
+  const terrainBonus = () => { const ter = D.TERRAIN[B.tileId(b, ui.cursor.x, ui.cursor.y)]; return !!(ter.def || ter.avoid || ter.heal); };
+  // Prolog I har ingen förberedelse (bara Aldric): striden passerar ändå kort genom prep-läget
+  const soloDeploy = () => D.BATTLES[b.id].deploy.max <= 1 || B.deployable(ctx.getGame()).length <= 1;
+  const fateReady = () => { const f = $('#fc-fate'); return !!f && !f.hasAttribute('aria-disabled'); };
+  const TIPS = [
+    { id: 'prep', when: () => ui.mode === 'prep' && !soloDeploy(), done: () => b.phase !== 'prep', mark: '#battle-actions' },
+    { id: 'select', when: () => inPlay() && (ui.mode === 'idle' || ui.mode === 'move'), done: () => ['command', 'target', 'heal', 'busy'].includes(ui.mode) },
+    { id: 'command', when: () => ui.mode === 'command', done: () => ui.mode !== 'command', mark: '#battle-actions' },
+    { id: 'forecast', when: aiming, done: () => ui.mode === 'busy', mark: '#forecast' },
+    { id: 'triangle', after: 'forecast', when: () => aiming() && $('#fc-triangle').dataset.state !== 'none', done: () => ui.mode === 'busy', mark: '#fc-triangle' },
+    { id: 'fate', after: 'forecast', when: () => aiming() && fateReady(), done: () => ui.fate || ui.mode === 'busy', mark: '#fc-fate' },
+    { id: 'danger', when: () => inPlay() && b.turn >= 2 && ui.mode === 'idle', hold: inPlay, done: () => ui.danger || ui.mode === 'busy', mark: '#btn-danger' },
+    { id: 'terrain', after: 'select', when: () => inPlay() && b.turn >= 2 && (ui.mode === 'idle' || ui.mode === 'move') && terrainBonus(), hold: inPlay, done: () => ['command', 'target', 'busy'].includes(ui.mode), mark: '.terrain-card' },
+  ];
+  const tip = { current: null, quiet: '', open: false }; // open: spelaren har fällt ut en ihopfälld ruta
+  const tipsOn = () => ctx.settings().tips !== false;
+  const tipSeen = (id) => (ctx.settings().tipsSeen || []).includes(id);
+  const tipModeKey = () => `${b.phase}:${ui.mode}:${ui.target ?? ''}`;
+
+  function markTipSeen(id) {
+    if (tipSeen(id)) return;
+    ctx.updateSetting('tipsSeen', [...(ctx.settings().tipsSeen || []), id]); // ny lista: ångra i inställningarna fungerar
+  }
+
+  function showTip(next) {
+    const box = $('#battle-tip');
+    document.querySelectorAll('.is-tip-mark').forEach((el) => el.classList.remove('is-tip-mark'));
+    if (!next) { box.hidden = true; tip.current = null; return; }
+    if (tip.current !== next) {
+      tip.current = next;
+      tip.open = false;
+      $('#battle-tip-text').textContent = t(`battle.tips.text.${next.id}`);
+      box.hidden = false;
+      announce(`${t('battle.tips.title')}: ${t(`battle.tips.text.${next.id}`)}`);
+    }
+    if (next.mark) $(next.mark)?.classList.add('is-tip-mark');
+  }
+
+  /** Välj vilket tips som ska stå just nu. Körs i render(), innan rutorna placeras. */
+  function updateTips() {
+    if (!b || !tipsOn() || ui.mode === 'over' || $('#screen-battle').hidden) { showTip(null); return; }
+    const cur = tip.current;
+    if (cur && cur.done()) { markTipSeen(cur.id); tip.current = null; }
+    if (tip.current && (tip.current.hold || tip.current.when)()) { showTip(tip.current); return; }
+    // Efter Uppfattat kommer nästa tips först när spelaren har gjort något
+    if (tip.quiet && tip.quiet === tipModeKey()) { showTip(null); return; }
+    tip.quiet = '';
+    const next = TIPS.find((x) => !tipSeen(x.id) && (!x.after || tipSeen(x.after)) && x.when());
+    showTip(next || null);
+  }
+
+  function dismissTip() {
+    if (!tip.current) return;
+    markTipSeen(tip.current.id);
+    tip.quiet = tipModeKey();
+    audio.play('click');
+    showTip(null);
+    positionFloats();
+  }
+
+  function tipsOff() {
+    ctx.updateSetting('tips', false);
+    audio.play('cancel');
+    showTip(null);
+    announce(t('battle.tips.offSaid'));
+    positionFloats();
+  }
+
   /* ---------- Rutnätet (tillgänglighet) ---------- */
   function buildGrid() {
     const grid = $('#battle-grid');
@@ -191,7 +271,14 @@
       box.classList.remove('is-over-hud');
       fc.style.width = '';
       box.style.width = '';
-      $('#screen-battle').style.setProperty('--sheet-h', `${box.hidden ? 0 : box.offsetHeight}px`);
+      const tipEl = $('#battle-tip');
+      Object.assign(tipEl.style, { left: '', top: '', width: '' });
+      const sheetH = box.hidden ? 0 : box.offsetHeight;
+      // Tipset ovanför arket: fälls ihop om de tillsammans skulle täcka mer än 60 % av skärmen
+      tipEl.removeAttribute('data-folded');
+      if (!tipEl.hidden && !tip.open && sheetH + tipEl.offsetHeight > window.innerHeight * 0.6) tipEl.setAttribute('data-folded', '');
+      $('#screen-battle').style.setProperty('--sheet-h', `${sheetH}px`);
+      $('#screen-battle').style.setProperty('--tip-h', `${tipEl.hidden ? 0 : tipEl.offsetHeight + 8}px`);
       return;
     }
     const s = sel();
@@ -288,6 +375,44 @@
       box.style.left = `${res.menu.left}px`;
       box.style.top = `${Math.max(6, res.menu.top)}px`;
     }
+    placeTip({ W, H, minLeft, hits, fighters });
+  }
+
+  /**
+   * Tipsrutan läggs i ett hörn av kartans yta (höger om vänsterspalten, ovanför
+   * knappraden) där den inte skymmer prognosen, ordermenyn eller striden. Går
+   * inget hörn helt fritt fälls rutan ihop till en rad ("Visa tipset"), så att den
+   * aldrig skymmer prognosen eller menyn. Har spelaren fällt ut den själv får den
+   * ligga över dem.
+   */
+  function placeTip({ W, H, minLeft, hits, fighters }) {
+    const el = $('#battle-tip');
+    if (el.hidden) return;
+    el.removeAttribute('data-folded');
+    const bar = $('.battle__bar');
+    const bottom = H - (bar.offsetHeight || 0) - 16;
+    const rect = (el2) => (el2.hidden ? null : { left: el2.offsetLeft, right: el2.offsetLeft + el2.offsetWidth, top: el2.offsetTop, bottom: el2.offsetTop + el2.offsetHeight });
+    const panels = [rect($('#forecast')), rect($('#battle-actions'))].filter(Boolean);
+    const s = sel();
+    const units = [...fighters, ...(s ? [view.tileRect(s.x, s.y)].map((r) => ({ left: r.x, right: r.x + r.width, top: r.y - 14, bottom: r.y + r.height })) : [])];
+    const spotsFor = (w, h) => {
+      const list = [];
+      for (const top of [8, Math.max(8, bottom - h)]) for (const left of [W - w - 12, minLeft + 6]) list.push({ left, top, right: left + w, bottom: top + h });
+      return list;
+    };
+    const clearOf = (r) => !panels.some((p) => hits(r, p));
+    const find = (list) => list.find((r) => clearOf(r) && !units.some((u) => hits(r, u))) || list.find(clearOf);
+    el.style.width = `${Math.max(200, Math.min(340, W - minLeft - 16))}px`;
+    let spots = spotsFor(el.offsetWidth, el.offsetHeight);
+    let pick = find(spots);
+    if (!pick && !tip.open) {
+      el.setAttribute('data-folded', '');
+      spots = spotsFor(el.offsetWidth, el.offsetHeight);
+      pick = find(spots);
+    }
+    pick = pick || spots[0];
+    el.style.left = `${pick.left}px`;
+    el.style.top = `${pick.top}px`;
   }
 
   const cellAt = (x, y) => cells[y * b.w + x];
@@ -506,6 +631,7 @@
     renderTurnOrder();
     renderActions();
     renderForecast();
+    updateTips();
     updateCells(o);
     $('#btn-danger').setAttribute('aria-pressed', String(ui.danger));
     const playerTurn = b.phase === 'player' && !busy && ui.mode !== 'over';
@@ -1956,6 +2082,14 @@
     $('#btn-next-unit').addEventListener('click', nextUnit);
     $('#btn-end-turn').addEventListener('click', confirmEndTurn);
     $('#btn-battle-menu').addEventListener('click', openMenu);
+    $('#battle-tip-ok').addEventListener('click', dismissTip);
+    $('#battle-tip-off').addEventListener('click', tipsOff);
+    $('#battle-tip-expand').addEventListener('click', () => {
+      tip.open = true;
+      audio.play('click');
+      positionFloats();
+      $('#battle-tip-ok').focus({ preventScroll: true });
+    });
     $('#turn-order').addEventListener('click', (e) => {
       const btn = e.target.closest('[data-bid]');
       if (!btn || busy) return;
@@ -2035,8 +2169,7 @@
     }
     if (b.phase === 'prep') {
       // Ingen förberedelse behövs om bara en hjälte kan vara med
-      const solo = def.deploy.max <= 1 || B.deployable(game).length <= 1;
-      if (solo) { await startFromPrep(); return; }
+      if (soloDeploy()) { await startFromPrep(); return; }
       announce(t('battle.prep.intro', { max: def.deploy.max }));
       focusCursor();
       return;
@@ -2051,6 +2184,7 @@
     busy = false;
     view?.stop();
     for (const id of ['#fate-overlay', '#phase-splash']) $(id).hidden = true;
+    showTip(null);
   }
 
   /** Inställningar som påverkar kartan (minskad rörelse, mönster, kontrast). */

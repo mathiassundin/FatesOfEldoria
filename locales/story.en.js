@@ -50,8 +50,7 @@ Object.assign(window.FOE.locales.en, {
         { "who": "gm", "text": "The road to Alderford winds through quiet farmland. Too quiet. A lone knight in dented armour rides along it, humming a marching song slightly out of tune." },
         { "who": "aldric", "text": "Sir Aldric of the Oakhaven Adventurers' Guild, on a mission! …Well. I'm delivering a letter. But it's a very important letter." },
         { "who": "bandit", "text": "Look, lads! A tin can on horseback. That armour's worth ten silver at least – once we scrape the rust off." },
-        { "who": "aldric", "text": "Rust? That is patina! Noble, historic patina!" },
-        { "who": "gm", "text": "A tip from me: select Aldric and click a blue tile to move him. Red tiles show what he can attack. Swords beat axes, so the bandits can barely scratch him – but watch out for the lances." }
+        { "who": "aldric", "text": "Rust? That is patina! Noble, historic patina!" }
       ],
       "p1_rowan": [
         { "who": "gm", "text": "An arrow whistles out of the forest to the north and buries itself in a tree, a finger's breadth from a bandit's ear." },

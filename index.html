@@ -353,6 +353,20 @@
           </div>
         </section>
 
+        <!-- Spelledarens tips (onboarding): visas en gång var när något blir aktuellt och blockerar inte spelet -->
+        <aside class="hud-panel battle-tip" id="battle-tip" aria-labelledby="battle-tip-title" hidden>
+          <canvas class="gm-note__sprite battle-tip__sprite" id="battle-tip-sprite" width="16" height="16" aria-hidden="true"></canvas>
+          <div class="battle-tip__body">
+            <h4 class="battle-tip__title" id="battle-tip-title" data-i18n="battle.tips.title">Spelledarens tips</h4>
+            <button type="button" class="hud-btn battle-tip__expand" id="battle-tip-expand" aria-controls="battle-tip-text" data-i18n="battle.tips.expand">Visa tipset</button>
+            <p class="battle-tip__text" id="battle-tip-text"></p>
+            <div class="battle-tip__actions">
+              <button type="button" class="hud-btn battle-tip__ok" id="battle-tip-ok" data-i18n="battle.tips.ok">Uppfattat</button>
+              <button type="button" class="battle-tip__off" id="battle-tip-off" data-i18n="battle.tips.off">Jag kan det här – stäng av tipsen</button>
+            </div>
+          </div>
+        </aside>
+
         <!-- Vänsterspalten (konceptbild 5 och 15) -->
         <div class="battle__hud" id="battle-hud">
           <header class="battle__top">
@@ -516,6 +530,14 @@
 
           <!-- Spelguide (förhandsvisning; hela guiden byggs i steg 9) -->
           <section id="spanel-guide" class="settings__panel" role="tabpanel" aria-labelledby="stab-guide" tabindex="0" hidden>
+            <div class="setting-row">
+              <span class="setting-row__name" id="lbl-tips" data-i18n="settings.tips">Spelledarens tips i striden</span>
+              <label class="onoff"><input type="checkbox" role="switch" name="tips" aria-labelledby="lbl-tips"><span class="onoff__on" aria-hidden="true" data-i18n="settings.on">PÅ</span><span class="onoff__off" aria-hidden="true" data-i18n="settings.off">AV</span></label>
+            </div>
+            <div class="setting-row">
+              <span class="setting-row__name" id="lbl-tips-reset" data-i18n="settings.tipsResetLabel">Visa alla tips igen</span>
+              <button type="button" class="btn btn--small" data-action="reset-tips" aria-describedby="lbl-tips-reset" data-i18n="settings.tipsReset">Visa igen</button>
+            </div>
             <div class="card card--parchment guide-card">
               <h3 class="card__title" data-i18n="guide.heading">Spelguide</h3>
               <div class="triangle" aria-hidden="true">
@@ -536,6 +558,8 @@
               <p data-i18n="guide.travelText"></p>
               <h4 data-i18n="guide.levelTitle">Nivåer och klassbyte</h4>
               <p data-i18n="guide.levelText"></p>
+              <h4 data-i18n="guide.tipsTitle">Spelledarens tips</h4>
+              <ul class="guide-tips" id="guide-tips" role="list"></ul>
               <p class="hint" data-i18n="guide.more"></p>
             </div>
           </section>

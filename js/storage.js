@@ -39,6 +39,8 @@
     highContrast: false,
     colorblindPatterns: false,
     reduceMotion: 'system',    // 'system' | 'on' | 'off'
+    tips: true,                // spelledarens tips i striden (onboarding)
+    tipsSeen: Object.freeze([]), // id:n för tips som redan visats; byts alltid ut, ändras aldrig på plats
   });
 
   function storageAvailable() {
@@ -92,7 +94,10 @@
     };
     const oneOf = (k, allowed) => { if (allowed.includes(input[k])) out[k] = input[k]; };
 
-    ['sfxEnabled', 'bgmEnabled', 'voiceEnabled', 'diceSoundEnabled', 'muted', 'highContrast', 'colorblindPatterns'].forEach(bool);
+    ['sfxEnabled', 'bgmEnabled', 'voiceEnabled', 'diceSoundEnabled', 'muted', 'highContrast', 'colorblindPatterns', 'tips'].forEach(bool);
+    if (Array.isArray(input.tipsSeen)) {
+      out.tipsSeen = [...new Set(input.tipsSeen.filter((id) => typeof id === 'string' && id.length <= 32))].slice(0, 64);
+    }
     ['sfxVolume', 'bgmVolume'].forEach(vol);
     oneOf('animationSpeed', ['normal', 'fast', 'skip']);
     oneOf('reduceMotion', ['system', 'on', 'off']);
