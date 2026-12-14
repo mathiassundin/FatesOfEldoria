@@ -202,6 +202,23 @@
   border-top: 2px solid var(--gold-deep);
 }
 
+/* Samma skyddsnät för inledningens kort och dialogscenens ruta: blir texten
+   högre än fönstret scrollar kortet, och Nästa/Fortsätt står kvar längst ned
+   (fokus på knappen scrollar då inte bort rubriken). */
+.intro__card { --story-pb: 16px; }
+.scene__inner { --story-pb: 14px; }
+.intro__card[data-scrolls], .scene__inner[data-scrolls] { scroll-padding-bottom: calc(var(--dlg-footer-h, 0px) + 8px); }
+.intro__card[data-scrolls] .intro__footer,
+.scene__inner[data-scrolls] .scene__footer {
+  position: sticky; bottom: calc(-1 * var(--story-pb)); z-index: 1;
+  margin-bottom: calc(-1 * var(--story-pb));
+  padding: 8px 0 var(--story-pb);
+  background: var(--card-solid);
+  border-top: 2px solid var(--card-border);
+}
+:root[data-contrast="high"] .intro__card[data-scrolls] .intro__footer,
+:root[data-contrast="high"] .scene__inner[data-scrolls] .scene__footer { background: #000; border-top-color: #fff; }
+
 /* Nytt äventyr på en smal mobil: Avbryt och Starta står kvar på en rad. Avbryt
    tar sin egen bredd och Starta resten; en lång text ("Start the adventure")
    bryts inuti knappen i stället för att knappraden blir dubbelt så hög */

@@ -36,6 +36,7 @@
       stage.setScene(page.scene, { fit: 'cover' });
       $('#intro-title').textContent = page.title;
       $('#intro-text').textContent = page.text;
+      $('.intro__card').scrollTop = 0; // ny sida börjar överst om kortet scrollar (låga fönster)
       $('#intro-progress').textContent = t('storyIntro.progress', { n: i + 1, total: pages.length });
       $('#intro-back').hidden = i === 0;
       $('#intro-skip').hidden = last;
@@ -54,7 +55,7 @@
         i = n;
         audio?.play?.('click');
         show();
-        $('#intro-next').focus();
+        $('#intro-next').focus({ preventScroll: true });
       };
       const next = () => go(1);
       const back = () => go(-1);
@@ -80,7 +81,9 @@
       dialog.addEventListener('keydown', onKey);
       show();
       dialog.showModal();
-      $('#intro-next').focus();
+      // Nästa står i den fasta knappraden om kortet scrollar: fokus utan att scrolla bort rubriken
+      $('#intro-next').focus({ preventScroll: true });
+      $('.intro__card').scrollTop = 0;
     });
   }
 

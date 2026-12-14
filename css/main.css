@@ -1498,6 +1498,9 @@ button.scene-sprite:focus-visible { outline: none; }
   bottom: clamp(12px, 4vh, 40px);
   transform: translateX(-50%);
   width: min(860px, calc(100vw - 24px));
+  /* skyddsnät i låga fönster: kortet sitter mot nederkanten i en dialog utan scroll, så det får aldrig bli högre än fönstret */
+  max-height: calc(100dvh - 2 * clamp(12px, 4vh, 40px));
+  overflow-y: auto;
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 14px;

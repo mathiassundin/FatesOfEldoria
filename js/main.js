@@ -14,7 +14,7 @@ const { audio } = FOE;
 const { TitleScene, GameMasterPortrait, drawItemIcon } = FOE.renderer;
 const { rollDie, travelOutcome, animateD20 } = FOE.dice;
 
-const APP_VERSION = '0.3.24';
+const APP_VERSION = '0.3.25';
 const isHosted = location.protocol === 'http:' || location.protocol === 'https:';
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -112,7 +112,9 @@ function confirmDialog(message) {
   $('#confirm-message').textContent = message;
   dialog.returnValue = '';
   dialog.showModal();
-  dialog.querySelector('button[value="no"]').focus();
+  // Nej står i den fasta knappraden om texten scrollar: fokus utan att scrolla bort början
+  dialog.querySelector('button[value="no"]').focus({ preventScroll: true });
+  dialog.querySelector('.dialog__inner').scrollTop = 0;
   return new Promise((resolve) => {
     dialog.addEventListener('close', () => resolve(dialog.returnValue === 'yes'), { once: true });
   });
@@ -935,18 +937,22 @@ function bindLifecycle() {
  * står knappraden kvar längst ned (responsive.css). Mäts i stället för en fast
  * brytpunkt, så att det gäller i alla fönsterstorlekar och för alla dialoger.
  * Dialogens egen höjd ändras när fönstret gör det, barnens när innehållet byts.
+ * Inledningens kort och dialogscenens ruta har samma skyddsnät (de har aldrig
+ * gjort det i testade storlekar, men kan vid hög zoom eller längre texter).
  */
+const SCROLL_BOXES = '.dialog__inner, .intro__card, .scene__inner';
+const SCROLL_FOOTERS = ':scope > .dialog__footer, .intro__footer, .scene__footer';
 function bindDialogScroll() {
   const mark = (inner) => {
     inner.toggleAttribute('data-scrolls', inner.scrollHeight > inner.clientHeight + 1);
     // knapparnas höjd: det som scrollas fram eller får fokus ska inte hamna bakom dem
-    const footer = inner.querySelector(':scope > .dialog__footer');
+    const footer = inner.querySelector(SCROLL_FOOTERS);
     if (footer) inner.style.setProperty('--dlg-footer-h', `${footer.offsetHeight}px`);
   };
   const ro = new ResizeObserver((entries) => {
-    new Set(entries.map((e) => e.target.closest('.dialog__inner'))).forEach((inner) => inner && mark(inner));
+    new Set(entries.map((e) => e.target.closest(SCROLL_BOXES))).forEach((inner) => inner && mark(inner));
   });
-  document.querySelectorAll('.dialog__inner').forEach((inner) => {
+  document.querySelectorAll(SCROLL_BOXES).forEach((inner) => {
     ro.observe(inner);
     [...inner.children].forEach((child) => ro.observe(child));
   });

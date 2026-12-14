@@ -466,6 +466,9 @@ body[data-screen="battle"] .topbar {
 .scene::backdrop { background: rgb(12 6 4 / 0.55); }
 .scene__inner {
   position: relative;
+  /* skyddsnät i låga fönster: rutan scrollar hellre än växer ut ur fönstret */
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 14px;
@@ -595,6 +598,7 @@ body[data-screen="battle"] .topbar {
 .result__list:empty { display: none; }
 .battle-menu__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .battle-menu__list .btn { width: 100%; }
+@media (max-height: 400px) { .battle-menu__list { gap: 6px; } }
 
 /* ---------- Högkontrast ---------- */
 :root[data-contrast="high"] .screen--battle { --hud-bg: #000; --hud-line: #fff; --hud-muted: #e6e6e6; --hud-gold: #ffe14d; }

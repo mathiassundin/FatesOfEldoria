@@ -1634,6 +1634,7 @@
       drawSpeaker($('#scene-portrait'), line.who);
       $('#scene-speaker').textContent = speakerName(line.who);
       $('#scene-text').textContent = line.text;
+      dialog.querySelector('.scene__inner').scrollTop = 0; // ny replik börjar överst om rutan scrollar
       $('#scene-progress').textContent = t('battle.scene.progress', { n: i + 1, total: lines.length });
       audio.speak(line.text, { pitch: line.who === 'gm' ? 0.8 : D.ROSTER_BY_ID[line.who] ? 1.1 : 0.9 });
     };
@@ -1643,7 +1644,7 @@
         if (i >= lines.length) { close(); return; }
         audio.play('click');
         show();
-        $('#scene-next').focus();
+        $('#scene-next').focus({ preventScroll: true });
       };
       const close = () => {
         $('#scene-next').removeEventListener('click', next);
@@ -1659,7 +1660,9 @@
       dialog.addEventListener('cancel', onCancel);
       show();
       dialog.showModal();
-      $('#scene-next').focus();
+      // Fortsätt står i den fasta knappraden om rutan scrollar: fokus utan att scrolla bort talaren
+      $('#scene-next').focus({ preventScroll: true });
+      dialog.querySelector('.scene__inner').scrollTop = 0;
     });
   }
 
@@ -1844,7 +1847,9 @@
     }
     dialog.addEventListener('cancel', (e) => e.preventDefault(), { once: true });
     dialog.showModal();
-    first.focus();
+    // knappen står i den fasta knappraden om dialogen scrollar: rubriken och XP:n ska synas först
+    first.focus({ preventScroll: true });
+    dialog.querySelector('.dialog__inner').scrollTop = 0;
     const token = ++xpToken;
     if (cards.length) animateXp(cards, xpEntries, () => dialog.open && token === xpToken);
     announce(`${t(`battle.result.${res.type}`)}. ${$('#result-text').textContent} ${lines.join('. ')} ${xpSummaryText(xpEntries)}`);
