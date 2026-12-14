@@ -40,7 +40,8 @@ window.FOE.locales.sv = {
     "prologueNext": "Prologen är inte klar än! Tryck på \"Fortsätt prologen\" när truppen är redo.",
     "prologueDone": "Bra kämpat! Prologen är slut och truppen är samlad i Oakhaven.",
     "partyFromMap": "Truppen slår läger en stund. Byt utrustning och gå sedan tillbaka till kartan.",
-    "prep": "Förrådskistan står öppen. Dela ut drycker och vapen och gå sedan tillbaka till förberedelserna."
+    "prep": "Förrådskistan står öppen. Dela ut drycker och vapen och gå sedan tillbaka till förberedelserna.",
+    "partyFromTown": "Truppen samlas i gillet. Byt utrustning och gå sedan tillbaka ut i staden."
   },
   "dice": {
     "rollD20": "Slå D20",
@@ -173,7 +174,11 @@ window.FOE.locales.sv = {
   "slots": {
     "weapon": "Vapen",
     "shield": "Sköld/Fokus",
+    "helmet": "Hjälm",
     "armor": "Rustning",
+    "pants": "Byxor",
+    "gloves": "Handskar",
+    "boots": "Skor",
     "ring": "Ring",
     "necklace": "Halsband",
     "consumable": "Förbrukningsplats {n}"
@@ -214,7 +219,8 @@ window.FOE.locales.sv = {
     "heal": "Helar {value} HP",
     "effective": "3x mot flygande",
     "quantity": "×{qty}",
-    "bonus": "{sign}{value} {stat}"
+    "bonus": "{sign}{value} {stat}",
+    "heavy": "Tung"
   },
   "settings": {
     "open": "Öppna inställningar",
@@ -573,7 +579,8 @@ window.FOE.locales.sv = {
         "fort": "Fortet helar {name}: +{amount} HP.",
         "tile": "{name} helas: +{amount} HP.",
         "skill": "{from} helar {name}: +{amount} HP.",
-        "drain": "{name} suger åt sig {amount} HP."
+        "drain": "{name} suger åt sig {amount} HP.",
+        "regen": "{name} läks av drycken: +{amount} HP ({hp})."
       },
       "item": "{name} använder {item}.",
       "defeated": "{name} är besegrad.",
@@ -959,7 +966,7 @@ window.FOE.locales.sv = {
       "retreat": "Truppen drar sig tillbaka till {place} för att slicka såren.",
       "retreatLost": "Truppen flyr tillbaka till {place} och tappar {gold} G i flykten.",
       "interrupted": "Resan avbröts. Truppen står kvar vid {place}.",
-      "oakhaven": "Oakhavens portar står öppna, men gillet, smedjan, marknaden och tavernan flyttar fortfarande in. Snart!",
+      "leftTown": "Truppen lämnar Oakhaven. Vart bär det av?",
       "town": "{name} hälsar er välkomna, men stadens dörrar öppnar sig längre fram i äventyret.",
       "trade": "Handlarna packar fortfarande upp. Kom tillbaka när marknaderna öppnat.",
       "sealed": "Ingången till {name} är förseglad med runor som inte vill släppa in er. Än.",
@@ -984,6 +991,209 @@ window.FOE.locales.sv = {
         "materials": "Smeden kommer att älska det här. Spara det till senare.",
         "shortcut": "En genväg! Kartan var visst fel. Igen.",
         "jackpot": "Kista OCH genväg. Tärningarna älskar er i kväll."
+      }
+    }
+  },
+  "town": {
+    "squareLabel": "Oakhavens torg",
+    "tabsLabel": "Byggnadens delar",
+    "filterLabel": "Visa",
+    "buildings": {
+      "guild": "Gillet",
+      "forge": "Smedjan",
+      "market": "Marknaden",
+      "tavern": "Tavernan"
+    },
+    "buildingDesc": {
+      "guild": "Uppdragstavlan, rykten, truppen och förrådskistan. Här kan truppen också övernatta.",
+      "forge": "Smid vapen och smycken, uppgradera vapen till +5 och laga slitna vapen.",
+      "market": "Köp och sälj. Apoteket brygger drycker av bär och örter.",
+      "tavern": "Drycker inför nästa strid, rykten och hjältar att hyra."
+    },
+    "leave": "Lämna Oakhaven",
+    "toSquare": "Till torget",
+    "party": "Truppen",
+    "buy": "Köp",
+    "sell": "Sälj",
+    "sellAll": "Sälj alla",
+    "owned": "Har {n}",
+    "usableBy": "Passar {names}",
+    "usableByNone": "Ingen i truppen kan bära den",
+    "matNeed": "{name} {have}/{need}",
+    "buffChip": "Nästa strid: {name}",
+    "tabs": {
+      "craft": "Smida",
+      "upgrade": "Uppgradera",
+      "repair": "Laga",
+      "buy": "Köp",
+      "sell": "Sälj",
+      "apothecary": "Apotek",
+      "recipes": "Receptbok",
+      "bar": "Baren",
+      "recruit": "Rekrytering"
+    },
+    "filters": {
+      "weapons": "Vapen",
+      "gear": "Utrustning",
+      "consumables": "Förbrukning",
+      "materials": "Material",
+      "jewelry": "Smycken"
+    },
+    "reasons": {
+      "gold": "Det saknas {gold}.",
+      "materials": "Det saknas material.",
+      "convoyFull": "Förrådskistan är full.",
+      "stackFull": "Ni har redan så många som får plats.",
+      "missing": "Föremålet finns inte längre.",
+      "noSale": "Det här köper ingen handlare.",
+      "maxed": "Vapnet är redan +5.",
+      "notWorn": "Vapnet är inte slitet.",
+      "brewCount": "Blanda två eller tre ingredienser.",
+      "noRecipe": "Det blir ingen dryck av den blandningen.",
+      "alreadyActive": "Den drycken gäller redan inför nästa strid.",
+      "noRumors": "Bartendern har inga nya rykten just nu.",
+      "hired": "Redan med i gillet.",
+      "notHere": "Hjälten finns inte i tavernan i dag.",
+      "unknown": "Det går inte."
+    },
+    "forge": {
+      "craft": "Smid",
+      "materials": "Materialförråd",
+      "noMaterials": "Inga material ännu. De hittas i kistor, på vägarna och i dungeons, och marknaden säljer malm och kristaller.",
+      "noRecipes": "Inga recept i den här gruppen.",
+      "crafted": "Klang, klang! {item} ligger i förrådskistan.",
+      "upgrade": "Uppgradera",
+      "upgradeHelp": "Varje nivå ger +1 Mt och +5 % Crit. Från +4 krävs Månsilver, eller en diamant per nivå.",
+      "gain": "+{plus}: Mt {mt}→{mt2}, Crit {crit}→{crit2}",
+      "diamondUsed": "en diamant i stället för Månsilver",
+      "maxed": "+5 (max)",
+      "owner": "Bärs av {name}",
+      "inConvoy": "I förrådskistan",
+      "noWeapons": "Truppen har inga vapen att uppgradera.",
+      "upgraded": "{item} är nu +{plus}. Smeden torkar svetten ur pannan.",
+      "upgradedDiamond": "{item} är nu +{plus}. Diamanten smälte in i stålet.",
+      "repair": "Laga",
+      "durability": "Hållbarhet {uses}/{max}",
+      "noWorn": "Alla vapen är hela. Smeden ser nästan besviken ut.",
+      "repaired": "{item} är som ny igen ({gold})."
+    },
+    "market": {
+      "bought": "{item} köpt för {gold}.",
+      "sold": "{item} ×{qty} såld för {gold}.",
+      "sellHelp": "Handlarna betalar halva priset, och för slitna vapen ännu mindre. Ädelstenar betalas fullt. Det som en hjälte bär säljs inte.",
+      "each": "{gold}/st",
+      "fullPrice": "Fullt pris",
+      "nothingToSell": "Förrådskistan är tom, och det finns inga material att sälja."
+    },
+    "apothecary": {
+      "brewTitle": "Brygd",
+      "help": "Välj två eller tre ingredienser. Kända blandningar står i receptboken. En okänd blandning kostar ingenting om den inte blir något.",
+      "slotsLabel": "Ingredienser i grytan",
+      "emptySlot": "Tom plats {n}",
+      "removeIngredient": "Ta bort {name}",
+      "ingredients": "Ingredienser",
+      "add": "Lägg i {name}",
+      "noneLeft": "Inga {name} kvar.",
+      "full": "Grytan rymmer tre ingredienser.",
+      "pickTwo": "Välj minst två ingredienser.",
+      "becomes": "Blir: {item} (avgift {gold}).",
+      "unknownMix": "Okänd blandning. Prova och se!",
+      "brew": "Brygg",
+      "clear": "Töm",
+      "fizzle": "{list} … det puttrar, luktar sjöbotten och blir ingenting. Ingredienserna är kvar.",
+      "brewed": "{item} är klar och ligger i förrådskistan.",
+      "brewedNew": "Ett nytt recept! {item} skrivs in i receptboken och ligger i förrådskistan.",
+      "shopTitle": "Apotekets hyllor"
+    },
+    "recipes": {
+      "title": "Kända recept",
+      "help": "Varje blandning ger en bestämd dryck. Tre ingredienser blir starka drycker, som bara apoteket kan brygga. Okända recept visas med frågetecken tills ni provat dem.",
+      "count": "{n} / {max}",
+      "unknown": "Okänt recept",
+      "unknownSub": "{mix} ({n} ingredienser)"
+    },
+    "drinks": {
+      "ale": {
+        "name": "En bägare öl",
+        "effect": "Ödets Tärning blir kritisk på 18–20 i nästa strid."
+      },
+      "brewer": {
+        "name": "Bryggarens special",
+        "effect": "+2 HP och +1 STR i nästa strid."
+      },
+      "mead": {
+        "name": "Dvärgmjöd",
+        "effect": "+1 laddning av Ödets Tärning, men −5 Avoid i nästa strid."
+      },
+      "rumor": {
+        "name": "Fråga om rykten",
+        "effect": "Bartendern berättar vad som sägs på vägarna."
+      }
+    },
+    "bar": {
+      "order": "Beställ",
+      "ask": "Fråga",
+      "help": "En dryck gäller hela truppen i nästa strid. Bara en dryck åt gången.",
+      "current": "Inför nästa strid: {name}. En ny dryck ersätter den.",
+      "activeNow": "gäller nästa strid",
+      "ordered": "{name} på bordet! Det gäller hela truppen i nästa strid.",
+      "orderedReplace": "{name} i stället för {old}. Det gäller hela truppen i nästa strid."
+    },
+    "recruit": {
+      "today": "I tavernan dag {day}",
+      "help": "Ett nytt sällskap sitter i tavernan varje dygn. Rekryter går in i truppen om det finns plats, annars väntar de i reserven.",
+      "hire": "Rekrytera ({gold})",
+      "hired": "Med i gillet",
+      "rarity": {
+        "bronze": "Brons",
+        "silver": "Silver",
+        "gold": "Guld"
+      },
+      "intro": "{name}, {epithet} ({cls}), letar efter ett gille att slåss för.",
+      "joined": "{name} skakar hand och ansluter till truppen ({gold}).",
+      "joinedReserve": "{name} ansluter till gillet ({gold}). Den aktiva truppen är full, så {name} väntar i reserven."
+    },
+    "guild": {
+      "questTitle": "Uppdragstavlan",
+      "mainQuest": "De fem sigillen:",
+      "mainQuestText": "Prologen är klar. Spelledaren skriver fortfarande nästa kapitel. Under tiden kan truppen resa, samla material och bli starkare.",
+      "rumorsTitle": "Rykten ni hört",
+      "noRumors": "Inga rykten ännu. Fråga bartendern i tavernan.",
+      "servicesTitle": "Gillet",
+      "restHelp": "Övernatta i gillet: truppen vilar upp sig, ett nytt dygn gryr och tavernan får nya gäster.",
+      "rest": "Övernatta till gryningen",
+      "rested": "Truppen sover gott i gillets sovsal. Dag {day} gryr, och vädret är {weather}.",
+      "partyHelp": "Byt utrustning och hantera förrådskistan.",
+      "openParty": "Truppen och förrådskistan"
+    },
+    "rumors": {
+      "irondeep": "\"Gruvarbetarna säger att Irondeep Caves är fulla av järnmalm. Och av banditer som gömmer sig för kylan.\"",
+      "gems": "\"Ädelstenar köps alltid för fullt pris på marknaden. Diamanter, rubiner, safirer, smaragder: allt glittrar i handlarnas ögon.\"",
+      "berries": "\"Apotekaren säger att två Hjärtbär blir en läkedryck. Men vad händer om man blandar i ett Daggbär?\"",
+      "night": "\"Den som reser på natten slår sämre på resetärningen. Men tjuvar ser bättre i mörkret, sägs det.\"",
+      "frostfall": "\"Bortom bergen ligger Frostfall Ruins. Ingen som gått dit under nivå 10 har kommit tillbaka och skrutit om det.\"",
+      "smith": "\"Smeden kan ta ett vapen hela vägen till +5. Från +4 krävs Månsilver, men en diamant duger också.\"",
+      "duskvault": "\"Långt bort i The Ashen Wastes ligger Duskvault. Bara för de allra modigaste, nivå 16 och uppåt.\"",
+      "traders": "\"Handelsplatserna längs vägarna öppnar när karavanerna kommer tillbaka. Det dröjer, men de kommer.\"",
+      "seals": "\"De gamla talar om fem sigill som håller något stort och hungrigt instängt. Ett av dem ska ha spruckit.\""
+    },
+    "gm": {
+      "welcome": [
+        "Välkomna till Oakhaven! Smedjan, marknaden, tavernan och gillet. Välj en byggnad.",
+        "Oakhaven, ljuva Oakhaven. Pip, lämna marknadsstånden i fred.",
+        "Hemma igen! Smeden har redan tänt ässjan."
+      ],
+      "square": "Tillbaka på torget. Vart härnäst?",
+      "enter": {
+        "forge": "Smedjan! Smid nytt, uppgradera till +5 eller laga det som slitits.",
+        "market": "Marknaden. Köp, sälj, och prova apotekets grytor.",
+        "tavern": "Tavernan! Drycker inför nästa strid, rykten och nya ansikten.",
+        "guild": "Gillet. Uppdragstavlan, rykten och sängar för trötta hjältar."
+      },
+      "tab": {
+        "recipes": "Receptboken. Frågetecknen väntar på att någon ska våga prova.",
+        "apothecary": "Apoteket. Lägg två eller tre ingredienser i grytan och se vad som händer.",
+        "recruit": "Klicka på en hjälte i tavernan eller i listan för att se vad hen går för."
       }
     }
   },

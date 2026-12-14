@@ -10,7 +10,13 @@
  *         Fjärrbesvärjelser (farCast) når 1–5 rutor men är svagare och dyrare.
  *         Magi (anima/light/dark) använder MAG i stället för STR.
  *         Stavar: heal (HP), rangeMagHalf (räckvidd = MAG/2), effect.
- * Utrustning: bonus {stat: värde}, plus valfria specialeffekter.
+ * Utrustning: bonus {stat: värde}, derived {hit|avoid|crit: värde} (handskar och
+ *         skor, steg 5), plus valfria specialeffekter. heavy = bara närstridsklasser.
+ *
+ * Bilder (designbeslut 3.4): en bild per grundtyp i assets/items/<icon>.png.
+ * icon och tint räknas fram nedan (iconOf/tintOf) men kan anges per föremål.
+ * tint är ett namn (iron, steel, silver, moonsilver, gold, bronze, leather,
+ * elementen …) som renderer.js översätter till en färg.
  */
 (function (FOE) {
   'use strict';
@@ -42,16 +48,16 @@
   const ST = (rank, uses, price, extra) => ({ category: 'weapon', type: 'staff', rank, mt: 0, hit: 100, crit: 0, uses, price, range: [1, 1], ...extra });
   const GEAR = (category, price, bonus, extra = {}) => ({ category, price, bonus, ...extra });
   const USE = (price, extra) => ({ category: 'consumable', price, stack: 99, ...extra });
-  const MAT = (price) => ({ category: 'material', price, stack: 999 });
+  const MAT = (price, extra = {}) => ({ category: 'material', price, stack: 999, ...extra });
 
   const ITEMS = {
     /* ----- Svärd ----- */
-    rusty_sword:   W('sword', 'E', 4, 85, 0, 50, 200), // Aldrics startvapen: svagt men tåligt, ska räcka genom prologen
+    rusty_sword:   W('sword', 'E', 4, 85, 0, 50, 200, { tint: 'rust' }), // Aldrics startvapen: svagt men tåligt, ska räcka genom prologen
     iron_sword:    W('sword', 'E', 5, 90, 0, 46, 460),
     steel_sword:   W('sword', 'D', 8, 75, 0, 30, 600),
-    killing_edge:  W('sword', 'C', 8, 80, 30, 20, 1300),
+    killing_edge:  W('sword', 'C', 8, 80, 30, 20, 1300, { icon: 'longsword', tint: 'steel' }),
     flame_sword:   W('sword', 'C', 9, 85, 5, 30, 1100, { element: 'fire', craftOnly: true }),
-    silver_sword:  W('sword', 'A', 12, 80, 0, 20, 1500),
+    silver_sword:  W('sword', 'A', 12, 80, 0, 20, 1500, { icon: 'longsword' }),
 
     /* ----- Lansar ----- */
     iron_lance:    W('lance', 'E', 6, 80, 0, 45, 360),
@@ -64,18 +70,18 @@
     iron_axe:      W('axe', 'E', 7, 75, 0, 45, 270),
     hand_axe:      W('axe', 'D', 7, 60, 0, 20, 300, { range: [1, 2] }),
     steel_axe:     W('axe', 'D', 10, 65, 0, 30, 360),
-    rune_axe:      W('axe', 'C', 11, 75, 5, 30, 1100, { element: 'fire', craftOnly: true }),
-    silver_axe:    W('axe', 'A', 14, 70, 0, 20, 1000),
+    rune_axe:      W('axe', 'C', 11, 75, 5, 30, 1100, { element: 'fire', craftOnly: true, icon: 'double_axe' }),
+    silver_axe:    W('axe', 'A', 14, 70, 0, 20, 1000, { icon: 'double_axe' }),
 
     /* ----- Pilbågar (2–4 rutor, natt/regn 2–3; 3x mot flygande) ----- */
     iron_bow:      W('bow', 'E', 6, 85, 0, 45, 540),
-    yew_bow:       W('bow', 'E', 5, 90, 5, 40, 600),
+    yew_bow:       W('bow', 'E', 5, 90, 5, 40, 600, { tint: null }),
     steel_bow:     W('bow', 'D', 9, 75, 0, 30, 720),
     wind_bow:      W('bow', 'C', 9, 85, 10, 30, 1200, { element: 'wind', craftOnly: true }),
     silver_bow:    W('bow', 'A', 13, 75, 0, 20, 1600),
     // Longbow: skjuter 2–7 rutor (6 på natt eller i regn). Svagare och mindre
     // träffsäker än vanliga bågar. För senare steg: ännu ingen säljer eller tappar den.
-    longbow:       W('bow', 'B', 7, 65, 0, 20, 2000, { range: [2, 7] }),
+    longbow:       W('bow', 'B', 7, 65, 0, 20, 2000, { range: [2, 7], icon: 'longbow', tint: null }),
 
     /* ----- Magiska böcker: Anima (eld/vind/åska) ----- */
     fire_tome:     W('anima', 'E', 5, 90, 0, 40, 560, { element: 'fire' }),
@@ -110,65 +116,134 @@
     warp_staff:    ST('A', 5, 2500, { effect: 'warp' }),
 
     /* ----- Sköldar (närstridsklasser) och fokus (magiker/helare) ----- */
-    wooden_shield: GEAR('shield', 150, { def: 1 }),
+    wooden_shield: GEAR('shield', 150, { def: 1 }, { tint: 'leather' }),
     kite_shield:   GEAR('shield', 400, { def: 2 }),
     steel_shield:  GEAR('shield', 700, { def: 3, spd: -1 }),
     apprentice_focus: GEAR('focus', 200, { res: 1 }),
-    crystal_focus: GEAR('focus', 600, { mag: 1, res: 1 }),
-    star_focus:    GEAR('focus', 1200, { mag: 2, res: 1 }),
+    crystal_focus: GEAR('focus', 600, { mag: 1, res: 1 }, { tint: 'water' }),
+    star_focus:    GEAR('focus', 1200, { mag: 2, res: 1 }, { tint: 'gold' }),
 
     /* ----- Rustningar ----- */
-    leather_armor: GEAR('armor', 150, { def: 1 }),
-    chainmail:     GEAR('armor', 450, { def: 2 }),
-    worn_plate:    GEAR('armor', 300, { def: 3, spd: -1 }, { heavy: true }),
-    plate_armor:   GEAR('armor', 1000, { def: 4, spd: -1 }, { heavy: true }),
-    mage_robe:     GEAR('armor', 300, { res: 2 }),
-    silk_mantle:   GEAR('armor', 800, { res: 2, spd: 1 }),
+    leather_armor: GEAR('armor', 150, { def: 1 }, { icon: 'light_armor' }),
+    chainmail:     GEAR('armor', 450, { def: 2 }, { icon: 'heavy_armor', tint: 'iron' }),
+    worn_plate:    GEAR('armor', 300, { def: 3, spd: -1 }, { heavy: true, icon: 'heavy_armor', tint: 'rust' }),
+    plate_armor:   GEAR('armor', 1000, { def: 4, spd: -1 }, { heavy: true, icon: 'heavy_armor', tint: 'steel' }),
+    mage_robe:     GEAR('armor', 300, { res: 2 }, { icon: 'robe', tint: 'violet' }),
+    silk_mantle:   GEAR('armor', 800, { res: 2, spd: 1 }, { icon: 'robe', tint: 'water' }),
+
+    /* ----- Hjälmar, byxor, handskar och skor (steg 5, designbeslut 3.4): små bonusar ----- */
+    leather_cap:   GEAR('helmet', 150, { def: 1 }, { tint: 'leather' }),
+    rune_helm:     GEAR('helmet', 200, { res: 1 }, { tint: 'water' }),
+    iron_helm:     GEAR('helmet', 450, { def: 2 }, { heavy: true, tint: 'iron' }),
+    silver_helm:   GEAR('helmet', 700, { res: 2 }, { tint: 'silver' }),
+    travel_trousers: GEAR('pants', 120, { hp: 2 }, { tint: 'cloth' }),
+    leather_pants: GEAR('pants', 180, { def: 1 }),
+    plate_greaves: GEAR('pants', 500, { def: 1, hp: 3 }, { heavy: true, tint: 'iron' }),
+    leather_gloves: GEAR('gloves', 150, {}, { derived: { hit: 5 } }),
+    archer_gloves: GEAR('gloves', 350, { skl: 1 }, { tint: 'wind' }),
+    steel_gauntlets: GEAR('gloves', 500, {}, { derived: { hit: 10 }, heavy: true, tint: 'steel' }),
+    soft_boots:    GEAR('boots', 200, {}, { derived: { avoid: 5 }, tint: 'cloth' }),
+    leather_boots: GEAR('boots', 350, { spd: 1 }),
+    // Sällsynta skor med +1 förflyttning: högst ett par i spelet, säljs aldrig (belöning i senare steg)
+    winged_boots:  GEAR('boots', 3000, { mov: 1 }, { unique: true, tint: 'gold' }),
 
     /* ----- Ringar ----- */
     guard_ring:    GEAR('ring', 600, { def: 2 }),
     swift_ring:    GEAR('ring', 800, { spd: 2 }),
     ring_of_fate:  GEAR('ring', 1200, { lck: 4 }, { fateFocus: 5 }),
-    ember_ring:    GEAR('ring', 700, {}, { resist: { fire: 50 } }),
+    ember_ring:    GEAR('ring', 700, {}, { resist: { fire: 50 }, tint: 'fire' }),
+    // Elementsmycken med ädelstenar (designbeslut 3.4): rubin eld, safir vatten, smaragd jord
+    tide_ring:     GEAR('ring', 700, {}, { resist: { water: 50 }, craftOnly: true, tint: 'water' }),
+    grove_ring:    GEAR('ring', 700, {}, { resist: { earth: 50 }, craftOnly: true, tint: 'earth' }),
 
     /* ----- Halsband ----- */
-    amber_amulet:  GEAR('necklace', 900, {}, { xpBonus: 15 }),
+    amber_amulet:  GEAR('necklace', 900, {}, { xpBonus: 15, tint: 'ember' }),
     dice_pendant:  GEAR('necklace', 1500, {}, { fateCharges: 1 }),
     luck_charm:    GEAR('necklace', 500, { lck: 5 }),
-    moonstone:     GEAR('necklace', 700, { res: 2 }),
+    moonstone:     GEAR('necklace', 700, { res: 2 }, { tint: 'moonsilver' }),
+    diamond_pendant: GEAR('necklace', 1600, { res: 2, lck: 3 }, { craftOnly: true, tint: 'silver' }),
 
     /* ----- Förbrukningsvaror ----- */
-    potion:        USE(50, { heal: 10 }),
-    hi_potion:     USE(150, { heal: 20 }),
-    elixir:        USE(500, { heal: 'full' }),
-    antidote:      USE(40, { effect: 'cure' }),
-    door_key:      USE(80, { effect: 'unlock' }),
-    lockpick:      USE(60, { effect: 'unlock', thiefOnly: true }),
-    weapon_oil:    USE(120, { effect: 'weaponOil', mt: 2 }),
-    master_seal:   USE(2500, { effect: 'promote' }),
+    potion:        USE(50, { heal: 10, tint: 'heart' }),
+    hi_potion:     USE(150, { heal: 20, tint: 'fire' }),
+    elixir:        USE(500, { heal: 'full', tint: 'gold' }),
+    antidote:      USE(40, { effect: 'cure', icon: 'antidote' }),
+    door_key:      USE(80, { effect: 'unlock', icon: 'key', tint: 'gold' }),
+    lockpick:      USE(60, { effect: 'unlock', thiefOnly: true, icon: 'lockpick' }),
+    weapon_oil:    USE(120, { effect: 'weaponOil', mt: 2, icon: 'weapon_oil' }),
+    master_seal:   USE(2500, { effect: 'promote', icon: 'master_seal' }),
+    /* Bryggda drycker (apoteket, designbeslut 3.4). regen = HP i början av
+       varje egen fas, boost = gäller resten av striden (power = STR/MAG). */
+    regen_potion:  USE(120, { regen: { amount: 5, turns: 3 }, tint: 'water' }),
+    cure_potion:   USE(90, { heal: 8, effect: 'cure', icon: 'antidote', tint: 'heart' }),
+    ember_draught: USE(200, { boost: { power: 2 }, tint: 'ember' }),
+    shade_draught: USE(200, { boost: { avoid: 10 }, tint: 'shade' }),
+    hero_draught:  USE(600, { heal: 10, boost: { power: 2, avoid: 10 }, tint: 'gold' }),
 
     /* ----- Material (smedja & läger) ----- */
     iron_ore:      MAT(30),
     iron_ingot:    MAT(80),
     glowing_coal:  MAT(40),
-    fire_stone:    MAT(200),
+    fire_stone:    MAT(200, { icon: 'stone', tint: 'fire' }),
     mithril:       MAT(400),
     dragon_scale:  MAT(800),
     herbs:         MAT(15),
-    rune_stone:    MAT(250),
+    rune_stone:    MAT(250, { icon: 'stone' }),
     crystal_fire:  MAT(150),
     crystal_water: MAT(150),
     crystal_wind:  MAT(150),
     crystal_earth: MAT(150),
     crystal_light: MAT(150),
     crystal_dark:  MAT(150),
+    /* Bär (designbeslut 3.4): ingredienser till drycker */
+    heartberry:    MAT(20, { icon: 'berry', tint: 'heart' }),
+    dewberry:      MAT(30, { icon: 'berry', tint: 'water' }),
+    bitterberry:   MAT(20, { icon: 'berry', tint: 'bitter' }),
+    emberberry:    MAT(60, { icon: 'berry', tint: 'ember' }),
+    shadeberry:    MAT(60, { icon: 'berry', tint: 'shade' }),
+    /* Ädelstenar: säljs för fullt pris (sellFull) och används i smycken och vid +4/+5 */
+    diamond:       MAT(500, { icon: 'gem', sellFull: true, noShop: true }),
+    ruby:          MAT(250, { icon: 'gem', tint: 'fire', sellFull: true, noShop: true }),
+    sapphire:      MAT(250, { icon: 'gem', tint: 'water', sellFull: true, noShop: true }),
+    emerald:       MAT(250, { icon: 'gem', tint: 'wind', sellFull: true, noShop: true }),
   };
+
+  /* ---------- Bild (grundtyp) och färg per föremål ---------- */
+  const WEAPON_ICON = { sword: 'sword', lance: 'lance', axe: 'axe', bow: 'bow', anima: 'tome', light: 'tome', dark: 'tome', staff: 'staff' };
+  const ICON_BY_CATEGORY = { shield: 'shield', focus: 'focus', helmet: 'helmet', armor: 'light_armor', pants: 'pants', gloves: 'gloves', boots: 'boots', ring: 'ring', necklace: 'necklace', consumable: 'potion' };
+  const MATERIAL_ICON = { iron_ore: 'ore', iron_ingot: 'ingot', glowing_coal: 'coal', fire_stone: 'ore', mithril: 'moonsilver', dragon_scale: 'dragon_scale', herbs: 'herb' };
+  function iconOf(id, def) {
+    if (def.category === 'weapon') {
+      if (id === 'javelin') return 'javelin';
+      if (id === 'hand_axe') return 'hand_axe';
+      return WEAPON_ICON[def.type];
+    }
+    if (def.category === 'material') return MATERIAL_ICON[id] || (id.startsWith('crystal_') ? 'crystal' : 'ore');
+    return ICON_BY_CATEGORY[def.category];
+  }
+  function tintOf(id, def) {
+    if (def.element && def.category === 'weapon' && def.type !== 'anima') return def.element;
+    if (def.category === 'weapon' && def.type === 'anima') return def.element || 'fire';
+    if (id.startsWith('crystal_')) return id.slice(8);
+    const metal = /^(iron|steel|silver)_/.exec(id);
+    if (metal) return metal[1];
+    if (id === 'fire_stone') return 'fire';
+    if (def.category === 'staff' || def.type === 'staff') return null;
+    if (def.category === 'ring' || def.category === 'necklace') return def.price >= 1200 ? 'gold' : def.price >= 700 ? 'silver' : 'bronze';
+    return null;
+  }
+  for (const [id, def] of Object.entries(ITEMS)) {
+    if (!('icon' in def)) def.icon = iconOf(id, def);
+    if (!('tint' in def)) def.tint = tintOf(id, def);
+  }
 
   /** Vilken utrustningsplats en kategori hamnar i. */
   const SLOT_OF = Object.freeze({
-    weapon: 'weapon', shield: 'shield', focus: 'shield', armor: 'armor', ring: 'ring', necklace: 'necklace',
+    weapon: 'weapon', shield: 'shield', focus: 'shield', helmet: 'helmet', armor: 'armor',
+    pants: 'pants', gloves: 'gloves', boots: 'boots', ring: 'ring', necklace: 'necklace',
   });
-  const EQUIP_SLOTS = Object.freeze(['weapon', 'shield', 'armor', 'ring', 'necklace']);
+  /** Nio utrustningsplatser (designbeslut rad 4, steg 5). */
+  const EQUIP_SLOTS = Object.freeze(['weapon', 'shield', 'helmet', 'armor', 'pants', 'gloves', 'boots', 'ring', 'necklace']);
   const CONSUMABLE_SLOTS = 3;
   const CONVOY_CAPACITY = 200;
 
@@ -178,34 +253,88 @@
     frost_spear:  { gold: 250, materials: { iron_ingot: 1, crystal_water: 2 } },
     rune_axe:     { gold: 300, materials: { iron_ingot: 2, rune_stone: 1, glowing_coal: 1 } },
     wind_bow:     { gold: 280, materials: { iron_ingot: 1, crystal_wind: 2 } },
-    iron_ingot:   { gold: 20, materials: { iron_ore: 2 } },
+    iron_helm:    { gold: 120, materials: { iron_ingot: 2 } },
+    plate_greaves: { gold: 150, materials: { iron_ingot: 2, glowing_coal: 1 } },
+    steel_gauntlets: { gold: 150, materials: { iron_ingot: 2, glowing_coal: 1 } },
     guard_ring:   { gold: 300, materials: { mithril: 1, crystal_earth: 1 } },
-    potion:       { gold: 10, materials: { herbs: 2 }, camp: true },
+    ember_ring:   { gold: 200, materials: { ruby: 1, iron_ingot: 1 } },
+    tide_ring:    { gold: 200, materials: { sapphire: 1, iron_ingot: 1 } },
+    grove_ring:   { gold: 200, materials: { emerald: 1, iron_ingot: 1 } },
+    diamond_pendant: { gold: 400, materials: { diamond: 1, mithril: 1 } },
+    iron_ingot:   { gold: 20, materials: { iron_ore: 2 } },
   };
 
   /**
-   * Uppgradering +1 till +5: varje steg ger +1 Mt och +5 % Crit
-   * (konceptbild 16). Kostnad i guld och malm; +4 och +5 kräver mithril.
+   * Uppgradering +1 till +5 (bara vapen): varje steg ger +1 Mt och +5 % Crit
+   * (konceptbild 16). Kostnad i guld och malm; +4 och +5 kräver Månsilver
+   * (mithril), eller en diamant per nivå i stället (designbeslut 3.4).
    */
   const UPGRADE = Object.freeze({
     maxPlus: 5,
     perLevel: Object.freeze({ mt: 1, crit: 5 }),
-    cost(nextPlus) {
+    cost(nextPlus, { diamond = false } = {}) {
       const materials = { iron_ore: nextPlus };
-      if (nextPlus >= 4) materials.mithril = nextPlus - 3;
+      if (nextPlus >= 4) {
+        if (diamond) materials.diamond = 1;
+        else materials.mithril = nextPlus - 3;
+      }
       return { gold: 100 * nextPlus, materials };
     },
   });
 
-  // Kontroll vid uppstart: recept använder kända föremål.
+  /**
+   * Bryggning (designbeslut 3.4): 2–3 ingredienser (bär och örter) ger en
+   * bestämd dryck. Nyckeln är ingredienserna sorterade och hopfogade med '+'.
+   * Två ingredienser = enkel dryck (även i Lägret, steg 6), tre = stark dryck
+   * (bara apoteket i staden). fee = apotekets avgift i guld.
+   */
+  const BREW_INGREDIENTS = Object.freeze(['herbs', 'heartberry', 'dewberry', 'bitterberry', 'emberberry', 'shadeberry']);
+  const brewKey = (ids) => [...ids].sort().join('+');
+  const BREWS = Object.freeze(Object.fromEntries([
+    [['heartberry', 'heartberry'], 'potion', 10],
+    [['herbs', 'herbs'], 'potion', 10],
+    [['heartberry', 'dewberry'], 'regen_potion', 20],
+    [['heartberry', 'bitterberry'], 'cure_potion', 20],
+    [['bitterberry', 'bitterberry'], 'antidote', 10],
+    [['herbs', 'bitterberry'], 'antidote', 10],
+    [['emberberry', 'emberberry'], 'ember_draught', 20],
+    [['shadeberry', 'shadeberry'], 'shade_draught', 20],
+    [['heartberry', 'heartberry', 'heartberry'], 'hi_potion', 40],
+    [['heartberry', 'dewberry', 'emberberry'], 'elixir', 200],
+    [['heartberry', 'emberberry', 'shadeberry'], 'hero_draught', 200],
+  ].map(([ids, result, fee]) => [brewKey(ids), Object.freeze({ ingredients: Object.freeze(ids.slice()), result, fee })])));
+
+  /** Försäljningspris: halva priset (vapen efter hållbarhet), ädelstenar fullt pris. */
+  function sellPrice(item) {
+    const def = ITEMS[item.id];
+    if (!def || def.monsterOnly || !def.price) return 0;
+    if (def.sellFull) return def.price;
+    let p = def.price / 2;
+    if (def.category === 'weapon' && def.uses) p *= Math.max(0, item.uses ?? def.uses) / def.uses;
+    return Math.floor(p);
+  }
+
+  // Kontroll vid uppstart: recept och bryggder använder kända föremål.
   for (const [id, r] of Object.entries(RECIPES)) {
     if (!ITEMS[id]) throw new Error(`Recept för okänt föremål: ${id}`);
     for (const m of Object.keys(r.materials)) if (ITEMS[m]?.category !== 'material') throw new Error(`Recept ${id}: okänt material ${m}`);
+  }
+  for (const [key, b] of Object.entries(BREWS)) {
+    if (ITEMS[b.result]?.category !== 'consumable') throw new Error(`Bryggd ${key}: okänd dryck ${b.result}`);
+    if (b.ingredients.some((m) => !BREW_INGREDIENTS.includes(m)) || b.ingredients.length < 2 || b.ingredients.length > 3) throw new Error(`Bryggd ${key}: ogiltiga ingredienser`);
+    // en bryggd får inte gå med vinst att sälja (ingredienser + avgift ≥ försäljningspriset)
+    const cost = b.ingredients.reduce((s, m) => s + ITEMS[m].price, b.fee);
+    if (cost < sellPrice({ id: b.result })) throw new Error(`Bryggd ${key}: billigare än försäljningspriset`);
+  }
+  for (const [id, def] of Object.entries(ITEMS)) {
+    if (!def.icon) throw new Error(`Föremål utan bild (grundtyp): ${id}`);
+    if (def.category !== 'weapon' && def.category !== 'material' && def.category !== 'consumable' && !SLOT_OF[def.category]) throw new Error(`Okänd kategori för ${id}: ${def.category}`);
   }
 
   FOE.data = FOE.data || {};
   Object.assign(FOE.data, {
     RANKS, RANK_EXP, WEAPON_TYPES, MELEE_TYPES: MELEE, MAGIC_TYPES: MAGIC, TRIANGLE, TRIANGLE_BONUS, ELEMENTS,
     ITEMS, SLOT_OF, EQUIP_SLOTS, CONSUMABLE_SLOTS, CONVOY_CAPACITY, RECIPES, UPGRADE,
+    BREWS, BREW_INGREDIENTS, brewKey, sellPrice,
   });
 })(window.FOE = window.FOE || {});

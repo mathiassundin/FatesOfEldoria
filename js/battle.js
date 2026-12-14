@@ -132,7 +132,28 @@
   /* ---------- Skapa en strid ---------- */
   function fateChargesFor(u) {
     const bu = { u };
-    return 1 + effectValue(bu, 'fateCharges') + itemEffect(bu, 'fateCharges');
+    return 1 + effectValue(bu, 'fateCharges') + itemEffect(bu, 'fateCharges') + (u.tempBonus?.fate || 0);
+  }
+
+  /**
+   * Tavernans förstärkningar (data/town.js → BUFFS) på en hjälte i striden.
+   * De läggs på kopian (bu.u.tempBonus) och tas bort när resultatet skrivs
+   * tillbaka till rostern, så att de aldrig blir permanenta.
+   */
+  function applyPartyBuffs(b, bu) {
+    const ids = b.partyBuffs || [];
+    if (!ids.length) return;
+    const tb = { stats: {}, derived: {}, fate: 0 };
+    for (const id of ids) {
+      const def = D.BUFFS?.[id];
+      if (!def) continue;
+      for (const [k, v] of Object.entries(def.stats || {})) tb.stats[k] = (tb.stats[k] || 0) + v;
+      for (const [k, v] of Object.entries(def.derived || {})) tb.derived[k] = (tb.derived[k] || 0) + v;
+      tb.fate += def.fate || 0;
+    }
+    bu.u.tempBonus = tb;
+    bu.u.hp = Math.min(maxHp(bu), bu.u.hp + (tb.stats.hp || 0));
+    bu.fate = fateChargesFor(bu.u);
   }
 
   function makeEnemyUnit(tplId, level) {
@@ -169,7 +190,9 @@
   }
 
   function addHero(b, u, side, x, y, extra = {}) {
-    return addUnit(b, { side, kind: 'hero', ref: u.id, u, x, y, element: ROSTER_BY_ID[u.id].element, fate: fateChargesFor(u), ...extra });
+    const bu = addUnit(b, { side, kind: 'hero', ref: u.id, u, x, y, element: ROSTER_BY_ID[u.id].element, fate: fateChargesFor(u), ...extra });
+    if (side === 'player') applyPartyBuffs(b, bu);
+    return bu;
   }
 
   function addEnemy(b, e) {
@@ -218,8 +241,12 @@
       timeOfDay: def.timeOfDay || game.timeOfDay, weather: def.weather || game.currentWeather,
       rng: (seed ?? Math.floor(Math.random() * 4294967296)) | 0,
       triggered: [], rewards: { gold: 0, items: [] }, fallen: [], result: null,
-      fateCritBonus: 0, // ölets +10 % Fate Dice Crit (designbeslut rad 7) – kopplas in i steg 5
+      // tavernans förstärkningar inför striden (data/town.js); ölet utökar
+      // Ödets Tärnings crit-intervall till 18–20 (designbeslut rad 7)
+      partyBuffs: (game.buffs || []).map((x) => x.id).filter((id) => D.BUFFS?.[id]),
+      fateCritBonus: 0,
     };
+    b.fateCritBonus = b.partyBuffs.reduce((s, id) => s + (D.BUFFS[id].fateCrit || 0), 0);
     for (const a of def.allies || []) {
       const u = G.createUnit({ nextUid: 1 }, a.ref);
       addHero(b, u, 'ally', a.x, a.y, { ai: a.ai || 'healer' });
@@ -286,6 +313,7 @@
       if (!game.roster[bu.ref]) { b.units.splice(b.units.indexOf(bu), 1); continue; }
       bu.u = clone(game.roster[bu.ref]);
       bu.fate = fateChargesFor(bu.u);
+      applyPartyBuffs(b, bu);
     }
   }
 
@@ -614,7 +642,7 @@
     const bTime = timeMods(b, B);
     const terrain = terrainBonus(b, B, bPos);
 
-    let power = aD.attack + (A.buffs.mt || 0) + aBon.damage + (effective ? w.mt * 2 : 0);
+    let power = aD.attack + (A.buffs.mt || 0) + (A.buffs.power || 0) + aBon.damage + (effective ? w.mt * 2 : 0);
     const pct = tri * TRIANGLE_BONUS.damagePct + aTime.damagePct + weatherPct(b, element) + aBon.damagePct;
     power = Math.floor((power * (100 + pct)) / 100);
     const defense = (magic ? bS.res : bS.def) + terrain.def + bBon.def;
@@ -624,7 +652,7 @@
 
     const fog = b.weather === 'fog' && ctx.dist >= 2 ? -15 : 0;
     const hit = aD.hit + aBon.hit + tri * TRIANGLE_BONUS.hit + aTime.hit + choice.hit + fog
-      - (bD.avoid + terrain.avoid + bBon.avoid + bTime.avoid);
+      - (bD.avoid + terrain.avoid + bBon.avoid + bTime.avoid + (B.buffs.avoid || 0));
     const crit = aD.crit + aBon.crit - bD.critAvoid;
     return {
       dmg, hit: clamp(hit), crit: clamp(crit), triangle: tri, effective, magic, element,
@@ -951,14 +979,21 @@
     return events;
   }
 
-  /** Förbrukningsvaror som kan användas i strid. */
+  /**
+   * Förbrukningsvaror som kan användas i strid. Bryggda drycker (steg 5):
+   * regen läker i början av de egna faserna, boost gäller resten av striden.
+   */
   function usableItems(bu) {
     return bu.u.consumables.map((item, index) => {
       if (!item) return null;
       const def = ITEMS[item.id];
       const heal = def.heal != null;
-      const ok = (heal && bu.u.hp < maxHp(bu)) || (def.effect === 'weaponOil' && !!bu.u.equipment.weapon && !bu.buffs.mt);
-      return { index, item, def, ok: !!ok, usable: heal || def.effect === 'weaponOil' };
+      const oil = def.effect === 'weaponOil';
+      const ok = (heal && bu.u.hp < maxHp(bu))
+        || (oil && !!bu.u.equipment.weapon && !bu.buffs.mt)
+        || (!!def.regen && !(bu.buffs.regen?.turns > 0))
+        || (!!def.boost && Object.keys(def.boost).some((k) => !bu.buffs[k]));
+      return { index, item, def, ok: !!ok, usable: heal || oil || !!def.regen || !!def.boost };
     }).filter(Boolean);
   }
 
@@ -967,16 +1002,26 @@
     const entry = usableItems(bu).find((e) => e.index === index);
     if (!entry || !entry.ok || bu.acted) return events;
     const { item, def } = entry;
+    const mult = effectsOf(bu).reduce((m, e) => (e.potionHealMultiplier ? m * e.potionHealMultiplier : m), 1);
+    let healed = false;
     if (def.heal != null) {
-      const mult = effectsOf(bu).reduce((m, e) => (e.potionHealMultiplier ? m * e.potionHealMultiplier : m), 1);
       const want = def.heal === 'full' ? maxHp(bu) : Math.floor(def.heal * mult);
       const amount = Math.min(maxHp(bu) - bu.u.hp, want);
-      bu.u.hp += amount;
-      events.push({ type: 'heal', bid: bu.bid, amount, hp: bu.u.hp, source: 'item', item: item.id });
-    } else if (def.effect === 'weaponOil') {
-      bu.buffs.mt = def.mt;
-      events.push({ type: 'item', bid: bu.bid, item: item.id });
+      if (amount > 0) {
+        bu.u.hp += amount;
+        healed = true;
+        events.push({ type: 'heal', bid: bu.bid, amount, hp: bu.u.hp, source: 'item', item: item.id });
+      }
     }
+    let effect = false;
+    if (def.effect === 'weaponOil') { bu.buffs.mt = def.mt; effect = true; }
+    // Mirellas Mirakelbrygd gäller alla läkedrycker, även läkning över tid (designbeslut 3.4)
+    if (def.regen) { bu.buffs.regen = { amount: Math.floor(def.regen.amount * mult), turns: def.regen.turns }; effect = true; }
+    if (def.boost) {
+      for (const [k, v] of Object.entries(def.boost)) bu.buffs[k] = Math.max(bu.buffs[k] || 0, v);
+      effect = true;
+    }
+    if (effect || !healed) events.push({ type: 'item', bid: bu.bid, item: item.id });
     item.qty = (item.qty || 1) - 1;
     if (item.qty <= 0) bu.u.consumables[index] = null;
     bu.acted = true;
@@ -1064,6 +1109,15 @@
       if (heal > 0) {
         bu.u.hp += heal;
         events.push({ type: 'heal', bid: bu.bid, amount: heal, hp: bu.u.hp, source: t.heal ? 'fort' : 'tile' });
+      }
+      // bryggd dryck som läker över tid (Läkande dryck)
+      if (bu.buffs.regen?.turns > 0) {
+        bu.buffs.regen.turns -= 1;
+        const regen = Math.min(bu.buffs.regen.amount, max - bu.u.hp);
+        if (regen > 0) {
+          bu.u.hp += regen;
+          events.push({ type: 'heal', bid: bu.bid, amount: regen, hp: bu.u.hp, source: 'regen' });
+        }
       }
       if (bu.stun) {
         bu.stun = 0;
@@ -1209,9 +1263,12 @@
       const res = earned > 0 ? G.gainXp(u, earned, () => rand(b), { bonus: false }) : { gained: 0, levels: [], capped: G.isLevelCapped(u) };
       summary.xp.push({ id: bu.ref, before, gained: res.gained, levels: res.levels, after: { level: u.level, xp: u.xp }, capped: res.capped });
       u.alive = true;
+      delete u.tempBonus; // tavernans förstärkningar gällde bara striden
       u.hp = G.getStats(u).hp;
       game.roster[bu.ref] = u;
     }
+    // förstärkningarna från tavernan är förbrukade
+    if (b.partyBuffs?.length) game.buffs = (game.buffs || []).filter((x) => !b.partyBuffs.includes(x.id));
     const gold = (def.rewards?.gold || 0) + b.rewards.gold;
     game.gold = Math.min(9999999, game.gold + gold);
     summary.gold = gold;

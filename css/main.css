@@ -858,6 +858,27 @@ main { position: relative; min-height: 0; outline: none; }
 .consumable-row { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; }
 .consumable-row .slot-btn { grid-template-columns: 56px; justify-items: center; width: auto; min-height: 0; padding: 3px; position: relative; }
 
+/* Nio utrustningsplatser (steg 5, designbeslut rad 4). Platserna anpassar sig efter
+   spaltens bredd: rutor med bild och namn (3 per rad) i smala spalter, kort i två
+   kolumner när det finns plats, och stats under namnet i breda spalter. */
+.equip-board__slots { container-type: inline-size; min-width: 0; }
+#equip-slots { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+#equip-slots .slot-btn { grid-template-columns: 1fr; justify-items: center; align-content: start; gap: 3px; min-height: 0; padding: 4px 2px 5px; text-align: center; }
+#equip-slots .slot-btn__icon { width: 50px; height: 50px; }
+#equip-slots .slot-btn__label { font-size: 0.72rem; line-height: 1.1; }
+#equip-slots .slot-btn__item { font-size: 0.8rem; line-height: 1.15; overflow-wrap: break-word; hyphens: auto; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+#equip-slots .slot-btn__meta { display: none; }
+@container (min-width: 400px) {
+  #equip-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 8px; }
+  #equip-slots .slot-btn { grid-template-columns: 48px minmax(0, 1fr); justify-items: stretch; align-items: center; gap: 10px; padding: 2px 6px 2px 2px; text-align: left; }
+  #equip-slots .slot-btn__icon { width: 48px; height: 48px; }
+  #equip-slots .slot-btn__label { font-size: 0.78rem; }
+  #equip-slots .slot-btn__item { font-size: 0.98rem; -webkit-line-clamp: 1; }
+}
+@container (min-width: 640px) {
+  #equip-slots .slot-btn__meta { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+
 /* Förrådskistan: rutnät med 5 kolumner, tomma rutor syns (konceptbild 7) */
 .bag-tab {
   display: inline-flex;
@@ -913,6 +934,39 @@ button.bag-cell { cursor: pointer; }
   text-shadow: 1px 1px 0 var(--outline), -1px -1px 0 var(--outline), 1px -1px 0 var(--outline), -1px 1px 0 var(--outline);
 }
 .bag-cell__plus { position: absolute; left: 3px; top: 1px; font: 800 0.75rem var(--font-body); color: #1d6a8a; }
+
+/* Föremålsbilder (steg 5): målade bilder skalas mjukt, kodikonerna skarpt */
+canvas[data-art="img"] { image-rendering: auto; }
+/* Uppgraderingar +1–+5 (designbeslut 3.4): kanten blir varmare och starkare för varje nivå,
+   +4 och +5 (Månsilver) får ett svagt glittersvep. Elementvapen får ett sken i elementets färg. */
+[data-plus="1"] { --plus-c: #c9a25a; --plus-w: 2px; }
+[data-plus="2"] { --plus-c: #dca04a; --plus-w: 4px; }
+[data-plus="3"] { --plus-c: #ec9234; --plus-w: 6px; }
+[data-plus="4"] { --plus-c: #f87a26; --plus-w: 8px; }
+[data-plus="5"] { --plus-c: #ff5c1a; --plus-w: 11px; }
+.slot-btn__icon[data-plus], .bag-cell[data-plus], .item-icon[data-plus] {
+  border-color: var(--plus-c);
+  box-shadow: inset 0 0 0 2px var(--plus-c), 0 0 var(--plus-w) var(--plus-c);
+}
+.slot-btn__icon, .item-icon { position: relative; overflow: hidden; }
+.slot-btn__icon[data-plus="4"]::after, .slot-btn__icon[data-plus="5"]::after,
+.bag-cell[data-plus="4"]::before, .bag-cell[data-plus="5"]::before,
+.item-icon[data-plus="4"]::after, .item-icon[data-plus="5"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 35%, rgb(255 255 255 / 0.55) 48%, rgb(200 225 255 / 0.4) 52%, transparent 65%) no-repeat;
+  background-size: 250% 100%;
+  animation: item-glint 3.2s ease-in-out infinite;
+}
+@keyframes item-glint { 0%, 55% { background-position: 130% 0; } 100% { background-position: -30% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  :root[data-reduce-motion="system"] .slot-btn__icon[data-plus]::after, :root[data-reduce-motion="system"] .item-icon[data-plus]::after, :root[data-reduce-motion="system"] .bag-cell[data-plus]::before { animation: none; display: none; }
+}
+:root[data-reduce-motion="true"] .slot-btn__icon[data-plus]::after, :root[data-reduce-motion="true"] .item-icon[data-plus]::after, :root[data-reduce-motion="true"] .bag-cell[data-plus]::before { animation: none; display: none; }
+[data-element] canvas { filter: drop-shadow(0 0 3px var(--item-glow)) drop-shadow(0 0 1px var(--item-glow)); }
+.item-plus { color: #1d6a8a; font-weight: 800; }
 /* Namnlapp när man pekar på eller fokuserar ett föremål (som i konceptbild 7) */
 .bag-cell[data-tip]:hover::after, .bag-cell[data-tip]:focus-visible::after {
   content: attr(data-tip);

@@ -19,7 +19,7 @@
   const { t, getLanguage } = FOE.i18n;
   const G = FOE.game;
   const { ITEMS, ROSTER, ROSTER_BY_ID, EQUIP_SLOTS, CONSUMABLE_SLOTS, CONVOY_CAPACITY, MAX_ACTIVE_PARTY, SLOT_OF, LEVELS } = FOE.data;
-  const { drawPortrait, drawFigure, drawItemIcon, drawSkillIcon } = FOE.renderer;
+  const { drawPortrait, drawFigure, drawItemIcon, drawSkillIcon, decorateItemIcon } = FOE.renderer;
   const { audio } = FOE;
 
   const ELEMENT_COLOR = { fire: '#d0502a', water: '#3a7ad0', wind: '#3aa060', earth: '#a07a3a', light: '#e0c040', dark: '#7a4ab0' };
@@ -83,9 +83,10 @@
       parts.push(t('itemInfo.uses', { uses: item.uses, max: def.uses }));
       if (def.effective) parts.push(t('itemInfo.effective'));
     } else if (def.bonus) {
-      for (const [stat, v] of Object.entries(def.bonus)) {
+      for (const [stat, v] of Object.entries({ ...def.bonus, ...(def.derived || {}) })) {
         parts.push(t('itemInfo.bonus', { sign: v >= 0 ? '+' : '−', value: Math.abs(v), stat: t(`stats.${stat}`) }));
       }
+      if (def.heavy) parts.push(t('itemInfo.heavy'));
     }
     if (def.category === 'consumable' && def.heal && def.heal !== 'full') parts.push(t('itemInfo.heal', { value: def.heal }));
     const desc = FOE.i18n.tRaw(`items.${item.id}.desc`);
@@ -282,7 +283,7 @@
         if (ui.slot) ctx.announce(t('party.slotSelected', { slot: label }));
         restoreFocus(`[data-slot="${key}"]`);
       },
-    }, [el('span', { class: 'slot-btn__icon' }, item ? itemCanvas(item.id) : null), ...content]);
+    }, [decorateItemIcon(el('span', { class: 'slot-btn__icon' }, item ? itemCanvas(item.id) : null), item), ...content]);
   }
 
   function renderEquipment(u, g) {
@@ -299,7 +300,7 @@
       const fit = ui.slot ? fitFor(u, item) : null;
       const info = itemInfo(item);
       const reason = fit && !fit.ok ? t(`equip.reasons.${fit.reason}`, { rank: fit.rank }) : '';
-      grid.append(el('li', {}, el('button', {
+      grid.append(el('li', {}, decorateItemIcon(el('button', {
         type: 'button',
         class: `bag-cell${fit?.ok ? ' is-match' : ''}`,
         'data-uid': item.uid,
@@ -312,7 +313,7 @@
         el('span', { class: 'bag-cell__icon' }, itemCanvas(item.id)),
         item.qty > 1 ? el('span', { class: 'bag-cell__qty', 'aria-hidden': 'true', text: `×${item.qty}` }) : null,
         item.plus ? el('span', { class: 'bag-cell__plus', 'aria-hidden': 'true', text: `+${item.plus}` }) : null,
-      ])));
+      ]), item)));
     }
     const cells = Math.max(BAG_MIN_CELLS, Math.ceil((g.convoy.length + 1) / BAG_COLUMNS) * BAG_COLUMNS);
     for (let i = g.convoy.length; i < cells; i++) grid.append(el('li', { class: 'bag-cell bag-cell--empty', 'aria-hidden': 'true' }));
@@ -675,5 +676,5 @@
     });
   }
 
-  FOE.partyScreen = { init, open, render, selectHero, itemInfo };
+  FOE.partyScreen = { init, open, render, selectHero, itemInfo, displayName };
 })(window.FOE = window.FOE || {});

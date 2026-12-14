@@ -40,7 +40,8 @@ window.FOE.locales.en = {
     "prologueNext": "The prologue isn't over yet! Press \"Continue the prologue\" when the party is ready.",
     "prologueDone": "Well fought! The prologue is over and the party has gathered in Oakhaven.",
     "partyFromMap": "The party makes camp for a while. Change gear, then head back to the map.",
-    "prep": "The convoy is open. Hand out potions and weapons, then head back to the preparations."
+    "prep": "The convoy is open. Hand out potions and weapons, then head back to the preparations.",
+    "partyFromTown": "The party gathers at the guild. Change equipment, then head back out into town."
   },
   "dice": {
     "rollD20": "Roll D20",
@@ -173,7 +174,11 @@ window.FOE.locales.en = {
   "slots": {
     "weapon": "Weapon",
     "shield": "Shield/Focus",
+    "helmet": "Helmet",
     "armor": "Armor",
+    "pants": "Trousers",
+    "gloves": "Gloves",
+    "boots": "Boots",
     "ring": "Ring",
     "necklace": "Necklace",
     "consumable": "Consumable slot {n}"
@@ -214,7 +219,8 @@ window.FOE.locales.en = {
     "heal": "Heals {value} HP",
     "effective": "3x vs flying",
     "quantity": "×{qty}",
-    "bonus": "{sign}{value} {stat}"
+    "bonus": "{sign}{value} {stat}",
+    "heavy": "Heavy"
   },
   "settings": {
     "open": "Open settings",
@@ -573,7 +579,8 @@ window.FOE.locales.en = {
         "fort": "The fort heals {name}: +{amount} HP.",
         "tile": "{name} is healed: +{amount} HP.",
         "skill": "{from} heals {name}: +{amount} HP.",
-        "drain": "{name} drains {amount} HP."
+        "drain": "{name} drains {amount} HP.",
+        "regen": "{name} is healed by the draught: +{amount} HP ({hp})."
       },
       "item": "{name} uses {item}.",
       "defeated": "{name} is defeated.",
@@ -959,7 +966,7 @@ window.FOE.locales.en = {
       "retreat": "The party falls back to {place} to lick its wounds.",
       "retreatLost": "The party flees back to {place} and drops {gold} G on the way.",
       "interrupted": "The journey was interrupted. The party is still at {place}.",
-      "oakhaven": "Oakhaven's gates stand open, but the guild, smithy, market and tavern are still moving in. Soon!",
+      "leftTown": "The party leaves Oakhaven. Where to?",
       "town": "{name} welcomes you, but the town's doors open later in the adventure.",
       "trade": "The traders are still unpacking. Come back once the markets are open.",
       "sealed": "The entrance to {name} is sealed with runes that will not let you in. Yet.",
@@ -984,6 +991,209 @@ window.FOE.locales.en = {
         "materials": "The smith is going to love this. Save it for later.",
         "shortcut": "A shortcut! The map was wrong. Again.",
         "jackpot": "A chest AND a shortcut. The dice love you tonight."
+      }
+    }
+  },
+  "town": {
+    "squareLabel": "Oakhaven square",
+    "tabsLabel": "Parts of the building",
+    "filterLabel": "Show",
+    "buildings": {
+      "guild": "Guild",
+      "forge": "Forge",
+      "market": "Market",
+      "tavern": "Tavern"
+    },
+    "buildingDesc": {
+      "guild": "The quest board, rumors, the party and the convoy. The party can also stay the night here.",
+      "forge": "Craft weapons and jewelry, upgrade weapons to +5 and repair worn weapons.",
+      "market": "Buy and sell. The apothecary brews draughts from berries and herbs.",
+      "tavern": "Drinks for the next battle, rumors and heroes for hire."
+    },
+    "leave": "Leave Oakhaven",
+    "toSquare": "To the square",
+    "party": "Party",
+    "buy": "Buy",
+    "sell": "Sell",
+    "sellAll": "Sell all",
+    "owned": "Own {n}",
+    "usableBy": "Fits {names}",
+    "usableByNone": "No one in the party can use it",
+    "matNeed": "{name} {have}/{need}",
+    "buffChip": "Next battle: {name}",
+    "tabs": {
+      "craft": "Craft",
+      "upgrade": "Upgrade",
+      "repair": "Repair",
+      "buy": "Buy",
+      "sell": "Sell",
+      "apothecary": "Apothecary",
+      "recipes": "Recipe book",
+      "bar": "Bar",
+      "recruit": "Recruitment"
+    },
+    "filters": {
+      "weapons": "Weapons",
+      "gear": "Gear",
+      "consumables": "Consumables",
+      "materials": "Materials",
+      "jewelry": "Jewelry"
+    },
+    "reasons": {
+      "gold": "You are {gold} short.",
+      "materials": "Materials are missing.",
+      "convoyFull": "The convoy is full.",
+      "stackFull": "You already have as many as will fit.",
+      "missing": "The item is no longer there.",
+      "noSale": "No merchant buys this.",
+      "maxed": "The weapon is already +5.",
+      "notWorn": "The weapon is not worn.",
+      "brewCount": "Mix two or three ingredients.",
+      "noRecipe": "That mix does not make a draught.",
+      "alreadyActive": "That drink is already set for the next battle.",
+      "noRumors": "The barkeep has no new rumors right now.",
+      "hired": "Already in the guild.",
+      "notHere": "That hero is not in the tavern today.",
+      "unknown": "That is not possible."
+    },
+    "forge": {
+      "craft": "Craft",
+      "materials": "Materials",
+      "noMaterials": "No materials yet. You find them in chests, on the roads and in dungeons, and the market sells ore and crystals.",
+      "noRecipes": "No recipes in this group.",
+      "crafted": "Clang, clang! {item} is in the convoy.",
+      "upgrade": "Upgrade",
+      "upgradeHelp": "Each level gives +1 Mt and +5% Crit. From +4 you need Moonsilver, or one diamond per level.",
+      "gain": "+{plus}: Mt {mt}→{mt2}, Crit {crit}→{crit2}",
+      "diamondUsed": "a diamond instead of Moonsilver",
+      "maxed": "+5 (max)",
+      "owner": "Carried by {name}",
+      "inConvoy": "In the convoy",
+      "noWeapons": "The party has no weapons to upgrade.",
+      "upgraded": "{item} is now +{plus}. The smith wipes the sweat off their brow.",
+      "upgradedDiamond": "{item} is now +{plus}. The diamond melted into the steel.",
+      "repair": "Repair",
+      "durability": "Durability {uses}/{max}",
+      "noWorn": "Every weapon is in one piece. The smith looks almost disappointed.",
+      "repaired": "{item} is as good as new ({gold})."
+    },
+    "market": {
+      "bought": "Bought {item} for {gold}.",
+      "sold": "Sold {item} ×{qty} for {gold}.",
+      "sellHelp": "Merchants pay half price, and even less for worn weapons. Gems fetch full price. Items a hero is carrying are not sold.",
+      "each": "{gold} each",
+      "fullPrice": "Full price",
+      "nothingToSell": "The convoy is empty, and there are no materials to sell."
+    },
+    "apothecary": {
+      "brewTitle": "Brew",
+      "help": "Pick two or three ingredients. Known mixes are in the recipe book. An unknown mix costs nothing if it makes nothing.",
+      "slotsLabel": "Ingredients in the pot",
+      "emptySlot": "Empty slot {n}",
+      "removeIngredient": "Remove {name}",
+      "ingredients": "Ingredients",
+      "add": "Add {name}",
+      "noneLeft": "No {name} left.",
+      "full": "The pot holds three ingredients.",
+      "pickTwo": "Pick at least two ingredients.",
+      "becomes": "Makes: {item} (fee {gold}).",
+      "unknownMix": "Unknown mix. Try it and see!",
+      "brew": "Brew",
+      "clear": "Empty",
+      "fizzle": "{list} … it bubbles, smells like a lake bottom and turns into nothing. The ingredients are still there.",
+      "brewed": "{item} is ready and in the convoy.",
+      "brewedNew": "A new recipe! {item} goes into the recipe book and the convoy.",
+      "shopTitle": "The apothecary's shelves"
+    },
+    "recipes": {
+      "title": "Known recipes",
+      "help": "Each mix makes a set draught. Three ingredients make strong draughts that only the apothecary can brew. Unknown recipes show question marks until you have tried them.",
+      "count": "{n} / {max}",
+      "unknown": "Unknown recipe",
+      "unknownSub": "{mix} ({n} ingredients)"
+    },
+    "drinks": {
+      "ale": {
+        "name": "A Cup of Ale",
+        "effect": "The Fate Die crits on 18–20 in the next battle."
+      },
+      "brewer": {
+        "name": "Brewer's Special",
+        "effect": "+2 HP and +1 STR in the next battle."
+      },
+      "mead": {
+        "name": "Dwarven Mead",
+        "effect": "+1 Fate Die charge, but −5 Avoid in the next battle."
+      },
+      "rumor": {
+        "name": "Ask for Rumors",
+        "effect": "The barkeep tells you what they say on the roads."
+      }
+    },
+    "bar": {
+      "order": "Order",
+      "ask": "Ask",
+      "help": "A drink counts for the whole party in the next battle. One drink at a time.",
+      "current": "For the next battle: {name}. A new drink replaces it.",
+      "activeNow": "set for the next battle",
+      "ordered": "{name} on the table! It counts for the whole party in the next battle.",
+      "orderedReplace": "{name} instead of {old}. It counts for the whole party in the next battle."
+    },
+    "recruit": {
+      "today": "In the tavern, day {day}",
+      "help": "A new crowd sits in the tavern every day. Recruits join the party if there is room, otherwise they wait in the reserve.",
+      "hire": "Recruit ({gold})",
+      "hired": "In the guild",
+      "rarity": {
+        "bronze": "Bronze",
+        "silver": "Silver",
+        "gold": "Gold"
+      },
+      "intro": "{name}, {epithet} ({cls}), is looking for a guild to fight for.",
+      "joined": "{name} shakes hands and joins the party ({gold}).",
+      "joinedReserve": "{name} joins the guild ({gold}). The active party is full, so {name} waits in the reserve."
+    },
+    "guild": {
+      "questTitle": "Quest board",
+      "mainQuest": "The Five Seals:",
+      "mainQuestText": "The prologue is over. The Game Master is still writing the next chapter. Meanwhile, the party can travel, gather materials and grow stronger.",
+      "rumorsTitle": "Rumors you have heard",
+      "noRumors": "No rumors yet. Ask the barkeep in the tavern.",
+      "servicesTitle": "The guild",
+      "restHelp": "Stay the night at the guild: the party rests, a new day dawns and the tavern gets new guests.",
+      "rest": "Stay until dawn",
+      "rested": "The party sleeps soundly in the guild hall. Day {day} dawns, and the weather is {weather}.",
+      "partyHelp": "Change equipment and manage the convoy.",
+      "openParty": "Party and convoy"
+    },
+    "rumors": {
+      "irondeep": "\"The miners say Irondeep Caves are full of iron ore. And of bandits hiding from the cold.\"",
+      "gems": "\"Gems always sell for full price at the market. Diamonds, rubies, sapphires, emeralds: it all glitters in a merchant's eyes.\"",
+      "berries": "\"The apothecary says two Heartberries make a potion. But what happens if you add a Dewberry?\"",
+      "night": "\"Travel at night and the travel die rolls worse. But thieves see better in the dark, they say.\"",
+      "frostfall": "\"Beyond the mountains lie the Frostfall Ruins. No one who went there below level 10 came back to brag about it.\"",
+      "smith": "\"The smith can take a weapon all the way to +5. From +4 you need Moonsilver, but a diamond will do as well.\"",
+      "duskvault": "\"Far off in The Ashen Wastes lies Duskvault. Only for the bravest, level 16 and up.\"",
+      "traders": "\"The trading posts along the roads open when the caravans return. It will take a while, but they will come.\"",
+      "seals": "\"The old folk speak of five seals that keep something big and hungry locked away. One of them is said to have cracked.\""
+    },
+    "gm": {
+      "welcome": [
+        "Welcome to Oakhaven! The forge, the market, the tavern and the guild. Pick a building.",
+        "Oakhaven, sweet Oakhaven. Pip, leave the market stalls alone.",
+        "Home again! The smith has already lit the forge."
+      ],
+      "square": "Back on the square. Where to next?",
+      "enter": {
+        "forge": "The forge! Craft something new, upgrade to +5 or repair what is worn.",
+        "market": "The market. Buy, sell, and try the apothecary's pots.",
+        "tavern": "The tavern! Drinks for the next battle, rumors and new faces.",
+        "guild": "The guild. The quest board, rumors and beds for tired heroes."
+      },
+      "tab": {
+        "recipes": "The recipe book. The question marks are waiting for someone brave enough to try.",
+        "apothecary": "The apothecary. Put two or three ingredients in the pot and see what happens.",
+        "recruit": "Click a hero in the tavern or in the list to see what they are made of."
       }
     }
   },

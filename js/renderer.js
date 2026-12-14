@@ -679,6 +679,8 @@
       case 'focus': return ['focus', {}];
       case 'armor': return def.heavy || itemId === 'chainmail' ? ['armor', {}] : ['robe', { X: itemId === 'leather_armor' ? 'n' : itemId === 'silk_mantle' ? 'b' : 'p' }];
       case 'ring': return ['ring', {}];
+      case 'helmet': case 'gloves': return ['armor', {}];
+      case 'pants': case 'boots': return ['robe', { X: 'n' }];
       case 'necklace': return ['necklace', { X: itemId === 'moonstone' ? 'c' : itemId === 'luck_charm' ? 'h' : itemId === 'dice_pendant' ? 'r' : 'o' }];
       case 'consumable':
         if (itemId === 'master_seal') return ['seal', {}];
@@ -690,6 +692,8 @@
         if (itemId === 'iron_ingot') return ['ingot', {}];
         if (itemId === 'herbs') return ['herb', {}];
         if (itemId === 'dragon_scale') return ['crystal', { X: 'h' }];
+        if (def.icon === 'berry') return ['crystal', { X: { heart: 'r', water: 'b', bitter: 'h', ember: 'o', shade: 'p' }[def.tint] || 'r' }];
+        if (def.icon === 'gem') return ['crystal', { X: { fire: 'r', water: 'b', wind: 'h' }[def.tint] || 'c' }];
         return ['ore', { X: { iron_ore: 'n', glowing_coal: 'o', fire_stone: 'r', mithril: 'c', rune_stone: 'b' }[itemId] || 'n' }];
       default:
         return ['ore', { X: 'n' }];
@@ -710,14 +714,116 @@
     return sprite.canvas;
   }
 
-  /** Rita en föremålsikon i en <canvas> (12x12 intern upplösning). */
-  function drawItemIcon(canvas, itemId) {
+  /* -----------------------------------------------------------------------
+     Föremålsbilder (steg 5, designbeslut 3.4): en bild per grundtyp i
+     assets/items/<icon>.png. Materialets färg läggs på i canvas: multiply
+     färgar ljusgrå metall och vita bär och drycker, destination-in behåller
+     bildens kontur. Pixlarna läses aldrig, så det fungerar via file://.
+     ----------------------------------------------------------------------- */
+  const TINTS = Object.freeze({
+    iron: null,
+    steel: ['multiply', '#b4cbe8', 0.75],
+    silver: ['screen', '#ffffff', 0.25],
+    moonsilver: ['multiply', '#a8c8f4', 0.8],
+    gold: ['multiply', '#f0c050', 0.9],
+    bronze: ['multiply', '#d89a5a', 0.85],
+    rust: ['multiply', '#d49a74', 0.55],
+    leather: ['multiply', '#b07a48', 0.85],
+    cloth: ['multiply', '#d8c8a0', 0.8],
+    violet: ['multiply', '#a080d8', 0.85],
+    fire: ['multiply', '#f06a3a', 0.85],
+    water: ['multiply', '#5a9ef0', 0.85],
+    wind: ['multiply', '#5ac87a', 0.85],
+    earth: ['multiply', '#c09450', 0.85],
+    light: ['multiply', '#ffe070', 0.85],
+    dark: ['multiply', '#9a6ae0', 0.9],
+    heart: ['multiply', '#f05060', 0.9],
+    bitter: ['multiply', '#b8d050', 0.9],
+    ember: ['multiply', '#ff9a30', 0.9],
+    shade: ['multiply', '#8a6ad0', 0.9],
+  });
+  /** Elementfärgen för skenet runt elementvapen (CSS --item-glow). */
+  const ELEMENT_GLOW = Object.freeze({ fire: '#ff7a3a', water: '#5aaeff', wind: '#6ae08a', earth: '#d8a85a', light: '#ffe880', dark: '#b07aff' });
+
+  const artCache = new Map();
+  /** Bilden i färg, i given storlek (cachas). null om bilden saknas eller laddas. */
+  function itemArt(def, size) {
+    const img = FOE.assets?.item?.(def.icon);
+    if (!img) return null;
+    const key = `${def.icon}|${def.tint || ''}|${size}|${img.src.length}`;
+    if (artCache.has(key)) return artCache.get(key);
+    const c = document.createElement('canvas');
+    c.width = size;
+    c.height = size;
+    const g = c.getContext('2d');
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(img, 0, 0, size, size);
+    const tint = def.tint && TINTS[def.tint];
+    if (tint) {
+      const [mode, color, alpha] = tint;
+      g.globalCompositeOperation = mode;
+      g.globalAlpha = alpha;
+      g.fillStyle = color;
+      g.fillRect(0, 0, size, size);
+      g.globalAlpha = 1;
+      g.globalCompositeOperation = 'destination-in';
+      g.drawImage(img, 0, 0, size, size);
+    }
+    if (artCache.size > 400) artCache.delete(artCache.keys().next().value);
+    artCache.set(key, c);
+    return c;
+  }
+
+  /**
+   * Rita en föremålsikon i en <canvas>: bilden för grundtypen i färg om den
+   * finns, annars den kodritade 12x12-ikonen. En bild som laddas klart ritas
+   * in i efterhand. size = canvasens interna storlek för bilden (2x för skarpa skärmar).
+   */
+  function drawItemIcon(canvas, itemId, { size = 72 } = {}) {
+    const def = FOE.data?.ITEMS?.[itemId];
+    canvas.dataset.itemId = itemId;
+    const art = def ? itemArt(def, size) : null;
+    const ctx = canvas.getContext('2d');
+    if (art) {
+      canvas.width = size;
+      canvas.height = size;
+      canvas.dataset.art = 'img';
+      ctx.clearRect(0, 0, size, size);
+      ctx.drawImage(art, 0, 0);
+      return;
+    }
     canvas.width = 12;
     canvas.height = 12;
-    const ctx = canvas.getContext('2d');
+    canvas.dataset.art = 'px';
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, 12, 12);
     ctx.drawImage(getItemIcon(itemId), 0, 0);
+    const key = def && FOE.assets?.keys?.item?.(def.icon);
+    if (key && FOE.assets.status(key) !== 'missing') {
+      FOE.assets.load(key).then((img) => {
+        if (img && canvas.dataset.itemId === itemId && canvas.dataset.art === 'px') drawItemIcon(canvas, itemId, { size });
+      });
+    }
+  }
+
+  /**
+   * Uppgraderingar och element på ikonens ram (CSS): data-plus 1–5 ger en
+   * varmare kant, +4/+5 ett glittersvep, elementvapen ett sken i elementets färg.
+   */
+  function decorateItemIcon(node, item) {
+    const def = item && FOE.data?.ITEMS?.[item.id];
+    if (item?.plus) node.dataset.plus = String(item.plus);
+    else delete node.dataset.plus;
+    const element = def?.category === 'weapon' ? def.element : null;
+    if (element && ELEMENT_GLOW[element]) {
+      node.dataset.element = element;
+      node.style.setProperty('--item-glow', ELEMENT_GLOW[element]);
+    } else {
+      delete node.dataset.element;
+      node.style.removeProperty('--item-glow');
+    }
+    return node;
   }
 
   /* =======================================================================
@@ -1063,7 +1169,7 @@
 
   FOE.renderer = {
     PALETTE, makeSprite, drawSprite, getSprites, mulberry32, fitPixelCanvas, shade,
-    TitleScene, GameMasterPortrait, getItemIcon, drawItemIcon, ICON_TEMPLATES,
+    TitleScene, GameMasterPortrait, getItemIcon, drawItemIcon, decorateItemIcon, ICON_TEMPLATES,
     getSkillIcon, drawSkillIcon, SceneStage,
   };
 })(window.FOE = window.FOE || {});

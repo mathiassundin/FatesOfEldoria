@@ -269,6 +269,9 @@
           this._noise(bus, { start: t, dur: 0.06, vol: 0.2, type: 'bandpass', cutoff: 2500 });
           arp(['A4', 'E5'], 0.05, { vol: 0.16 });
           break;
+        case 'coin': // köp, försäljning och drycker i Oakhaven
+          arp(['B5', 'E6'], 0.06, { wave: 'square', vol: 0.12 });
+          break;
         default:
           console.warn(`[audio] Okänd effekt: ${name}`);
       }

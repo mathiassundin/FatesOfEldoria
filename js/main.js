@@ -14,7 +14,7 @@ const { audio } = FOE;
 const { TitleScene, GameMasterPortrait, drawItemIcon } = FOE.renderer;
 const { rollDie, travelOutcome, animateD20 } = FOE.dice;
 
-const APP_VERSION = '0.4.0';
+const APP_VERSION = '0.5.0';
 const isHosted = location.protocol === 'http:' || location.protocol === 'https:';
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -31,6 +31,7 @@ const state = {
   partySpeech: null,
   playClock: performance.now(),
   returnToBattle: false, // truppskärmen öppnad från Battle Prep
+  partyFrom: null,       // 'town' när truppskärmen öppnats i Oakhaven (Tillbaka går dit)
 };
 
 let scene;
@@ -85,6 +86,7 @@ function changeLanguage(lang) {
   if (state.screen === 'party') { FOE.partyScreen.render(); renderBattleButton(); }
   if (state.screen === 'battle') FOE.battleScreen.render();
   if (state.screen === 'world') FOE.worldScreen.render();
+  if (state.screen === 'town') FOE.townScreen.render();
   renderGuideTips();
 }
 
@@ -354,7 +356,7 @@ async function importSave(file) {
   renderMenu();
   renderSavePanel();
   if (state.screen === 'party') FOE.partyScreen.open();
-  if (state.screen === 'battle' || state.screen === 'world') showScreen('title');
+  if (state.screen === 'battle' || state.screen === 'world' || state.screen === 'town') showScreen('title');
   say(() => t('gm.imported'));
   sayParty(() => t('gm.imported'));
 }
@@ -533,6 +535,7 @@ function showScreen(name, opts = {}) {
   $('#screen-title').hidden = name !== 'title';
   $('#screen-party').hidden = name !== 'party';
   $('#screen-world').hidden = name !== 'world';
+  $('#screen-town').hidden = name !== 'town';
   $('#screen-battle').hidden = name !== 'battle';
   $('#btn-to-title').hidden = name === 'title';
 
@@ -545,13 +548,15 @@ function showScreen(name, opts = {}) {
   }
   if (leaving === 'battle' && name !== 'battle') FOE.battleScreen.close();
   if (leaving === 'world' && name !== 'world') FOE.worldScreen.close();
-  if (name !== 'party') state.returnToBattle = false;
+  if (leaving === 'town' && name !== 'town') FOE.townScreen.close();
+  if (name !== 'party') { state.returnToBattle = false; if (name !== 'town') state.partyFrom = null; }
   if (name === 'party') {
     FOE.partyScreen.open();
     renderBattleButton();
   }
   if (name === 'battle') FOE.battleScreen.open();
   if (name === 'world') FOE.worldScreen.open(opts);
+  if (name === 'town') FOE.townScreen.open(opts);
   $('#main').scrollTop = 0;
   $('#screen-party').scrollTop = 0;
 }
@@ -623,10 +628,16 @@ function openWorld(reason) {
   $('#world-title').focus();
 }
 
-/** Tillbaka från truppskärmen: till Battle Prep, världskartan eller huvudmenyn. */
+/** Tillbaka från truppskärmen: till Battle Prep, Oakhaven, världskartan eller huvudmenyn. */
 function partyBack() {
   if (state.returnToBattle) { onBattleButton(); return; }
   const g = state.game;
+  if (g && state.partyFrom === 'town' && !g.battle) {
+    audio.play('cancel');
+    persist();
+    openTown({ resume: true });
+    return;
+  }
   if (g && !g.battle && !FOE.game.nextStoryBattle(g)) {
     audio.play('cancel');
     persist();
@@ -634,6 +645,30 @@ function partyBack() {
     return;
   }
   $('#btn-to-title').click();
+}
+
+/** Oakhaven (steg 5): från världskartan, eller tillbaka från truppskärmen (resume). */
+function openTown({ resume = false } = {}) {
+  persist();
+  showScreen('town', { resume });
+  state.partyFrom = null;
+  $('#town-title').focus();
+}
+
+/** Lämna Oakhaven: tillbaka till världskartan. */
+function leaveTown() {
+  persist();
+  openWorld('town');
+}
+
+/** Truppskärmen från Oakhaven: Tillbaka leder till samma byggnad igen. */
+function openPartyFromTown() {
+  audio.play('confirm');
+  persist();
+  state.partyFrom = 'town';
+  showScreen('party');
+  sayParty(() => t('gm.partyFromTown'));
+  $('#party-title').focus();
 }
 
 /** Truppskärmen från världskartan. */
@@ -1075,6 +1110,7 @@ function boot() {
     FOE.assets.onChange(() => {
       if (state.screen === 'battle') FOE.battleScreen.render();
       if (state.screen === 'world') FOE.worldScreen.render();
+      if (state.screen === 'town') FOE.townScreen.render();
       applyTitleBackground();
     });
   }
@@ -1087,7 +1123,7 @@ function boot() {
 
   // Spelledarens lilla porträtt på truppskärmen och i striden (bilden när den laddats)
   // och ikonerna i spelguiden
-  const drawGmNotes = () => ['#party-gm-sprite', '#world-gm-sprite', '#battle-gm-sprite', '#battle-tip-sprite'].forEach((sel) => FOE.renderer.drawGameMaster($(sel), 'idle', { crop: 'face' }));
+  const drawGmNotes = () => ['#party-gm-sprite', '#world-gm-sprite', '#town-gm-sprite', '#battle-gm-sprite', '#battle-tip-sprite'].forEach((sel) => FOE.renderer.drawGameMaster($(sel), 'idle', { crop: 'face' }));
   drawGmNotes();
   if (FOE.assets) FOE.assets.onChange(drawGmNotes);
   document.querySelectorAll('canvas[data-item-icon]').forEach((c) => drawItemIcon(c, c.dataset.itemIcon));
@@ -1124,7 +1160,17 @@ function boot() {
     reducedMotion: prefersReducedMotion,
     startBattle,
     openParty: openPartyFromWorld,
+    openTown: () => { audio.play('confirm'); openTown(); },
     isOpen: () => state.screen === 'world',
+  });
+
+  FOE.townScreen.init({
+    getGame: () => state.game,
+    persist,
+    announce,
+    openParty: openPartyFromTown,
+    leave: leaveTown,
+    isOpen: () => state.screen === 'town',
   });
 
   applySettings();

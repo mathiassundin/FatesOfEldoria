@@ -293,11 +293,15 @@
     if (best) stage.items.get(best.id).node.focus();
   }
 
-  /* ---------- Platser (Oakhaven, städer och dungeons öppnar i senare steg) ---------- */
+  /* ---------- Platser (Oakhaven öppnar i steg 5; övriga städer och dungeons i senare steg) ---------- */
   function visit(id) {
-    audio.play('confirm');
     const n = NODES[id];
-    const key = n.home ? 'world.gm.oakhaven' : n.kind === 'dungeon' ? (n.cleared ? 'world.gm.cleared' : 'world.gm.sealed') : n.kind === 'trade' ? 'world.gm.trade' : 'world.gm.town';
+    if (n.home) {
+      ctx.openTown();
+      return;
+    }
+    audio.play('confirm');
+    const key = n.kind === 'dungeon' ? (n.cleared ? 'world.gm.cleared' : 'world.gm.sealed') : n.kind === 'trade' ? 'world.gm.trade' : 'world.gm.town';
     sayKey(key, { name: nodeName(id) });
     ctx.announce(gmText());
   }
@@ -612,6 +616,8 @@
       else say(() => t('world.gm.interrupted', { place: placeName(g.location) }), { speak: false });
     } else if (reason === 'ambushWon') {
       say(() => t('world.gm.ambushWon', { place: placeName(g.location) }), { speak: false });
+    } else if (reason === 'town') {
+      say(() => t('world.gm.leftTown'), { speak: false });
     } else if (reason === 'prologueDone' || !g.world.seen.includes('intro')) {
       if (!g.world.seen.includes('intro')) g.world.seen.push('intro');
       ctx.persist();

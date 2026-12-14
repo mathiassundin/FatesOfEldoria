@@ -80,6 +80,9 @@
   .action-bar__buttons { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; } /* alla synliga knappar på en rad */
   .kbd-hint { display: none; }
   .action-bar .btn { min-height: 46px; padding: 6px 4px; font-size: 0.72rem; letter-spacing: 0; }
+  /* huvudknappen ("Till världskartan", "Återuppta striden" …) får en egen rad, de fyra andra under */
+  .action-bar__buttons:has(> #act-battle:not([hidden])) { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-flow: row; }
+  .action-bar__buttons > #act-battle { grid-column: 1 / -1; min-height: 42px; font-size: 0.8rem; }
   .party__header { padding: 8px 12px; }
 }
 @media (min-width: 600px) {
@@ -129,7 +132,7 @@
 /* ---------- Karaktärsvyns högerspalt anpassar sig efter sin egen bredd ---------- */
 .party__right { container-type: inline-size; }
 @container (min-width: 560px) {
-  .equip-board { grid-template-columns: minmax(0, 1fr) minmax(0, 340px); }
+  .equip-board { grid-template-columns: minmax(min(240px, 45%), 1fr) minmax(0, 340px); }
   .equip-board__bag { border-left: 2px solid rgb(122 90 50 / 0.35); padding-left: 16px; }
   .extra-board { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
   .extra-board__ranks { border-left: 2px solid rgb(122 90 50 / 0.35); padding-left: 16px; }

@@ -1,0 +1,843 @@
+/**
+ * townScreen.js – Oakhaven (steg 5, konceptbild 2, 10, 13 och 16).
+ *
+ * Torget är den målade stadsvyn (assets/scenes/bg_oakhaven) med fyra
+ * klickbara byggnader. Varje byggnad öppnar en vy med bakgrundsbild och en
+ * panel med flikar:
+ *   Smedjan    Smida · Uppgradera · Laga
+ *   Marknaden  Köp · Sälj · Apotek (bryggning) · Receptbok
+ *   Tavernan   Baren (drycker och rykten) · Rekrytering (hjältarna står i bilden)
+ *   Gillet     Uppdragstavlan, truppen och förrådskistan, övernattning
+ * Reglerna finns i js/town.js, texterna under town.* i locales.
+ */
+(function (FOE) {
+  'use strict';
+
+  const { t, tRaw, getLanguage } = FOE.i18n;
+  const D = FOE.data;
+  const G = FOE.game;
+  const T = FOE.town;
+  const { TOWN, ITEMS, RECIPES, BREWS, BREW_INGREDIENTS, ROSTER_BY_ID, brewKey } = D;
+  const { audio } = FOE;
+  const R = FOE.renderer;
+
+  const $ = (sel, root = document) => root.querySelector(sel);
+
+  let ctx = null;
+  let stage = null;
+  let stageView = null;
+  let view = 'square';
+  let gmText = null;
+  const tabs = { forge: 'craft', market: 'buy', tavern: 'bar', guild: 'board' };
+  const filters = { buy: 'weapons', craft: 'weapons' };
+  let brewSlots = [];
+  let selectedHero = null;
+
+  const VIEW_TABS = {
+    forge: ['craft', 'upgrade', 'repair'],
+    market: ['buy', 'sell', 'apothecary', 'recipes'],
+    tavern: ['bar', 'recruit'],
+    guild: [],
+  };
+  const DECOR = { forge: 'bg_forge', market: 'bg_oakhaven', guild: 'bg_oakhaven', tavern: 'tavern_oakhaven', square: 'bg_oakhaven' };
+
+  const game = () => ctx.getGame();
+  const fmt = (n) => new Intl.NumberFormat(getLanguage()).format(n);
+  const goldText = (n) => t('party.gold', { gold: fmt(n) });
+  const itemName = (id) => t(`items.${id}.name`);
+  const heroName = (id) => ROSTER_BY_ID[id]?.name || id;
+  const itemInfo = (item) => FOE.partyScreen.itemInfo(item);
+  const displayName = (item) => FOE.partyScreen.displayName(item);
+  const reasonText = (r, params = {}) => t(`town.reasons.${r.reason}`, { gold: goldText(r.need || r.goldShort || 0), ...params });
+
+  /** Litet DOM-hjälpverktyg (samma som i partyScreen). */
+  function el(tag, attrs = {}, children = []) {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v == null || v === false) continue;
+      if (k === 'class') node.className = v;
+      else if (k === 'text') node.textContent = v;
+      else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
+      else node.setAttribute(k, v === true ? '' : v);
+    }
+    for (const c of [].concat(children)) if (c != null && c !== false) node.append(c);
+    return node;
+  }
+
+  function iconFor(item, { small = false } = {}) {
+    const c = el('canvas', { width: 12, height: 12, 'aria-hidden': 'true' });
+    R.drawItemIcon(c, item.id);
+    return R.decorateItemIcon(el('span', { class: `item-icon${small ? ' item-icon--small' : ''}` }, c), item);
+  }
+
+  function button(label, onClick, { key, primary = false, disabled = false, reason = '', small = true, aria = null, cls = '' } = {}) {
+    return el('button', {
+      type: 'button',
+      class: `btn${small ? ' btn--small' : ''}${primary ? ' btn--primary' : ''}${cls ? ` ${cls}` : ''}`,
+      'data-key': key || null,
+      'aria-disabled': disabled ? 'true' : null,
+      'aria-label': aria,
+      title: disabled && reason ? reason : null,
+      onclick: () => {
+        if (disabled) {
+          audio.play('cancel');
+          if (reason) { say(() => reason); ctx.announce(reason, { assertive: true }); }
+          return;
+        }
+        onClick();
+      },
+    }, label);
+  }
+
+  /* ---------- Spelledaren ---------- */
+  function say(producer, { speak = true } = {}) {
+    gmText = producer;
+    $('#town-gm-text').textContent = producer();
+    if (speak && ctx.isOpen()) audio.speak(producer());
+  }
+  const sayKey = (key, params, opts) => say(() => {
+    const v = tRaw(key);
+    return Array.isArray(v) ? t(`${key}.${Math.floor(Math.random() * v.length)}`, params) : t(key, params);
+  }, opts);
+
+  /** Efter en handling: spara, läs upp och rita om. */
+  function done(message, sound = 'confirm') {
+    audio.play(sound);
+    ctx.persist();
+    say(() => message);
+    ctx.announce(message);
+    render();
+  }
+  function failed(r, params) {
+    const msg = reasonText(r, params);
+    audio.play('cancel');
+    say(() => msg);
+    ctx.announce(msg, { assertive: true });
+    render();
+  }
+
+  /* ---------- Bakgrunden: torget med byggnader, tavernan med rekryter ---------- */
+  function renderScene() {
+    const sceneId = DECOR[view];
+    const fit = view === 'square' || view === 'tavern' ? 'contain' : 'cover';
+    if (!stage) stage = new R.SceneStage($('#town-scene'), { sceneId, fit });
+    const key = `${view}|${view === 'tavern' ? T.lineup(game()).map((e) => e.id + e.hired).join(',') : ''}|${getLanguage()}`;
+    if (stageView === key) return;
+    stageView = key;
+    stage.setScene(sceneId, { fit });
+    stage.clear();
+    if (view === 'square') {
+      for (const id of TOWN.BUILDING_ORDER) {
+        const b = TOWN.BUILDINGS[id];
+        const btn = stage.addHotspot({ id, x: b.x, y: b.y, w: b.w, h: b.h, label: t(`town.buildings.${id}`), onClick: () => enter(id) });
+        btn.dataset.building = id;
+        btn.setAttribute('aria-label', `${t(`town.buildings.${id}`)}. ${t(`town.buildingDesc.${id}`)}`);
+      }
+    } else if (view === 'tavern') {
+      T.lineup(game()).forEach((e, i) => {
+        if (e.hired) return;
+        const [x, y] = TOWN.TAVERN.spots[i];
+        const node = stage.addSprite({ id: `hero:${e.id}`, hero: e.id, x, y, height: 30, flip: x > 50, label: heroName(e.id), onClick: () => pickHero(e.id, { focusPanel: false }) });
+        node.dataset.hero = e.id;
+      });
+    }
+    $('#town-scene').setAttribute('aria-hidden', String(view !== 'square' && view !== 'tavern'));
+  }
+
+  function markScene() {
+    if (!stage) return;
+    for (const it of stage.items.values()) {
+      if (it.type === 'sprite') it.node.classList.toggle('is-selected', it.id === `hero:${selectedHero}`);
+    }
+    const g = game();
+    stage.setTint(view === 'square' ? g.timeOfDay : 'day', view === 'square' ? g.currentWeather : 'clear');
+  }
+
+  /* ---------- Rubrik ---------- */
+  function renderBar() {
+    const g = game();
+    $('#town-place').textContent = view === 'square' ? 'Oakhaven' : t(`town.buildings.${view}`);
+    $('#town-sub').textContent = view === 'square' ? '' : 'Oakhaven';
+    $('#town-sky').dataset.time = g.timeOfDay;
+    $('#town-clock-text').textContent = t('world.clock', { day: g.day, time: t(`times.${g.timeOfDay}`), weather: t(`weather.${g.currentWeather}`) });
+    $('#town-gold').textContent = goldText(g.gold);
+    const buff = T.activeBuff(g, 'drink');
+    const chip = $('#town-buff');
+    chip.hidden = !buff;
+    if (buff) {
+      chip.textContent = t('town.buffChip', { name: t(`town.drinks.${buff.id}.name`) });
+      chip.title = t(`town.drinks.${buff.id}.effect`);
+    }
+  }
+
+  /* ---------- Panelen ---------- */
+  function renderTabs() {
+    const list = $('#town-tabs');
+    const names = VIEW_TABS[view] || [];
+    list.hidden = !names.length;
+    list.replaceChildren(...names.map((name) => el('button', {
+      type: 'button',
+      role: 'tab',
+      class: 'tab town-tab',
+      id: `town-tab-${name}`,
+      'data-tab': name,
+      'aria-selected': String(tabs[view] === name),
+      'aria-controls': 'town-body',
+      tabindex: tabs[view] === name ? '0' : '-1',
+      onclick: () => switchTab(name, true),
+    }, t(`town.tabs.${name}`))));
+    const body = $('#town-body');
+    if (names.length) {
+      body.setAttribute('role', 'tabpanel');
+      body.setAttribute('aria-labelledby', `town-tab-${tabs[view]}`);
+    } else {
+      body.removeAttribute('role');
+      body.removeAttribute('aria-labelledby');
+    }
+  }
+
+  function switchTab(name, focus) {
+    if (tabs[view] === name) return;
+    tabs[view] = name;
+    audio.play('click');
+    $('#town-body').scrollTop = 0;
+    render();
+    if (focus) $(`#town-tab-${name}`)?.focus();
+    sayTab();
+  }
+
+  function sayTab() {
+    const key = `town.gm.tab.${tabs[view]}`;
+    if (tRaw(key) != null) sayKey(key, {}, { speak: false });
+  }
+
+  function renderPanel() {
+    renderTabs();
+    const body = $('#town-body');
+    const scroll = body.scrollTop;
+    const parts = [];
+    switch (view) {
+      case 'square': parts.push(...squarePanel()); break;
+      case 'forge': parts.push(...(tabs.forge === 'craft' ? craftPanel() : tabs.forge === 'upgrade' ? upgradePanel() : repairPanel())); break;
+      case 'market': parts.push(...(tabs.market === 'buy' ? buyPanel() : tabs.market === 'sell' ? sellPanel() : tabs.market === 'apothecary' ? apothecaryPanel() : recipesPanel())); break;
+      case 'tavern': parts.push(...(tabs.tavern === 'bar' ? barPanel() : recruitPanel())); break;
+      case 'guild': parts.push(...guildPanel()); break;
+      default: break;
+    }
+    body.replaceChildren(...parts);
+    body.scrollTop = scroll;
+  }
+
+  function renderActions() {
+    const box = $('#town-actions');
+    box.replaceChildren(
+      view === 'square'
+        ? button(t('town.leave'), leave, { key: 'leave', primary: true, small: false })
+        : button(t('town.toSquare'), () => go('square'), { key: 'square', primary: true, small: false }),
+      button(t('town.party'), () => ctx.openParty(), { key: 'party', small: false }),
+    );
+  }
+
+  /** Rita om allt och behåll fokus på samma knapp (data-key) om den finns kvar. */
+  function render() {
+    if (!ctx?.isOpen()) return;
+    const active = document.activeElement;
+    const focusKey = active?.closest?.('#screen-town') ? active.dataset.key || null : null;
+    const focusTab = active?.classList?.contains('town-tab') ? active.dataset.tab : null;
+    $('#town-root').dataset.view = view;
+    renderBar();
+    renderScene();
+    markScene();
+    renderPanel();
+    renderActions();
+    if (focusKey) $(`#screen-town [data-key="${CSS.escape(focusKey)}"]`)?.focus({ preventScroll: true });
+    else if (focusTab) $(`#town-tab-${focusTab}`)?.focus({ preventScroll: true });
+  }
+
+  /* ---------- Gemensamma delar ---------- */
+  function section(title, children, { cls = '', count = null } = {}) {
+    return el('section', { class: `town-section${cls ? ` ${cls}` : ''}` }, [
+      title ? el('h4', { class: 'town-section__title' }, [title, count != null ? el('span', { class: 'town-section__count', text: count }) : null]) : null,
+      ...[].concat(children),
+    ]);
+  }
+
+  function emptyLine(text) {
+    return el('p', { class: 'town-empty', text });
+  }
+
+  /** En rad i en lista: bild, namn, beskrivning, pris och knappar. */
+  function row({ item, title, sub = '', extra = null, price = null, actions = [], cls = '', key = null }) {
+    return el('li', { class: `shop-row${cls ? ` ${cls}` : ''}`, 'data-row': key }, [
+      item ? iconFor(item) : null,
+      el('div', { class: 'shop-row__main' }, [
+        el('span', { class: 'shop-row__name', text: title }),
+        sub ? el('span', { class: 'shop-row__sub', text: sub }) : null,
+        extra,
+      ]),
+      el('div', { class: 'shop-row__side' }, [
+        price != null ? el('span', { class: 'shop-row__price', text: price }) : null,
+        ...actions,
+      ]),
+    ]);
+  }
+
+  function chips(list) {
+    return el('ul', { class: 'cost-chips', role: 'list' }, list.map((c) => el('li', { class: `cost-chip${c.missing ? ' is-missing' : c.ok ? ' is-ok' : ''}` }, [
+      c.item ? iconFor({ id: c.item }, { small: true }) : null,
+      el('span', { text: c.text }),
+    ])));
+  }
+
+  /** Material: "Järntacka 1/2" och om det räcker. */
+  function materialChips(materials, g = game()) {
+    return Object.entries(materials).map(([id, n]) => {
+      const have = g.materials[id] || 0;
+      return { item: id, text: t('town.matNeed', { name: itemName(id), have, need: n }), missing: have < n, ok: have >= n };
+    });
+  }
+
+  function filterBar(name, options, current, onPick) {
+    return el('div', { class: 'town-filters', role: 'group', 'aria-label': t('town.filterLabel') }, options.map((opt) => el('button', {
+      type: 'button',
+      class: 'town-filter',
+      'data-key': `filter:${name}:${opt}`,
+      'aria-pressed': String(current === opt),
+      onclick: () => { if (current !== opt) { audio.play('click'); onPick(opt); render(); } },
+    }, t(`town.filters.${opt}`))));
+  }
+
+  /** Vilka i truppen kan bära föremålet (vapen och utrustning). */
+  function usersLine(id) {
+    const def = ITEMS[id];
+    if (def.category === 'consumable' || def.category === 'material') return '';
+    const g = game();
+    const users = Object.values(g.roster).filter((u) => G.canEquip(u, def).ok).map((u) => heroName(u.id));
+    return users.length ? t('town.usableBy', { names: users.join(', ') }) : t('town.usableByNone');
+  }
+
+  function materialsGrid() {
+    const g = game();
+    const entries = Object.entries(g.materials).filter(([, q]) => q > 0);
+    if (!entries.length) return emptyLine(t('town.forge.noMaterials'));
+    return el('ul', { class: 'bag-grid bag-grid--small town-mats', role: 'list' }, entries.map(([id, qty]) => el('li', { class: 'bag-cell', 'data-tip': itemName(id), title: `${itemName(id)} ×${qty}` }, [
+      el('span', { class: 'bag-cell__icon' }, iconFor({ id }).firstChild),
+      el('span', { class: 'bag-cell__qty', 'aria-hidden': 'true', text: `×${qty}` }),
+      el('span', { class: 'visually-hidden', text: `${itemName(id)} ×${qty}` }),
+    ])));
+  }
+
+  /* ---------- Torget ---------- */
+  function squarePanel() {
+    return [
+      el('ul', { class: 'town-buildings', role: 'list' }, TOWN.BUILDING_ORDER.map((id) => el('li', {}, el('button', {
+        type: 'button',
+        class: 'town-building',
+        'data-key': `building:${id}`,
+        onclick: () => enter(id),
+      }, [
+        el('span', { class: 'town-building__name', text: t(`town.buildings.${id}`) }),
+        el('span', { class: 'town-building__desc', text: t(`town.buildingDesc.${id}`) }),
+      ])))),
+    ];
+  }
+
+  /* ---------- Smedjan ---------- */
+  const recipeGroup = (id) => {
+    const c = ITEMS[id].category;
+    return c === 'weapon' ? 'weapons' : c === 'ring' || c === 'necklace' ? 'jewelry' : c === 'material' ? 'materials' : 'gear';
+  };
+
+  function craftPanel() {
+    const groups = ['weapons', 'gear', 'jewelry', 'materials'];
+    const ids = Object.keys(RECIPES).filter((id) => recipeGroup(id) === filters.craft);
+    const list = el('ul', { class: 'shop-list', role: 'list' }, ids.map((id) => {
+      const st = T.craftStatus(game(), id);
+      const r = RECIPES[id];
+      const cost = [...materialChips(r.materials), { text: goldText(r.gold), missing: st.goldShort > 0 }];
+      const reason = st.ok ? '' : reasonText(st);
+      return row({
+        item: { id }, key: id,
+        title: itemName(id),
+        sub: [itemInfo(G.makeItem({ nextUid: 1 }, id)), usersLine(id)].filter(Boolean).join(' · '),
+        extra: chips(cost),
+        actions: [button(t('town.forge.craft'), () => doCraft(id), { key: `craft:${id}`, primary: st.ok, disabled: !st.ok, reason, aria: `${t('town.forge.craft')}: ${itemName(id)}${reason ? `. ${reason}` : ''}` })],
+      });
+    }));
+    return [
+      filterBar('craft', groups, filters.craft, (v) => { filters.craft = v; }),
+      ids.length ? list : emptyLine(t('town.forge.noRecipes')),
+      section(t('town.forge.materials'), materialsGrid(), { cls: 'town-section--mats' }),
+    ];
+  }
+
+  function doCraft(id) {
+    const r = T.craft(game(), id);
+    if (!r.ok) return failed(r);
+    done(t('town.forge.crafted', { item: itemName(id) }), 'equip');
+  }
+
+  function ownerText(w) {
+    return w.owner ? t('town.forge.owner', { name: heroName(w.owner) }) : t('town.forge.inConvoy');
+  }
+
+  function upgradePanel() {
+    const g = game();
+    const ws = T.weapons(g);
+    if (!ws.length) return [emptyLine(t('town.forge.noWeapons'))];
+    const intro = el('p', { class: 'town-note', text: t('town.forge.upgradeHelp') });
+    const list = el('ul', { class: 'shop-list', role: 'list' }, ws.map((w) => {
+      const st = T.upgradeStatus(g, w.item.uid);
+      const name = displayName(w.item);
+      if (!st.ok && st.reason === 'maxed') {
+        return row({ item: w.item, key: `u${w.item.uid}`, title: name, sub: ownerText(w), actions: [el('span', { class: 'shop-row__badge', text: t('town.forge.maxed') })] });
+      }
+      const now = G.weaponStats(w.item);
+      const next = G.weaponStats({ ...w.item, plus: st.next });
+      const gain = t('town.forge.gain', { plus: st.next, mt: now.mt, mt2: next.mt, crit: now.crit, crit2: next.crit });
+      const cost = [...materialChips(st.cost.materials), { text: goldText(st.cost.gold), missing: st.goldShort > 0 }];
+      const reason = st.ok ? '' : reasonText(st);
+      return row({
+        item: w.item, key: `u${w.item.uid}`,
+        title: name,
+        sub: `${ownerText(w)} · ${gain}${st.diamond ? ` · ${t('town.forge.diamondUsed')}` : ''}`,
+        extra: chips(cost),
+        actions: [button(t('town.forge.upgrade'), () => doUpgrade(w.item.uid), { key: `upgrade:${w.item.uid}`, primary: st.ok, disabled: !st.ok, reason, aria: `${t('town.forge.upgrade')}: ${name}${reason ? `. ${reason}` : ''}` })],
+      });
+    }));
+    return [intro, list];
+  }
+
+  function doUpgrade(uid) {
+    const g = game();
+    const w = T.weapons(g).find((x) => x.item.uid === uid);
+    const r = T.upgrade(g, uid);
+    if (!r.ok) return failed(r);
+    done(t(r.diamond ? 'town.forge.upgradedDiamond' : 'town.forge.upgraded', { item: itemName(w.item.id), plus: r.plus }), 'levelUp');
+  }
+
+  function repairPanel() {
+    const g = game();
+    const worn = T.weapons(g).filter((w) => T.repairCost(w.item) > 0);
+    if (!worn.length) return [emptyLine(t('town.forge.noWorn'))];
+    return [el('ul', { class: 'shop-list', role: 'list' }, worn.map((w) => {
+      const cost = T.repairCost(w.item);
+      const name = displayName(w.item);
+      const reason = g.gold < cost ? reasonText({ reason: 'gold', need: cost - g.gold }) : '';
+      return row({
+        item: w.item, key: `r${w.item.uid}`,
+        title: name,
+        sub: `${ownerText(w)} · ${t('town.forge.durability', { uses: w.item.uses, max: ITEMS[w.item.id].uses })}`,
+        price: goldText(cost),
+        actions: [button(t('town.forge.repair'), () => doRepair(w.item.uid), { key: `repair:${w.item.uid}`, disabled: !!reason, reason, aria: `${t('town.forge.repair')}: ${name}, ${goldText(cost)}` })],
+      });
+    }))];
+  }
+
+  function doRepair(uid) {
+    const g = game();
+    const w = T.weapons(g).find((x) => x.item.uid === uid);
+    const r = T.repair(g, uid);
+    if (!r.ok) return failed(r);
+    done(t('town.forge.repaired', { item: itemName(w.item.id), gold: goldText(r.cost) }), 'equip');
+  }
+
+  /* ---------- Marknaden ---------- */
+  const ownedCount = (g, id) => {
+    if (ITEMS[id].category === 'material') return g.materials[id] || 0;
+    let n = g.convoy.filter((c) => c.id === id).reduce((s, c) => s + (c.qty || 1), 0);
+    for (const u of Object.values(g.roster)) {
+      for (const it of Object.values(u.equipment)) if (it?.id === id) n += 1;
+      for (const it of u.consumables) if (it?.id === id) n += it.qty || 1;
+    }
+    return n;
+  };
+
+  function shopRows(ids) {
+    const g = game();
+    return el('ul', { class: 'shop-list', role: 'list' }, ids.map((id) => {
+      const def = ITEMS[id];
+      const owned = ownedCount(g, id);
+      const short = def.price > g.gold;
+      const fits = T.convoyFits(g, id, 1);
+      const reason = short ? reasonText({ reason: 'gold', need: def.price - g.gold }) : !fits ? reasonText({ reason: def.category === 'material' || def.stack ? 'stackFull' : 'convoyFull' }) : '';
+      const sub = [itemInfo(G.makeItem({ nextUid: 1 }, id)), usersLine(id), owned ? t('town.owned', { n: owned }) : ''].filter(Boolean).join(' · ');
+      return row({
+        item: { id }, key: id,
+        title: itemName(id),
+        sub,
+        price: goldText(def.price),
+        actions: [button(t('town.buy'), () => doBuy(id), { key: `buy:${id}`, disabled: !!reason, reason, aria: `${t('town.buy')}: ${itemName(id)}, ${goldText(def.price)}${reason ? `. ${reason}` : ''}` })],
+      });
+    }));
+  }
+
+  function buyPanel() {
+    return [
+      filterBar('buy', TOWN.MARKET_TABS, filters.buy, (v) => { filters.buy = v; }),
+      shopRows(TOWN.MARKET[filters.buy]),
+    ];
+  }
+
+  function doBuy(id) {
+    const r = T.buy(game(), id, 1);
+    if (!r.ok) return failed(r);
+    done(t('town.market.bought', { item: itemName(id), gold: goldText(r.cost) }), 'coin');
+  }
+
+  function sellPanel() {
+    const g = game();
+    const list = T.sellables(g);
+    if (!list.length) return [emptyLine(t('town.market.nothingToSell'))];
+    return [
+      el('p', { class: 'town-note', text: t('town.market.sellHelp') }),
+      el('ul', { class: 'shop-list', role: 'list' }, list.map((e) => {
+        if (e.kind === 'material') {
+          return row({
+            item: { id: e.id }, key: `m:${e.id}`,
+            title: `${itemName(e.id)} ×${e.qty}`,
+            sub: ITEMS[e.id].sellFull ? t('town.market.fullPrice') : '',
+            price: t('town.market.each', { gold: goldText(e.price) }),
+            actions: [
+              button(t('town.sell'), () => doSell({ material: e.id, qty: 1 }), { key: `sell:m:${e.id}`, aria: `${t('town.sell')}: ${itemName(e.id)}, ${goldText(e.price)}` }),
+              e.qty > 1 ? button(t('town.sellAll'), () => doSell({ material: e.id, qty: e.qty }), { key: `sellall:m:${e.id}`, aria: `${t('town.sellAll')}: ${itemName(e.id)} ×${e.qty}, ${goldText(e.price * e.qty)}` }) : null,
+            ],
+          });
+        }
+        const name = displayName(e.item);
+        return row({
+          item: e.item, key: `i:${e.item.uid}`,
+          title: e.item.qty > 1 ? `${name} ×${e.item.qty}` : name,
+          sub: itemInfo(e.item),
+          price: goldText(e.price),
+          actions: [button(t('town.sell'), () => doSell({ uid: e.item.uid }), { key: `sell:i:${e.item.uid}`, aria: `${t('town.sell')}: ${name}, ${goldText(e.price)}` })],
+        });
+      })),
+    ];
+  }
+
+  function doSell(what) {
+    const g = game();
+    const id = what.material || g.convoy.find((c) => c.uid === what.uid)?.id;
+    const r = T.sell(g, what);
+    if (!r.ok) return failed(r);
+    done(t('town.market.sold', { item: itemName(id), qty: r.qty, gold: goldText(r.gold) }), 'coin');
+  }
+
+  /* ---------- Apoteket: bryggning ---------- */
+  function apothecaryPanel() {
+    const g = game();
+    const slots = el('ol', { class: 'brew-slots', 'aria-label': t('town.apothecary.slotsLabel') }, [0, 1, 2].map((i) => {
+      const id = brewSlots[i];
+      return el('li', {}, el('button', {
+        type: 'button',
+        class: `brew-slot${id ? '' : ' is-empty'}`,
+        'data-key': `brewslot:${i}`,
+        'aria-label': id ? t('town.apothecary.removeIngredient', { name: itemName(id) }) : t('town.apothecary.emptySlot', { n: i + 1 }),
+        onclick: () => { if (brewSlots[i]) { brewSlots.splice(i, 1); audio.play('cancel'); render(); } },
+      }, id ? [iconFor({ id }), el('span', { class: 'brew-slot__name', text: itemName(id) })] : el('span', { class: 'brew-slot__plus', 'aria-hidden': 'true', text: '+' })));
+    }));
+    const used = (id) => brewSlots.filter((x) => x === id).length;
+    const pick = el('ul', { class: 'brew-ingredients', role: 'list', 'aria-label': t('town.apothecary.ingredients') }, BREW_INGREDIENTS.map((id) => {
+      const have = (g.materials[id] || 0) - used(id);
+      const full = brewSlots.length >= 3;
+      const reason = have <= 0 ? t('town.apothecary.noneLeft', { name: itemName(id) }) : full ? t('town.apothecary.full') : '';
+      return el('li', {}, el('button', {
+        type: 'button',
+        class: 'brew-ingredient',
+        'data-key': `ingredient:${id}`,
+        'aria-disabled': reason ? 'true' : null,
+        'aria-label': `${t('town.apothecary.add', { name: itemName(id) })} (${t('town.owned', { n: Math.max(0, have) })})${reason ? `. ${reason}` : ''}`,
+        title: reason || null,
+        onclick: () => {
+          if (reason) { audio.play('cancel'); say(() => reason); return; }
+          brewSlots.push(id);
+          audio.play('click');
+          render();
+        },
+      }, [iconFor({ id }, { small: true }), el('span', { class: 'brew-ingredient__name', text: itemName(id) }), el('span', { class: 'brew-ingredient__qty', text: `×${Math.max(0, have)}` })]));
+    }));
+    // förhandsvisning: känd blandning visar drycken, annars "?"
+    let preview = t('town.apothecary.pickTwo');
+    let canBrew = false;
+    let reason = t('town.apothecary.pickTwo');
+    if (brewSlots.length >= 2) {
+      const key = brewKey(brewSlots);
+      const known = g.town.recipes.includes(key);
+      const st = T.brewStatus(g, brewSlots);
+      preview = known ? t('town.apothecary.becomes', { item: itemName(BREWS[key].result), gold: goldText(BREWS[key].fee) }) : t('town.apothecary.unknownMix');
+      canBrew = st.ok || st.reason === 'noRecipe';
+      reason = st.ok || st.reason === 'noRecipe' ? '' : reasonText(st);
+    }
+    return [
+      section(t('town.apothecary.brewTitle'), [
+        el('p', { class: 'town-note', text: t('town.apothecary.help') }),
+        slots,
+        el('p', { class: 'brew-preview', 'aria-live': 'polite', text: preview }),
+        el('div', { class: 'brew-actions' }, [
+          button(t('town.apothecary.brew'), doBrew, { key: 'brew', primary: canBrew, disabled: !canBrew, reason }),
+          button(t('town.apothecary.clear'), () => { brewSlots = []; audio.play('cancel'); render(); }, { key: 'brewclear', disabled: !brewSlots.length }),
+        ]),
+        pick,
+      ], { cls: 'town-section--brew' }),
+      section(t('town.apothecary.shopTitle'), shopRows(TOWN.APOTHECARY)),
+    ];
+  }
+
+  function doBrew() {
+    const g = game();
+    const mix = brewSlots.slice();
+    const r = T.brew(g, mix);
+    if (!r.ok) {
+      if (r.reason === 'noRecipe') {
+        audio.play('cancel');
+        const msg = t('town.apothecary.fizzle', { list: mix.map(itemName).join(' + ') });
+        say(() => msg);
+        ctx.announce(msg, { assertive: true });
+        return;
+      }
+      return failed(r);
+    }
+    brewSlots = [];
+    done(t(r.isNew ? 'town.apothecary.brewedNew' : 'town.apothecary.brewed', { item: itemName(r.result) }), r.isNew ? 'levelUp' : 'confirm');
+  }
+
+  function recipesPanel() {
+    const g = game();
+    const all = Object.entries(BREWS);
+    const known = all.filter(([k]) => g.town.recipes.includes(k)).length;
+    return [
+      el('p', { class: 'town-note', text: t('town.recipes.help') }),
+      section(t('town.recipes.title'), el('ul', { class: 'shop-list recipe-list', role: 'list' }, all.map(([key, b]) => {
+        const isKnown = g.town.recipes.includes(key);
+        const mix = isKnown ? b.ingredients.map(itemName).join(' + ') : b.ingredients.map(() => '?').join(' + ');
+        return row({
+          item: isKnown ? { id: b.result } : null, key: `recipe:${key}`,
+          cls: isKnown ? '' : 'is-unknown',
+          title: isKnown ? itemName(b.result) : t('town.recipes.unknown'),
+          sub: isKnown ? `${mix} · ${tRaw(`items.${b.result}.desc`) || itemInfo({ id: b.result })}` : t('town.recipes.unknownSub', { mix, n: b.ingredients.length }),
+          price: isKnown ? goldText(b.fee) : null,
+        });
+      })), { count: t('town.recipes.count', { n: known, max: all.length }) }),
+    ];
+  }
+
+  /* ---------- Tavernan ---------- */
+  function barPanel() {
+    const g = game();
+    const buff = T.activeBuff(g, 'drink');
+    const rumorsLeft = TOWN.RUMORS.some((r) => !g.town.rumors.includes(r));
+    const list = el('ul', { class: 'shop-list', role: 'list' }, TOWN.DRINKS.map((d) => {
+      const isRumor = d.id === 'rumor';
+      const active = buff && buff.id === d.buff;
+      let reason = '';
+      if (isRumor && !rumorsLeft) reason = t('town.reasons.noRumors');
+      else if (active) reason = t('town.reasons.alreadyActive');
+      else if (g.gold < d.price) reason = reasonText({ reason: 'gold', need: d.price - g.gold });
+      const label = isRumor ? t('town.bar.ask') : t('town.bar.order');
+      return row({
+        key: d.id, cls: active ? 'is-active' : '',
+        title: t(`town.drinks.${d.id}.name`),
+        sub: active ? `${t(`town.drinks.${d.id}.effect`)} · ${t('town.bar.activeNow')}` : t(`town.drinks.${d.id}.effect`),
+        price: goldText(d.price),
+        actions: [button(label, () => (isRumor ? doRumor() : doOrder(d.id)), { key: `order:${d.id}`, disabled: !!reason, reason, aria: `${label}: ${t(`town.drinks.${d.id}.name`)}, ${goldText(d.price)}${reason ? `. ${reason}` : ''}` })],
+      });
+    }));
+    return [
+      el('p', { class: 'town-note', text: buff ? t('town.bar.current', { name: t(`town.drinks.${buff.id}.name`) }) : t('town.bar.help') }),
+      list,
+    ];
+  }
+
+  function doOrder(id) {
+    const r = T.order(game(), id);
+    if (!r.ok) return failed(r);
+    done(t(r.replaced ? 'town.bar.orderedReplace' : 'town.bar.ordered', { name: t(`town.drinks.${id}.name`), old: r.replaced ? t(`town.drinks.${r.replaced}.name`) : '' }), 'coin');
+  }
+
+  function doRumor() {
+    const r = T.rumor(game());
+    if (!r.ok) return failed(r);
+    done(t(`town.rumors.${r.id}`), 'coin');
+  }
+
+  /* ---------- Tavernan: rekrytering ---------- */
+  function pickHero(id, { focusPanel = true } = {}) {
+    selectedHero = id;
+    if (view === 'tavern' && tabs.tavern !== 'recruit') tabs.tavern = 'recruit';
+    audio.play('click');
+    render();
+    const def = ROSTER_BY_ID[id];
+    say(() => t('town.recruit.intro', { name: def.name, epithet: def.epithet, cls: t(`classes.${def.classId}`) }), { speak: false });
+    ctx.announce(`${def.name}, ${def.epithet}. ${t(`classes.${def.classId}`)}, ${t('battle.result.lv', { level: def.level })}. ${goldText(T.recruitPrice(id))}.`);
+    if (focusPanel) $(`[data-key="hire:${id}"]`)?.focus({ preventScroll: false });
+  }
+
+  function heroCard(id) {
+    const def = ROSTER_BY_ID[id];
+    const u = G.createUnit({ nextUid: 1 }, id);
+    const s = G.getStats(u);
+    const g = game();
+    const price = T.recruitPrice(id);
+    const hired = !!g.roster[id];
+    const reason = hired ? t('town.reasons.hired') : g.gold < price ? reasonText({ reason: 'gold', need: price - g.gold }) : '';
+    const face = el('canvas', { class: 'recruit-card__face', width: 64, height: 64, 'aria-hidden': 'true' });
+    R.drawPortrait(face, def, { crop: 'face' });
+    const statKeys = ['hp', 'str', 'mag', 'skl', 'spd', 'lck', 'def', 'res', 'mov'];
+    return el('article', { class: 'recruit-card', 'aria-labelledby': 'recruit-name' }, [
+      el('div', { class: 'recruit-card__head' }, [
+        face,
+        el('div', {}, [
+          el('h4', { class: 'recruit-card__name', id: 'recruit-name', text: t('party.heroTitle', { name: def.name, epithet: def.epithet }) }),
+          el('p', { class: 'recruit-card__meta', text: `${t('party.levelClass', { level: def.level, className: t(`classes.${def.classId}`) })} · ${t('party.element', { element: t(`elements.${def.element}`) })}` }),
+          el('p', { class: `recruit-card__rarity rarity--${def.rarity}`, text: t(`town.recruit.rarity.${def.rarity}`) }),
+        ]),
+      ]),
+      el('dl', { class: 'recruit-card__stats' }, statKeys.flatMap((k) => [el('dt', { text: t(`stats.${k}`) }), el('dd', { text: String(s[k]) })])),
+      el('p', { class: 'recruit-card__skill' }, [el('strong', { text: `${t('party.personalSkill')}: ` }), `${t(`skills.${def.signature}.name`)} – ${t(`skills.${def.signature}.desc`)}`]),
+      el('div', { class: 'recruit-card__buy' }, [
+        el('span', { class: 'shop-row__price', text: goldText(price) }),
+        button(hired ? t('town.recruit.hired') : t('town.recruit.hire', { gold: goldText(price) }), () => doHire(id), { key: `hire:${id}`, primary: !reason, disabled: !!reason, reason, small: false }),
+      ]),
+    ]);
+  }
+
+  function recruitPanel() {
+    const g = game();
+    const list = T.lineup(g);
+    if (!selectedHero || !list.some((e) => e.id === selectedHero)) selectedHero = (list.find((e) => !e.hired) || list[0])?.id || null;
+    const rows = el('ul', { class: 'recruit-list', role: 'list' }, list.map((e) => {
+      const def = ROSTER_BY_ID[e.id];
+      const face = el('canvas', { class: 'recruit-row__face', width: 40, height: 40, 'aria-hidden': 'true' });
+      R.drawPortrait(face, def, { crop: 'face' });
+      return el('li', {}, el('button', {
+        type: 'button',
+        class: 'recruit-row',
+        'data-key': `pick:${e.id}`,
+        'aria-pressed': String(selectedHero === e.id),
+        onclick: () => pickHero(e.id, { focusPanel: false }),
+      }, [
+        face,
+        el('span', { class: 'recruit-row__text' }, [
+          el('span', { class: 'recruit-row__name', text: def.name }),
+          el('span', { class: 'recruit-row__sub', text: `${t(`classes.${def.classId}`)} · ${t('battle.result.lv', { level: def.level })}` }),
+        ]),
+        el('span', { class: 'recruit-row__price', text: e.hired ? t('town.recruit.hired') : goldText(T.recruitPrice(e.id)) }),
+      ]));
+    }));
+    return [
+      selectedHero ? heroCard(selectedHero) : null,
+      section(t('town.recruit.today', { day: g.day }), rows),
+      el('p', { class: 'town-note', text: t('town.recruit.help') }),
+    ];
+  }
+
+  function doHire(id) {
+    const r = T.hire(game(), id);
+    if (!r.ok) return failed(r);
+    stageView = null;
+    done(t(r.inParty ? 'town.recruit.joined' : 'town.recruit.joinedReserve', { name: heroName(id), gold: goldText(r.price) }), 'levelUp');
+  }
+
+  /* ---------- Gillet ---------- */
+  function guildPanel() {
+    const g = game();
+    const heard = TOWN.RUMORS.filter((r) => g.town.rumors.includes(r));
+    return [
+      section(t('town.guild.questTitle'), [
+        el('p', { class: 'town-quest' }, [el('strong', { text: t('town.guild.mainQuest') }), ` ${t('town.guild.mainQuestText')}`]),
+      ]),
+      section(t('town.guild.rumorsTitle'), heard.length
+        ? el('ul', { class: 'town-rumors', role: 'list' }, heard.map((r) => el('li', { text: t(`town.rumors.${r}`) })))
+        : emptyLine(t('town.guild.noRumors')), { count: t('town.recipes.count', { n: heard.length, max: TOWN.RUMORS.length }) }),
+      section(t('town.guild.servicesTitle'), el('div', { class: 'town-services' }, [
+        el('p', { class: 'town-note', text: t('town.guild.restHelp') }),
+        button(t('town.guild.rest'), doRest, { key: 'rest' }),
+        el('p', { class: 'town-note', text: t('town.guild.partyHelp') }),
+        button(t('town.guild.openParty'), () => ctx.openParty(), { key: 'guildparty' }),
+      ])),
+    ];
+  }
+
+  function doRest() {
+    const g = game();
+    T.stayNight(g);
+    stageView = null;
+    done(t('town.guild.rested', { day: g.day, weather: t(`weather.${g.currentWeather}`).toLocaleLowerCase(getLanguage()) }), 'confirm');
+  }
+
+  /* ---------- Navigering ---------- */
+  function enter(id) {
+    audio.play('confirm');
+    go(id);
+  }
+
+  function go(next) {
+    view = next;
+    brewSlots = [];
+    $('#town-body').scrollTop = 0;
+    render();
+    if (next === 'square') sayKey('town.gm.square', {}, { speak: false });
+    else sayKey(`town.gm.enter.${next}`, {}, { speak: false });
+    ctx.announce(view === 'square' ? t('town.squareLabel') : t(`town.buildings.${view}`));
+    (view === 'square' ? $('#town-title') : $('.town-tab[aria-selected="true"]') || $('#town-title'))?.focus({ preventScroll: true });
+  }
+
+  function leave() {
+    audio.play('cancel');
+    ctx.leave();
+  }
+
+  /**
+   * Öppna Oakhaven. at = byggnaden att börja i (efter truppskärmen kommer man
+   * tillbaka dit man var).
+   */
+  function open({ resume = false } = {}) {
+    if (!resume) {
+      view = 'square';
+      brewSlots = [];
+      sayKey('town.gm.welcome', {}, { speak: false });
+    } else if (gmText) {
+      $('#town-gm-text').textContent = gmText();
+    }
+    stageView = null;
+    render();
+  }
+
+  function close() {}
+
+  function onKey(e) {
+    if (!ctx?.isOpen() || e.defaultPrevented) return;
+    if (document.querySelector('dialog[open]')) return;
+    if (e.key === 'Escape' && view !== 'square') {
+      e.preventDefault();
+      audio.play('cancel');
+      go('square');
+      return;
+    }
+    // piltangenter mellan flikarna
+    const tab = e.target.closest?.('.town-tab');
+    if (tab && (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === 'Home' || e.key === 'End')) {
+      e.preventDefault();
+      const names = VIEW_TABS[view];
+      const i = names.indexOf(tab.dataset.tab);
+      const j = e.key === 'Home' ? 0 : e.key === 'End' ? names.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + names.length) % names.length;
+      switchTab(names[j], true);
+    }
+  }
+
+  function init(c) {
+    ctx = c;
+    document.addEventListener('keydown', onKey);
+  }
+
+  /** Rita om (språkbyte, nya bilder). */
+  function refresh() {
+    if (!ctx?.isOpen()) return;
+    stageView = null;
+    render();
+    if (gmText) $('#town-gm-text').textContent = gmText();
+  }
+
+  FOE.townScreen = { init, open, close, render: refresh };
+})(window.FOE = window.FOE || {});

@@ -149,7 +149,11 @@
     return [signature, unit.skills?.slotA, unit.skills?.slotB].filter(Boolean);
   }
 
-  /** Stats inklusive utrustning och statiska skill-bonusar. */
+  /**
+   * Stats inklusive utrustning och statiska skill-bonusar. unit.tempBonus är
+   * stridens förstärkningar (tavernans drycker, js/battle.js) och finns bara
+   * på kopian av hjälten i striden.
+   */
   function getStats(unit) {
     const out = { ...unit.stats, mov: classOf(unit).mov };
     const add = (bonus) => {
@@ -161,6 +165,7 @@
       if (item) add(ITEMS[item.id].bonus);
     }
     for (const id of activeSkills(unit)) add(SKILLS[id].stats);
+    add(unit.tempBonus?.stats);
     for (const k of Object.keys(out)) out[k] = Math.max(0, out[k]);
     out.hp = Math.max(1, out.hp);
     return out;
@@ -172,10 +177,14 @@
     const weaponItem = unit.equipment.weapon;
     const w = weaponItem ? weaponStats(weaponItem) : null;
     const extra = { hit: 0, avoid: 0, crit: 0, damage: 0 };
+    const addExtra = (bonus) => { if (bonus) for (const k of Object.keys(extra)) extra[k] += bonus[k] || 0; };
     for (const id of activeSkills(unit)) {
       const eff = SKILLS[id].effect;
-      if (eff && !eff.when && eff.bonus) for (const k of Object.keys(extra)) extra[k] += eff.bonus[k] || 0;
+      if (eff && !eff.when) addExtra(eff.bonus);
     }
+    // handskar och skor (Hit/Avoid) och stridens förstärkningar
+    for (const slot of EQUIP_SLOTS) addExtra(unit.equipment[slot] && ITEMS[unit.equipment[slot].id].derived);
+    addExtra(unit.tempBonus?.derived);
     const isStaff = w?.type === 'staff';
     const isMagic = w && MAGIC_TYPES.includes(w.type);
     return {
@@ -313,6 +322,11 @@
       case 'focus':
         return classHas(cls, [...MAGIC_TYPES, 'staff']) ? { ok: true } : { ok: false, reason: 'noFocus' };
       case 'armor':
+      case 'helmet':
+      case 'pants':
+      case 'gloves':
+      case 'boots':
+        // tunga varianter (plåt, järnhjälm, stålhandskar) kräver en närstridsklass
         return !def.heavy || classHas(cls, MELEE_TYPES) ? { ok: true } : { ok: false, reason: 'tooHeavy' };
       case 'ring':
       case 'necklace':
@@ -336,7 +350,7 @@
     const old = unit.equipment[slot];
     unit.equipment[slot] = item;
     if (old) convoyAdd(state, old);
-    if (slot === 'armor' || slot === 'shield' || slot === 'ring' || slot === 'necklace') clampHp(unit);
+    if (slot !== 'weapon') clampHp(unit);
     return { ok: true, slot };
   }
 
@@ -435,7 +449,8 @@
       materials: {},
       supports: {},
       flags: { prologueStep: 0 },
-      buffs: [],
+      buffs: [],           // förstärkningar inför nästa strid: [{ id }] (data/town.js → BUFFS)
+      town: newTown(),     // Oakhaven (steg 5, js/town.js)
       stats: { battles: 0, victories: 0 },
       battle: null,        // pågående strid (js/battle.js), sparas efter varje handling
       world: newWorld('oakhaven'), // världskartan (steg 4, js/world.js)
@@ -454,6 +469,14 @@
    */
   function newWorld(location) {
     return { visited: [location], travel: null, seen: [] };
+  }
+
+  /**
+   * Oakhavens tillstånd: bryggder i receptboken (nycklar ur BREWS) och rykten
+   * man redan hört (id:n ur TOWN.RUMORS).
+   */
+  function newTown() {
+    return { recipes: [], rumors: [] };
   }
 
   /** Lägg till en karaktär i rostern. Hamnar i aktiva truppen om det finns plats. */
@@ -555,6 +578,11 @@
     const w = g.world;
     if (!isObj(w) || !Array.isArray(w.visited) || w.visited.some((id) => !NODES[id]) || !Array.isArray(w.seen)) err('invalid world');
     else if (w.travel != null && (!isObj(w.travel) || !NODES[w.travel.from] || !NODES[w.travel.to])) err('invalid travel');
+    // Oakhaven (steg 5): förstärkningar, receptbok och rykten
+    if (!Array.isArray(g.buffs) || g.buffs.some((b) => !isObj(b) || !D.BUFFS[b.id])) err('invalid buffs');
+    const tw = g.town;
+    if (!isObj(tw) || !Array.isArray(tw.recipes) || tw.recipes.some((k) => !D.BREWS[k])
+      || !Array.isArray(tw.rumors) || tw.rumors.some((r) => !D.TOWN.RUMORS.includes(r))) err('invalid town');
     if (g.battle != null) {
       const b = g.battle;
       // genererade strider (bakhåll) bär sin egen definition, som kontrolleras här
@@ -586,6 +614,18 @@
     if (typeof g.location !== 'string' || !D.WORLD.NODES[g.location]) g.location = 'oakhaven';
     if (!g.world || typeof g.world !== 'object') g.world = newWorld(g.location);
     if (!Array.isArray(g.world.seen)) g.world.seen = [];
+    // Oakhaven (steg 5): nio utrustningsplatser, förstärkningar och stadens tillstånd
+    for (const u of Object.values(g.roster || {})) {
+      if (u && typeof u.equipment === 'object' && u.equipment) for (const slot of EQUIP_SLOTS) if (!(slot in u.equipment)) u.equipment[slot] = null;
+    }
+    for (const bu of g.battle?.units || []) {
+      if (bu?.u?.equipment) for (const slot of EQUIP_SLOTS) if (!(slot in bu.u.equipment)) bu.u.equipment[slot] = null;
+    }
+    if (!Array.isArray(g.buffs)) g.buffs = [];
+    g.buffs = g.buffs.filter((b) => b && D.BUFFS[b.id]);
+    if (!g.town || typeof g.town !== 'object') g.town = newTown();
+    if (!Array.isArray(g.town.recipes)) g.town.recipes = [];
+    if (!Array.isArray(g.town.rumors)) g.town.rumors = [];
     return g;
   }
 
@@ -602,6 +642,6 @@
     maxLevelFor, isLevelCapped, gainXp, withXpBonus, rollGrowth, promotionOptions, promote,
     canEquip, equipFromConvoy, unequip, equipConsumable, unequipConsumable,
     skillStatus, skillList, equipSkill, unequipSkill,
-    createNewGame, newWorld, recruit, supportKey, advanceTime, validateGame, migrate, nextStoryBattle,
+    createNewGame, newWorld, newTown, recruit, supportKey, advanceTime, validateGame, migrate, nextStoryBattle,
   };
 })(window.FOE = window.FOE || {});

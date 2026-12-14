@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="css/responsive.css">
   <link rel="stylesheet" href="css/battle.css">
   <link rel="stylesheet" href="css/world.css">
+  <link rel="stylesheet" href="css/town.css">
   <!-- Vanliga skript (inga moduler/fetch): spelet startar direkt från index.html utan server.
        Ordningen spelar roll. manifest.json + sw.js kopplas in av main.js endast när spelet ligger på en webbadress. -->
   <script defer src="locales/sv.js"></script>
@@ -29,6 +30,7 @@
   <script defer src="js/data/enemies.js"></script>
   <script defer src="js/data/battles.js"></script>
   <script defer src="js/data/world.js"></script>
+  <script defer src="js/data/town.js"></script>
   <script defer src="js/data/assetsBundle.js"></script>
   <script defer src="js/assetLoader.js"></script>
   <script defer src="js/game.js"></script>
@@ -45,6 +47,8 @@
   <script defer src="js/storyIntro.js"></script>
   <script defer src="js/world.js"></script>
   <script defer src="js/worldScreen.js"></script>
+  <script defer src="js/town.js"></script>
+  <script defer src="js/townScreen.js"></script>
   <script defer src="js/main.js"></script>
 </head>
 <body data-screen="title">
@@ -339,6 +343,32 @@
             <h4 class="world-party__label" id="world-party-label" data-i18n="world.partyLabel">Truppen</h4>
             <button type="button" class="world-party__list" id="world-party" data-i18n-aria-label="world.openParty" aria-label="Öppna truppen"></button>
           </section>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ===================== Oakhaven (steg 5, konceptbild 2, 10, 13 och 16) ===================== -->
+    <section id="screen-town" class="screen screen--town" aria-labelledby="town-title" hidden>
+      <div class="town" id="town-root" data-view="square">
+        <header class="town__bar">
+          <h2 id="town-title" class="town__title" tabindex="-1"><span id="town-place">Oakhaven</span><span class="town__sub" id="town-sub"></span></h2>
+          <p class="town__clock"><span class="world__sky" id="town-sky" data-time="day" aria-hidden="true"></span><span id="town-clock-text"></span></p>
+          <p class="town__buff" id="town-buff" hidden></p>
+          <p class="town__gold"><span class="visually-hidden" data-i18n="party.goldLabel">Guld</span><span id="town-gold"></span></p>
+        </header>
+
+        <div class="town__scenewrap">
+          <h3 id="town-scene-label" class="visually-hidden" data-i18n="town.squareLabel">Oakhavens torg</h3>
+          <div class="town__scene" id="town-scene" role="group" aria-labelledby="town-scene-label"></div>
+        </div>
+
+        <aside class="town__side" aria-labelledby="town-title">
+          <p class="gm-note town__gm" id="town-gm"><canvas class="gm-note__sprite" id="town-gm-sprite" width="16" height="16" aria-hidden="true"></canvas><span id="town-gm-text" aria-live="off"></span></p>
+          <div class="town__panel card card--parchment">
+            <div class="town__tabs tabs" id="town-tabs" role="tablist" data-i18n-aria-label="town.tabsLabel" aria-label="Byggnadens delar"></div>
+            <div class="town__body" id="town-body"></div>
+          </div>
+          <div class="town__actions" id="town-actions"></div>
         </aside>
       </div>
     </section>

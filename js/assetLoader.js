@@ -49,6 +49,11 @@
       'village_scene', 'dungeon_scene', 'elderwoods_scene', 'mountain_pass_scene', 'ashen_wastes_scene',
       'title_menu'],
     npc: ['game_master_portrait'],
+    // föremålsbilder per grundtyp (steg 5, designbeslut 3.4): färg och +N läggs på i kod
+    items: ['sword', 'longsword', 'axe', 'double_axe', 'hand_axe', 'lance', 'javelin', 'bow', 'longbow', 'tome', 'staff',
+      'shield', 'focus', 'helmet', 'light_armor', 'heavy_armor', 'robe', 'pants', 'gloves', 'boots', 'ring', 'necklace',
+      'potion', 'antidote', 'key', 'lockpick', 'weapon_oil', 'master_seal', 'meal',
+      'ore', 'ingot', 'coal', 'stone', 'crystal', 'moonsilver', 'dragon_scale', 'herb', 'berry', 'meat', 'fish', 'gem'],
   });
 
   /** Små bilder (högst SMALL px) räknas som ritade för 64 px rutor och skalas skarpt. */
@@ -382,6 +387,7 @@
   const structureKey = (id) => `structures/${id}`;
   const sceneKey = (id) => `scenes/${id}`;
   const npcKey = (id) => `npc/${id}`;
+  const itemKey = (icon) => `items/${icon}`;
 
   /** Möjliga nycklar för en enhets strids-sprite (bossar: bosses/ före enemies/). */
   function unitSpriteKeys(kind, ref) {
@@ -419,6 +425,7 @@
     for (const id of CATALOG.structures) keys.push(structureKey(id));
     for (const id of CATALOG.scenes) keys.push(sceneKey(id));
     for (const id of CATALOG.npc) keys.push(npcKey(id));
+    for (const id of CATALOG.items) keys.push(itemKey(id));
     for (const h of FOE.data?.ROSTER || []) keys.push(heroSpriteKey(h.id), heroPortraitKey(h.id));
     for (const [id, e] of Object.entries(FOE.data?.ENEMIES || {})) {
       keys.push(...unitSpriteKeys('enemy', id));
@@ -442,7 +449,7 @@
     isSmall, textureTiles, fitBox, structureBox, scaled,
     load, get, first, has, status, preload, onChange, init, report, url,
     get version() { return version; },
-    keys: { heroSprite: heroSpriteKey, heroPortrait: heroPortraitKey, enemySprite: enemySpriteKey, bossSprite: bossSpriteKey, enemyPortrait: enemyPortraitKey, bossPortrait: bossPortraitKey, tile: tileKey, prop: propKey, structure: structureKey, scene: sceneKey, npc: npcKey },
+    keys: { heroSprite: heroSpriteKey, heroPortrait: heroPortraitKey, enemySprite: enemySpriteKey, bossSprite: bossSpriteKey, enemyPortrait: enemyPortraitKey, bossPortrait: bossPortraitKey, tile: tileKey, prop: propKey, structure: structureKey, scene: sceneKey, npc: npcKey, item: itemKey },
     unitSprite, unitSpriteKey, unitPortrait, footOf,
     heroSprite: (id) => get(heroSpriteKey(id)),
     heroPortrait: (id) => get(heroPortraitKey(id)),
@@ -451,6 +458,7 @@
     structure: (id) => get(structureKey(id)),
     scene: (id) => get(sceneKey(id)),
     npc: (id) => get(npcKey(id)),
+    item: (icon) => get(itemKey(icon)),
     gmPortrait: () => get(npcKey('game_master_portrait')),
   };
 })(window.FOE = window.FOE || {});
