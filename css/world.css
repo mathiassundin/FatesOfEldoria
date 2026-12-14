@@ -1,0 +1,311 @@
+/* =========================================================================
+   Fates of Eldoria – world.css
+   Världskartan (steg 4, konceptbild 3, 6 och 17): den målade kartan i en
+   träram, panel med vald plats och spelledaren, resetärningen över kartan
+   och händelsedialogen. Breda och liggande skärmar: kartan till vänster och
+   panelen till höger. Smala stående skärmar: kartan överst (panoreras i
+   sidled) och panelen under.
+   ========================================================================= */
+
+.screen--world {
+  top: calc(63px + env(safe-area-inset-top));
+  overflow: hidden;
+  background-color: var(--wood-900);
+  background-image:
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.18) 0 3px, transparent 3px 120px),
+    repeating-linear-gradient(0deg, rgb(0 0 0 / 0.08) 0 2px, transparent 2px 11px),
+    linear-gradient(180deg, var(--wood-800), var(--wood-950));
+}
+body[data-screen="world"] .topbar {
+  background-color: var(--wood-800);
+  background-image: repeating-linear-gradient(0deg, rgb(0 0 0 / 0.10) 0 2px, transparent 2px 9px), linear-gradient(180deg, var(--wood-700), var(--wood-900));
+  border-bottom: 3px solid var(--outline);
+  box-shadow: inset 0 -2px 0 var(--gold-deep), 0 4px 10px rgb(0 0 0 / 0.4);
+}
+:root[data-contrast="high"] body[data-screen="world"] .topbar { background: #000; border-bottom-color: #fff; box-shadow: none; }
+
+.world {
+  --wp-w: clamp(250px, 27vw, 360px);
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--wp-w);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "bar panel" "map panel";
+  gap: 10px;
+  padding: 10px max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+}
+
+/* ---------- Rubrikplankan: region, dag/tid/väder och guld ---------- */
+.world__bar {
+  grid-area: bar;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 6px 14px;
+  background-color: var(--wood-700);
+  background-image: repeating-linear-gradient(0deg, rgb(0 0 0 / 0.10) 0 2px, transparent 2px 9px), linear-gradient(180deg, var(--wood-500), var(--wood-700) 45%, var(--wood-800));
+  border: 3px solid var(--outline);
+  box-shadow: inset 0 0 0 2px var(--gold-deep), 0 3px 0 rgb(0 0 0 / 0.35);
+}
+.world__title {
+  font-family: var(--font-display);
+  font-size: clamp(1rem, 2vw, 1.35rem);
+  color: var(--gold-bright);
+  text-shadow: 2px 2px 0 var(--outline);
+  outline-offset: 2px;
+}
+.world__continent { text-transform: uppercase; letter-spacing: 0.06em; }
+.world__sep { color: var(--gold); }
+.world__clock {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--text);
+}
+.world__gold { font-weight: 800; color: var(--gold-bright); font-variant-numeric: tabular-nums; }
+
+/* Dag/natt-indikatorn (tillägget §7): sol, gryning, skymning eller måne */
+.world__sky {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border: 2px solid var(--outline);
+  border-radius: 50%;
+}
+.world__sky[data-time="day"] { background: radial-gradient(circle, #fffbe0 0 30%, #ffd24a 32% 62%, #e89a20 64%); box-shadow: 0 0 8px rgb(255 210 80 / 0.75); }
+.world__sky[data-time="dawn"] { background: linear-gradient(180deg, #ffd6c0 0 45%, #ff9a6a 46% 60%, #5a6a9a 61%); box-shadow: 0 0 6px rgb(255 170 130 / 0.6); }
+.world__sky[data-time="dusk"] { background: linear-gradient(180deg, #ff9a4a 0 40%, #c0503a 41% 60%, #4a2a6a 61%); box-shadow: 0 0 6px rgb(255 120 60 / 0.6); }
+.world__sky[data-time="night"] { background: #1a2444; box-shadow: inset -7px -3px 0 0 #f2f0d0, 0 0 6px rgb(200 210 255 / 0.5); }
+
+/* ---------- Kartan ---------- */
+.world__mapwrap {
+  grid-area: map;
+  position: relative;
+  min-height: 0;
+  container-type: size;
+  border: 3px solid var(--outline);
+  box-shadow: inset 0 0 0 2px var(--gold-deep), 0 4px 0 rgb(0 0 0 / 0.35);
+  background: #10202c;
+}
+.world__map { position: absolute; inset: 3px; background: #10202c; }
+/* Smala stående skärmar: kartan fyller höjden och panoreras i sidled (worldScreen.layout) */
+.world__map[data-pan="true"] { display: block; place-items: start; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: thin; }
+.world__map[data-pan="true"] .scene-stage__frame { width: calc(100cqh * var(--scene-ar, 1.7778)); height: 100cqh; }
+
+/* Platserna: en ring över den målade ikonen. Grannarna pulserar svagt. */
+.world .scene-node { width: clamp(26px, 3.8%, 54px); height: auto; aspect-ratio: 1; }
+.world .scene-node--cross { width: clamp(24px, 2.8%, 40px); }
+.world .scene-node__mark {
+  inset: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+}
+.world .scene-node--dungeon .scene-node__mark { border-radius: 50%; transform: none; background: transparent; }
+.world .scene-node[data-state="near"] .scene-node__mark {
+  border-color: rgb(255 227 163 / 0.9);
+  box-shadow: 0 0 0 2px rgb(26 16 12 / 0.55), 0 0 10px rgb(255 214 120 / 0.55);
+  animation: world-pulse 1.8s ease-in-out infinite;
+}
+.world .scene-node.is-path .scene-node__mark { border: 2px dashed var(--gold-bright); box-shadow: 0 0 0 2px rgb(26 16 12 / 0.55); animation: none; }
+.world .scene-node[data-state="here"] .scene-node__mark { border: 3px solid var(--gold-bright); box-shadow: 0 0 0 2px var(--outline), 0 0 16px rgb(255 214 120 / 0.85); animation: none; }
+.world .scene-node.is-selected .scene-node__mark { border: 3px solid #6fe3ff; box-shadow: 0 0 0 2px var(--outline), 0 0 14px rgb(111 227 255 / 0.85); animation: none; }
+.world .scene-node:hover .scene-node__mark,
+.world .scene-node:focus-visible .scene-node__mark { border: 3px solid var(--gold-bright); box-shadow: 0 0 0 2px var(--outline), 0 0 0 5px var(--focus), 0 0 16px rgb(255 214 120 / 0.8); }
+.world .scene-node:focus-visible { outline: none; }
+.world[data-busy="true"] .scene-node { cursor: progress; }
+@keyframes world-pulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+/* Etiketter: efter kartans storlek (data-labels), alltid för vald plats, truppens plats och fokus */
+.world .scene-node__label { display: none; z-index: 3; font-size: clamp(0.7rem, 1.1vw, 0.85rem); }
+.world[data-labels="all"] .scene-node__label,
+.world[data-labels="major"] .scene-node[data-major="true"] .scene-node__label,
+.world .scene-node.is-selected .scene-node__label,
+.world .scene-node[data-state="here"] .scene-node__label,
+.world .scene-node:hover .scene-node__label,
+.world .scene-node:focus-visible .scene-node__label { display: block; }
+.world .scene-node.is-selected .scene-node__label,
+.world .scene-node:focus-visible .scene-node__label { z-index: 4; border-color: #6fe3ff; }
+.world .scene-node[data-label="left"] .scene-node__label { top: 50%; left: auto; right: calc(100% + 2px); transform: translateY(-50%); }
+
+/* Vägarna: osynliga tills de är aktuella (bilden har redan målade streck) */
+.scene-route--world { stroke: var(--gold-bright); stroke-width: 3; stroke-dasharray: 3 7; opacity: 0; transition: opacity 0.2s; }
+.scene-route--world.is-near { opacity: 0.5; }
+.scene-route--world.is-path { opacity: 1; stroke-width: 4; stroke: #fff0c0; }
+.scene-route--world.is-active { opacity: 1; stroke-width: 5; stroke: #ffffff; stroke-dasharray: 6 6; animation: world-march 0.6s linear infinite; }
+@keyframes world-march { to { stroke-dashoffset: -12; } }
+
+/* Ledarens figur */
+.world-token { z-index: 2; pointer-events: none; }
+.world-token .scene-sprite__art { filter: drop-shadow(0 0 1px #000) drop-shadow(0 2px 3px rgb(0 0 0 / 0.7)) drop-shadow(0 0 6px rgb(255 214 120 / 0.55)); }
+
+/* ---------- Resetärningen över kartan ---------- */
+.world-roll {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  padding: 8px;
+  background: radial-gradient(circle, rgb(20 10 4 / 0.25), rgb(5 5 10 / 0.6));
+  cursor: pointer;
+}
+.world-roll__card {
+  display: grid;
+  justify-items: center;
+  gap: clamp(4px, 2cqh, 10px);
+  max-width: min(460px, 100%);
+  padding: clamp(8px, 3cqh, 18px) clamp(12px, 3cqw, 24px);
+  background: var(--card-bg);
+  background-color: var(--card-solid);
+  border: 3px solid var(--card-border);
+  box-shadow: inset 0 0 0 2px var(--parch-50), 0 10px 30px rgb(0 0 0 / 0.6);
+}
+.world-roll .d20--big { width: clamp(56px, 34cqh, 140px); height: clamp(56px, 34cqh, 140px); }
+.world-roll__label {
+  text-align: center;
+  font: 700 clamp(0.9rem, 1.8vw, 1.1rem) var(--font-display);
+  color: var(--card-text);
+}
+
+/* ---------- Panelen: spelledaren, vald plats, val och truppen ---------- */
+.world-panel {
+  grid-area: panel;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.world-panel__gm { flex: none; font-size: 0.88rem; }
+.world-panel__card { flex: none; padding: 12px 14px; }
+.world-panel__kind { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--card-muted); }
+.world-panel__name { margin-top: 2px; font: 700 1.35rem/1.15 var(--font-display); color: var(--card-text); }
+.world-panel__meta { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 2px; font-size: 0.9rem; color: var(--card-muted); }
+.world-panel__meta .is-here { color: #2f5a27; font-weight: 700; }
+.world-panel__meta .is-warn { color: #8e2a22; font-weight: 700; }
+.world-panel__text { margin-top: 8px; font-size: 0.92rem; color: var(--card-text); }
+.world-panel__actions {
+  flex: none;
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: grid;
+  gap: 8px;
+  padding-top: 2px;
+  background: var(--wood-900);
+  box-shadow: 0 -8px 8px -6px var(--wood-900);
+}
+.world-panel__actions .btn { width: 100%; }
+.world-party { flex: none; display: grid; gap: 4px; margin-top: auto; }
+.world-party__label { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.world-party__list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 6px;
+  font: inherit;
+  color: var(--text);
+  background: var(--wood-900);
+  border: 2px solid var(--outline);
+  box-shadow: inset 0 0 0 2px var(--gold-deep);
+  cursor: pointer;
+}
+.world-party__list:hover { filter: brightness(1.15); }
+.world-party__face { width: 36px; height: 36px; border: 2px solid var(--gold-deep); background: var(--wood-800); }
+.world-party__lv { margin-left: auto; padding-inline: 4px; font-weight: 700; font-size: 0.85rem; color: var(--gold-bright); }
+
+:root[data-contrast="high"] .world__bar,
+:root[data-contrast="high"] .world__mapwrap,
+:root[data-contrast="high"] .world-party__list { background: #000; border-color: #fff; box-shadow: none; }
+:root[data-contrast="high"] .world-panel__actions { background: #000; box-shadow: none; }
+:root[data-contrast="high"] .world-panel__meta .is-here,
+:root[data-contrast="high"] .world-panel__meta .is-warn { color: #fff; }
+:root[data-contrast="high"] .scene-route--world.is-near,
+:root[data-contrast="high"] .scene-route--world.is-path { stroke: #ffe14d; }
+
+/* ---------- Händelsedialogen (konceptbild 17) ---------- */
+.event__kicker { font-size: 0.8rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }
+.event[data-kind="ambush"] .event__kicker { color: var(--danger); }
+.event .event__title { margin-top: -8px; }
+.event__text { color: var(--text); }
+.event__roll { display: flex; align-items: center; gap: 12px; padding: 8px 10px; background: var(--wood-900); border: 2px solid var(--gold-deep); }
+.event__roll-text { font-weight: 700; }
+.event__result {
+  padding: 10px 12px;
+  color: var(--card-text);
+  background: var(--card-bg);
+  background-color: var(--card-solid);
+  border: 2px solid var(--card-border);
+  font-style: italic;
+}
+.event__rewards { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-weight: 700; color: var(--gold-bright); }
+.event__choices { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.event__choice { width: 100%; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; }
+.event__choice-hint { font-size: 0.82rem; font-weight: 600; opacity: 0.9; }
+:root[data-contrast="high"] .event__roll { background: #000; border-color: #fff; }
+
+/* ---------- Smala stående skärmar: kartan överst, panelen under ---------- */
+@media (max-width: 639px), (orientation: portrait) and (max-width: 899px) {
+  .world {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(160px, 1fr) auto;
+    grid-template-areas: "bar" "map" "panel";
+    gap: 8px;
+    padding: 8px max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  }
+  .world__bar { padding: 4px 10px; gap: 2px 12px; }
+  .world__clock { font-size: 0.85rem; }
+  .world-panel { max-height: 52dvh; gap: 8px; }
+  .world-panel__gm { font-size: 0.82rem; }
+  .world-panel__gm .gm-note__sprite { width: 32px; height: 32px; }
+  .world-panel__card { padding: 8px 12px; }
+  .world-panel__name { font-size: 1.15rem; }
+  .world-panel__text { display: none; }
+  .world-panel__actions { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+  .world-party { display: none; }
+}
+
+/* ---------- Låga liggande fönster ----------
+   Rubrikplankan flyttar upp i panelens kolumn så att kartan får hela höjden. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .world {
+    gap: 6px;
+    padding: 6px max(8px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+    --wp-w: clamp(230px, 32vw, 320px);
+    grid-template-areas: "map bar" "map panel";
+  }
+  .world__bar { padding: 3px 10px; gap: 0 10px; }
+  .world__title { font-size: 1rem; }
+  .world__continent, .world__sep { display: none; }
+  .world__clock { margin-left: 0; font-size: 0.8rem; }
+  .world__gold { font-size: 0.85rem; }
+  .world-panel { gap: 6px; }
+  .world-panel__gm { font-size: 0.8rem; padding-block: 4px; }
+  .world-panel__gm .gm-note__sprite { width: 30px; height: 30px; }
+  .world-panel__card { padding: 8px 12px; }
+  .world-panel__name { font-size: 1.1rem; }
+  .world-panel__text { display: none; }
+  .world-party { display: none; }
+}
+/* Riktigt låga fönster (liggande mobil): spelledaren på två rader, knapparna bredvid varandra */
+@media (max-height: 400px) and (orientation: landscape) {
+  .world-panel__gm span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+  .world-panel__kind { display: none; }
+  .world-panel__name { margin-top: 0; }
+  .world-panel__actions { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 6px; }
+  .world-panel__actions .btn { min-height: 44px; padding: 4px 8px; font-size: 0.85rem; line-height: 1.15; }
+}

@@ -43,6 +43,10 @@ Object.assign(window.FOE.locales.sv, {
       "prologue_3": {
         "name": "Prolog III: Blackfang Hollow",
         "gm": "Natt över banditlägret. Befria Elowen och fäll Varn – den här gången på riktigt."
+      },
+      "ambush": {
+        "name": "Bakhåll – {region}",
+        "gm": "Stråtrövare på vägen! Fäll dem alla, så är vägen fri."
       }
     },
     "scenes": {

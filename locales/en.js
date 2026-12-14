@@ -38,7 +38,8 @@ window.FOE.locales.en = {
     "party": "Do peek into the convoy. Pip swears he hasn't been in it.",
     "loadFailed": "The campaign book can't be read. Someone spilled mead on it, I suspect.",
     "prologueNext": "The prologue isn't over yet! Press \"Continue the prologue\" when the party is ready.",
-    "prologueDone": "Well fought! The prologue is over and the party has gathered in Oakhaven. I'm still drawing the world map.",
+    "prologueDone": "Well fought! The prologue is over and the party has gathered in Oakhaven.",
+    "partyFromMap": "The party makes camp for a while. Change gear, then head back to the map.",
     "prep": "The convoy is open. Hand out potions and weapons, then head back to the preparations."
   },
   "dice": {
@@ -270,6 +271,7 @@ window.FOE.locales.en = {
     "summary": "{mode} · Day {day} · Heroes: {heroes} · {gold} G",
     "next": "Next: {battle}",
     "prologueDone": "Prologue complete",
+    "location": "Location: {place}",
     "saved": "Saved {time}",
     "playing": "Playing",
     "load": "Load",
@@ -317,7 +319,7 @@ window.FOE.locales.en = {
     "fateTitle": "Fate Die (D20)",
     "fateText": "Every hero has 1 charge per battle. Roll before you attack. A 20 means a sure hit, +50% damage and a guaranteed double attack. 2–19 is added to hit and crit. A 1 is a fumble: the weapon is dropped and the next turn is spent picking it up.",
     "travelTitle": "The travel die",
-    "travelText": "When the party travels, a D20 is rolled: 1–4 ambush, 5–10 event, 11–16 calm journey and 17–20 lucky find.",
+    "travelText": "When the party travels, a D20 is rolled for every stage: 1–4 ambush, 5–10 event, 11–16 calm journey and 17–20 lucky find. At night, 2 is subtracted from the roll. In an ambush you choose to fight (more loot), negotiate (DC 12) or sneak past (DC 15, thieves +3). Time moves one step per stage, and the weather is rolled for the region you arrive in.",
     "levelTitle": "Levels and class change",
     "levelText": "Heroes earn XP by defeating enemies (60–100, more against stronger foes and bosses) and by healing (20). The XP is paid out in the summary after a won battle. 100 XP grants a new level. From level 10 a hero can change to a Tier 2 class with a Master Seal. At level 20, XP stops until the class change is made. The level cap is 40.",
     "tipsTitle": "Game Master's tips",
@@ -678,10 +680,14 @@ window.FOE.locales.en = {
       "fallen": "{name} fell and is gone forever (Classic).",
       "text": {
         "next": "Well fought! The next battle awaits.",
-        "done": "The prologue is complete. The party gathers in Oakhaven."
+        "done": "The prologue is complete. The party gathers in Oakhaven.",
+        "ambush": "The highwaymen are beaten. The road is clear."
       },
       "nextBattle": "To the next battle",
       "toParty": "To the party",
+      "toMap": "To the world map",
+      "travelOn": "Continue the journey",
+      "retreat": "Fall back",
       "retry": "Try again",
       "toTitle": "To the main menu"
     },
@@ -697,6 +703,288 @@ window.FOE.locales.en = {
       "restart": "Restart battle",
       "restartConfirm": "Restart the battle from the beginning? Everything that has happened in it will be lost.",
       "toTitle": "Save and go to the main menu"
+    }
+  },
+  "world": {
+    "mapLabel": "Map of Eldoria",
+    "help": "Every place is a button. The arrow keys move to the nearest place in that direction. Enter selects the place, and Enter once more travels there.",
+    "partyLabel": "Party",
+    "openParty": "Party",
+    "partyLevel": "Average level {level}",
+    "toMap": "To the world map",
+    "clock": "Day {day} · {time} · {weather}",
+    "kinds": {
+      "town": "Town",
+      "village": "Village",
+      "dungeon": "Dungeon",
+      "camp": "Campfire",
+      "trade": "Trading Post",
+      "cross": "Crossroads"
+    },
+    "kindsIndef": { "town": "a town", "village": "a village", "dungeon": "a dungeon", "camp": "a campfire", "trade": "a trading post", "cross": "a crossroads" },
+    "here": "the party is here",
+    "stages": "{n} stages away",
+    "youAreHere": "The party is here.",
+    "oneStage": "1 stage away.",
+    "stagesAway": "{n} stages away.",
+    "pressAgain": "Select the place once more to travel there.",
+    "levels": "Recommended level {min}–{max}",
+    "dangerous": "Dangerous roads: the enemies here are like level {level} and up.",
+    "nightRisk": "Night: −{n} on the travel die.",
+    "travel": "Travel here",
+    "rest": "Rest by the fire",
+    "visit": "Visit {name}",
+    "enterDungeon": "Enter",
+    "rolling": "The die is rolling…",
+    "rollPlain": "Travel die: {roll}.",
+    "rollNight": "Travel die: {roll} {mod} (night) = {total}.",
+    "newDay": "Day {day} dawns.",
+    "calmSay": "A calm journey. The heroes gain {xp} XP.",
+    "levelUp": "{name} reaches level {level}!",
+    "eventKicker": "Event on the road",
+    "ambushKicker": "Ambush!",
+    "luckyKicker": "Lucky find",
+    "toBattle": "To battle!",
+    "continueJourney": "Continue the journey",
+    "hintCheck": "DC {dc} · {stat} · {name} +{bonus}",
+    "hintAuto": "{name} manages without a roll",
+    "hintCost": "{gold} G",
+    "hintNeeds": "Costs 1 {item}",
+    "blocked": {
+      "gold": "You cannot afford it.",
+      "item": "That item is not in the convoy."
+    },
+    "autoSuccess": "{name} handles it without a roll.",
+    "checkLine": "{name} rolls {roll} + {bonus} = {total} against DC {dc}.",
+    "checkSuccess": "Success!",
+    "checkFail": "Failed.",
+    "nat": {
+      "crit": "A natural 20!",
+      "fumble": "A natural 1…"
+    },
+    "reward": {
+      "gold": "+{gold} G",
+      "paid": "−{gold} G",
+      "item": "Item: {item}",
+      "material": "Material: {item} ×{qty}",
+      "xp": "+{xp} XP to every hero in the party",
+      "time": "That took time. It is now {time}."
+    },
+    "desc": {
+      "town": "A town along the roads. Its tavern, market and smithy open to the party later in the adventure.",
+      "village": "A small village with an inn and a couple of curious farmers.",
+      "dungeon": "A dungeon. Its tunnels are rolled anew every time you enter.",
+      "camp": "A campfire by the road. The party can rest here while time passes.",
+      "trade": "A trading post where the roads meet. The traders are still unpacking their goods.",
+      "cross": "A crossroads with old milestones. Roads lead off in several directions."
+    },
+    "nodes": {
+      "oakhaven": "The capital and home of the guild, with the smithy, the market, the tavern and the quest board.",
+      "alderford": "The village by the river at the edge of the Elderwoods, where the prologue began. The reeve waves happily.",
+      "blackfang": "The bandits' old hideout. It has stood empty since the party freed Elowen.",
+      "dravkhar": "The dwarves' mountain hold, \"The Deep Anvil\". Home of Liar's Dice and strong ale.",
+      "irondeep": "The mining town in the snow. Rare metals are sold here.",
+      "irondeep_caves": "Mine tunnels under the mountains, full of ore and things that hide in the dark.",
+      "frostfall": "Ancient ruins in the ice. Nobody who went in has told what is inside.",
+      "sylvanor": "The elves' treetop city, known for magic and healing brews.",
+      "vaelzar": "A fortress of black obsidian in the ash, home to dark mages and wyvern riders.",
+      "duskvault": "A crypt beyond the volcano where the shadows never move the right way."
+    },
+    "lucky": {
+      "chest": {
+        "title": "A hidden chest",
+        "text": "Under a fallen tree on the road to {place} lies an old chest."
+      },
+      "materials": {
+        "title": "Crafting materials",
+        "text": "Along the road the party finds materials the smith will be glad of."
+      },
+      "shortcut": {
+        "title": "A secret shortcut",
+        "text": "The party finds a path no map shows. It reaches {place} without time passing."
+      },
+      "jackpot": {
+        "title": "A natural 20!",
+        "text": "A chest AND a shortcut! The party reaches {place} without time passing."
+      }
+    },
+    "events": {
+      "wagon": {
+        "title": "A broken wagon",
+        "text": "A wagon is stuck with a broken wheel. The driver waves desperately at the party.",
+        "gm": "A broken wagon blocks the road. The driver looks… almost too helpless.",
+        "choices": {
+          "help": "Lift the wagon and fix the wheel",
+          "leave": "Walk past"
+        },
+        "results": {
+          "help": {
+            "success": "{name} lifts the wagon while the others swap the wheel. The driver pays gratefully.",
+            "fail": "The wheel breaks again. And again. It takes forever, but at last the wagon rolls."
+          },
+          "leave": {
+            "done": "The party walks past. The driver mutters something about young people these days."
+          }
+        }
+      },
+      "merchant": {
+        "title": "A mysterious merchant",
+        "text": "A merchant in a patched cloak sits on a rock. \"Potions! Hardly watered down!\"",
+        "gm": "A merchant in the middle of nowhere. Perfectly normal. Nothing to see here.",
+        "choices": {
+          "buy": "Buy a potion",
+          "haggle": "Haggle",
+          "leave": "Move on"
+        },
+        "results": {
+          "buy": {
+            "done": "The merchant hands over a bottle and vanishes behind a bush."
+          },
+          "haggle": {
+            "success": "{name} haggles the price down to a fraction. The merchant sighs and sells.",
+            "fail": "The merchant is offended, hands the money back and walks off."
+          },
+          "leave": {
+            "done": "\"You'll regret this!\" he shouts after you."
+          }
+        }
+      },
+      "wounded": {
+        "title": "A wounded adventurer",
+        "text": "An adventurer leans against a tree with a badly bandaged wound.",
+        "gm": "Someone has had a worse day than you. Will you help?",
+        "choices": {
+          "heal": "Heal the wound",
+          "potion": "Give away a potion",
+          "leave": "Walk past"
+        },
+        "results": {
+          "heal": {
+            "success": "{name} heals the wound. The adventurer shares their purse as thanks.",
+            "fail": "The wound is worse than it looked. The adventurer thanks you anyway and limps on."
+          },
+          "potion": {
+            "done": "The adventurer drinks and stands up. \"I won't forget you!\" A few coins change hands."
+          },
+          "leave": {
+            "done": "The party moves on. The Game Master writes something in the margin."
+          }
+        }
+      },
+      "shrine": {
+        "title": "An old shrine",
+        "text": "A mossy shrine stands by the road. Someone has just lit a candle there.",
+        "gm": "A shrine. The gods listen sometimes. Sometimes.",
+        "choices": {
+          "pray": "Pray for a while",
+          "offer": "Leave an offering",
+          "leave": "Move on"
+        },
+        "results": {
+          "pray": {
+            "success": "A warm light washes over the party. Everyone feels a little wiser.",
+            "fail": "Silence. The gods seem to be on a break."
+          },
+          "offer": {
+            "done": "The coins clink in the bowl and the candle flares up. The party feels stronger."
+          },
+          "leave": {
+            "done": "The party nods politely at the shrine and moves on."
+          }
+        }
+      },
+      "flood": {
+        "title": "Flooded road",
+        "text": "The stream has burst its banks and the road is under water.",
+        "gm": "Knee-deep water. For Aldric, that is. Pip will have to swim.",
+        "choices": {
+          "wade": "Wade across",
+          "detour": "Take a detour"
+        },
+        "results": {
+          "wade": {
+            "success": "{name} finds a shallow ford and the party crosses with dry feet. Almost.",
+            "fail": "The current is strong. The party gets across in the end, soaked and late."
+          },
+          "detour": {
+            "done": "The detour takes time, but the party arrives dry."
+          }
+        }
+      },
+      "night_trader": {
+        "title": "The night trader",
+        "text": "A lantern sways in the dark. A trader who only appears at night offers a strong brew.",
+        "gm": "Night traders only sell while the moon is up. Don't ask why.",
+        "choices": {
+          "buy": "Buy a strong potion",
+          "leave": "Move on"
+        },
+        "results": {
+          "buy": {
+            "done": "The trader smiles, and before you can blink the lantern is gone."
+          },
+          "leave": {
+            "done": "The lantern goes out behind you."
+          }
+        }
+      },
+      "ambush": {
+        "title": "Ambush on the road!",
+        "text": "Highwaymen block the road in {region}. Roll the Fate Die to deal with the situation.",
+        "gm": "The bushes are rustling suspiciously. And bushes don't usually carry axes.",
+        "choices": {
+          "fight": "Fight! Force a battle (+loot)",
+          "talk": "Negotiate",
+          "sneak": "Sneak past"
+        },
+        "results": {
+          "fight": {
+            "done": "The party draws steel. Whoever strikes first picks the ground, and maybe finds something."
+          },
+          "talk": {
+            "success": "{name} talks their way past. The highwaymen scratch their heads and step aside.",
+            "fail": "The talks fall apart. The highwaymen attack from every side!"
+          },
+          "sneak": {
+            "success": "{name} leads the party past without a sound.",
+            "fail": "A twig snaps. The highwaymen turn and attack!"
+          }
+        }
+      }
+    },
+    "gm": {
+      "intro": "Here is the world map! Pick a place and travel there stage by stage. Every stage, we roll the travel die. The night is more dangerous, and the weather shifts between regions.",
+      "welcome": "Welcome back! The party stands at {place}. Where to?",
+      "ambushWon": "The road is clear! The party reaches {place}.",
+      "retreat": "The party falls back to {place} to lick its wounds.",
+      "retreatLost": "The party flees back to {place} and drops {gold} G on the way.",
+      "interrupted": "The journey was interrupted. The party is still at {place}.",
+      "oakhaven": "Oakhaven's gates stand open, but the guild, smithy, market and tavern are still moving in. Soon!",
+      "town": "{name} welcomes you, but the town's doors open later in the adventure.",
+      "trade": "The traders are still unpacking. Come back once the markets are open.",
+      "sealed": "The entrance to {name} is sealed with runes that will not let you in. Yet.",
+      "cleared": "{name} stands empty. The bandits have not dared to come back.",
+      "rest": "The party rests by the fire. It is now {time}, and the weather is {weather}.",
+      "restNewDay": "The party sleeps well. Day {day} dawns, and the weather is {weather}.",
+      "calm": [
+        "Birdsong, sunshine, no monsters. Suspiciously boring, but I'll take it.",
+        "A quiet stage. Rowan claims he heard an owl laugh.",
+        "No ambushes, no trouble. Just blisters."
+      ],
+      "roll": {
+        "crit": "A NATURAL TWENTY! The bards will sing of this for generations!",
+        "fumble": "A one… Someone slipped on a banana. In a forest. I'm not asking.",
+        "ambush": "The bushes are rustling suspiciously…",
+        "event": "Something happens along the road.",
+        "calm": "A calm journey. The heroes gain a little experience.",
+        "lucky": "A lucky roll! Something glitters in the ditch…"
+      },
+      "lucky": {
+        "chest": "You stumble upon a hidden chest. Pip claims he \"found\" it first, of course.",
+        "materials": "The smith is going to love this. Save it for later.",
+        "shortcut": "A shortcut! The map was wrong. Again.",
+        "jackpot": "A chest AND a shortcut. The dice love you tonight."
+      }
     }
   },
   "confirm": {

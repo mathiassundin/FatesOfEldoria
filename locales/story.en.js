@@ -43,6 +43,10 @@ Object.assign(window.FOE.locales.en, {
       "prologue_3": {
         "name": "Prologue III: Blackfang Hollow",
         "gm": "Night over the bandit camp. Free Elowen and bring down Varn – for good this time."
+      },
+      "ambush": {
+        "name": "Ambush – {region}",
+        "gm": "Highwaymen on the road! Defeat them all and the way is clear."
       }
     },
     "scenes": {

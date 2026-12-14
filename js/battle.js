@@ -186,8 +186,15 @@
     return game.party.filter((id) => game.roster[id]?.alive !== false);
   }
 
-  function createBattle(game, battleId, { seed } = {}) {
-    const def = BATTLES[battleId];
+  /**
+   * Stridens definition: handgjorda strider står i BATTLES, genererade (bakhåll
+   * på världskartan, js/world.js) bär sin egen definition i b.def så att de
+   * kan sparas och laddas som allt annat.
+   */
+  const defOf = (b) => b.def || BATTLES[b.id];
+
+  function createBattle(game, battleId, { seed, def: custom = null } = {}) {
+    const def = custom || BATTLES[battleId];
     if (!def) throw new Error(`Okänd strid: ${battleId}`);
     const h = def.map.length;
     const w = def.map[0].length;
@@ -204,7 +211,7 @@
       });
     }
     const b = {
-      v: 1, id: battleId, w, h, tiles, fx: {}, structures, biome: def.biome || 'forest',
+      v: 1, id: battleId, ...(custom ? { def: clone(custom) } : {}), w, h, tiles, fx: {}, structures, biome: def.biome || 'forest',
       props: (def.props || []).map((p) => ({ id: p.id, x: p.x, y: p.y, flip: !!p.flip })),
       chests: Object.fromEntries(Object.entries(def.chests || {}).map(([k, c]) => [k, { ...c, opened: false }])),
       units: [], nextBid: 1, turn: 1, phase: 'prep',
@@ -228,12 +235,12 @@
   }
 
   /* ---------- Battle Prep: välj trupp och byt plats (GDD 5.1) ---------- */
-  const startTiles = (b) => BATTLES[b.id].deploy.starts.map(([x, y]) => ({ x, y }));
+  const startTiles = (b) => defOf(b).deploy.starts.map(([x, y]) => ({ x, y }));
   const isStart = (b, x, y) => startTiles(b).some((p) => p.x === x && p.y === y);
   const deployed = (b) => b.units.filter((u) => u.side === 'player' && u.kind === 'hero');
 
   function autoDeploy(b, game) {
-    const def = BATTLES[b.id].deploy;
+    const def = defOf(b).deploy;
     const ids = [...new Set([...def.required.filter((id) => game.roster[id]), ...deployable(game)])].slice(0, def.max);
     const starts = startTiles(b);
     ids.forEach((id, i) => addHero(b, clone(game.roster[id]), 'player', starts[i].x, starts[i].y));
@@ -242,7 +249,7 @@
   /** Ta med eller lämna en hjälte. Returnerar { ok, reason }. */
   function setDeployed(b, game, charId, on) {
     if (b.phase !== 'prep') return { ok: false, reason: 'notPrep' };
-    const def = BATTLES[b.id].deploy;
+    const def = defOf(b).deploy;
     const current = deployed(b);
     const existing = current.find((u) => u.ref === charId);
     if (!on) {
@@ -1085,7 +1092,7 @@
       }
     }
     // Storyhändelser och förstärkningar
-    const def = BATTLES[b.id];
+    const def = defOf(b);
     (def.triggers || []).forEach((tr, i) => {
       if (b.triggered.includes(i) || tr.turn !== b.turn || tr.side !== side) return;
       b.triggered.push(i);
@@ -1126,7 +1133,7 @@
    */
   function releaseCaptives(b) {
     const events = [];
-    const def = BATTLES[b.id];
+    const def = defOf(b);
     for (const c of b.units.filter((u) => u.side === 'captive' && onMap(u))) {
       if (!sideOf(b, 'player').some((p) => p.kind === 'hero' && dist(p, c) === 1)) continue;
       c.side = 'ally';
@@ -1163,7 +1170,7 @@
   /* ---------- Seger och förlust ---------- */
   function checkEnd(b, events = []) {
     if (b.result) return b.result;
-    const def = BATTLES[b.id];
+    const def = defOf(b);
     const fallenProtected = (def.protect || []).find((ref) => b.units.some((u) => u.kind === 'hero' && u.ref === ref && !u.alive));
     let result = null;
     if (fallenProtected) result = { type: 'defeat', reason: 'protect', ref: fallenProtected };
@@ -1184,7 +1191,7 @@
    * Returnerar en sammanfattning för segerskärmen.
    */
   function applyVictory(game, b) {
-    const def = BATTLES[b.id];
+    const def = defOf(b);
     const summary = { gold: 0, items: [], recruits: [], fallen: [], returned: [], xp: [] };
     for (const bu of b.units.filter((u) => u.side === 'player' && u.kind === 'hero')) {
       const u = bu.u;
@@ -1215,6 +1222,8 @@
       if (!game.roster[id]) { G.recruit(game, id); summary.recruits.push(id); }
     }
     if (def.chapter === 'prologue' && (game.flags.prologueStep ?? 0) === def.step) game.flags.prologueStep = def.step + 1;
+    // bakhåll på världskartan: truppen tar sig fram till resmålet (js/world.js)
+    if (def.kind === 'ambush') FOE.world?.arrive(game);
     game.stats.battles += 1;
     game.stats.victories += 1;
     G.advanceTime(game);
@@ -1230,7 +1239,7 @@
 
   FOE.battle = {
     ATTACKS, FOLLOW_UP_SPEED, FATE_CRIT, XP,
-    createBattle, deployable, setDeployed, swapStart, refreshDeployed, startBattle, startTiles, isStart, deployed,
+    defOf, createBattle, deployable, setDeployed, swapStart, refreshDeployed, startBattle, startTiles, isStart, deployed,
     rand, trueHitChance, idxOf, posOf, inBounds, dist, sizeOf, at, cellsOf, tileId, terrainAt, fxAt, isWet, units, unitAt, byBid, isFoe, sideOf,
     statsOf, maxHp, weaponOf, moveTypeOf, effectsOf, movePoints, reachable, pathTo, moveUnit, undoMove,
     attackRange, staffRange, inRange, tilesInRange, attackTargets, healTargets, tradePartners, attackChoices,

@@ -1,0 +1,655 @@
+/**
+ * worldScreen.js – Världskartan (steg 4, konceptbild 3, 6 och 17).
+ *
+ * Den målade kartan (assets/scenes/worldmap_eldoria) visas med SceneStage.
+ * Varje plats är en knapp ovanpå bilden. Första klicket väljer platsen och
+ * visar den i panelen, ett klick till (eller "Res hit") reser dit etapp för
+ * etapp. Varje etapp slår resetärningen (js/world.js) med tärningen över
+ * kartan, och händelser och bakhåll visas i en dialog med DC-slag.
+ *
+ * Smala stående skärmar: kartan behåller sin höjd och går att panorera i sidled
+ * i stället för att krympa till ett frimärke. Ledarens figur visar var truppen är.
+ */
+(function (FOE) {
+  'use strict';
+
+  const { t, tRaw } = FOE.i18n;
+  const D = FOE.data;
+  const { REGIONS, NODES, ROUTES } = D.WORLD;
+  const W = FOE.world;
+  const { audio } = FOE;
+  const { animateD20 } = FOE.dice;
+
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  let ctx = null;
+  let stage = null;
+  let selected = null;
+  let busy = false;
+  let gmText = null;    // funktion → spelledarens replik (översätts om vid språkbyte)
+
+  const game = () => ctx.getGame();
+  const speed = () => ctx.settings().animationSpeed;
+  const still = () => ctx.reducedMotion() || speed() === 'skip';
+  const nodeName = (id) => NODES[id].name || t(`world.kinds.${NODES[id].kind}`);
+  /** Platsen i en mening: egennamnet, annars obestämd form ("en lägereld"). */
+  const placeName = (id) => NODES[id].name || t(`world.kindsIndef.${NODES[id].kind}`);
+  const kindName = (id) => t(`world.kinds.${NODES[id].kind}`);
+  const heroName = (id) => D.ROSTER_BY_ID[id]?.name || id;
+  const itemName = (id) => t(`items.${id}.name`);
+
+  /* ---------- Spelledaren ---------- */
+  function say(producer, { speak = true } = {}) {
+    gmText = producer;
+    $('#world-gm-text').textContent = producer();
+    if (speak && ctx.isOpen()) audio.speak(producer());
+  }
+  const sayKey = (key, params) => say(() => {
+    const v = tRaw(key);
+    return Array.isArray(v) ? t(`${key}.${Math.floor(Math.random() * v.length)}`, params) : t(key, params);
+  });
+
+  /* ---------- Kartan ---------- */
+  function build() {
+    if (stage) return;
+    stage = new FOE.renderer.SceneStage($('#world-map'), { sceneId: 'worldmap_eldoria', fit: 'contain', aspect: D.WORLD.IMG_W / D.WORLD.IMG_H });
+    for (const [a, b] of ROUTES) {
+      stage.addRoute(`route:${a}|${b}`, [[NODES[a].x, NODES[a].y], [NODES[b].x, NODES[b].y]], { kind: 'world' });
+    }
+    for (const id of Object.keys(NODES)) {
+      const btn = stage.addNode({ id, x: NODES[id].x, y: NODES[id].y, kind: NODES[id].kind, label: nodeName(id), onClick: () => onNode(id) });
+      btn.dataset.node = id;
+      if (NODES[id].label) btn.dataset.label = NODES[id].label;
+      btn.addEventListener('keydown', onNodeKey);
+      btn.addEventListener('focus', () => panTo(id, { smooth: true }));
+    }
+  }
+
+  function routeEl(a, b) {
+    return stage.routes.get(`route:${a}|${b}`) || stage.routes.get(`route:${b}|${a}`);
+  }
+
+  /** Ledarens figur (första hjälten i truppen) står vid platsen, lite nedanför ikonen. */
+  const tokenPos = (id) => ({ x: NODES[id].x + 3.4, y: NODES[id].y + 3.6 });
+
+  function placeParty() {
+    const g = game();
+    const leader = g.party.find((id) => g.roster[id]?.alive !== false) || Object.keys(g.roster)[0];
+    const at = g.world.travel ? mid(g.world.travel.from, g.world.travel.to) : tokenPos(g.location);
+    const existing = stage.items.get('party');
+    if (!existing || existing.hero !== leader) {
+      stage.addSprite({ id: 'party', hero: leader, x: at.x, y: at.y, height: 10, label: heroName(leader) });
+      stage.items.get('party').node.classList.add('world-token');
+    } else {
+      stage.moveSprite('party', at.x, at.y, 0);
+    }
+  }
+
+  function mid(a, b) {
+    const pa = tokenPos(a);
+    const pb = tokenPos(b);
+    return { x: (pa.x + pb.x) / 2, y: (pa.y + pb.y) / 2 };
+  }
+
+  /** Flytta figuren. Tiden följer avståndet och animationsinställningen. */
+  async function moveParty(pos) {
+    const it = stage.items.get('party');
+    const d = Math.hypot(pos.x - it.x, pos.y - it.y);
+    const ms = still() ? 0 : Math.round((speed() === 'fast' ? 14 : 28) * d + 200);
+    panToPoint(pos.x, pos.y, { smooth: !still() });
+    await stage.moveSprite('party', pos.x, pos.y, ms);
+  }
+
+  /* ---------- Panorering på smala skärmar ---------- */
+  function panToPoint(xPct, _yPct, { smooth = false } = {}) {
+    const root = $('#world-map');
+    if (root.dataset.pan !== 'true') return;
+    const frame = root.querySelector('.scene-stage__frame');
+    const left = (xPct / 100) * frame.offsetWidth - root.clientWidth / 2;
+    root.scrollTo({ left: Math.max(0, left), behavior: smooth ? 'smooth' : 'auto' });
+  }
+  const panTo = (id, opts) => panToPoint(NODES[id].x, NODES[id].y, opts);
+
+  /**
+   * Kartans storlek: hela bilden ryms ("contain") när den blir minst 480 px bred.
+   * Annars (smala stående skärmar) fyller den höjden och panoreras i sidled.
+   * Etiketterna visas efter hur stor kartan blir: alla, bara städer och
+   * dungeons, eller bara vald plats och truppens plats.
+   */
+  function layout() {
+    if (!stage) return;
+    const root = $('#world-map');
+    const ar = D.WORLD.IMG_W / D.WORLD.IMG_H;
+    const cw = root.clientWidth;
+    const ch = root.clientHeight;
+    const containW = Math.min(cw, ch * ar);
+    const pan = containW < 480 && ch * ar > cw * 1.15;
+    root.dataset.pan = String(pan);
+    const frameW = pan ? ch * ar : containW;
+    $('#world-root').dataset.labels = frameW >= 980 ? 'all' : frameW >= 620 ? 'major' : 'none';
+    if (pan) panTo(selected || game().location);
+  }
+
+  /* ---------- Visning ---------- */
+  function render() {
+    const g = game();
+    if (!g || !stage) return;
+    const here = g.location;
+    const near = new Set(W.neighborsOf(here));
+    const path = selected && selected !== here ? W.pathTo(here, selected) || [] : [];
+    const onPath = new Set(path);
+
+    for (const id of Object.keys(NODES)) {
+      const btn = stage.items.get(id).node;
+      const state = id === here ? 'here' : near.has(id) ? 'near' : g.world.visited.includes(id) ? 'visited' : 'far';
+      btn.dataset.state = state;
+      btn.dataset.major = String(['town', 'village', 'dungeon'].includes(NODES[id].kind));
+      btn.classList.toggle('is-selected', id === selected);
+      btn.classList.toggle('is-path', onPath.has(id));
+      btn.querySelector('.scene-node__label').textContent = nodeName(id);
+      const bits = [nodeName(id)];
+      if (NODES[id].name) bits.push(kindName(id));
+      bits.push(REGIONS[NODES[id].region].name);
+      if (id === here) bits.push(t('world.here'));
+      else bits.push(t('world.stages', { n: W.pathTo(here, id).length }));
+      btn.setAttribute('aria-label', bits.join(', '));
+      if (id === here) btn.setAttribute('aria-current', 'location');
+      else btn.removeAttribute('aria-current');
+      btn.setAttribute('aria-pressed', String(id === selected));
+    }
+    // vägarna: grannarna svagt, vägen till vald plats tydligt
+    const pathPairs = new Set();
+    [here, ...path].forEach((a, i, arr) => { if (arr[i + 1]) pathPairs.add([a, arr[i + 1]].sort().join('|')); });
+    for (const [a, b] of ROUTES) {
+      const el = routeEl(a, b);
+      const key = [a, b].sort().join('|');
+      el.classList.toggle('is-path', pathPairs.has(key));
+      el.classList.toggle('is-near', !pathPairs.has(key) && (a === here || b === here));
+    }
+    stage.setTint(g.timeOfDay, g.currentWeather);
+    renderBar();
+    renderPanel();
+    renderParty();
+    $('#world-root').dataset.busy = String(busy);
+  }
+
+  function renderBar() {
+    const g = game();
+    const at = g.world.travel ? g.world.travel.to : g.location;
+    $('#world-region').textContent = REGIONS[NODES[at].region].name;
+    $('#world-sky').dataset.time = g.timeOfDay;
+    $('#world-clock').dataset.weather = g.currentWeather;
+    $('#world-clock-text').textContent = t('world.clock', { day: g.day, time: t(`times.${g.timeOfDay}`), weather: t(`weather.${g.currentWeather}`) });
+    $('#world-gold').textContent = t('party.gold', { gold: g.gold });
+  }
+
+  function renderPanel() {
+    const g = game();
+    const id = selected || g.location;
+    const n = NODES[id];
+    const here = id === g.location;
+    $('#wp-kind').textContent = `${kindName(id)} · ${REGIONS[n.region].name}`;
+    $('#wp-name').textContent = nodeName(id);
+    const meta = $('#wp-meta');
+    meta.textContent = '';
+    const line = (text, cls = '') => {
+      const li = document.createElement('li');
+      li.textContent = text;
+      if (cls) li.className = cls;
+      meta.appendChild(li);
+    };
+    if (here) line(t('world.youAreHere'), 'is-here');
+    else {
+      const steps = W.pathTo(g.location, id).length;
+      line(t(steps === 1 ? 'world.oneStage' : 'world.stagesAway', { n: steps }));
+    }
+    if (n.levels) line(t('world.levels', { min: n.levels[0], max: n.levels[1] }));
+    const rec = W.regionLevel(n.region);
+    if (!n.levels && W.partyLevel(g) < rec) line(t('world.dangerous', { level: rec }), 'is-warn');
+    if (g.timeOfDay === 'night' && !here) line(t('world.nightRisk', { n: W.NIGHT_PENALTY }), 'is-warn');
+    const desc = tRaw(`world.nodes.${id}`);
+    $('#wp-text').textContent = typeof desc === 'string' ? desc : t(`world.desc.${n.kind}`);
+
+    const actions = $('#wp-actions');
+    actions.textContent = '';
+    const add = (label, fn, { primary = false, key = '' } = {}) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `btn btn--small${primary ? ' btn--primary' : ''}`;
+      btn.textContent = label;
+      if (key) btn.dataset.wact = key;
+      if (busy) btn.setAttribute('aria-disabled', 'true');
+      btn.addEventListener('click', () => { if (!busy) fn(); });
+      actions.appendChild(btn);
+      return btn;
+    };
+    if (!here) {
+      add(t('world.travel'), () => travelTo(id), { primary: true, key: 'travel' });
+    } else if (n.kind === 'camp') {
+      add(t('world.rest'), restHere, { primary: true, key: 'rest' });
+    } else if (n.kind !== 'cross') {
+      add(t(n.kind === 'dungeon' ? 'world.enterDungeon' : 'world.visit', { name: nodeName(id) }), () => visit(id), { primary: true, key: 'visit' });
+    }
+    add(t('world.openParty'), () => ctx.openParty(), { key: 'party' });
+  }
+
+  function renderParty() {
+    const g = game();
+    const list = $('#world-party');
+    list.textContent = '';
+    const heroes = W.activeHeroes(g);
+    for (const u of heroes) {
+      const c = document.createElement('canvas');
+      c.className = 'world-party__face';
+      c.width = 32;
+      c.height = 32;
+      c.setAttribute('aria-hidden', 'true');
+      list.appendChild(c);
+      FOE.renderer.drawPortrait(c, D.ROSTER_BY_ID[u.id], { crop: 'face' });
+    }
+    const lv = document.createElement('span');
+    lv.className = 'world-party__lv';
+    lv.textContent = t('world.partyLevel', { level: W.partyLevel(g) });
+    list.appendChild(lv);
+    list.setAttribute('aria-label', `${t('world.openParty')}: ${heroes.map((u) => `${heroName(u.id)} (${t('battle.result.lv', { level: u.level })})`).join(', ')}`);
+  }
+
+  /* ---------- Val av plats ---------- */
+  function onNode(id) {
+    if (busy) return;
+    const g = game();
+    if (id === selected && id !== g.location) {
+      travelTo(id);
+      return;
+    }
+    selected = id;
+    audio.play('click');
+    render();
+    if (id !== g.location) {
+      const steps = W.pathTo(g.location, id).length;
+      ctx.announce(`${nodeName(id)}. ${t(steps === 1 ? 'world.oneStage' : 'world.stagesAway', { n: steps })}. ${t('world.pressAgain')}`);
+    } else ctx.announce(`${nodeName(id)}. ${t('world.youAreHere')}`);
+  }
+
+  /** Piltangenterna går till närmaste plats åt det hållet (inom ±60°). */
+  function onNodeKey(e) {
+    const dirs = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+    const dir = dirs[e.key];
+    if (!dir) return;
+    e.preventDefault();
+    const from = NODES[e.currentTarget.dataset.node];
+    let best = null;
+    for (const [id, n] of Object.entries(NODES)) {
+      const dx = n.x - from.x;
+      const dy = (n.y - from.y) * (D.WORLD.IMG_H / D.WORLD.IMG_W);
+      const d = Math.hypot(dx, dy);
+      if (!d) continue;
+      const cos = (dx * dir[0] + dy * dir[1]) / d;
+      if (cos < 0.5) continue;
+      const score = d * (2 - cos);
+      if (!best || score < best.score) best = { id, score };
+    }
+    if (best) stage.items.get(best.id).node.focus();
+  }
+
+  /* ---------- Platser (Oakhaven, städer och dungeons öppnar i senare steg) ---------- */
+  function visit(id) {
+    audio.play('confirm');
+    const n = NODES[id];
+    const key = n.home ? 'world.gm.oakhaven' : n.kind === 'dungeon' ? (n.cleared ? 'world.gm.cleared' : 'world.gm.sealed') : n.kind === 'trade' ? 'world.gm.trade' : 'world.gm.town';
+    sayKey(key, { name: nodeName(id) });
+    ctx.announce(gmText());
+  }
+
+  function restHere() {
+    const g = game();
+    audio.play('confirm');
+    const r = W.rest(g);
+    ctx.persist();
+    render();
+    sayKey(r.newDay ? 'world.gm.restNewDay' : 'world.gm.rest', { day: g.day, time: t(`times.${g.timeOfDay}`).toLocaleLowerCase(), weather: t(`weather.${g.currentWeather}`).toLocaleLowerCase() });
+    ctx.announce(`${t('world.clock', { day: g.day, time: t(`times.${g.timeOfDay}`), weather: t(`weather.${g.currentWeather}`) })}. ${gmText()}`);
+  }
+
+  /* ---------- Resan ---------- */
+  async function travelTo(target) {
+    const g = game();
+    const path = W.pathTo(g.location, target);
+    if (!path || !path.length || busy) return;
+    busy = true;
+    audio.play('confirm');
+    render();
+    let goOn = true;
+    for (const next of path) {
+      if (!ctx.isOpen()) break;
+      goOn = await hop(next);
+      if (!goOn) break;
+    }
+    if (!ctx.isOpen()) { busy = false; return; }
+    busy = false;
+    if (goOn) selected = game().location;
+    render();
+    // fokus tillbaka på platsen där truppen står
+    if (goOn && !document.querySelector('dialog[open]')) stage.items.get(game().location)?.node.focus({ preventScroll: true });
+  }
+
+  /** En etapp. Returnerar true om resan kan fortsätta. */
+  async function hop(to) {
+    const g = game();
+    const from = g.location;
+    const res = W.beginHop(g, to);
+    ctx.persist();
+    routeEl(from, to)?.classList.add('is-active');
+    await showRoll(res.roll);
+    // spelaren lämnade kartan medan tärningen rullade: etappen vänder tillbaka när kartan öppnas igen
+    if (!ctx.isOpen()) return false;
+    renderBar();
+    stage.setTint(g.timeOfDay, g.currentWeather);
+    const timeNote = res.time?.newDay ? t('world.newDay', { day: g.day }) : '';
+    let goOn = true;
+    switch (res.roll.outcome) {
+      case 'calm': {
+        await moveParty(tokenPos(to));
+        const xp = W.calmXp(g);
+        W.arrive(g);
+        ctx.persist();
+        sayKey('world.gm.calm', { xp: W.CALM_XP });
+        ctx.announce(`${nodeName(to)}. ${t('world.calmSay', { xp: W.CALM_XP })} ${levelUps(xp)} ${timeNote}`);
+        break;
+      }
+      case 'lucky': {
+        await moveParty(tokenPos(to));
+        const loot = W.applyLucky(g, res.lucky, to);
+        W.arrive(g);
+        ctx.persist();
+        render();
+        await showFind(loot, to);
+        break;
+      }
+      case 'event':
+      case 'ambush': {
+        await moveParty(mid(from, to));
+        const eventId = res.roll.outcome === 'ambush' ? 'ambush' : W.pickEvent(g);
+        const r = await runEvent(eventId);
+        if (r.battle) {
+          routeEl(from, to)?.classList.remove('is-active');
+          startAmbush(r.battle);
+          return false;
+        }
+        // en avstickare eller ett misslyckat vadande tar tid
+        renderBar();
+        await moveParty(tokenPos(to));
+        W.arrive(g);
+        ctx.persist();
+        break;
+      }
+      default:
+    }
+    routeEl(from, to)?.classList.remove('is-active');
+    render();
+    if (timeNote && res.roll.outcome !== 'calm') ctx.announce(timeNote);
+    return goOn;
+  }
+
+  /** Nya nivåer efter XP på vägen, som text för skärmläsaren och panelen. */
+  function levelUps(xp) {
+    return xp.filter((e) => e.levels.length).map((e) => t('world.levelUp', { name: heroName(e.id), level: e.levels[e.levels.length - 1] })).join(' ');
+  }
+
+  /** Resetärningen över kartan: animeras, visar summan och utfallet. */
+  async function showRoll(r) {
+    const box = $('#world-roll');
+    const label = $('#world-roll-label');
+    label.textContent = t('world.rolling');
+    box.hidden = false;
+    ctx.announce(t('dice.rolling'));
+    const ms = still() ? 0 : speed() === 'fast' ? 450 : 900;
+    await animateD20($('#world-die'), $('#world-die-value'), r.roll, { durationMs: ms, reducedMotion: still(), onTick: () => audio.play('diceTick') });
+    audio.play('diceLand');
+    const outcome = t(`dice.outcomes.${r.outcome}`);
+    const sum = r.mod ? t('world.rollNight', { roll: r.roll, mod: `\u2212${Math.abs(r.mod)}`, total: r.total }) : t('world.rollPlain', { roll: r.roll });
+    label.textContent = `${sum} ${outcome}`;
+    setTimeout(() => audio.play(r.roll === 20 ? 'crit' : r.roll === 1 ? 'fumble' : r.outcome === 'lucky' ? 'levelUp' : 'click'), 150);
+    const gmKey = r.roll === 20 ? 'crit' : r.roll === 1 ? 'fumble' : r.outcome;
+    sayKey(`world.gm.roll.${gmKey}`);
+    ctx.announce(`${sum} ${outcome} ${gmText()}`, { assertive: r.outcome === 'ambush' });
+    await sleep(still() ? 900 : speed() === 'fast' ? 700 : 1300);
+    box.hidden = true;
+  }
+
+  /* ---------- Händelser i dialogen ---------- */
+  const dialog = () => $('#event-dialog');
+
+  function openDialog({ kicker, title, text }) {
+    const d = dialog();
+    $('#event-kicker').textContent = kicker;
+    $('#event-title').textContent = title;
+    $('#event-text').textContent = text;
+    $('#event-roll').hidden = true;
+    $('#event-result').hidden = true;
+    $('#event-rewards').hidden = true;
+    $('#event-rewards').textContent = '';
+    $('#event-choices').textContent = '';
+    $('#event-choices').hidden = false;
+    $('#event-footer').hidden = true;
+    d.dataset.kind = kicker === t('world.ambushKicker') ? 'ambush' : 'event';
+    if (!d.open) d.showModal();
+    d.querySelector('.dialog__inner').scrollTop = 0;
+  }
+
+  /** Visa resultatet och vänta på knappen längst ned. */
+  function finishDialog({ result, rewards = [], button }) {
+    return new Promise((resolve) => {
+      const res = $('#event-result');
+      res.textContent = result;
+      res.hidden = !result;
+      const list = $('#event-rewards');
+      list.textContent = '';
+      for (const r of rewards) {
+        const li = document.createElement('li');
+        li.textContent = r;
+        list.appendChild(li);
+      }
+      list.hidden = !rewards.length;
+      $('#event-choices').hidden = true;
+      $('#event-footer').hidden = false;
+      const btn = $('#event-continue');
+      btn.textContent = button;
+      const done = () => {
+        btn.removeEventListener('click', done);
+        dialog().close();
+        resolve();
+      };
+      btn.addEventListener('click', done);
+      btn.focus({ preventScroll: true });
+      ctx.announce(`${result} ${rewards.join('. ')}`);
+    });
+  }
+
+  /** Texter för belöningar och kostnader. */
+  function rewardLines(out) {
+    const lines = [];
+    if (out.gold > 0) lines.push(t('world.reward.gold', { gold: out.gold }));
+    if (out.gold < 0) lines.push(t('world.reward.paid', { gold: -out.gold }));
+    for (const id of out.items || []) lines.push(t('world.reward.item', { item: itemName(id) }));
+    for (const [id, qty] of Object.entries(out.materials || {})) lines.push(t('world.reward.material', { item: itemName(id), qty }));
+    if (out.xp?.length) lines.push(t('world.reward.xp', { xp: out.xp[0].gained }));
+    for (const e of out.xp || []) if (e.levels.length) lines.push(t('world.levelUp', { name: heroName(e.id), level: e.levels[e.levels.length - 1] }));
+    if (out.time?.length) lines.push(t('world.reward.time', { time: t(`times.${game().timeOfDay}`).toLocaleLowerCase() }));
+    return lines;
+  }
+
+  /**
+   * En händelse eller ett bakhåll: valen som knappar, sedan DC-slaget och
+   * resultatet. Löses med { battle } om det blir strid.
+   */
+  function runEvent(eventId) {
+    const g = game();
+    const ev = W.EVENTS[eventId];
+    const isAmbush = !!ev.ambush;
+    openDialog({
+      kicker: t(isAmbush ? 'world.ambushKicker' : 'world.eventKicker'),
+      title: t(`world.events.${eventId}.title`),
+      text: t(`world.events.${eventId}.text`, { region: W.regionOf(g.world.travel.to).name }),
+    });
+    sayKey(`world.events.${eventId}.gm`);
+    audio.speak(gmText());
+    return new Promise((resolve) => {
+      const list = $('#event-choices');
+      let first = null;
+      for (const c of ev.choices) {
+        const li = document.createElement('li');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `btn event__choice${c.id === 'fight' ? ' btn--danger' : ''}`;
+        const label = document.createElement('span');
+        label.className = 'event__choice-label';
+        label.textContent = t(`world.events.${eventId}.choices.${c.id}`);
+        btn.appendChild(label);
+        const hint = choiceHint(g, c);
+        if (hint) {
+          const h = document.createElement('span');
+          h.className = 'event__choice-hint';
+          h.textContent = hint;
+          btn.appendChild(h);
+        }
+        const blocked = W.choiceBlocked(g, c);
+        if (blocked) btn.setAttribute('aria-disabled', 'true');
+        btn.addEventListener('click', async () => {
+          if (W.choiceBlocked(g, c)) {
+            audio.play('cancel');
+            ctx.announce(t(`world.blocked.${W.choiceBlocked(g, c)}`), { assertive: true });
+            return;
+          }
+          list.querySelectorAll('button').forEach((b) => b.setAttribute('aria-disabled', 'true'));
+          audio.play('confirm');
+          const out = W.resolveChoice(g, eventId, c.id);
+          ctx.persist();
+          if (out.check && !out.check.auto) await showCheck(out.check);
+          if (out.check?.auto) {
+            $('#event-roll').hidden = false;
+            $('#event-die').hidden = true;
+            $('#event-roll-text').textContent = t('world.autoSuccess', { name: heroName(out.check.hero) });
+          }
+          renderBar();
+          const resultKey = `world.events.${eventId}.results.${c.id}.${out.outcome}`;
+          const result = t(resultKey, { name: out.check?.hero ? heroName(out.check.hero) : '' });
+          if (out.battle) {
+            audio.play('fumble');
+            await finishDialog({ result, rewards: rewardLines(out), button: t('world.toBattle') });
+          } else {
+            if (out.outcome === 'success') audio.play('levelUp');
+            await finishDialog({ result, rewards: rewardLines(out), button: t('world.continueJourney') });
+          }
+          resolve(out);
+        });
+        li.appendChild(btn);
+        list.appendChild(li);
+        first = first || btn;
+      }
+      first?.focus({ preventScroll: true });
+      dialog().querySelector('.dialog__inner').scrollTop = 0;
+    });
+  }
+
+  /** "DC 15 · Pip +5" eller "60 G" under valet. */
+  function choiceHint(g, c) {
+    const bits = [];
+    if (c.check) {
+      const auto = c.check.auto && W.activeHeroes(g).find((u) => D.CLASSES[u.classId].weapons.includes(c.check.auto));
+      if (auto) bits.push(t('world.hintAuto', { name: heroName(auto.id) }));
+      else {
+        const b = W.checkBonus(g, c.check);
+        bits.push(t('world.hintCheck', { dc: c.check.dc, stat: t(`statsLong.${c.check.stat}`), name: heroName(b.hero), bonus: b.bonus }));
+      }
+    }
+    if (c.cost) bits.push(t('world.hintCost', { gold: c.cost }));
+    if (c.needs) bits.push(t('world.hintNeeds', { item: itemName(c.needs) }));
+    return bits.join(' · ');
+  }
+
+  async function showCheck(ch) {
+    $('#event-roll').hidden = false;
+    $('#event-die').hidden = false;
+    $('#event-roll-text').textContent = t('world.rolling');
+    const ms = still() ? 0 : speed() === 'fast' ? 450 : 900;
+    await animateD20($('#event-die'), $('#event-die-value'), ch.roll, { durationMs: ms, reducedMotion: still(), onTick: () => audio.play('diceTick') });
+    audio.play('diceLand');
+    const verdict = t(ch.success ? 'world.checkSuccess' : 'world.checkFail');
+    const nat = ch.nat ? ` ${t(`world.nat.${ch.nat}`)}` : '';
+    $('#event-roll-text').textContent = `${t('world.checkLine', { roll: ch.roll, bonus: ch.bonus, total: ch.total, dc: ch.dc, name: heroName(ch.hero) })} ${verdict}${nat}`;
+    ctx.announce($('#event-roll-text').textContent);
+    await sleep(still() ? 300 : 600);
+  }
+
+  /** Lyckokastet: kista, material eller genväg. */
+  async function showFind(loot, to) {
+    sayKey(`world.gm.lucky.${loot.kind}`);
+    openDialog({ kicker: t('world.luckyKicker'), title: t(`world.lucky.${loot.kind}.title`), text: t(`world.lucky.${loot.kind}.text`, { place: placeName(to) }) });
+    await finishDialog({ result: '', rewards: rewardLines(loot), button: t('world.continueJourney') });
+  }
+
+  /** Bakhållet blir en strid på en slumpad terrängkarta. */
+  function startAmbush(opts) {
+    const def = W.makeAmbush(game(), opts);
+    ctx.startBattle('ambush', def);
+  }
+
+  /* ---------- Öppna / stäng ---------- */
+  /**
+   * Visa kartan. reason: 'prologueDone' | 'ambushWon' | 'retreat' | 'continue' | undefined.
+   * En resa som avbröts mitt i en händelse (omladdning) vänder tillbaka utan kostnad.
+   */
+  function open({ reason } = {}) {
+    const g = game();
+    if (!g) return;
+    build();
+    if (g.world.travel && !g.battle) {
+      const r = W.retreat(g, { penalty: reason === 'retreat' });
+      ctx.persist();
+      if (reason === 'retreat') say(() => t(r.lost ? 'world.gm.retreatLost' : 'world.gm.retreat', { gold: r.lost, place: placeName(r.to) }), { speak: false });
+      else say(() => t('world.gm.interrupted', { place: placeName(g.location) }), { speak: false });
+    } else if (reason === 'ambushWon') {
+      say(() => t('world.gm.ambushWon', { place: placeName(g.location) }), { speak: false });
+    } else if (reason === 'prologueDone' || !g.world.seen.includes('intro')) {
+      if (!g.world.seen.includes('intro')) g.world.seen.push('intro');
+      ctx.persist();
+      say(() => t('world.gm.intro'), { speak: false });
+    } else {
+      say(() => t('world.gm.welcome', { place: placeName(g.location) }), { speak: false });
+    }
+    busy = false;
+    selected = g.location;
+    placeParty();
+    render();
+    requestAnimationFrame(() => {
+      layout();
+      panTo(g.location);
+    });
+  }
+
+  function close() {
+    $('#world-roll').hidden = true;
+    if (dialog().open) dialog().close();
+  }
+
+  function init(c) {
+    ctx = c;
+    $('#world-party').addEventListener('click', () => ctx.openParty());
+    // Esc mitt i en händelse: valet måste göras (bakhåll och händelser går inte att avbryta)
+    dialog().addEventListener('cancel', (e) => e.preventDefault());
+    $('#world-roll').addEventListener('click', () => { $('#world-roll').hidden = true; });
+    window.addEventListener('resize', () => { if (ctx.isOpen()) layout(); });
+  }
+
+  /** Rita om (språkbyte, nya bilder): platser, panel och spelledarens replik. */
+  function refresh() {
+    if (!ctx?.isOpen() || !stage) return;
+    render();
+    layout();
+    if (gmText) $('#world-gm-text').textContent = gmText();
+  }
+
+  FOE.worldScreen = { init, open, close, render: refresh, layout };
+})(window.FOE = window.FOE || {});

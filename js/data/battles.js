@@ -141,11 +141,18 @@
   /** Storyns ordning. game.flags.prologueStep räknar avklarade strider. */
   const PROLOGUE = Object.freeze(['prologue_1', 'prologue_2', 'prologue_3']);
 
-  /* ---------- Kontroll vid uppstart ---------- */
-  (function validateBattles() {
+  /* ---------- Kontroll av en strid ----------
+   * Körs för de handgjorda striderna vid uppstart och för genererade strider
+   * (bakhåll, js/world.js) när de skapas och när en sparfil laddas.
+   * Kastar ett fel med en teknisk beskrivning om något inte stämmer.
+   */
+  function checkBattle(id, b) {
     const { TERRAIN_CHARS, ENEMIES, ROSTER_BY_ID, ITEMS, STRUCTURES, BIOMES } = FOE.data;
-    for (const [id, b] of Object.entries(BATTLES)) {
+    {
       const fail = (msg) => { throw new Error(`Strid ${id}: ${msg}`); };
+      if (!Array.isArray(b.map) || !b.map.length || b.map.some((row) => typeof row !== 'string')) fail('kartan saknas');
+      if (!b.deploy || !Array.isArray(b.deploy.starts) || !Array.isArray(b.deploy.required) || !Array.isArray(b.enemies)) fail('deploy eller fiender saknas');
+      if (!b.objective || !['rout', 'boss'].includes(b.objective.type)) fail('okänt mål');
       const w = b.map[0].length;
       b.map.forEach((row, y) => {
         if (row.length !== w) fail(`rad ${y} har fel längd`);
@@ -158,7 +165,7 @@
         const n = ENEMIES[e.tpl].size || 1;
         if (!inside([e.x, e.y]) || !inside([e.x + n - 1, e.y + n - 1])) fail(`fiende ${e.tpl} utanför kartan`);
       }
-      for (const a of b.allies) if (!ROSTER_BY_ID[a.ref]) fail(`okänd allierad ${a.ref}`);
+      for (const a of b.allies || []) if (!ROSTER_BY_ID[a.ref]) fail(`okänd allierad ${a.ref}`);
       for (const c of b.captives || []) {
         if (!ROSTER_BY_ID[c.ref]) fail(`okänd fånge ${c.ref}`);
         if (!inside([c.x, c.y])) fail(`fånge ${c.ref} utanför kartan`);
@@ -167,12 +174,12 @@
         for (const a of tr.allies || []) if (!ROSTER_BY_ID[a.ref]) fail(`okänd allierad ${a.ref} i händelse`);
         for (const e of tr.spawn || []) if (!ENEMIES[e.tpl]) fail(`okänd fiende ${e.tpl} i händelse`);
       }
-      for (const [key, c] of Object.entries(b.chests)) {
+      for (const [key, c] of Object.entries(b.chests || {})) {
         const [x, y] = key.split(',').map(Number);
         if (b.map[y]?.[x] !== 'C') fail(`kista ${key} står inte på en kistruta`);
         if (c.item && !ITEMS[c.item]) fail(`okänt föremål ${c.item} i kista`);
       }
-      for (const r of b.rewards.recruit || []) if (!ROSTER_BY_ID[r]) fail(`okänd rekryt ${r}`);
+      for (const r of b.rewards?.recruit || []) if (!ROSTER_BY_ID[r]) fail(`okänd rekryt ${r}`);
       if (b.biome && !BIOMES[b.biome]) fail(`okänd miljö ${b.biome}`);
       for (const st of b.structures || []) {
         const def = STRUCTURES[st.id];
@@ -184,7 +191,8 @@
         if (!inside([pr.x, pr.y])) fail(`föremål ${pr.id} utanför kartan`);
       }
     }
-  })();
+  }
+  for (const [id, b] of Object.entries(BATTLES)) checkBattle(id, b);
 
-  Object.assign(FOE.data, { BATTLES, PROLOGUE });
+  Object.assign(FOE.data, { BATTLES, PROLOGUE, checkBattle });
 })(window.FOE = window.FOE || {});

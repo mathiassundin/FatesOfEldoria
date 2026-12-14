@@ -438,12 +438,22 @@
       buffs: [],
       stats: { battles: 0, victories: 0 },
       battle: null,        // pågående strid (js/battle.js), sparas efter varje handling
+      world: newWorld('oakhaven'), // världskartan (steg 4, js/world.js)
     };
     for (const id of STARTING_PARTY) recruit(state, id);
 
     // Startförråd: bara ett par läkedrycker. Resten köps, smids eller hittas.
     convoyAdd(state, makeItem(state, 'potion', 2));
     return state;
+  }
+
+  /**
+   * Världskartans tillstånd: besökta platser, pågående resa och små flaggor
+   * (spelledarens första kommentar m.m.). Platsen själv står i state.location.
+   *   travel  { from, to } medan truppen är på väg (t.ex. i ett bakhåll)
+   */
+  function newWorld(location) {
+    return { visited: [location], travel: null, seen: [] };
   }
 
   /** Lägg till en karaktär i rostern. Hamnar i aktiva truppen om det finns plats. */
@@ -539,9 +549,20 @@
     if (g.supports && (!isObj(g.supports) || Object.values(g.supports).some((v) => !isInt(v, 0, 999)))) err('invalid supports');
     if (g.flags != null && !isObj(g.flags)) err('invalid flags');
     if (!isInt(g.flags?.prologueStep ?? 0, 0, D.PROLOGUE.length)) err('invalid prologueStep');
+    // Världskartan: platsen och resan måste finnas bland noderna (data/world.js)
+    const NODES = D.WORLD.NODES;
+    if (!NODES[g.location]) err('invalid location');
+    const w = g.world;
+    if (!isObj(w) || !Array.isArray(w.visited) || w.visited.some((id) => !NODES[id]) || !Array.isArray(w.seen)) err('invalid world');
+    else if (w.travel != null && (!isObj(w.travel) || !NODES[w.travel.from] || !NODES[w.travel.to])) err('invalid travel');
     if (g.battle != null) {
       const b = g.battle;
-      if (!isObj(b) || !D.BATTLES[b.id] || !Array.isArray(b.units) || !Array.isArray(b.tiles) || b.tiles.length !== b.w * b.h) err('invalid battle');
+      // genererade strider (bakhåll) bär sin egen definition, som kontrolleras här
+      let known = isObj(b) && !!D.BATTLES[b.id] && b.def == null;
+      if (isObj(b) && isObj(b.def)) {
+        try { D.checkBattle(b.id, b.def); known = true; } catch { known = false; }
+      }
+      if (!known || !Array.isArray(b.units) || !Array.isArray(b.tiles) || b.tiles.length !== b.w * b.h) err('invalid battle');
     }
     return { ok: errors.length === 0, errors };
   }
@@ -561,6 +582,10 @@
     // Prologen fick en tredje strid (Elowen räddas i Prolog III). Sparfiler där
     // Elowen redan anslöt efter Prolog II har klarat prologen.
     if (g.flags?.prologueStep === 2 && g.roster?.elowen && !g.battle) g.flags.prologueStep = D.PROLOGUE.length;
+    // Världskartan (steg 4): äldre sparfiler står i Oakhaven utan pågående resa
+    if (typeof g.location !== 'string' || !D.WORLD.NODES[g.location]) g.location = 'oakhaven';
+    if (!g.world || typeof g.world !== 'object') g.world = newWorld(g.location);
+    if (!Array.isArray(g.world.seen)) g.world.seen = [];
     return g;
   }
 
@@ -577,6 +602,6 @@
     maxLevelFor, isLevelCapped, gainXp, withXpBonus, rollGrowth, promotionOptions, promote,
     canEquip, equipFromConvoy, unequip, equipConsumable, unequipConsumable,
     skillStatus, skillList, equipSkill, unequipSkill,
-    createNewGame, recruit, supportKey, advanceTime, validateGame, migrate, nextStoryBattle,
+    createNewGame, newWorld, recruit, supportKey, advanceTime, validateGame, migrate, nextStoryBattle,
   };
 })(window.FOE = window.FOE || {});

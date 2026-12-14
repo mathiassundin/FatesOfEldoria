@@ -102,7 +102,7 @@
   const aiming = () => ui.mode === 'target' && !!ui.target;
   const terrainBonus = () => { const ter = D.TERRAIN[B.tileId(b, ui.cursor.x, ui.cursor.y)]; return !!(ter.def || ter.avoid || ter.heal); };
   // Prolog I har ingen förberedelse (bara Aldric): striden passerar ändå kort genom prep-läget
-  const soloDeploy = () => D.BATTLES[b.id].deploy.max <= 1 || B.deployable(ctx.getGame()).length <= 1;
+  const soloDeploy = () => B.defOf(b).deploy.max <= 1 || B.deployable(ctx.getGame()).length <= 1;
   const fateReady = () => { const f = $('#fc-fate'); return !!f && !f.hasAttribute('aria-disabled'); };
   const TIPS = [
     { id: 'prep', when: () => ui.mode === 'prep' && !soloDeploy(), done: () => b.phase !== 'prep', mark: '#battle-actions' },
@@ -643,11 +643,11 @@
   }
 
   function renderHeader() {
-    const def = D.BATTLES[b.id];
+    const def = B.defOf(b);
     $('#battle-root').dataset.phase = b.phase;
     $('#battle-phase').textContent = t(`battle.phases.${b.phase}`);
     $('#battle-turn').textContent = b.phase === 'prep' ? '' : t('battle.turn', { turn: b.turn });
-    $('#battle-name').textContent = t(`story.battles.${b.id}.name`);
+    $('#battle-name').textContent = t(`story.battles.${b.id}.name`, def.nameParams || {});
     $('#battle-objective').textContent = t(`battle.objective.${def.objective.type}`, { boss: unitName(b.units.find((u) => u.boss) || { kind: 'enemy', ref: 'varn' }) })
       + ((def.protect || []).filter((r) => r !== 'aldric').length ? ` ${t('battle.objective.protect', { names: def.protect.filter((r) => r !== 'aldric').map((r) => D.ROSTER_BY_ID[r].name).join(', ') })}` : '');
     $('#battle-clock').textContent = `${t(`times.${b.timeOfDay}`)} · ${t(`weather.${b.weather}`)}`;
@@ -992,7 +992,7 @@
 
   function renderPrep(head, body) {
     const game = ctx.getGame();
-    const def = D.BATTLES[b.id].deploy;
+    const def = B.defOf(b).deploy;
     head.textContent = t('battle.prep.title');
     const p = document.createElement('p');
     p.className = 'battle-actions__hint';
@@ -1799,7 +1799,7 @@
     ui.mode = 'over';
     render();
     const game = ctx.getGame();
-    const def = D.BATTLES[b.id];
+    const def = B.defOf(b);
     const res = b.result;
     await sleep(ms(500));
     let summary = null;
@@ -1936,7 +1936,7 @@
       for (const id of summary.recruits) lines.push(t('battle.result.recruit', { name: D.ROSTER_BY_ID[id].name, epithet: D.ROSTER_BY_ID[id].epithet }));
       for (const id of summary.returned) lines.push(t('battle.result.returned', { name: D.ROSTER_BY_ID[id].name }));
       for (const id of summary.fallen) lines.push(t('battle.result.fallen', { name: D.ROSTER_BY_ID[id].name }));
-      $('#result-text').textContent = t(`battle.result.text.${def.next ? 'next' : 'done'}`);
+      $('#result-text').textContent = t(`battle.result.text.${def.next ? 'next' : def.kind === 'ambush' ? 'ambush' : 'done'}`);
     } else {
       $('#result-text').textContent = t(`battle.defeat.${res.reason === 'protect' ? res.ref : 'wiped'}`, { name: res.ref ? D.ROSTER_BY_ID[res.ref]?.name : '' });
     }
@@ -1965,11 +1965,14 @@
       return btn;
     };
     let first;
+    // Efter prologen och efter ett bakhåll går resan vidare på världskartan
     if (res.type === 'victory') {
-      first = add(t(def.next ? 'battle.result.nextBattle' : 'battle.result.toParty'), () => (def.next ? ctx.startBattle(def.next) : ctx.exit('party', 'prologueDone')), true);
+      if (def.next) first = add(t('battle.result.nextBattle'), () => ctx.startBattle(def.next), true);
+      else first = add(t(def.kind === 'ambush' ? 'battle.result.travelOn' : 'battle.result.toMap'), () => ctx.exit('world', def.kind === 'ambush' ? 'ambushWon' : 'prologueDone'), true);
     } else {
-      first = add(t('battle.result.retry'), () => ctx.startBattle(b.id), true);
-      add(t('battle.result.toTitle'), () => ctx.exit('title'));
+      first = add(t('battle.result.retry'), () => ctx.startBattle(b.id, b.def), true);
+      if (def.kind === 'ambush') add(t('battle.result.retreat'), () => ctx.exit('world', 'retreat'));
+      else add(t('battle.result.toTitle'), () => ctx.exit('title'));
     }
     dialog.addEventListener('cancel', (e) => e.preventDefault(), { once: true });
     dialog.showModal();
@@ -2004,7 +2007,7 @@
         case 'restart':
           if (await ctx.confirm(t('battle.menu.restartConfirm'))) {
             ctx.getGame().battle = null;
-            ctx.startBattle(b.id);
+            ctx.startBattle(b.id, b.def);
           }
           break;
         case 'title': ctx.exit('title'); break;
@@ -2150,11 +2153,11 @@
     ui.inspect = null;
     ui.prepPick = null;
     applyView();
-    view.setBattle(b, [...b.id].reduce((s, c) => s + c.charCodeAt(0), 0));
+    view.setBattle(b, b.def?.seed ?? [...b.id].reduce((s, c) => s + c.charCodeAt(0), 0));
     buildGrid();
     layoutStage();
     view.start();
-    const def = D.BATTLES[b.id];
+    const def = B.defOf(b);
     const first = B.units(b).find((u) => u.side === 'player') || b.units[0];
     ui.cursor = { x: first.x, y: first.y };
     ui.mode = b.phase === 'prep' ? 'prep' : b.result ? 'over' : b.phase === 'player' ? 'idle' : 'busy';

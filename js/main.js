@@ -14,7 +14,7 @@ const { audio } = FOE;
 const { TitleScene, GameMasterPortrait, drawItemIcon } = FOE.renderer;
 const { rollDie, travelOutcome, animateD20 } = FOE.dice;
 
-const APP_VERSION = '0.3.26';
+const APP_VERSION = '0.4.0';
 const isHosted = location.protocol === 'http:' || location.protocol === 'https:';
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -84,6 +84,7 @@ function changeLanguage(lang) {
   renderSavePanel();
   if (state.screen === 'party') { FOE.partyScreen.render(); renderBattleButton(); }
   if (state.screen === 'battle') FOE.battleScreen.render();
+  if (state.screen === 'world') FOE.worldScreen.render();
   renderGuideTips();
 }
 
@@ -353,7 +354,7 @@ async function importSave(file) {
   renderMenu();
   renderSavePanel();
   if (state.screen === 'party') FOE.partyScreen.open();
-  if (state.screen === 'battle') showScreen('title');
+  if (state.screen === 'battle' || state.screen === 'world') showScreen('title');
   say(() => t('gm.imported'));
   sayParty(() => t('gm.imported'));
 }
@@ -369,7 +370,7 @@ async function deleteSave() {
   announce(t('save.deleted', { n }));
   renderMenu();
   renderSavePanel();
-  if (state.screen === 'party' || state.screen === 'battle') showScreen('title');
+  if (state.screen !== 'title') showScreen('title');
 }
 
 /* ---------- Spelledaren ---------- */
@@ -525,12 +526,13 @@ async function rollTravelDie() {
 }
 
 /* ---------- Skärmar ---------- */
-function showScreen(name) {
+function showScreen(name, opts = {}) {
   const leaving = state.screen;
   state.screen = name;
   document.body.dataset.screen = name;
   $('#screen-title').hidden = name !== 'title';
   $('#screen-party').hidden = name !== 'party';
+  $('#screen-world').hidden = name !== 'world';
   $('#screen-battle').hidden = name !== 'battle';
   $('#btn-to-title').hidden = name === 'title';
 
@@ -542,28 +544,42 @@ function showScreen(name) {
     scene.stop();
   }
   if (leaving === 'battle' && name !== 'battle') FOE.battleScreen.close();
+  if (leaving === 'world' && name !== 'world') FOE.worldScreen.close();
   if (name !== 'party') state.returnToBattle = false;
   if (name === 'party') {
     FOE.partyScreen.open();
     renderBattleButton();
   }
   if (name === 'battle') FOE.battleScreen.open();
+  if (name === 'world') FOE.worldScreen.open(opts);
   $('#main').scrollTop = 0;
   $('#screen-party').scrollTop = 0;
 }
 
 /* ---------- Strid och story (steg 3) ---------- */
-/** Starta en strid: skapa den, spara och visa stridsskärmen (introt spelas där). */
-function startBattle(battleId) {
+/**
+ * Starta en strid: skapa den, spara och visa stridsskärmen (introt spelas där).
+ * def = en genererad strid (bakhåll på världskartan), annars en ur data/battles.js.
+ */
+function startBattle(battleId, def = null) {
   if (!state.game || !battleId) return;
-  state.game.battle = FOE.battle.createBattle(state.game, battleId);
+  state.game.battle = FOE.battle.createBattle(state.game, battleId, { def });
   persist();
   showScreen('battle');
 }
 
-/** Lämna stridsskärmen: till truppen (efter seger) eller huvudmenyn (sparat). */
+/**
+ * Lämna stridsskärmen: till världskartan (efter prologen och efter bakhåll),
+ * truppen eller huvudmenyn (sparat). reason går vidare till kartan:
+ * prologueDone | ambushWon | retreat.
+ */
 function exitBattle(dest, reason) {
   persist();
+  if (dest === 'world') {
+    showScreen('world', { reason });
+    $('#world-title').focus();
+    return;
+  }
   if (dest === 'party') {
     sayParty(() => t(reason === 'prologueDone' ? 'gm.prologueDone' : 'gm.party'));
     showScreen('party');
@@ -574,14 +590,17 @@ function exitBattle(dest, reason) {
   $('.main-menu button:not([hidden])')?.focus();
 }
 
-/** Knappen "Till strid" på truppskärmen: pågående strid, Battle Prep eller nästa storystrid. */
+/**
+ * Huvudknappen på truppskärmen: pågående strid, Battle Prep, nästa storystrid
+ * eller (efter prologen) tillbaka till världskartan.
+ */
 function renderBattleButton() {
   const btn = $('#act-battle');
   const g = state.game;
-  const next = g && (g.battle ? 'resume' : FOE.game.nextStoryBattle(g) ? 'story' : null);
+  const next = g && (g.battle ? 'resume' : FOE.game.nextStoryBattle(g) ? 'story' : 'world');
   btn.hidden = !next;
   if (!next) return;
-  btn.textContent = state.returnToBattle ? t('battle.toPrep') : t(next === 'resume' ? 'battle.resume' : 'battle.continueStory');
+  btn.textContent = state.returnToBattle ? t('battle.toPrep') : t(next === 'resume' ? 'battle.resume' : next === 'story' ? 'battle.continueStory' : 'world.toMap');
 }
 
 function onBattleButton() {
@@ -591,9 +610,39 @@ function onBattleButton() {
   if (g.battle) {
     if (state.returnToBattle) FOE.battleScreen.refreshFromRoster();
     showScreen('battle');
-  } else {
+  } else if (FOE.game.nextStoryBattle(g)) {
     startBattle(FOE.game.nextStoryBattle(g));
+  } else {
+    openWorld();
   }
+}
+
+/** Världskartan (efter prologen). */
+function openWorld(reason) {
+  showScreen('world', { reason });
+  $('#world-title').focus();
+}
+
+/** Tillbaka från truppskärmen: till Battle Prep, världskartan eller huvudmenyn. */
+function partyBack() {
+  if (state.returnToBattle) { onBattleButton(); return; }
+  const g = state.game;
+  if (g && !g.battle && !FOE.game.nextStoryBattle(g)) {
+    audio.play('cancel');
+    persist();
+    openWorld();
+    return;
+  }
+  $('#btn-to-title').click();
+}
+
+/** Truppskärmen från världskartan. */
+function openPartyFromWorld() {
+  audio.play('confirm');
+  persist();
+  showScreen('party');
+  sayParty(() => t('gm.partyFromMap'));
+  $('#party-title').focus();
 }
 
 /** Battle Prep → förrådskistan (truppskärmen) och tillbaka. */
@@ -675,7 +724,8 @@ function slotCardContent(entry) {
     const g = playing ? state.game : entry.game;
     line('slot-card__line', t('saveSlots.summary', { mode: t(`modes.${g.mode}`), day: g.day, heroes: Object.keys(g.roster).length, gold: g.gold }));
     const next = FOE.game.nextStoryBattle(g);
-    line('slot-card__line', next ? t('saveSlots.next', { battle: t(`story.battles.${next}.name`) }) : t('saveSlots.prologueDone'));
+    const place = FOE.data.WORLD.NODES[g.location];
+    line('slot-card__line', next ? t('saveSlots.next', { battle: t(`story.battles.${next}.name`) }) : t('saveSlots.location', { place: place?.name || t(`world.kinds.${place?.kind || 'town'}`) }));
     const when = storage.lastSavedAt(entry.slot);
     if (when) line('slot-card__meta', t('saveSlots.saved', { time: formatTime(when) }));
     const leader = FOE.data.ROSTER_BY_ID[g.party[0] || Object.keys(g.roster)[0]];
@@ -837,7 +887,11 @@ function continueGame() {
     showScreen('battle');
     return;
   }
-  sayParty(() => t(FOE.game.nextStoryBattle(state.game) ? 'gm.prologueNext' : 'gm.welcomeBack'));
+  if (!FOE.game.nextStoryBattle(state.game)) {
+    openWorld('continue');
+    return;
+  }
+  sayParty(() => t('gm.prologueNext'));
   showScreen('party');
   $('#party-title').focus();
 }
@@ -907,8 +961,7 @@ function bindMainMenu() {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && state.screen === 'party' && !document.querySelector('dialog[open]')) {
       e.preventDefault();
-      if (state.returnToBattle) onBattleButton();
-      else $('#btn-to-title').click();
+      partyBack();
     }
   });
 }
@@ -1021,6 +1074,7 @@ function boot() {
     FOE.assets.init();
     FOE.assets.onChange(() => {
       if (state.screen === 'battle') FOE.battleScreen.render();
+      if (state.screen === 'world') FOE.worldScreen.render();
       applyTitleBackground();
     });
   }
@@ -1033,7 +1087,7 @@ function boot() {
 
   // Spelledarens lilla porträtt på truppskärmen och i striden (bilden när den laddats)
   // och ikonerna i spelguiden
-  const drawGmNotes = () => ['#party-gm-sprite', '#battle-gm-sprite', '#battle-tip-sprite'].forEach((sel) => FOE.renderer.drawGameMaster($(sel), 'idle', { crop: 'face' }));
+  const drawGmNotes = () => ['#party-gm-sprite', '#world-gm-sprite', '#battle-gm-sprite', '#battle-tip-sprite'].forEach((sel) => FOE.renderer.drawGameMaster($(sel), 'idle', { crop: 'face' }));
   drawGmNotes();
   if (FOE.assets) FOE.assets.onChange(drawGmNotes);
   document.querySelectorAll('canvas[data-item-icon]').forEach((c) => drawItemIcon(c, c.dataset.itemIcon));
@@ -1044,7 +1098,7 @@ function boot() {
     getGame: () => state.game,
     onChange: persist,
     announce,
-    onBack: () => (state.returnToBattle ? onBattleButton() : $('#btn-to-title').click()),
+    onBack: partyBack,
   });
   sayParty(() => t('gm.party'));
 
@@ -1060,6 +1114,17 @@ function boot() {
     openSettings: (tab) => openSettingsDialog(tab),
     confirm: confirmDialog,
     updateSetting,
+  });
+
+  FOE.worldScreen.init({
+    getGame: () => state.game,
+    persist,
+    announce,
+    settings: () => state.settings,
+    reducedMotion: prefersReducedMotion,
+    startBattle,
+    openParty: openPartyFromWorld,
+    isOpen: () => state.screen === 'world',
   });
 
   applySettings();

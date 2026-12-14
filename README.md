@@ -31,6 +31,7 @@ manifest.json, sw.js    PWA (används endast när spelet ligger på en webbadres
 css/main.css            Trä/pergament-tema, högkontrast, minska rörelse, komponenter
 css/responsive.css      Mobile-first: porträtt, landskap, desktop
 css/battle.css          Stridsskärmen, stridsprognos, dialogscener
+css/world.css           Världskartan, resetärningen och händelsedialogen
 js/main.js              Uppstart, skärmar, inställningar, sparfil, PWA-registrering
 js/i18n.js              en/sv: engelska som standard, svenska under Inställningar
 js/storage.js           localStorage: inställningar, tre sparplatser med autosave + backup, export/import
@@ -46,13 +47,16 @@ js/battleAI.js          Fiendens och de allierades AI (aggressiv, vakt, boss, he
 js/battleRenderer.js    Ritar kartan, enheterna och markeringarna på canvas
 js/battleScreen.js      Stridsskärmen: markör, menyer, prognos, scener, tillgängligt rutnät
 js/storyIntro.js        Inledningen före prologen: scenbild, rubrik och text per sida
+js/world.js             Världskartans regler: resor, resetärning, tid och väder, händelser, bakhåll
+js/worldScreen.js       Världskartan: platser, panel, resa, tärning och händelsedialog
 js/data/classes.js      Klasser i Tier 1/2, stat-tak, nivåer
 js/data/items.js        Vapen, sköldar, rustningar, smycken, förbrukningsvaror, material, recept
 js/data/skills.js       Signatur-skills och utbytbara skills
 js/data/roster.js       De 30 hjältarna (GDD:ns 25 + 5 tillägg)
 js/data/terrain.js      Terräng och rutornas elementeffekter
 js/data/enemies.js      Fiendemallar (bl.a. Varn)
-js/data/battles.js      Kartor och upplägg för striderna (prologen)
+js/data/battles.js      Kartor och upplägg för striderna (prologen) och kontrollen av en strid
+js/data/world.js        Världskartans platser, regioner och vägar
 js/data/assetsBundle.js Valfritt: bilder som data-URI (window.ASSET_BUNDLE)
 assets/                 Pixel-art-bilder (PNG) – se assets/README.md
 locales/sv.js, en.js    Gränssnittstexter ("Fates of Eldoria" översätts aldrig)
@@ -69,7 +73,7 @@ icons/*.svg             Pixel-art-ikoner som SVG-rektanglar
 - [x] **Steg 2 – Speldata & tema:** 25 hjältar, klasser i Tier 1/2, vapen, vapenranker, skills, föremål och recept, truppskärm med utrustning och skills, sparfil med autosave och export/import, trä- och pergamenttema
 - [x] **Steg 3 – Stridsmotor & prolog:** rutnätsstrid med faser, vapen- och magitriangel, tre attackval, Ödets Tärning, elementresonans, stridsprognos, Danger Zone, fiende-AI, Battle Prep och sparning mitt i strid. Ett nytt äventyr börjar med en inledning i text och bild. Prologen har tre strider: man börjar med bara Aldric, Rowan ansluter i den första, och Elowen räddas, rövas bort och befrias i banditlägret i den tredje. Spelledaren ger korta tips om striden när något blir aktuellt (går att stänga av)
 - [x] **Bildstöd:** `js/assetLoader.js` laddar riktiga pixel-art-bilder ur `assets/` (hjältar, fiender, bossar, mark, föremål, byggnader och scener). Byggnader (även bro, mur och hus), fristående murar och fort, berg, kistor, träd per miljö, dekor och bossporträtt är inkopplade. Fem extra hjältar (Cassian, Orion, Ragnar, Sylphie, Thorin) och raid-bossen Ignis på 2x2 rutor finns i datan. Saknas en bild används kodgrafiken. Se `assets/README.md`
-- [ ] Steg 4 – Världskarta & Pen-and-Paper-läge (sektion 4)
+- [x] **Steg 4 – Världskarta & Pen-and-Paper-läge:** den målade kartan över Eldoria med 25 platser i fyra regioner. Truppen reser etapp för etapp, och varje etapp slår resetärningen (D20): bakhåll, händelser med DC-slag, lugna resor och lyckokast. Bakhåll blir strider på slumpade terrängkartor. Dag/natt-cykel (natten ger −2 på tärningen), väder per region, vila vid lägereldar och spelledarens kommentarer. Fungerar i alla fönsterstorlekar (kartan panoreras på smala skärmar)
 - [ ] Steg 5 – Oakhaven: smedja, marknad, gille, taverna (sektion 6)
 - [ ] Steg 6 – Lägret
 - [ ] Steg 7 – Krogspel

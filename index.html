@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" href="css/responsive.css">
   <link rel="stylesheet" href="css/battle.css">
+  <link rel="stylesheet" href="css/world.css">
   <!-- Vanliga skript (inga moduler/fetch): spelet startar direkt från index.html utan server.
        Ordningen spelar roll. manifest.json + sw.js kopplas in av main.js endast när spelet ligger på en webbadress. -->
   <script defer src="locales/sv.js"></script>
@@ -27,6 +28,7 @@
   <script defer src="js/data/terrain.js"></script>
   <script defer src="js/data/enemies.js"></script>
   <script defer src="js/data/battles.js"></script>
+  <script defer src="js/data/world.js"></script>
   <script defer src="js/data/assetsBundle.js"></script>
   <script defer src="js/assetLoader.js"></script>
   <script defer src="js/game.js"></script>
@@ -41,6 +43,8 @@
   <script defer src="js/battleRenderer.js"></script>
   <script defer src="js/battleScreen.js"></script>
   <script defer src="js/storyIntro.js"></script>
+  <script defer src="js/world.js"></script>
+  <script defer src="js/worldScreen.js"></script>
   <script defer src="js/main.js"></script>
 </head>
 <body data-screen="title">
@@ -281,6 +285,61 @@
             <button type="button" class="btn btn--danger" id="act-back" data-i18n="party.actBack">Tillbaka</button>
           </div>
         </div>
+      </div>
+    </section>
+
+    <!-- ===================== Världskartan (steg 4, konceptbild 3, 6 och 17) ===================== -->
+    <section id="screen-world" class="screen screen--world" aria-labelledby="world-title" hidden>
+      <div class="world" id="world-root">
+        <header class="world__bar">
+          <h2 id="world-title" class="world__title" tabindex="-1"><span class="world__continent">Eldoria</span><span class="world__sep" aria-hidden="true"> – </span><span id="world-region"></span></h2>
+          <p class="world__clock" id="world-clock"><span class="world__sky" id="world-sky" data-time="day" aria-hidden="true"></span><span id="world-clock-text"></span></p>
+          <p class="world__gold"><span class="visually-hidden" data-i18n="party.goldLabel">Guld</span><span id="world-gold"></span></p>
+        </header>
+
+        <div class="world__mapwrap">
+          <h3 id="world-map-label" class="visually-hidden" data-i18n="world.mapLabel">Karta över Eldoria</h3>
+          <p id="world-help" class="visually-hidden" data-i18n="world.help">Varje plats är en knapp. Piltangenterna flyttar till närmaste plats åt det hållet. Enter väljer platsen, och Enter en gång till reser dit.</p>
+          <div class="world__map" id="world-map" role="group" aria-labelledby="world-map-label" aria-describedby="world-help"></div>
+          <div class="world-roll" id="world-roll" aria-hidden="true" hidden>
+            <div class="world-roll__card">
+              <div class="d20 d20--big" id="world-die" data-state="idle">
+              <svg viewBox="0 0 64 64">
+                <ellipse class="d20__shadow" cx="32" cy="62" rx="17" ry="1.8"/>
+                <polygon class="d20__f1" points="32,3 6,17.5 32,16"/>
+                <polygon class="d20__f2" points="32,3 58,17.5 32,16"/>
+                <polygon class="d20__f2" points="6,17.5 32,16 17,42"/>
+                <polygon class="d20__f3" points="58,17.5 32,16 47,42"/>
+                <polygon class="d20__f3" points="6,17.5 6,46.5 17,42"/>
+                <polygon class="d20__f4" points="58,17.5 58,46.5 47,42"/>
+                <polygon class="d20__f4" points="6,46.5 32,61 17,42"/>
+                <polygon class="d20__f4" points="32,61 47,42 17,42"/>
+                <polygon class="d20__f5" points="58,46.5 32,61 47,42"/>
+                <polygon class="d20__face" points="32,16 47,42 17,42"/>
+                <polygon class="d20__rim" points="32,3 58,17.5 58,46.5 32,61 6,46.5 6,17.5"/>
+                <polygon class="d20__glint" points="12,17 30,7 31,9 14,18.5"/>
+                <text class="d20__value" id="world-die-value" x="32" y="36.5" text-anchor="middle">20</text>
+              </svg>
+              </div>
+              <p class="world-roll__label" id="world-roll-label"></p>
+            </div>
+          </div>
+        </div>
+
+        <aside class="world-panel" id="world-panel" aria-labelledby="wp-name">
+          <p class="gm-note world-panel__gm" id="world-gm"><canvas class="gm-note__sprite" id="world-gm-sprite" width="16" height="16" aria-hidden="true"></canvas><span id="world-gm-text" aria-live="off"></span></p>
+          <div class="world-panel__card card card--parchment">
+            <p class="world-panel__kind" id="wp-kind"></p>
+            <h3 class="world-panel__name" id="wp-name"></h3>
+            <ul class="world-panel__meta" id="wp-meta" role="list"></ul>
+            <p class="world-panel__text" id="wp-text"></p>
+          </div>
+          <div class="world-panel__actions" id="wp-actions"></div>
+          <section class="world-party" aria-labelledby="world-party-label">
+            <h4 class="world-party__label" id="world-party-label" data-i18n="world.partyLabel">Truppen</h4>
+            <button type="button" class="world-party__list" id="world-party" data-i18n-aria-label="world.openParty" aria-label="Öppna truppen"></button>
+          </section>
+        </aside>
       </div>
     </section>
 
@@ -691,6 +750,42 @@
           <button type="button" class="btn btn--primary" id="scene-next"><span data-i18n="battle.scene.next">Fortsätt</span> <kbd class="kbd-hint">Enter</kbd></button>
         </footer>
       </div>
+    </div>
+  </dialog>
+
+  <!-- ===================== Händelse på vägen (världskartan, konceptbild 17) ===================== -->
+  <dialog id="event-dialog" class="dialog dialog--small event" aria-labelledby="event-title" aria-describedby="event-text">
+    <div class="dialog__inner">
+      <p class="event__kicker" id="event-kicker"></p>
+      <h2 class="event__title" id="event-title"></h2>
+      <p class="event__text" id="event-text"></p>
+      <div class="event__roll" id="event-roll" hidden>
+        <div class="d20" id="event-die" data-state="idle" aria-hidden="true">
+          <svg viewBox="0 0 64 64">
+                <ellipse class="d20__shadow" cx="32" cy="62" rx="17" ry="1.8"/>
+                <polygon class="d20__f1" points="32,3 6,17.5 32,16"/>
+                <polygon class="d20__f2" points="32,3 58,17.5 32,16"/>
+                <polygon class="d20__f2" points="6,17.5 32,16 17,42"/>
+                <polygon class="d20__f3" points="58,17.5 32,16 47,42"/>
+                <polygon class="d20__f3" points="6,17.5 6,46.5 17,42"/>
+                <polygon class="d20__f4" points="58,17.5 58,46.5 47,42"/>
+                <polygon class="d20__f4" points="6,46.5 32,61 17,42"/>
+                <polygon class="d20__f4" points="32,61 47,42 17,42"/>
+                <polygon class="d20__f5" points="58,46.5 32,61 47,42"/>
+                <polygon class="d20__face" points="32,16 47,42 17,42"/>
+                <polygon class="d20__rim" points="32,3 58,17.5 58,46.5 32,61 6,46.5 6,17.5"/>
+                <polygon class="d20__glint" points="12,17 30,7 31,9 14,18.5"/>
+                <text class="d20__value" id="event-die-value" x="32" y="36.5" text-anchor="middle">20</text>
+              </svg>
+        </div>
+        <p class="event__roll-text" id="event-roll-text"></p>
+      </div>
+      <p class="event__result" id="event-result" hidden></p>
+      <ul class="event__rewards" id="event-rewards" role="list" hidden></ul>
+      <ul class="event__choices" id="event-choices" role="list"></ul>
+      <footer class="dialog__footer" id="event-footer" hidden>
+        <button type="button" class="btn btn--primary" id="event-continue"></button>
+      </footer>
     </div>
   </dialog>
 

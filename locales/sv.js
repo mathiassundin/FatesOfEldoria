@@ -38,7 +38,8 @@ window.FOE.locales.sv = {
     "party": "Kika gärna i förrådskistan. Pip svär att han inte har varit i den.",
     "loadFailed": "Kampanjboken gick inte att läsa. Någon har spillt mjöd på den, misstänker jag.",
     "prologueNext": "Prologen är inte klar än! Tryck på \"Fortsätt prologen\" när truppen är redo.",
-    "prologueDone": "Bra kämpat! Prologen är slut och truppen är samlad i Oakhaven. Världskartan ritar jag fortfarande på.",
+    "prologueDone": "Bra kämpat! Prologen är slut och truppen är samlad i Oakhaven.",
+    "partyFromMap": "Truppen slår läger en stund. Byt utrustning och gå sedan tillbaka till kartan.",
     "prep": "Förrådskistan står öppen. Dela ut drycker och vapen och gå sedan tillbaka till förberedelserna."
   },
   "dice": {
@@ -270,6 +271,7 @@ window.FOE.locales.sv = {
     "summary": "{mode} · Dag {day} · Hjältar: {heroes} · {gold} G",
     "next": "Nästa: {battle}",
     "prologueDone": "Prologen avklarad",
+    "location": "Plats: {place}",
     "saved": "Sparat {time}",
     "playing": "Spelas nu",
     "load": "Ladda",
@@ -317,7 +319,7 @@ window.FOE.locales.sv = {
     "fateTitle": "Ödets Tärning (D20)",
     "fateText": "Varje hjälte har 1 laddning per strid. Slå före anfallet. En 20:a ger säker träff, +50 % skada och en garanterad dubbelattack. 2–19 läggs på träff och crit. En 1:a är ett fummel: vapnet tappas och nästa tur går åt att plocka upp det.",
     "travelTitle": "Resetärningen",
-    "travelText": "När truppen reser slås en D20: 1–4 bakhåll, 5–10 händelse, 11–16 lugn resa och 17–20 lyckokast.",
+    "travelText": "När truppen reser slås en D20 för varje etapp: 1–4 bakhåll, 5–10 händelse, 11–16 lugn resa och 17–20 lyckokast. På natten dras 2 från slaget. Vid bakhåll väljer ni att slåss (mer byte), förhandla (DC 12) eller smyga förbi (DC 15, tjuvar +3). Tiden går ett steg per etapp, och vädret slås för regionen ni kommer till.",
     "levelTitle": "Nivåer och klassbyte",
     "levelText": "Hjältar tjänar XP genom att fälla fiender (60–100, mer mot starkare fiender och bossar) och genom att läka (20). XP:n betalas ut i sammanfattningen efter en vunnen strid. 100 XP ger en ny nivå. Från nivå 10 kan en hjälte byta till en Tier 2-klass med en Master Seal. På nivå 20 stannar XP:n tills klassbytet är gjort. Maxnivån är 40.",
     "tipsTitle": "Spelledarens tips",
@@ -678,10 +680,14 @@ window.FOE.locales.sv = {
       "fallen": "{name} föll och är borta för alltid (Classic).",
       "text": {
         "next": "Bra kämpat! Nästa strid väntar.",
-        "done": "Prologen är klar. Truppen samlas i Oakhaven."
+        "done": "Prologen är klar. Truppen samlas i Oakhaven.",
+        "ambush": "Stråtrövarna är besegrade. Vägen är fri."
       },
       "nextBattle": "Till nästa strid",
       "toParty": "Till truppen",
+      "toMap": "Till världskartan",
+      "travelOn": "Fortsätt resan",
+      "retreat": "Dra er tillbaka",
       "retry": "Försök igen",
       "toTitle": "Till huvudmenyn"
     },
@@ -697,6 +703,288 @@ window.FOE.locales.sv = {
       "restart": "Börja om striden",
       "restartConfirm": "Börja om striden från början? Allt som hänt i striden försvinner.",
       "toTitle": "Spara och gå till huvudmenyn"
+    }
+  },
+  "world": {
+    "mapLabel": "Karta över Eldoria",
+    "help": "Varje plats är en knapp. Piltangenterna flyttar till närmaste plats åt det hållet. Enter väljer platsen, och Enter en gång till reser dit.",
+    "partyLabel": "Truppen",
+    "openParty": "Truppen",
+    "partyLevel": "Snittnivå {level}",
+    "toMap": "Till världskartan",
+    "clock": "Dag {day} · {time} · {weather}",
+    "kinds": {
+      "town": "Stad",
+      "village": "By",
+      "dungeon": "Dungeon",
+      "camp": "Lägereld",
+      "trade": "Handelsplats",
+      "cross": "Korsväg"
+    },
+    "kindsIndef": { "town": "en stad", "village": "en by", "dungeon": "en dungeon", "camp": "en lägereld", "trade": "en handelsplats", "cross": "en korsväg" },
+    "here": "truppen är här",
+    "stages": "{n} etapper bort",
+    "youAreHere": "Truppen är här.",
+    "oneStage": "1 etapp bort.",
+    "stagesAway": "{n} etapper bort.",
+    "pressAgain": "Välj platsen en gång till för att resa dit.",
+    "levels": "Rekommenderad nivå {min}–{max}",
+    "dangerous": "Farliga vägar: fienderna här är som nivå {level} och uppåt.",
+    "nightRisk": "Natt: −{n} på resetärningen.",
+    "travel": "Res hit",
+    "rest": "Vila vid elden",
+    "visit": "Besök {name}",
+    "enterDungeon": "Gå in",
+    "rolling": "Tärningen rullar…",
+    "rollPlain": "Resetärningen: {roll}.",
+    "rollNight": "Resetärningen: {roll} {mod} (natt) = {total}.",
+    "newDay": "Dag {day} gryr.",
+    "calmSay": "En lugn resa. Hjältarna får {xp} XP.",
+    "levelUp": "{name} når nivå {level}!",
+    "eventKicker": "Händelse på vägen",
+    "ambushKicker": "Bakhåll!",
+    "luckyKicker": "Lyckokast",
+    "toBattle": "Till strid!",
+    "continueJourney": "Fortsätt resan",
+    "hintCheck": "DC {dc} · {stat} · {name} +{bonus}",
+    "hintAuto": "{name} klarar det utan slag",
+    "hintCost": "{gold} G",
+    "hintNeeds": "Kostar 1 {item}",
+    "blocked": {
+      "gold": "Ni har inte råd.",
+      "item": "Det föremålet finns inte i förrådet."
+    },
+    "autoSuccess": "{name} tar hand om det utan att slå.",
+    "checkLine": "{name} slår {roll} + {bonus} = {total} mot DC {dc}.",
+    "checkSuccess": "Lyckat!",
+    "checkFail": "Misslyckat.",
+    "nat": {
+      "crit": "En naturlig 20!",
+      "fumble": "En naturlig etta…"
+    },
+    "reward": {
+      "gold": "+{gold} G",
+      "paid": "−{gold} G",
+      "item": "Föremål: {item}",
+      "material": "Material: {item} ×{qty}",
+      "xp": "+{xp} XP till varje hjälte i truppen",
+      "time": "Det tog tid. Nu är det {time}."
+    },
+    "desc": {
+      "town": "En stad längs vägarna. Taverna, marknad och smedja öppnar för truppen längre fram i äventyret.",
+      "village": "En liten by med en krog och ett par nyfikna bönder.",
+      "dungeon": "En dungeon. Gångarna slumpas fram varje gång ni går in.",
+      "camp": "En lägereld vid vägen. Här kan truppen vila medan tiden går.",
+      "trade": "En handelsplats där vägarna möts. Handlarna packar fortfarande upp sina varor.",
+      "cross": "Ett vägskäl med gamla milstenar. Härifrån går vägarna åt flera håll."
+    },
+    "nodes": {
+      "oakhaven": "Huvudstaden och gillets hem. Här finns smedjan, marknaden, tavernan och uppdragstavlan.",
+      "alderford": "Byn vid floden i utkanten av The Elderwoods, där prologen började. Fogden hälsar glatt.",
+      "blackfang": "Banditernas gamla gömställe. Det står tomt sedan truppen befriade Elowen.",
+      "dravkhar": "Dvärgarnas bergsfäste, \"Det djupa städet\". Hemort för Liar's Dice och starkt öl.",
+      "irondeep": "Gruvstaden i snön. Här säljs sällsynta metaller.",
+      "irondeep_caves": "Gruvgångar under bergen, fulla av malm och sådant som gömmer sig i mörkret.",
+      "frostfall": "Uråldriga ruiner i isen. Ingen som gått in har berättat vad som finns där.",
+      "sylvanor": "Alvernas trädtoppsstad, känd för magi och helande brygder.",
+      "vaelzar": "En fästning av svart obsidian i askan. Mörka magiker och wyvernryttare håller till här.",
+      "duskvault": "En krypta bortom vulkanen där skuggorna aldrig rör sig åt rätt håll."
+    },
+    "lucky": {
+      "chest": {
+        "title": "En gömd kista",
+        "text": "Under en rotvälta vid vägen till {place} ligger en gammal kista."
+      },
+      "materials": {
+        "title": "Hantverksmaterial",
+        "text": "Längs vägen hittar truppen material som smeden blir glad för."
+      },
+      "shortcut": {
+        "title": "En hemlig genväg",
+        "text": "Truppen hittar en stig som ingen karta visar. Truppen når {place} utan att tiden går."
+      },
+      "jackpot": {
+        "title": "En naturlig 20!",
+        "text": "En kista OCH en genväg! Truppen når {place} utan att tiden går."
+      }
+    },
+    "events": {
+      "wagon": {
+        "title": "En trasig vagn",
+        "text": "En vagn har kört fast med ett brutet hjul. Kusken vinkar desperat åt truppen.",
+        "gm": "En trasig vagn blockerar vägen. Kusken ser… nästan för hjälplös ut.",
+        "choices": {
+          "help": "Lyft vagnen och laga hjulet",
+          "leave": "Gå förbi"
+        },
+        "results": {
+          "help": {
+            "success": "{name} lyfter vagnen medan de andra byter hjul. Kusken betalar tacksamt.",
+            "fail": "Hjulet går sönder igen. Och igen. Det tar en evighet, men till slut rullar vagnen."
+          },
+          "leave": {
+            "done": "Truppen går förbi. Kusken muttrar något om dagens ungdom."
+          }
+        }
+      },
+      "merchant": {
+        "title": "En mystisk handelsman",
+        "text": "En handelsman i lappad kappa sitter på en sten. \"Läkedrycker! Nästan inte utspädda!\"",
+        "gm": "En handelsman mitt ute i ingenstans. Helt normalt. Inget att se här.",
+        "choices": {
+          "buy": "Köp en läkedryck",
+          "haggle": "Pruta",
+          "leave": "Gå vidare"
+        },
+        "results": {
+          "buy": {
+            "done": "Handelsmannen räcker över en flaska och försvinner bakom en buske."
+          },
+          "haggle": {
+            "success": "{name} prutar ned priset till en bråkdel. Handelsmannen suckar och säljer.",
+            "fail": "Handelsmannen blir förolämpad, ger tillbaka pengarna och går sin väg."
+          },
+          "leave": {
+            "done": "\"Ni kommer att ångra er!\" ropar han efter er."
+          }
+        }
+      },
+      "wounded": {
+        "title": "En skadad äventyrare",
+        "text": "En äventyrare sitter lutad mot ett träd med ett illa förbundet sår.",
+        "gm": "Någon har haft en sämre dag än ni. Hjälper ni till?",
+        "choices": {
+          "heal": "Läk såret",
+          "potion": "Ge bort en läkedryck",
+          "leave": "Gå förbi"
+        },
+        "results": {
+          "heal": {
+            "success": "{name} läker såret. Äventyraren delar med sig av sin kassa som tack.",
+            "fail": "Såret är svårare än det såg ut. Äventyraren tackar ändå och haltar vidare."
+          },
+          "potion": {
+            "done": "Äventyraren dricker och reser sig. \"Jag glömmer er inte!\" Ett par mynt byter ägare."
+          },
+          "leave": {
+            "done": "Truppen går vidare. Spelledaren noterar något i marginalen."
+          }
+        }
+      },
+      "shrine": {
+        "title": "En gammal helgedom",
+        "text": "En mossig helgedom står vid vägen. Någon har nyss tänt ett ljus där.",
+        "gm": "En helgedom. Gudarna lyssnar ibland. Ibland.",
+        "choices": {
+          "pray": "Be en stund",
+          "offer": "Lägg ett offer",
+          "leave": "Gå vidare"
+        },
+        "results": {
+          "pray": {
+            "success": "Ett varmt ljus sveper över truppen. Alla känner sig lite klokare.",
+            "fail": "Tystnad. Gudarna verkar ha rast."
+          },
+          "offer": {
+            "done": "Mynten klirrar i skålen och ljuset flammar upp. Truppen känner sig styrkt."
+          },
+          "leave": {
+            "done": "Truppen nickar artigt mot helgedomen och går vidare."
+          }
+        }
+      },
+      "flood": {
+        "title": "Översvämmad väg",
+        "text": "Ån har svämmat över och vägen står under vatten.",
+        "gm": "Vatten upp till knäna. För Aldric, alltså. Pip får simma.",
+        "choices": {
+          "wade": "Vada över",
+          "detour": "Ta en omväg"
+        },
+        "results": {
+          "wade": {
+            "success": "{name} hittar ett grunt vadställe och truppen tar sig över torrskodd. Nästan.",
+            "fail": "Strömmen är stark. Truppen tar sig över till slut, genomblöt och sen."
+          },
+          "detour": {
+            "done": "Omvägen tar tid, men truppen kommer fram torr."
+          }
+        }
+      },
+      "night_trader": {
+        "title": "Nattens handlare",
+        "text": "En lykta gungar i mörkret. En handlare som bara syns på natten erbjuder en stark dryck.",
+        "gm": "Natthandlare säljer bara när månen är uppe. Fråga inte varför.",
+        "choices": {
+          "buy": "Köp en stark läkedryck",
+          "leave": "Gå vidare"
+        },
+        "results": {
+          "buy": {
+            "done": "Handlaren ler, och innan ni hunnit blinka är lyktan borta."
+          },
+          "leave": {
+            "done": "Lyktan slocknar bakom er."
+          }
+        }
+      },
+      "ambush": {
+        "title": "Ett bakhåll på vägen!",
+        "text": "Stråtrövare blockerar vägen i {region}. Slå Ödets Tärning för att hantera situationen.",
+        "gm": "Buskarna prasslar misstänkt. Och buskar brukar inte bära yxor.",
+        "choices": {
+          "fight": "Slåss! Tvinga fram en strid (+byte)",
+          "talk": "Förhandla",
+          "sneak": "Smyg förbi"
+        },
+        "results": {
+          "fight": {
+            "done": "Truppen drar vapnen. Den som anfaller först får välja terräng, och kanske hitta något."
+          },
+          "talk": {
+            "success": "{name} pratar sig förbi. Stråtrövarna kliar sig i huvudet och kliver åt sidan.",
+            "fail": "Förhandlingen spricker. Stråtrövarna anfaller från alla håll!"
+          },
+          "sneak": {
+            "success": "{name} leder truppen förbi utan ett ljud.",
+            "fail": "En kvist knäcks. Stråtrövarna vänder sig om och anfaller!"
+          }
+        }
+      }
+    },
+    "gm": {
+      "intro": "Här är världskartan! Välj en plats och res dit etapp för etapp. Varje etapp slår vi resetärningen. Natten är farligare, och vädret skiftar mellan regionerna.",
+      "welcome": "Välkomna tillbaka! Truppen står vid {place}. Vart bär det av?",
+      "ambushWon": "Vägen är fri! Truppen når {place}.",
+      "retreat": "Truppen drar sig tillbaka till {place} för att slicka såren.",
+      "retreatLost": "Truppen flyr tillbaka till {place} och tappar {gold} G i flykten.",
+      "interrupted": "Resan avbröts. Truppen står kvar vid {place}.",
+      "oakhaven": "Oakhavens portar står öppna, men gillet, smedjan, marknaden och tavernan flyttar fortfarande in. Snart!",
+      "town": "{name} hälsar er välkomna, men stadens dörrar öppnar sig längre fram i äventyret.",
+      "trade": "Handlarna packar fortfarande upp. Kom tillbaka när marknaderna öppnat.",
+      "sealed": "Ingången till {name} är förseglad med runor som inte vill släppa in er. Än.",
+      "cleared": "{name} står tom. Banditerna har inte vågat komma tillbaka.",
+      "rest": "Truppen vilar vid elden. Nu är det {time}, och vädret är {weather}.",
+      "restNewDay": "Truppen sover gott. Dag {day} gryr, och vädret är {weather}.",
+      "calm": [
+        "Fågelkvitter, solsken, inga monster. Misstänkt tråkigt, men jag tar det.",
+        "En lugn etapp. Rowan påstår att han hört en uggla skratta.",
+        "Inga bakhåll, inga problem. Bara blåsor på fötterna."
+      ],
+      "roll": {
+        "crit": "EN NATURLIG TJUGA! Bardet kommer att sjunga om det här i generationer!",
+        "fumble": "En etta… Någon halkade på en banan. I en skog. Jag ställer inga frågor.",
+        "ambush": "Buskarna prasslar misstänkt…",
+        "event": "Något händer längs vägen.",
+        "calm": "En lugn resa. Hjältarna får lite erfarenhet.",
+        "lucky": "Lyckokast! Något glimmar i diket…"
+      },
+      "lucky": {
+        "chest": "Ni snubblar över en gömd kista. Pip påstår förstås att han \"hittade\" den först.",
+        "materials": "Smeden kommer att älska det här. Spara det till senare.",
+        "shortcut": "En genväg! Kartan var visst fel. Igen.",
+        "jackpot": "Kista OCH genväg. Tärningarna älskar er i kväll."
+      }
     }
   },
   "confirm": {
