@@ -1193,7 +1193,7 @@ window.FOE.locales.sv = {
       "tab": {
         "recipes": "Receptboken. Frågetecknen väntar på att någon ska våga prova.",
         "apothecary": "Apoteket. Lägg två eller tre ingredienser i grytan och se vad som händer.",
-        "recruit": "Klicka på en hjälte i tavernan eller i listan för att se vad hen går för."
+        "recruit": "Välj en hjälte i listan för att se vad hen går för."
       }
     }
   },

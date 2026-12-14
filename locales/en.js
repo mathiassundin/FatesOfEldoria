@@ -1193,7 +1193,7 @@ window.FOE.locales.en = {
       "tab": {
         "recipes": "The recipe book. The question marks are waiting for someone brave enough to try.",
         "apothecary": "The apothecary. Put two or three ingredients in the pot and see what happens.",
-        "recruit": "Click a hero in the tavern or in the list to see what they are made of."
+        "recruit": "Pick a hero in the list to see what they are made of."
       }
     }
   },

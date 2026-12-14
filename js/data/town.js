@@ -72,12 +72,10 @@
 
   /**
    * Tavernan (konceptbild 10): hjältar som går att hyra. Fyra åt gången,
-   * ett nytt urval varje dygn. spots = var figurerna står (fötterna) i
-   * assets/scenes/tavern_oakhaven.
+   * ett nytt urval varje dygn. De visas bara i panelens lista, inte i bilden.
    */
   const TAVERN = Object.freeze({
     lineup: 4,
-    spots: Object.freeze([[21, 88], [44, 74], [66, 72], [86, 86]]),
   });
 
   /** Smedjan reparerar för halva värdet av den förbrukade hållbarheten. */

@@ -116,12 +116,16 @@
     render();
   }
 
-  /* ---------- Bakgrunden: torget med byggnader, tavernan med rekryter ---------- */
+  /* ---------- Bakgrunden ----------
+   * Bara torget har klickytor (byggnaderna). Byggnadernas bilder är dekor utan
+   * figurer: personer man kan hyra eller handla med står i panelen, så att bilden
+   * inte blir full när listan växer (designbeslut 3.6). */
   function renderScene() {
     const sceneId = DECOR[view];
+    // torget och tavernan visas hela (tavernans bord och bar ska synas), övriga fyller ytan
     const fit = view === 'square' || view === 'tavern' ? 'contain' : 'cover';
     if (!stage) stage = new R.SceneStage($('#town-scene'), { sceneId, fit });
-    const key = `${view}|${view === 'tavern' ? T.lineup(game()).map((e) => e.id + e.hired).join(',') : ''}|${getLanguage()}`;
+    const key = `${view}|${getLanguage()}`;
     if (stageView === key) return;
     stageView = key;
     stage.setScene(sceneId, { fit });
@@ -133,22 +137,12 @@
         btn.dataset.building = id;
         btn.setAttribute('aria-label', `${t(`town.buildings.${id}`)}. ${t(`town.buildingDesc.${id}`)}`);
       }
-    } else if (view === 'tavern') {
-      T.lineup(game()).forEach((e, i) => {
-        if (e.hired) return;
-        const [x, y] = TOWN.TAVERN.spots[i];
-        const node = stage.addSprite({ id: `hero:${e.id}`, hero: e.id, x, y, height: 30, flip: x > 50, label: heroName(e.id), onClick: () => pickHero(e.id, { focusPanel: false }) });
-        node.dataset.hero = e.id;
-      });
     }
-    $('#town-scene').setAttribute('aria-hidden', String(view !== 'square' && view !== 'tavern'));
+    $('#town-scene').setAttribute('aria-hidden', String(view !== 'square'));
   }
 
   function markScene() {
     if (!stage) return;
-    for (const it of stage.items.values()) {
-      if (it.type === 'sprite') it.node.classList.toggle('is-selected', it.id === `hero:${selectedHero}`);
-    }
     const g = game();
     stage.setTint(view === 'square' ? g.timeOfDay : 'day', view === 'square' ? g.currentWeather : 'clear');
   }
@@ -662,7 +656,7 @@
   }
 
   /* ---------- Tavernan: rekrytering ---------- */
-  function pickHero(id, { focusPanel = true } = {}) {
+  function pickHero(id) {
     selectedHero = id;
     if (view === 'tavern' && tabs.tavern !== 'recruit') tabs.tavern = 'recruit';
     audio.play('click');
@@ -670,7 +664,6 @@
     const def = ROSTER_BY_ID[id];
     say(() => t('town.recruit.intro', { name: def.name, epithet: def.epithet, cls: t(`classes.${def.classId}`) }), { speak: false });
     ctx.announce(`${def.name}, ${def.epithet}. ${t(`classes.${def.classId}`)}, ${t('battle.result.lv', { level: def.level })}. ${goldText(T.recruitPrice(id))}.`);
-    if (focusPanel) $(`[data-key="hire:${id}"]`)?.focus({ preventScroll: false });
   }
 
   function heroCard(id) {
@@ -715,7 +708,7 @@
         class: 'recruit-row',
         'data-key': `pick:${e.id}`,
         'aria-pressed': String(selectedHero === e.id),
-        onclick: () => pickHero(e.id, { focusPanel: false }),
+        onclick: () => pickHero(e.id),
       }, [
         face,
         el('span', { class: 'recruit-row__text' }, [

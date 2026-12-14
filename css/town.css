@@ -3,8 +3,8 @@
    Oakhaven (steg 5, konceptbild 2, 10, 13 och 16): torget med fyra klickbara
    byggnader och en vy per byggnad med panel och flikar. Breda och liggande
    skärmar: bilden till vänster och panelen till höger. Smala stående skärmar:
-   bilden överst (torget och tavernan) och panelen under. Smedjans,
-   marknadens och gillets bakgrund är bara dekor och döljs när platsen tryter.
+   torget överst och panelen under. Byggnadernas bilder är bara dekor (inga
+   figurer, designbeslut 3.6) och döljs när platsen tryter.
    ========================================================================= */
 
 .screen--town {
@@ -92,8 +92,6 @@ body[data-screen="town"] .topbar {
 .town__scene .scene-hotspot__label { opacity: 1; bottom: auto; top: 4%; font-size: clamp(0.72rem, 1.5cqw, 1rem); }
 .town__scene .scene-hotspot:hover .scene-hotspot__label,
 .town__scene .scene-hotspot:focus-visible .scene-hotspot__label { background: var(--gold); color: var(--ink); border-color: var(--outline); }
-/* rekryterna i tavernan */
-.town__scene .scene-sprite.is-selected .scene-sprite__art { filter: drop-shadow(0 0 3px var(--gold-bright)) drop-shadow(0 0 8px rgb(255 214 120 / 0.85)); }
 
 /* ---------- Panelen ---------- */
 .town__side {
@@ -385,8 +383,7 @@ body[data-screen="town"] .topbar {
 :root[data-contrast="high"] .town__buff { background: #ffe14d; color: #000; border-color: #fff; }
 
 /* ---------- Smala och stående skärmar ----------
-   Bilden överst (torget och tavernan, tavernan lite lägre), panelen under.
-   Smedjans, marknadens och gillets bakgrund döljs. */
+   Torget överst och panelen under. Byggnadernas dekorbilder döljs. */
 @media (max-width: 639px), (orientation: portrait) and (max-width: 899px) {
   .town,
   .town[data-view] {
@@ -399,11 +396,8 @@ body[data-screen="town"] .topbar {
   .town__bar { padding: 4px 10px; gap: 2px 12px; }
   .town__clock { font-size: 0.85rem; }
   .town__scenewrap { aspect-ratio: 16 / 9; max-height: 38dvh; }
-  .town[data-view="tavern"] .town__scenewrap { max-height: 28dvh; }
-  .town[data-view="forge"] .town__scenewrap,
-  .town[data-view="market"] .town__scenewrap,
-  .town[data-view="guild"] .town__scenewrap { display: none; }
-  .town[data-view="forge"], .town[data-view="market"], .town[data-view="guild"] { grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "bar" "side"; }
+  .town:not([data-view="square"]) .town__scenewrap { display: none; }
+  .town[data-view]:not([data-view="square"]) { grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "bar" "side"; }
   .town__gm { font-size: 0.82rem; }
   .town__gm .gm-note__sprite { width: 32px; height: 32px; }
   .town__gm span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
@@ -411,8 +405,8 @@ body[data-screen="town"] .topbar {
 }
 
 /* ---------- Låga liggande fönster ----------
-   Rubrikplankan flyttar upp i panelens kolumn. Dekorbilderna döljs så att panelen
-   får hela bredden; torget och tavernan behåller bilden till vänster. */
+   Rubrikplankan flyttar upp i panelens kolumn. Byggnadernas dekorbilder döljs så
+   att panelen får hela bredden; torget behåller bilden till vänster. */
 @media (max-height: 480px) and (orientation: landscape) {
   .town {
     gap: 6px;
@@ -421,14 +415,11 @@ body[data-screen="town"] .topbar {
     grid-template-areas: "scene bar" "scene side";
   }
   .town[data-view="square"] { --tp-w: clamp(240px, 36vw, 340px); }
-  .town[data-view="tavern"] { --tp-w: clamp(280px, 52vw, 460px); }
-  .town[data-view="forge"], .town[data-view="market"], .town[data-view="guild"] {
+  .town:not([data-view="square"]) {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "bar" "side";
   }
-  .town[data-view="forge"] .town__scenewrap,
-  .town[data-view="market"] .town__scenewrap,
-  .town[data-view="guild"] .town__scenewrap { display: none; }
+  .town:not([data-view="square"]) .town__scenewrap { display: none; }
   .town__bar { padding: 3px 10px; gap: 0 10px; }
   .town__title { font-size: 1rem; }
   .town__clock { margin-left: 0; font-size: 0.8rem; }
@@ -440,15 +431,12 @@ body[data-screen="town"] .topbar {
   .town-tab { min-height: 36px; padding: 4px 10px; font-size: 0.85rem; }
   .town__actions .btn { min-height: 44px; padding: 4px 8px; font-size: 0.9rem; }
 }
-/* Riktigt låga fönster (mobil på tvären): även tavernan släpper bilden, eftersom
-   rekryteringslistan visar samma hjältar. I byggnaderna delar spelledarens rad
+/* Riktigt låga fönster (mobil på tvären): i byggnaderna delar spelledarens rad
    plats med knapparna så att panelen får höjden. */
 @media (max-height: 400px) and (orientation: landscape) {
   .town__gm { padding: 2px 8px; }
   .town__gm .gm-note__sprite { display: none; }
   .town__actions { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 6px; }
-  .town[data-view="tavern"] { grid-template-columns: minmax(0, 1fr); grid-template-areas: "bar" "side"; }
-  .town[data-view="tavern"] .town__scenewrap { display: none; }
   .town:not([data-view="square"]) .town__side {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(220px, 40%);
