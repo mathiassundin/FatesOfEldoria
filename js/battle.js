@@ -14,7 +14,7 @@
  * Regler i korthet:
  *   Träff: 2RN (medel av två slag 0–99 < Hit).  Crit: 3x skada.
  *   Dubbelattack: SPD minst 6 högre (followUp-effekter sänker kravet).  Motattack: om angriparen är inom räckhåll.
- *   XP: bara för att fälla en fiende och för att läka. Betalas ut efter segern.
+ *   XP: för att fälla en fiende, läka och delta (den som står kvar vid segern). Betalas ut efter segern.
  *   Vapen-/magitriangeln: +20 Hit och +20 % skada vid övertag, lika mycket minus vid underläge.
  *   Attackval (konceptbild 8): Standardslag 1x, Sköldstöt 0,7x −15 Hit + bedövning,
  *   Elementhugg 1,4x + element-resonans, kostar 1 Ödets Tärning.
@@ -38,12 +38,13 @@
   const FATE_CRIT = 20;
   const FATE_CRIT_DAMAGE = 1.5;
   /**
-   * XP: bara för att fälla en fiende (60–100 efter nivåskillnad, +20 för en
-   * boss) och för att läka med stav (20), så att helare också kan gå upp.
+   * XP: för att fälla en fiende (60–100 efter nivåskillnad, +20 för en boss),
+   * för att läka med stav (20), så att helare också kan gå upp, och för att
+   * delta (join: varje hjälte som står kvar vid segern).
    * XP:n sparas på enheten under striden (xpEarned) och betalas ut i
    * segersammanfattningen (applyVictory). Förlust ger ingen XP.
    */
-  const XP = Object.freeze({ killBase: 70, killPerLevel: 5, killMin: 60, killMax: 100, bossBonus: 20, heal: 20 });
+  const XP = Object.freeze({ killBase: 70, killPerLevel: 5, killMin: 60, killMax: 100, bossBonus: 20, heal: 20, join: 15 });
   const WEAPON_EXP = Object.freeze({ attack: 2, staff: 3 });
   const PHASES = Object.freeze(['player', 'ally', 'enemy']);
   const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -1370,11 +1371,13 @@
         continue;
       }
       if (!bu.alive) summary.returned.push(bu.ref);
-      // XP:n från striden betalas ut nu (bonusen är redan med i xpEarned)
+      // XP:n från striden betalas ut nu (bonusen är redan med i xpEarned), plus
+      // XP för att delta till den som står kvar vid segern (med föremålens bonus)
       const before = { level: u.level, xp: u.xp };
-      const earned = bu.xpEarned || 0;
+      const join = bu.alive && !G.isLevelCapped(u) ? G.withXpBonus(u, XP.join) : 0;
+      const earned = (bu.xpEarned || 0) + join;
       const res = earned > 0 ? G.gainXp(u, earned, () => rand(b), { bonus: false }) : { gained: 0, levels: [], capped: G.isLevelCapped(u) };
-      summary.xp.push({ id: bu.ref, before, gained: res.gained, levels: res.levels, after: { level: u.level, xp: u.xp }, capped: res.capped });
+      summary.xp.push({ id: bu.ref, before, gained: res.gained, join, levels: res.levels, after: { level: u.level, xp: u.xp }, capped: res.capped });
       u.alive = true;
       delete u.tempBonus; // tavernans förstärkningar gällde bara striden
       u.hp = G.getStats(u).hp;

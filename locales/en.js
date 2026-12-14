@@ -328,7 +328,7 @@ window.FOE.locales.en = {
     "travelTitle": "The travel die",
     "travelText": "When the party travels, a D20 is rolled for every stage: 1–4 ambush, 5–10 event, 11–16 calm journey and 17–20 lucky find. At night, 2 is subtracted from the roll. In an ambush you choose to fight (more loot), negotiate (DC 12) or sneak past (DC 15, thieves +3). Time moves one step per stage, and the weather is rolled for the region you arrive in.",
     "levelTitle": "Levels and class change",
-    "levelText": "Heroes earn XP by defeating enemies (60–100, more against stronger foes and bosses) and by healing (20). The XP is paid out in the summary after a won battle. 100 XP grants a new level. From level 10 a hero can change to a Tier 2 class with a Master Seal. At level 20, XP stops until the class change is made. The level cap is 40.",
+    "levelText": "Heroes earn XP by defeating enemies (60–100, more against stronger foes and bosses), by healing (20) and by taking part: every hero still standing at the victory gets 15. The XP is paid out in the summary after a won battle. 100 XP grants a new level. From level 10 a hero can change to a Tier 2 class with a Master Seal. At level 20, XP stops until the class change is made. The level cap is 40.",
     "tipsTitle": "Game Master's tips",
     "more": "The full game guide will be expanded in a later step."
   },
@@ -680,6 +680,7 @@ window.FOE.locales.en = {
       "defeat": "Defeat",
       "xpTitle": "Experience",
       "xpGain": "+{xp} XP",
+      "xpJoin": "Including {xp} XP for taking part in the battle",
       "noXp": "No XP",
       "lv": "Lv {level}",
       "levelUp": "LEVEL UP!",

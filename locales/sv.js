@@ -328,7 +328,7 @@ window.FOE.locales.sv = {
     "travelTitle": "Resetärningen",
     "travelText": "När truppen reser slås en D20 för varje etapp: 1–4 bakhåll, 5–10 händelse, 11–16 lugn resa och 17–20 lyckokast. På natten dras 2 från slaget. Vid bakhåll väljer ni att slåss (mer byte), förhandla (DC 12) eller smyga förbi (DC 15, tjuvar +3). Tiden går ett steg per etapp, och vädret slås för regionen ni kommer till.",
     "levelTitle": "Nivåer och klassbyte",
-    "levelText": "Hjältar tjänar XP genom att fälla fiender (60–100, mer mot starkare fiender och bossar) och genom att läka (20). XP:n betalas ut i sammanfattningen efter en vunnen strid. 100 XP ger en ny nivå. Från nivå 10 kan en hjälte byta till en Tier 2-klass med en Master Seal. På nivå 20 stannar XP:n tills klassbytet är gjort. Maxnivån är 40.",
+    "levelText": "Hjältar tjänar XP genom att fälla fiender (60–100, mer mot starkare fiender och bossar), genom att läka (20) och genom att delta: varje hjälte som står kvar vid segern får 15. XP:n betalas ut i sammanfattningen efter en vunnen strid. 100 XP ger en ny nivå. Från nivå 10 kan en hjälte byta till en Tier 2-klass med en Master Seal. På nivå 20 stannar XP:n tills klassbytet är gjort. Maxnivån är 40.",
     "tipsTitle": "Spelledarens tips",
     "more": "Den fullständiga spelguiden byggs ut i ett senare steg."
   },
@@ -680,6 +680,7 @@ window.FOE.locales.sv = {
       "defeat": "Nederlag",
       "xpTitle": "Erfarenhet",
       "xpGain": "+{xp} XP",
+      "xpJoin": "Varav {xp} XP för att delta i striden",
       "noXp": "Ingen XP",
       "lv": "Nv {level}",
       "levelUp": "NY NIVÅ!",

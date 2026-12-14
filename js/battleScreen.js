@@ -1852,6 +1852,8 @@
     li.querySelector('.xp-card__gain').textContent = entry.gained
       ? t('battle.result.xpGain', { xp: entry.gained })
       : t(entry.capped ? 'battle.result.maxed' : 'battle.result.noXp');
+    // hur mycket av XP:n som kom av att delta (verktygstips)
+    if (entry.gained && entry.join) li.querySelector('.xp-card__gain').title = t('battle.result.xpJoin', { xp: entry.join });
     setXpCard(li, entry.before.level, entry.before.xp, entry.capped && !entry.levels.length);
     return li;
   }
