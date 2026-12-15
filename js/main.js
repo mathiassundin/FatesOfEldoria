@@ -14,7 +14,7 @@ const { audio } = FOE;
 const { TitleScene, GameMasterPortrait, drawItemIcon } = FOE.renderer;
 const { rollDie, travelOutcome, animateD20 } = FOE.dice;
 
-const APP_VERSION = '0.6.1';
+const APP_VERSION = '0.6.2';
 const isHosted = location.protocol === 'http:' || location.protocol === 'https:';
 
 const $ = (sel, root = document) => root.querySelector(sel);

@@ -32,12 +32,14 @@
    *   weather  vikter för vädret när truppen anländer (tillägget §7: snöstorm bara i bergen)
    *   biome    markbild i bakhållsstrider
    *   enemies  fiendemallar (data/enemies.js) som rör sig på vägarna här
+   *   art      suffix på regionens scenbilder i assets/scenes/ (designbeslut 3.8):
+   *            tavern_<art>, guild_<art>, market_<art> och tradepost_<art>
    */
   const REGIONS = Object.freeze({
-    green: { name: 'The Green Realm', level: 0, biome: 'forest', weather: { clear: 60, rain: 30, fog: 10 }, enemies: ['bandit', 'poacher', 'sellsword', 'cutpurse'] },
-    elder: { name: 'The Elderwoods', level: 1, biome: 'forest', weather: { clear: 35, rain: 25, fog: 40 }, enemies: ['poacher', 'hedge_mage', 'bandit', 'cutpurse'] },
-    peaks: { name: 'The Wild Peaks', level: 2, biome: 'forest', weather: { clear: 40, rain: 10, fog: 15, snow: 35 }, enemies: ['sellsword', 'bandit', 'bandit_rider', 'poacher'] },
-    ashen: { name: 'The Ashen Wastes', level: 3, biome: 'desert', weather: { clear: 65, rain: 10, fog: 25 }, enemies: ['hedge_mage', 'bandit_rider', 'sellsword', 'bandit'] },
+    green: { name: 'The Green Realm', art: 'oakhaven', level: 0, biome: 'forest', weather: { clear: 60, rain: 30, fog: 10 }, enemies: ['bandit', 'poacher', 'sellsword', 'cutpurse'] },
+    elder: { name: 'The Elderwoods', art: 'sylvanor', level: 1, biome: 'forest', weather: { clear: 35, rain: 25, fog: 40 }, enemies: ['poacher', 'hedge_mage', 'bandit', 'cutpurse'] },
+    peaks: { name: 'The Wild Peaks', art: 'khazadvorn', level: 2, biome: 'forest', weather: { clear: 40, rain: 10, fog: 15, snow: 35 }, enemies: ['sellsword', 'bandit', 'bandit_rider', 'poacher'] },
+    ashen: { name: 'The Ashen Wastes', art: 'vaelzar', level: 3, biome: 'desert', weather: { clear: 65, rain: 10, fog: 25 }, enemies: ['hedge_mage', 'bandit_rider', 'sellsword', 'bandit'] },
   });
 
   const N = (kind, region, [px, py], extra = {}) => Object.freeze({ kind, region, ...P(px, py), ...extra });

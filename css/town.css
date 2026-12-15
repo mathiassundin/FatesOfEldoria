@@ -84,9 +84,7 @@ body[data-screen="town"] .topbar {
   background: #120c08;
 }
 .town__scene { position: absolute; inset: 3px; }
-.town[data-view="forge"] .town__scene .scene-stage__frame,
-.town[data-view="market"] .town__scene .scene-stage__frame,
-.town[data-view="guild"] .town__scene .scene-stage__frame { filter: saturate(0.9) brightness(0.92); }
+.town[data-view="forge"] .town__scene .scene-stage__frame { filter: saturate(0.9) brightness(0.92); }
 
 /* byggnaderna på torget: etiketten syns alltid, ramen vid hover och fokus */
 .town__scene .scene-hotspot__label { opacity: 1; bottom: auto; top: 4%; font-size: clamp(0.72rem, 1.5cqw, 1rem); }

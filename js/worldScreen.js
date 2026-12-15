@@ -184,6 +184,33 @@
     $('#world-gold').textContent = t('party.gold', { gold: g.gold });
   }
 
+  /**
+   * Scenbilden för en plats i kortet (designbeslut 3.8). art = regionens suffix.
+   * Bara bilder som finns i assets/scenes/ (CATALOG i js/assetLoader.js).
+   * Städerna visar sitt torg (bg_<stad>, D.TOWN.SQUARES).
+   */
+  function placeScene(id, n) {
+    const art = REGIONS[n.region].art;
+    switch (n.kind) {
+      case 'town': return D.TOWN?.SQUARES[id]?.scene || `market_${art}`;
+      case 'trade': return `tradepost_${art}`;
+      case 'cross': return `crossroad_${art}`;
+      case 'camp': return 'camp_scene';
+      case 'dungeon': return 'dungeon_scene';
+      case 'village': return 'village_scene';
+      default: return null;
+    }
+  }
+
+  /** Bilden överst i kortet, hel i 16:9 (ingen beskärning). Saknas bilden döljs rutan. */
+  function renderPicture(id, n) {
+    const pic = $('#wp-pic');
+    const sceneId = placeScene(id, n);
+    const img = sceneId && FOE.assets ? FOE.assets.scene(sceneId) : null;
+    pic.hidden = !img;
+    if (img && pic.src !== img.src) pic.src = img.src;
+  }
+
   function renderPanel() {
     const g = game();
     const id = selected || g.location;
@@ -210,6 +237,7 @@
     if (g.timeOfDay === 'night' && !here) line(t('world.nightRisk', { n: W.NIGHT_PENALTY }), 'is-warn');
     const desc = tRaw(`world.nodes.${id}`);
     $('#wp-text').textContent = typeof desc === 'string' ? desc : t(`world.desc.${n.kind}`);
+    renderPicture(id, n);
 
     const actions = $('#wp-actions');
     actions.textContent = '';

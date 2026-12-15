@@ -190,6 +190,25 @@ body[data-screen="world"] .topbar {
 }
 .world-panel__gm { flex: none; font-size: 0.88rem; }
 .world-panel__card { flex: none; padding: 12px 14px; }
+/* platsens bild (alla platser, worldScreen.placeScene): hela bilden i 16:9, ingen beskärning.
+   Kortet får krympa, och då krymper bara bilden (resten av kortet står kvar),
+   så att truppens rad längst ned aldrig trycks ut. Under 700 px höjd döljs den. */
+.world-panel__card:has(.world-panel__pic:not([hidden])) { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.world-panel__pic {
+  display: block;
+  flex: 0 1 auto;
+  min-height: 0;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  margin-bottom: 8px;
+  background: #120c08;
+  border: 2px solid var(--outline);
+  box-shadow: 0 2px 0 rgb(0 0 0 / 0.25);
+  user-select: none;
+}
+.world-panel__pic[hidden] { display: none; }
+@media (max-height: 700px) { .world-panel__pic { display: none; } }
 .world-panel__kind { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--card-muted); }
 .world-panel__name { margin-top: 2px; font: 700 1.35rem/1.15 var(--font-display); color: var(--card-text); }
 .world-panel__meta { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 2px; font-size: 0.9rem; color: var(--card-muted); }
@@ -274,7 +293,7 @@ body[data-screen="world"] .topbar {
   .world-panel__gm .gm-note__sprite { width: 32px; height: 32px; }
   .world-panel__card { padding: 8px 12px; }
   .world-panel__name { font-size: 1.15rem; }
-  .world-panel__text { display: none; }
+  .world-panel__text, .world-panel__pic { display: none; }
   .world-panel__actions { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
   .world-party { display: none; }
 }
@@ -298,7 +317,7 @@ body[data-screen="world"] .topbar {
   .world-panel__gm .gm-note__sprite { width: 30px; height: 30px; }
   .world-panel__card { padding: 8px 12px; }
   .world-panel__name { font-size: 1.1rem; }
-  .world-panel__text { display: none; }
+  .world-panel__text, .world-panel__pic { display: none; }
   .world-party { display: none; }
 }
 /* Riktigt låga fönster (liggande mobil): spelledaren på två rader, knapparna bredvid varandra */

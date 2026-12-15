@@ -24,6 +24,24 @@
   const BUILDING_ORDER = Object.freeze(['guild', 'forge', 'market', 'tavern']);
 
   /**
+   * Torgen i alla städer (designbeslut 3.6 och 3.8): stadsbilden (scene) och
+   * byggnadernas klickytor i procent. Dravkhar, Irondeep, Sylvanor och Vael-Zar
+   * har samma upplägg i sina bilder (bg_<stad>), så de delar ytorna. Ytorna är
+   * uppmätta på bilderna. Städernas vyer byggs senare; Oakhaven använder BUILDINGS.
+   */
+  const rect = (x, y, w, h) => Object.freeze({ x, y, w, h });
+  const SHARED_SQUARE = Object.freeze({
+    guild: rect(8, 10, 36, 48), tavern: rect(60, 24, 29, 31), forge: rect(70, 55, 27, 37), market: rect(8, 62, 40, 36),
+  });
+  const SQUARES = Object.freeze({
+    oakhaven: Object.freeze({ scene: 'bg_oakhaven', buildings: BUILDINGS }),
+    dravkhar: Object.freeze({ scene: 'bg_dravkhar', buildings: SHARED_SQUARE }),
+    irondeep: Object.freeze({ scene: 'bg_irondeep', buildings: SHARED_SQUARE }),
+    sylvanor: Object.freeze({ scene: 'bg_sylvanor', buildings: SHARED_SQUARE }),
+    vaelzar: Object.freeze({ scene: 'bg_vaelzar', buildings: SHARED_SQUARE }),
+  });
+
+  /**
    * Marknaden: vad som säljs, per flik. Sällsynta vapen, smidda föremål,
    * monstervapen och ädelstenar säljs inte (craftOnly, monsterOnly, noShop).
    */
@@ -90,9 +108,16 @@
     }
   }
   for (const d of DRINKS) if (d.buff && !BUFFS[d.buff]) throw new Error(`Okänd buff: ${d.buff}`);
+  for (const [town, sq] of Object.entries(SQUARES)) {
+    if (D.WORLD && D.WORLD.NODES[town]?.kind !== 'town') throw new Error(`Torg för okänd stad: ${town}`);
+    for (const id of BUILDING_ORDER) {
+      const b = sq.buildings[id];
+      if (!b || b.x < 0 || b.y < 0 || b.x + b.w > 100 || b.y + b.h > 100) throw new Error(`Torget i ${town}: ${id} saknas eller ligger utanför bilden`);
+    }
+  }
 
   Object.assign(D, {
-    TOWN: Object.freeze({ BUILDINGS, BUILDING_ORDER, MARKET, MARKET_TABS, APOTHECARY, DRINKS, RUMORS, TAVERN, REPAIR_RATE }),
+    TOWN: Object.freeze({ BUILDINGS, BUILDING_ORDER, SQUARES, MARKET, MARKET_TABS, APOTHECARY, DRINKS, RUMORS, TAVERN, REPAIR_RATE }),
     BUFFS,
   });
 })(window.FOE = window.FOE || {});
