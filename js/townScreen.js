@@ -39,11 +39,9 @@
     tavern: ['bar', 'recruit'],
     guild: [],
   };
-  // egen bild först, sedan reserven (SceneStage visar den första som finns, designbeslut 3.8)
-  const DECOR = {
-    forge: 'bg_forge', tavern: 'tavern_oakhaven', square: 'bg_oakhaven',
-    market: ['market_oakhaven', 'bg_oakhaven'], guild: ['guild_oakhaven', 'bg_oakhaven'],
-  };
+  // bilderna i Oakhaven (TOWN.SQUARES i data/town.js). En lista = egen bild
+  // först, sedan reserven (SceneStage visar den första som finns, designbeslut 3.8)
+  const DECOR = { ...TOWN.SQUARES.oakhaven.decor, square: TOWN.SQUARES.oakhaven.scene };
 
   const game = () => ctx.getGame();
   const fmt = (n) => new Intl.NumberFormat(getLanguage()).format(n);

@@ -24,21 +24,32 @@
   const BUILDING_ORDER = Object.freeze(['guild', 'forge', 'market', 'tavern']);
 
   /**
-   * Torgen i alla städer (designbeslut 3.6 och 3.8): stadsbilden (scene) och
-   * byggnadernas klickytor i procent. Dravkhar, Irondeep, Sylvanor och Vael-Zar
-   * har samma upplägg i sina bilder (bg_<stad>), så de delar ytorna. Ytorna är
-   * uppmätta på bilderna. Städernas vyer byggs senare; Oakhaven använder BUILDINGS.
+   * Torgen i alla städer (designbeslut 3.6 och 3.8):
+   *   scene      stadsbilden (bg_<stad>)
+   *   buildings  byggnadernas klickytor i procent. Dravkhar, Irondeep, Sylvanor och
+   *              Vael-Zar har samma upplägg i sina bilder, så de delar ytorna
+   *              (uppmätta på bilderna).
+   *   decor      bilden i varje byggnad, i regionens stil (art = REGIONS[].art i
+   *              data/world.js). En lista = egen bild först, sedan reserven.
+   * Oakhaven använder torget nu; de andra städernas vyer byggs senare.
    */
   const rect = (x, y, w, h) => Object.freeze({ x, y, w, h });
   const SHARED_SQUARE = Object.freeze({
     guild: rect(8, 10, 36, 48), tavern: rect(60, 24, 29, 31), forge: rect(70, 55, 27, 37), market: rect(8, 62, 40, 36),
   });
+  const decor = (art) => Object.freeze({ guild: `guild_${art}`, market: `market_${art}`, tavern: `tavern_${art}`, forge: `forge_${art}` });
   const SQUARES = Object.freeze({
-    oakhaven: Object.freeze({ scene: 'bg_oakhaven', buildings: BUILDINGS }),
-    dravkhar: Object.freeze({ scene: 'bg_dravkhar', buildings: SHARED_SQUARE }),
-    irondeep: Object.freeze({ scene: 'bg_irondeep', buildings: SHARED_SQUARE }),
-    sylvanor: Object.freeze({ scene: 'bg_sylvanor', buildings: SHARED_SQUARE }),
-    vaelzar: Object.freeze({ scene: 'bg_vaelzar', buildings: SHARED_SQUARE }),
+    oakhaven: Object.freeze({
+      scene: 'bg_oakhaven', art: 'oakhaven', buildings: BUILDINGS,
+      decor: Object.freeze({
+        guild: Object.freeze(['guild_oakhaven', 'bg_oakhaven']), market: Object.freeze(['market_oakhaven', 'bg_oakhaven']),
+        tavern: 'tavern_oakhaven', forge: 'bg_forge',
+      }),
+    }),
+    dravkhar: Object.freeze({ scene: 'bg_dravkhar', art: 'khazadvorn', buildings: SHARED_SQUARE, decor: decor('khazadvorn') }),
+    irondeep: Object.freeze({ scene: 'bg_irondeep', art: 'khazadvorn', buildings: SHARED_SQUARE, decor: decor('khazadvorn') }),
+    sylvanor: Object.freeze({ scene: 'bg_sylvanor', art: 'sylvanor', buildings: SHARED_SQUARE, decor: decor('sylvanor') }),
+    vaelzar: Object.freeze({ scene: 'bg_vaelzar', art: 'vaelzar', buildings: SHARED_SQUARE, decor: decor('vaelzar') }),
   });
 
   /**
@@ -110,9 +121,11 @@
   for (const d of DRINKS) if (d.buff && !BUFFS[d.buff]) throw new Error(`Okänd buff: ${d.buff}`);
   for (const [town, sq] of Object.entries(SQUARES)) {
     if (D.WORLD && D.WORLD.NODES[town]?.kind !== 'town') throw new Error(`Torg för okänd stad: ${town}`);
+    if (D.WORLD && D.WORLD.REGIONS[D.WORLD.NODES[town].region].art !== sq.art) throw new Error(`Torget i ${town}: fel region (${sq.art})`);
     for (const id of BUILDING_ORDER) {
       const b = sq.buildings[id];
       if (!b || b.x < 0 || b.y < 0 || b.x + b.w > 100 || b.y + b.h > 100) throw new Error(`Torget i ${town}: ${id} saknas eller ligger utanför bilden`);
+      if (!sq.decor[id]) throw new Error(`Torget i ${town}: bild saknas för ${id}`);
     }
   }
 

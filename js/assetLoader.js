@@ -44,7 +44,7 @@
       'spike_trap', 'stairs_down', 'throne', 'torch_stand', 'weapon_rack', 'door_locked'],
     structures: ['ruin_arch', 'ruin_fort', 'ruin_wall', 'camp_tent', 'bridge_stone', 'bandit_hideout', 'blacksmith',
       'castle', 'church', 'dungeon_entrance', 'village_house', 'village_tavern', 'watchtower'],
-    scenes: ['worldmap_eldoria', 'bg_oakhaven', 'bg_dravkhar', 'bg_irondeep', 'bg_sylvanor', 'bg_vaelzar', 'bg_forge', 'bg_minigame_table', 'camp_scene',
+    scenes: ['worldmap_eldoria', 'bg_oakhaven', 'bg_dravkhar', 'bg_irondeep', 'bg_sylvanor', 'bg_vaelzar', 'bg_forge', 'forge_khazadvorn', 'forge_sylvanor', 'forge_vaelzar', 'bg_minigame_table', 'camp_scene',
       'tavern_oakhaven', 'tavern_khazadvorn', 'tavern_sylvanor', 'tavern_vaelzar',
       'camp_khazadvorn', 'camp_sylvanor', 'camp_vaelzar',
       // gille, marknad och handelsplats per region (suffixet är REGIONS[].art i data/world.js, designbeslut 3.8)
