@@ -174,7 +174,6 @@
     return { lost, to: tr.from };
   }
 
-  /** Vila vid en lägereld: tiden går ett steg. */
   /** Vila vid lägerelden: ett tidssteg, och truppen läker lite (CAMP.RECOVERY). */
   function rest(game) {
     const time = passTime(game, game.location);

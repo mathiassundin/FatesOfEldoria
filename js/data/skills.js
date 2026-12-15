@@ -13,7 +13,9 @@
  *                { type: 'level', level: 20 }       vid en viss nivå
  *                { type: 'promotion' }              vid klassbyte (Master Seal)
  *                { type: 'element', element: 'x' }  karaktärer med elementet
- *                { type: 'boss' }                   dungeon-bossar (steg 8)
+ *                { type: 'boss', boss: 'x' }        dungeon-bossar (steg 8): de som fällde bossen
+ *                                                   lär sig skillen direkt, övriga i lägrets
+ *                                                   träning (js/camp.js, designbeslut 3.11)
  *   stats      statiska bonusar som alltid gäller (räknas in i karaktärsvyn)
  *   effect     villkorad effekt som stridsmotorn (steg 3) tolkar
  */
@@ -63,7 +65,7 @@
     life_force:          SK('camp', { type: 'camp' }, null, { hp: 5 }),
     resistance:          SK('camp', { type: 'camp' }, null, { res: 2 }),
     fleet_foot:          SK('camp', { type: 'camp' }, { when: 'onTerrain', terrain: ['grass'], move: 1 }),
-    vantage:             SK('class', { type: 'boss' }, { when: 'hpBelowPct', pct: 50, counterFirst: true }),
+    vantage:             SK('class', { type: 'boss', boss: 'duskvault_lich' }, { when: 'hpBelowPct', pct: 50, counterFirst: true }),
     holy_aegis:          SK('element', { type: 'element', element: 'light' }, { when: 'attackedBy', weaponType: 'dark', bonus: { avoid: 15 } }),
     knights_pride:       SK('class', { type: 'level', level: 20 }, { when: 'hpFull', bonus: { damage: 2, def: 2 } }),
     gods_will:           SK('class', { type: 'promotion' }, { surviveLethalOnce: true }),
@@ -79,6 +81,13 @@
     tidecaller:          SK('element', { type: 'element', element: 'water' }, { wetTileHeal: 2 }),
     stone_stance:        SK('element', { type: 'element', element: 'earth' }, { when: 'didNotMove', bonus: { def: 3 } }),
     night_veil:          SK('element', { type: 'element', element: 'dark' }, { when: 'timeOfDay', time: 'night', bonus: { avoid: 10 } }),
+
+    /* Dungeon-bossarnas skills (steg 8): en per boss */
+    troll_blood:         SK('class', { type: 'boss', boss: 'troll_chieftain' }, { regenPct: 10 }),
+    venom_strike:        SK('class', { type: 'boss', boss: 'bog_hydra' }, { poisonOnHit: { damage: 2, turns: 2 } }),
+    rune_skin:           SK('class', { type: 'boss', boss: 'stone_colossus' }, null, { def: 1, res: 2 }),
+    hex_lore:            SK('class', { type: 'boss', boss: 'obsidian_sorcerer' }, { when: 'usingMagic', bonus: { damage: 2, hit: 10 } }),
+    dragon_heart:        SK('class', { type: 'boss', boss: 'ignis' }, { immuneTo: 'burning', healOnBurning: 2 }, { hp: 5 }),
   };
 
   FOE.data = FOE.data || {};

@@ -151,6 +151,7 @@ body[data-screen="world"] .topbar {
 .world .scene-node:focus-visible .scene-node__label { z-index: 4; border-color: #6fe3ff; }
 .world .scene-node[data-label="left"] .scene-node__label { top: 50%; left: auto; right: calc(100% + 2px); transform: translateY(-50%); }
 .world .scene-node[data-label="below-right"] .scene-node__label { transform: translateX(-30%); }
+.world .scene-node[data-label="right"] .scene-node__label { top: 50%; left: calc(100% + 2px); transform: translateY(-50%); }
 /* På en liten karta ligger grannarna tätare: etiketten börjar till höger om mitten och lite längre ned (fri från markeringarna under och bredvid) */
 .world[data-labels="none"] .scene-node[data-label="below-right"] .scene-node__label { top: calc(100% + 8px); left: calc(50% + 5px); transform: none; padding: 1px 5px; font-size: 0.66rem; }
 

@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="css/town.css">
   <link rel="stylesheet" href="css/camp.css">
   <link rel="stylesheet" href="css/tavern.css">
+  <link rel="stylesheet" href="css/dungeon.css">
   <!-- Vanliga skript (inga moduler/fetch): spelet startar direkt från index.html utan server.
        Ordningen spelar roll. manifest.json + sw.js kopplas in av main.js endast när spelet ligger på en webbadress. -->
   <script defer src="locales/sv.js"></script>
@@ -32,6 +33,7 @@
   <script defer src="js/data/enemies.js"></script>
   <script defer src="js/data/battles.js"></script>
   <script defer src="js/data/world.js"></script>
+  <script defer src="js/data/dungeons.js"></script>
   <script defer src="js/data/town.js"></script>
   <script defer src="js/data/tavernGames.js"></script>
   <script defer src="js/data/camp.js"></script>
@@ -50,6 +52,7 @@
   <script defer src="js/battleScreen.js"></script>
   <script defer src="js/storyIntro.js"></script>
   <script defer src="js/world.js"></script>
+  <script defer src="js/dungeon.js"></script>
   <script defer src="js/worldScreen.js"></script>
   <script defer src="js/town.js"></script>
   <script defer src="js/camp.js"></script>
@@ -57,6 +60,7 @@
   <script defer src="js/townScreen.js"></script>
   <script defer src="js/campScreen.js"></script>
   <script defer src="js/tavernGameScreen.js"></script>
+  <script defer src="js/dungeonScreen.js"></script>
   <script defer src="js/main.js"></script>
   <script defer src="js/dev.js"></script>
 </head>
@@ -352,6 +356,43 @@
           <section class="world-party" aria-labelledby="world-party-label">
             <h4 class="world-party__label" id="world-party-label" data-i18n="world.partyLabel">Truppen</h4>
             <button type="button" class="world-party__list" id="world-party" data-i18n-aria-label="world.openParty" aria-label="Öppna truppen"></button>
+          </section>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ===================== Dungeonen (steg 8): våningens rum som en liten karta ===================== -->
+    <section id="screen-dungeon" class="screen screen--world screen--dungeon" aria-labelledby="dungeon-title" hidden>
+      <div class="world dungeon" id="dungeon-root">
+        <header class="world__bar">
+          <h2 id="dungeon-title" class="world__title" tabindex="-1"><span id="dungeon-name"></span><span class="world__sep" aria-hidden="true"> – </span><span id="dungeon-floor"></span></h2>
+          <p class="dungeon__mod" id="dungeon-mod" hidden></p>
+          <p class="world__clock"><span class="world__sky" id="dungeon-sky" data-time="day" aria-hidden="true"></span><span id="dungeon-clock-text"></span></p>
+          <p class="world__gold"><span class="visually-hidden" data-i18n="party.goldLabel">Guld</span><span id="dungeon-gold"></span></p>
+        </header>
+
+        <div class="world__mapwrap">
+          <h3 id="dungeon-map-label" class="visually-hidden" data-i18n="dungeon.mapLabel">Våningens rum</h3>
+          <p id="dungeon-help" class="visually-hidden" data-i18n="dungeon.help">Varje rum är en knapp. Piltangenterna flyttar till närmaste rum åt det hållet. Enter väljer rummet, och Enter en gång till går dit.</p>
+          <div class="world__map dungeon__map" id="dungeon-map" role="group" aria-labelledby="dungeon-map-label" aria-describedby="dungeon-help"></div>
+        </div>
+
+        <aside class="world-panel" id="dungeon-panel" aria-labelledby="dp-name">
+          <p class="gm-note world-panel__gm" id="dungeon-gm"><canvas class="gm-note__sprite" id="dungeon-gm-sprite" width="16" height="16" aria-hidden="true"></canvas><span id="dungeon-gm-text" aria-live="off"></span></p>
+          <div class="world-panel__card card card--parchment">
+            <p class="world-panel__kind" id="dp-kind"></p>
+            <h3 class="world-panel__name" id="dp-name"></h3>
+            <ul class="world-panel__meta" id="dp-meta" role="list"></ul>
+            <p class="world-panel__text" id="dp-text"></p>
+          </div>
+          <div class="world-panel__actions" id="dp-actions"></div>
+          <section class="dungeon-loot" aria-labelledby="dungeon-loot-label">
+            <h4 class="world-party__label" id="dungeon-loot-label" data-i18n="dungeon.lootLabel">Bytet hittills</h4>
+            <p class="dungeon-loot__text" id="dungeon-loot"></p>
+          </section>
+          <section class="world-party" aria-labelledby="dungeon-party-label">
+            <h4 class="world-party__label" id="dungeon-party-label" data-i18n="world.partyLabel">Truppen</h4>
+            <button type="button" class="world-party__list" id="dungeon-party" data-i18n-aria-label="world.openParty" aria-label="Öppna truppen"></button>
           </section>
         </aside>
       </div>
@@ -687,6 +728,10 @@
               <p data-i18n="guide.tavernText"></p>
               <h4 data-i18n="guide.restTitle">Skador och vila</h4>
               <p data-i18n="guide.restText"></p>
+              <h4 data-i18n="guide.dungeonTitle">Dungeons och bossar</h4>
+              <p data-i18n="guide.dungeonText"></p>
+              <h4 data-i18n="guide.paragonTitle">Paragon</h4>
+              <p data-i18n="guide.paragonText"></p>
               <h4 data-i18n="guide.tipsTitle">Spelledarens tips</h4>
               <ul class="guide-tips" id="guide-tips" role="list"></ul>
               <p class="hint" data-i18n="guide.more"></p>
@@ -925,6 +970,7 @@
         <li><button type="button" class="btn" data-bmenu="guide" data-i18n="menu.codex">Spelguide</button></li>
         <li><button type="button" class="btn" data-bmenu="settings" data-i18n="menu.settings">Inställningar</button></li>
         <li><button type="button" class="btn" data-bmenu="restart" data-i18n="battle.menu.restart">Börja om striden</button></li>
+        <li hidden><button type="button" class="btn btn--danger" data-bmenu="flee" data-i18n="battle.menu.flee">Fly ur dungeonen</button></li>
         <li><button type="button" class="btn btn--danger" data-bmenu="title" data-i18n="battle.menu.toTitle">Spara och gå till huvudmenyn</button></li>
       </ul>
     </div>

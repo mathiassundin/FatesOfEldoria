@@ -2,6 +2,145 @@
    Names of classes, items, skills and character backgrounds live in data.en.js. */
 (window.FOE = window.FOE || {}).locales = window.FOE.locales || {};
 window.FOE.locales.en = {
+  "dungeon": {
+    "mapLabel": "Rooms on this floor",
+    "help": "Each room is a button. The arrow keys move to the nearest room in that direction. Enter selects the room, and Enter again goes there.",
+    "lootLabel": "Loot so far",
+    "floor": "Floor {n} of {max}",
+    "raid": "Raid",
+    "kicker": "{place} · floor {n}",
+    "raidKicker": "{place} · raid",
+    "here": "The party is here",
+    "canGo": "The party can go here",
+    "cleared": "Cleared",
+    "unseen": "Unknown room",
+    "notNear": "Too far away",
+    "pressAgain": "Select the room again to go there.",
+    "enemyLevel": "Enemies around level {level}",
+    "dc": "Difficulty DC {dc}",
+    "bossDown": "The boss has fallen",
+    "doneText": "The boss is defeated. Leave the dungeon to take the loot with you.",
+    "rooms": {
+      "entrance": {
+        "name": "Entrance",
+        "text": "The way out. From here the party can leave the dungeon with the loot."
+      },
+      "battle": {
+        "name": "Enemies",
+        "text": "Something moves in the dark. Go in and there will be a fight."
+      },
+      "chest": {
+        "name": "Chest",
+        "text": "An old chest. Gold, perhaps, or something better."
+      },
+      "trap": {
+        "name": "Trap",
+        "text": "The floor looks suspicious. Quick feet will manage, thieves even better."
+      },
+      "door": {
+        "name": "Locked door",
+        "text": "A closed door. Pick the lock (SKL) or force it (STR). Fail, and someone hears you."
+      },
+      "shrine": {
+        "name": "Shrine",
+        "text": "An old shrine that still glows faintly. It heals the whole party once."
+      },
+      "stairs": {
+        "name": "Stairs down",
+        "text": "The stairs to the next floor. The party may camp here once before heading down."
+      },
+      "boss": {
+        "name": "Boss chamber",
+        "text": "The ruler of the dungeon waits here."
+      },
+      "unknown": {
+        "name": "Unknown room",
+        "text": "No one knows what is in there. Go in and see."
+      }
+    },
+    "mods": {
+      "rich": {
+        "name": "Rich",
+        "text": "+50% gold in chests and battles.",
+        "gm": "The tunnels glitter today. The chests are heavier than usual."
+      },
+      "elite": {
+        "name": "Elite",
+        "text": "Enemies are one level higher.",
+        "gm": "The enemies here look trained. Be careful."
+      },
+      "dark": {
+        "name": "Dark",
+        "text": "Every battle is fought in darkness.",
+        "gm": "The torches go out one by one. Every battle here is fought at night."
+      },
+      "calm": {
+        "name": "Calm",
+        "text": "No traps on the floors.",
+        "gm": "Unusually quiet. No traps as far as the eye can see."
+      }
+    },
+    "go": "Go here",
+    "challenge": "Challenge the boss",
+    "descend": "Go down to floor {n}",
+    "camp": "Camp by the stairs",
+    "leave": "Leave the dungeon",
+    "leaveWin": "Leave with the loot",
+    "lootGold": "{gold} G",
+    "onward": "Onward",
+    "toBattle": "To battle!",
+    "toMap": "To the world map",
+    "backTo": "Back to the dungeon",
+    "checkAuto": "{name} manages without a roll.",
+    "chestTitle": "A chest",
+    "chestText": "The lid gives way with a creak.",
+    "trapTitle": "A trap!",
+    "trapText": "A click underfoot. Quick now! (DC {dc}, SPD)",
+    "trapAvoided": "The party jumps clear at the last moment.",
+    "trapHit": "The trap springs.",
+    "trapHurt": "{name} takes {dmg} damage ({hp} HP left).",
+    "shrineTitle": "A glowing shrine",
+    "shrineText": "Light from the shrine washes over the party and heals {pct}% of everyone's HP.",
+    "shrineHealed": "Healed: {names}.",
+    "shrineFull": "Everyone is already healthy. The shrine goes dark anyway.",
+    "doorTitle": "A locked door",
+    "doorText": "Iron-bound and heavy. Unlock it or break it open. (DC {dc})",
+    "doorPick": "Pick the lock (SKL)",
+    "doorForce": "Force the door (STR)",
+    "doorBack": "Leave it",
+    "doorHint": "DC {dc} · {name} +{bonus}",
+    "doorOpened": "The door swings open. Behind it lies something worth the trouble.",
+    "doorAlarm": "The door bursts open with a crash – and someone on the other side heard it.",
+    "leftTitle": "Out in the fresh air",
+    "leftText": "The party leaves the dungeon and takes the loot along.",
+    "leftWinTitle": "Victory is yours",
+    "leftWinText": "With the boss defeated, the party steps into the light, heavier than when it went in.",
+    "noLoot": "No loot this time.",
+    "skillUnlocked": "New skill unlocked: {skill}.",
+    "skillLearned": "{names} learn {skill}.",
+    "victoryTitle": "{boss} has fallen!",
+    "victoryText": "The dungeon is yours. The boss's treasure lies ready, and its strength passes on to those who fought.",
+    "victoryAgainTitle": "{boss} falls again",
+    "victoryAgainText": "The boss was just as angry as last time. The treasure is smaller, but still worth it.",
+    "gm": {
+      "enter": "Welcome to {place}: {floors} floors down to the boss.",
+      "raid": "{place}. No stairs, no rooms – just the dragon. Get ready.",
+      "battle": "Enemies! Deploy the party.",
+      "chest": "A chest! The Game Master loves it when things glitter.",
+      "trapAvoided": "Nice jump. The trap clicks on empty air.",
+      "trapHit": "Ouch. That will show tomorrow.",
+      "shrine": "The shrine glows. Make the most of it, it only lights once.",
+      "stairs": "The stairs down to floor {n}. If you want to rest first, now is the time.",
+      "stairsCamped": "The stairs down to floor {n}. Camp has already been made here.",
+      "doorOpen": "Click. The door gives way.",
+      "doorAlarm": "That was loud. Here they come!",
+      "newFloor": "Floor {n} of {max}. It gets darker with every step.",
+      "won": "The room is clear. Pick the next room.",
+      "bossDown": "{boss} is defeated! Leave with the loot when you are ready.",
+      "afterCamp": "Rested and fed. The stairs await.",
+      "back": "Back in {place}. Pick a room."
+    }
+  },
   "meta": {
     "gameTitle": "Fates of Eldoria",
     "languageName": "English"
@@ -26,6 +165,7 @@ window.FOE.locales.en = {
     "toTitle": "Back to the main menu"
   },
   "gm": {
+    "partyFromDungeon": "The party takes a breather in the corridor. Swap gear or skills, then we press on.",
     "title": "The Game Master",
     "greetings": [
       "Welcome, adventurers! Pull up a log by the fire. Tonight we write the fate of Eldoria – with dice, naturally.",
@@ -101,6 +241,9 @@ window.FOE.locales.en = {
     "snow": "Snowstorm"
   },
   "party": {
+    "paragonMax": "Paragon {n} – max",
+    "paragonXp": "Paragon {n}: {xp}/{max} XP",
+    "slotC": "Slot C",
     "title": "The Party",
     "heroes": "Heroes",
     "activeParty": "Active party {count} / {max}",
@@ -316,6 +459,10 @@ window.FOE.locales.en = {
     }
   },
   "guide": {
+    "paragonText": "A hero at level 40 (Tier 2) fills a Paragon meter instead of levelling up. Each full meter gives +1 to the next stat (HP +2). The first Paragon level opens Slot C for a third passive skill. Nothing is reset.",
+    "paragonTitle": "Paragon",
+    "dungeonText": "A dungeon has several floors of rooms: battles, chests, traps, locked doors and shrines. Pick an adjacent room to go there. At the stairs the party may camp once before heading down. Loot only counts once you leave the dungeon – flee from a battle and you lose the loot and some gold. The boss waits on the last floor and grants a unique skill the first time it falls. After the story, dungeons scale with the party's level.",
+    "dungeonTitle": "Dungeons and bosses",
     "heading": "Game guide",
     "triangleTitle": "The weapon triangle",
     "triangleText": "Sword beats axe, axe beats lance and lance beats sword. Advantage gives +20% Hit and +20% damage; disadvantage the same as a penalty.",
@@ -332,11 +479,23 @@ window.FOE.locales.en = {
     "tavernTitle": "Tavern games",
     "tavernText": "Every town has a tavern game: Hi-Lo in Oakhaven, Liar's Dice in Dravkhar and Irondeep, Fey Dice in Sylvanor and The Cup Game in Vael-Zar and Sunscorch. The odds are fair, with no house edge. Stakes have a cap that grows with the party's level, and each game has 10 rounds per day. The stake is paid when the round starts.",
     "restTitle": "Wounds and rest",
-    "restText": "Wounds carry over after a battle. Resting by a campfire is free, takes one time step and heals 25 % of HP, but never above 75 %. In the Oakhaven guild a night costs 25 G (rest up to 75 %) or 150 G with the field surgeon's care (full HP for everyone). A hero who fell in battle in Casual comes back with 25 % HP. A new level does not heal, but the rise in max HP is added.",
+    "restText": "Wounds carry over after a battle. Resting by a campfire is free, takes one time step and heals 25 % of HP, but never above 75 %. In the Oakhaven guild a night costs 25 G (rest up to 75 %) or 150 G with the field surgeon's care (full HP for everyone). The reserve heals 25 % per battle won (resting heroes all the way to full HP, training heroes up to 75 %). A hero who fell in battle in Casual comes back with 25 % HP. A new level does not heal, but the rise in max HP is added.",
     "tipsTitle": "Game Master's tips",
     "more": "The full game guide will be expanded in a later step."
   },
   "battle": {
+    "ability": {
+      "regen": "Regeneration: heals {pct}% per turn (broken by magic and fire)",
+      "regenOff": "Regeneration is broken",
+      "weak": "Weak to {elements}: +50% damage",
+      "doubleStrike": "Attacks twice",
+      "runeShield": "Rune shield: +{def} DEF against weapons (broken by magic)",
+      "runeShieldOff": "The rune shield is broken",
+      "summon": "Raises {count} dead every {every} turns",
+      "splash": "The hex spreads: {pct}% damage to neighbours",
+      "breath": "Fire breath: {length} tiles behind the target, {pct}% damage",
+      "flies": "Flies"
+    },
     "tips": {
       "title": "Game Master's tip",
       "ok": "Got it",
@@ -417,6 +576,7 @@ window.FOE.locales.en = {
       "captive": "captive"
     },
     "status": {
+      "poisoned": "Poisoned ({dmg} per turn, {turns} turns)",
       "stunned": "stunned",
       "dropped": "has dropped their weapon",
       "loot": "carrying stolen goods",
@@ -524,6 +684,10 @@ window.FOE.locales.en = {
       "rerolled": "(Cardsharp: a 1 was rerolled.)"
     },
     "float": {
+      "runeShieldOff": "Rune shield broken!",
+      "regenOff": "Regeneration broken!",
+      "cured": "Cured",
+      "poisoned": "Poisoned!",
       "fateShared": "Shared fate!",
       "miss": "Miss",
       "fumble": "Fumble!",
@@ -538,6 +702,15 @@ window.FOE.locales.en = {
       "broken": "Weapon broke!"
     },
     "say": {
+      "ability": {
+        "splash": "The hex from {name} spreads.",
+        "breath": "{name} breathes fire!",
+        "summon": "{name} raises the dead."
+      },
+      "runeShieldOff": "The rune shield around {name} cracks.",
+      "regenOff": "{name} stops healing their wounds.",
+      "cured": "{name} is cured of the poison.",
+      "poisoned": "{name} is poisoned.",
       "selected": "{name} selected. {mov} movement.",
       "inspect": "Showing how far {name} reaches.",
       "inspectOff": "Range hidden.",
@@ -576,11 +749,15 @@ window.FOE.locales.en = {
         "dark": "A shadow falls over the target."
       },
       "damage": {
+        "breath": "Flames sweep over {name}: {amount} damage, {hp} HP left.",
+        "splash": "The hex hits {name}: {amount} damage, {hp} HP left.",
+        "poison": "The poison burns {name}: {amount} damage, {hp} HP left.",
         "burning": "{name} is burned: {amount} damage, {hp} HP left.",
         "chain": "Lightning strikes {name}: {amount} damage, {hp} HP left."
       },
       "fateShared": "{from} shares fate with {name}: {count} charge.",
       "heal": {
+        "ability": "{name} heals: +{amount} HP ({hp}).",
         "camp": "{name} feels rested: +{amount} HP ({hp}).",
         "staff": "{from} heals {name}: +{amount} HP ({hp}).",
         "item": "{name} uses {item}: +{amount} HP ({hp}).",
@@ -610,6 +787,8 @@ window.FOE.locales.en = {
       "defeat": "Defeat…"
     },
     "gm": {
+      "runeShieldOff": "The rune shield around {name} is broken. Now the weapons bite.",
+      "regenOff": "Magic and fire stop the regeneration. Now {name} feels it!",
       "playerPhase": [
         "Your turn! Think it through – or charge right in. That works too, sometimes.",
         "The dice are warm. What do you do?",
@@ -680,6 +859,14 @@ window.FOE.locales.en = {
       "progress": "{n} / {total}"
     },
     "result": {
+      "slotC": "Slot C opened!",
+      "paragonSay": "{name} reaches Paragon {n}: {gains}.",
+      "paragonUp": "PARAGON!",
+      "paragonLv": "P{n}",
+      "bossReward": "The boss's reward awaits in the dungeon.",
+      "banked": "Gold and items go into the dungeon loot. It is yours once you get out.",
+      "toDungeon": "Onward in the dungeon",
+      "flee": "Flee to {town} (−{gold} G)",
       "victory": "Victory!",
       "defeat": "Defeat",
       "xpTitle": "Experience",
@@ -697,6 +884,8 @@ window.FOE.locales.en = {
       "returned": "{name} fell but returns (Casual).",
       "fallen": "{name} fell and is gone forever (Classic).",
       "text": {
+        "boss": "The boss has fallen!",
+        "dungeon": "The room is clear. The tunnels await.",
         "next": "Well fought! The next battle awaits.",
         "done": "The prologue is complete. The party gathers in Oakhaven.",
         "ambush": "The highwaymen are beaten. The road is clear."
@@ -722,6 +911,8 @@ window.FOE.locales.en = {
       "wiped": "The whole party has fallen. The Game Master gathers up the dice for another try."
     },
     "menu": {
+      "fleeConfirm": "Flee the dungeon? The party makes it to {town} but drops {gold} G and all loot from the dungeon.",
+      "flee": "Flee the dungeon",
       "open": "Menu",
       "title": "Battle menu",
       "resume": "Resume battle",
@@ -731,6 +922,9 @@ window.FOE.locales.en = {
     }
   },
   "world": {
+    "dungeonCleared": "Boss defeated: {n} ×",
+    "dungeonFloors": "{n} floors. Boss: {boss}.",
+    "raidBoss": "Raid: {boss} awaits in a single battle.",
     "mapLabel": "Map of Eldoria",
     "help": "Every place is a button. The arrow keys move to the nearest place in that direction. Enter selects the place, and Enter once more travels there.",
     "partyLabel": "Party",
@@ -824,6 +1018,9 @@ window.FOE.locales.en = {
       }
     },
     "nodes": {
+      "ignis_lair": "The heart of the volcano, where Ignis sleeps on a bed of gold and ash. No stairs, no retreat – just the dragon.",
+      "obsidian_spire": "A spire of black glass in the middle of the crater. Someone inside is reading aloud from books that should not be read.",
+      "mirewood_deep": "A sinking swamp southeast of Sylvanor. Dead trees, fog, and something big breathing beneath the surface.",
       "oakhaven": "The capital and home of the guild, with the smithy, the market, the tavern and the quest board.",
       "alderford": "The village by the river at the edge of the Elderwoods, where the prologue began. The reeve waves happily.",
       "blackfang": "The bandits' old hideout. It has stood empty since the party freed Elowen.",
@@ -1002,6 +1199,8 @@ window.FOE.locales.en = {
       }
     },
     "gm": {
+      "dungeonLeft": "The party steps out of {place}, blinking at the daylight.",
+      "dungeonFled": "The party fled {place} and made it to {town}, but dropped {gold} G on the way. The loot is gone, but everyone is alive.",
       "intro": "Here is the world map! Pick a place and travel there stage by stage. Every stage, we roll the travel die. The night is more dangerous, and the weather shifts between regions.",
       "welcome": "Welcome back! The party stands at {place}. Where to?",
       "ambushWon": "The road is clear! The party reaches {place}.",
@@ -1257,6 +1456,8 @@ window.FOE.locales.en = {
     }
   },
   "camp": {
+    "toDungeon": "Back into the tunnels",
+    "subDungeon": "{place} – by the stairs to floor {n}",
     "title": "Camp",
     "sceneLabel": "The party around the fire",
     "scenePlaying": "Playing {song}",
@@ -1320,8 +1521,8 @@ window.FOE.locales.en = {
       "recall": "Call back",
       "nextSkill": "Next camp skill: {skill} ({pct}%)",
       "meterLabel": "Training toward {skill}",
-      "trainHelp": "Training: gets a quarter of the battle's XP and fills the meter by 20% per battle won.",
-      "restHelp": "Resting: builds bonds (+1 support per battle won) with others who rest. Choose Train for XP and camp skills.",
+      "trainHelp": "Training: gets a quarter of the battle's XP and fills the meter by 20% per battle won. Heals 25% HP per battle won, up to 75%.",
+      "restHelp": "Resting: heals 25% HP per battle won, all the way to full HP, and builds bonds (+1 support per battle won) with others who rest. Choose Train for XP and camp skills.",
       "allSkills": "Every camp skill is learned. Training still gives XP.",
       "errandsTitle": "Errands",
       "errandCount": "{n} / {max} out",
@@ -1596,6 +1797,7 @@ window.FOE.locales.en = {
       }
     },
     "gm": {
+      "dungeon": "A short camp by the stairs. Rest, cook or swap heroes – then the next floor awaits.",
       "first": "Camp! The reserve rests here, we cook here and we sing here. And the heroes talk to each other here, once they get along.",
       "welcome": [
         "The fire crackles. What's the party doing tonight?",

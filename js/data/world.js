@@ -10,17 +10,20 @@
  *   region   green | peaks | elder | ashen (REGIONS nedan)
  *   name     egennamn (översätts aldrig, designbeslut fråga 10). Saknas det används
  *            den allmänna etiketten ur locales (world.kinds.<kind>: "Lägereld", "Handelsplats" …)
- *   levels   rekommenderade nivåer (dungeons), [min, max]
+ *   levels   rekommenderade nivåer (dungeons), [min, max]. Dungeonernas våningar, fiender och
+ *            bossar står i data/dungeons.js (steg 8)
+ *   raid     en raid: en enda strid mot en jätte (Ignis vid vulkanen)
  *   biome    markbild för bakhåll här (annars regionens)
  *   home     huvudbasen (Oakhaven)
  *   cleared  platsen är redan avklarad i storyn (Blackfang Hollow efter prologen)
  *   label    var etiketten står när den annars krockar med en granne: 'left' = till vänster,
- *            'below-right' = under men förskjuten åt höger (standard: centrerad under)
+ *            'right' = till höger, 'below-right' = under men förskjuten åt höger (standard: centrerad under)
  *   icons    ikoner på kartan för platser på omålad mark: [bildnyckel, dx, dy, skala]
  *            (bildnyckeln kan vara en lista: den första bilden som finns används)
  *            (dx/dy i nodens bredd, ritas i ordning, den första längst bak)
  *   scene    egen scenbild i assets/scenes/ (platskortet, designbeslut 3.8). Utan den
- *            väljs bilden efter sorten och regionen (placeScene i js/worldScreen.js)
+ *            väljs bilden efter sorten och regionen (placeScene i js/worldScreen.js).
+ *            En lista = reservkedja: den första bilden som finns används
  *   services byns tjänster: id:n, bilden är scenes/<nod>_<tjänst> och texterna
  *            world.services.<nod>.<tjänst> i locales (tjänstedialogen i js/worldScreen.js)
  *
@@ -46,8 +49,8 @@
   const REGIONS = Object.freeze({
     green: { name: 'The Green Realm', art: 'oakhaven', level: 0, biome: 'forest', weather: { clear: 60, rain: 30, fog: 10 }, enemies: ['bandit', 'poacher', 'sellsword', 'cutpurse'] },
     elder: { name: 'The Elderwoods', art: 'sylvanor', level: 1, biome: 'forest', weather: { clear: 35, rain: 25, fog: 40 }, enemies: ['poacher', 'hedge_mage', 'bandit', 'cutpurse'] },
-    peaks: { name: 'The Wild Peaks', art: 'khazadvorn', level: 2, biome: 'forest', weather: { clear: 40, rain: 10, fog: 15, snow: 35 }, enemies: ['sellsword', 'bandit', 'bandit_rider', 'poacher'] },
-    ashen: { name: 'The Ashen Wastes', art: 'vaelzar', level: 3, biome: 'desert', weather: { clear: 65, rain: 10, fog: 25 }, enemies: ['hedge_mage', 'bandit_rider', 'sellsword', 'bandit'] },
+    peaks: { name: 'The Wild Peaks', art: 'khazadvorn', level: 2, biome: 'forest', weather: { clear: 40, rain: 10, fog: 15, snow: 35 }, enemies: ['sellsword', 'bandit', 'bandit_rider', 'poacher', 'deserter_knight'] },
+    ashen: { name: 'The Ashen Wastes', art: 'vaelzar', level: 3, biome: 'desert', weather: { clear: 65, rain: 10, fog: 25 }, enemies: ['hedge_mage', 'bandit_rider', 'sand_raider', 'sellsword', 'bandit'] },
   });
 
   const N = (kind, region, [px, py], extra = {}) => Object.freeze({ kind, region, ...P(px, py), ...extra });
@@ -79,6 +82,8 @@
     trade_coast:    N('trade', 'elder', [637, 573]),
     sylvanor:       N('town', 'elder', [772, 608], { name: 'Sylvanor' }),
     camp_marsh:     N('camp', 'elder', [935, 668], { scene: 'camp_sylvanor' }),
+    // träsket sydost om Sylvanor (steg 8): omålad mark, får en ikon
+    mirewood_deep:  N('dungeon', 'elder', [1002, 610], { name: 'Mirewood Deep', levels: [6, 9], label: 'right', biome: 'swamp', scene: ['dungeon_mirewood', 'dungeon_scene'], icons: [[['map/mirewood_deep', 'structures/dungeon_entrance'], 0, 0.05, 1]] }),
     whisperfen:     N('village', 'elder', [845, 705], { name: 'Whisperfen', scene: 'village_whisperfen', services: ['apothecary'], icons: [[['map/whisperfen', 'structures/village_house'], 0, 0, 1.2]] }),
     // The Ashen Wastes
     cross_east:     N('cross', 'ashen', [975, 430]),
@@ -87,7 +92,10 @@
     vaelzar:        N('town', 'ashen', [1170, 385], { name: 'Vael-Zar' }),
     camp_ash:       N('camp', 'ashen', [1268, 310], { scene: 'camp_vaelzar' }),
     sunscorch:      N('village', 'ashen', [1212, 215], { name: 'Sunscorch', scene: 'village_sunscorch', services: ['bazaar', 'arena'], icons: [[['map/sunscorch', 'structures/camp_tent'], 0, 0.3, 1.2]] }),
-    duskvault:      N('dungeon', 'ashen', [1190, 565], { name: 'Duskvault', levels: [16, 20], scene: 'dungeon_duskvault' }),
+    duskvault:      N('dungeon', 'ashen', [1190, 565], { name: 'Duskvault', levels: [16, 20], label: 'left', scene: 'dungeon_duskvault' }),
+    // obsidiantornet i kratern och raiden vid den målade vulkanen (steg 8)
+    obsidian_spire: N('dungeon', 'ashen', [1262, 650], { name: 'Obsidian Spire', levels: [22, 26], scene: ['dungeon_obsidian_spire', 'dungeon_scene'], icons: [[['map/obsidian_spire', 'props/obsidian_spire'], 0, -0.05, 1.1]] }),
+    ignis_lair:     N('dungeon', 'ashen', [1276, 522], { name: 'Ignis', levels: [28, 30], raid: true, label: 'below-right', scene: ['raid_ignis', 'ashen_wastes_scene'] }),
   });
 
   /** Vägarna mellan noderna (de streckade linjerna i bilden). */
@@ -129,6 +137,10 @@
     ['whisperfen', 'camp_marsh'],
     ['trade_dunes', 'sunscorch'],
     ['sunscorch', 'camp_ash'],
+    // dungeonerna i steg 8
+    ['camp_marsh', 'mirewood_deep'],
+    ['duskvault', 'obsidian_spire'],
+    ['duskvault', 'ignis_lair'],
   ]);
 
   /* ---------- Kontroll vid uppstart ---------- */

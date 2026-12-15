@@ -32,6 +32,14 @@ Object.assign(window.FOE.locales.en, {
       }
     ],
     "battles": {
+      "dungeon_boss": {
+        "name": "{place}: {boss}",
+        "gm": "The ruler of the dungeon. Defeat the boss and the floor is yours."
+      },
+      "dungeon": {
+        "name": "{place} – floor {floor}",
+        "gm": "Enemies in the corridor. Defeat them all and the room is yours."
+      },
       "prologue_1": {
         "name": "Prologue I: The Alderford Road",
         "gm": "A small ambush on the road. Perfect for warming up the dice."
@@ -50,6 +58,205 @@ Object.assign(window.FOE.locales.en, {
       }
     },
     "scenes": {
+      "d_ignis_victory": [
+        {
+          "who": "ignis",
+          "text": "Impressive… We will meet again… in a thousand years."
+        },
+        {
+          "who": "gm",
+          "text": "The dragon sinks into its glowing bed. The volcano sighs, and the ash settles."
+        },
+        {
+          "who": "gm",
+          "text": "The dragon's heart now beats in the party: Dragon Heart. Burning ground will never burn you again."
+        }
+      ],
+      "d_ignis_intro": [
+        {
+          "who": "gm",
+          "text": "The heart of the volcano. The air shimmers with heat, and on a bed of gold and ash, Ignis opens one yellow eye."
+        },
+        {
+          "who": "ignis",
+          "text": "Small creatures. For a thousand years no one has dared to wake me. You have the honour of being the first – and the last."
+        },
+        {
+          "who": "seraphina",
+          "text": "Fire is mine. It cannot be yours too.",
+          "opt": true
+        },
+        {
+          "who": "gm",
+          "text": "Ignis flies over everything, and the fire from its jaws reaches the tiles behind the target. Do not stand in a line. Good luck."
+        }
+      ],
+      "d_spire_victory": [
+        {
+          "who": "obsidian_sorcerer",
+          "text": "The Master… will… know…"
+        },
+        {
+          "who": "gm",
+          "text": "The glass book shatters into a thousand pieces. The spire falls silent."
+        },
+        {
+          "who": "gm",
+          "text": "What was written in the book stays in the party's memory: Hex Lore."
+        }
+      ],
+      "d_spire_intro": [
+        {
+          "who": "gm",
+          "text": "At the top of the spire stands Vharos with a book of black glass. Every word read aloud makes the walls crack."
+        },
+        {
+          "who": "obsidian_sorcerer",
+          "text": "The Master promised me you would come. The Master also promised there would be more of you."
+        },
+        {
+          "who": "morwen",
+          "text": "Obsidian magic. Clumsy, loud and unnecessary. I love it.",
+          "opt": true
+        },
+        {
+          "who": "gm",
+          "text": "The hexes spread to everyone standing next to the target. Spread out the party."
+        }
+      ],
+      "d_duskvault_victory": [
+        {
+          "who": "duskvault_lich",
+          "text": "This… is merely… an interruption…"
+        },
+        {
+          "who": "gm",
+          "text": "Morvath crumbles to dust. The green flames go out, and the skeletons collapse where they stand."
+        },
+        {
+          "who": "gm",
+          "text": "Those who stood against death learn to strike first: Vantage."
+        }
+      ],
+      "d_duskvault_intro": [
+        {
+          "who": "gm",
+          "text": "The crypt's deepest hall. The candles burn with a green flame, and on a throne of bone sits Morvath."
+        },
+        {
+          "who": "duskvault_lich",
+          "text": "The living. How refreshing. You will make excellent servants once you stop breathing."
+        },
+        {
+          "who": "malakor",
+          "text": "Morvath. I read your books once. I still regret it.",
+          "opt": true
+        },
+        {
+          "who": "gm",
+          "text": "The lich stays on the throne and raises skeletons every third turn. Be quick."
+        }
+      ],
+      "d_frostfall_victory": [
+        {
+          "who": "stone_colossus",
+          "text": "The watch… is… over."
+        },
+        {
+          "who": "gm",
+          "text": "The colossus breaks apart into blocks of ice and stone. Beneath it lies a silver lance, as bright as on its first day."
+        },
+        {
+          "who": "gm",
+          "text": "The runes leave a mark on the party's skin: Rune Skin."
+        }
+      ],
+      "d_frostfall_intro": [
+        {
+          "who": "gm",
+          "text": "In the middle of the ruin stands a statue of stone and ice, three times the height of a man. The runes on it begin to glow."
+        },
+        {
+          "who": "stone_colossus",
+          "text": "NONE… PASS… HRIMGARD."
+        },
+        {
+          "who": "gm",
+          "text": "The rune shield makes the colossus almost impossible to hurt with weapons. Magic breaks the shield – then the steel bites."
+        }
+      ],
+      "d_mirewood_victory": [
+        {
+          "who": "gm",
+          "text": "The heads sink into the mud one by one. The fog lifts, and the birds dare to sing again."
+        },
+        {
+          "who": "mirella",
+          "text": "Three flasks of hydra venom! That's enough for… no, I won't say it out loud.",
+          "opt": true
+        },
+        {
+          "who": "gm",
+          "text": "The hydra's cunning passes on to the party: Venom Strike. And someone has left a Master Seal in the mud."
+        }
+      ],
+      "d_mirewood_intro": [
+        {
+          "who": "gm",
+          "text": "The water in Mirewood Deep is still. Far too still. Then five heads rise from the mud, one at a time."
+        },
+        {
+          "who": "bog_hydra",
+          "text": "Sssssss…"
+        },
+        {
+          "who": "mirella",
+          "text": "Mirewyrm! I've collected venom from it for years – but never from all the heads at once.",
+          "opt": true
+        },
+        {
+          "who": "gm",
+          "text": "The hydra bites twice, and its bite poisons. It cannot stand fire. Bring antidotes."
+        }
+      ],
+      "d_irondeep_victory": [
+        {
+          "who": "troll_chieftain",
+          "text": "Grukk… tired. Grukk sleeps now. Take ore…"
+        },
+        {
+          "who": "gm",
+          "text": "The chieftain collapses over the throne of carts. The mine falls silent – for the first time in months."
+        },
+        {
+          "who": "bram",
+          "text": "This calls for a celebration. I've got a barrel left somewhere!",
+          "opt": true
+        },
+        {
+          "who": "gm",
+          "text": "You have learned something from the troll's stubbornness: Troll Blood."
+        }
+      ],
+      "d_irondeep_intro": [
+        {
+          "who": "gm",
+          "text": "Deep inside the mine, someone has built a throne out of ore carts. On it sits a troll with a club the size of an oak."
+        },
+        {
+          "who": "troll_chieftain",
+          "text": "GRUKK owns mine now. Little humans pay toll. Toll is… everything."
+        },
+        {
+          "who": "bram",
+          "text": "I've rolled barrels through these tunnels for ten years. Nobody tolls my barrels!",
+          "opt": true
+        },
+        {
+          "who": "gm",
+          "text": "The troll's wounds heal as you watch. Magic and fire stop it – remember that."
+        }
+      ],
       "p1_intro": [
         { "who": "gm", "text": "The road to Alderford winds through quiet farmland. Too quiet. A lone knight in dented armour rides along it, humming a marching song slightly out of tune." },
         { "who": "aldric", "text": "Sir Aldric of the Oakhaven Adventurers' Guild, on a mission! …Well. I'm delivering a letter. But it's a very important letter." },

@@ -150,7 +150,8 @@
   function renderBar() {
     const g = game();
     $('#camp-place').textContent = t(mode === 'garrison' ? 'camp.titleGarrison' : 'camp.title');
-    $('#camp-sub').textContent = mode === 'garrison' ? 'Oakhaven' : placeLabel(g.location);
+    $('#camp-sub').textContent = mode === 'garrison' ? 'Oakhaven'
+      : mode === 'dungeon' && g.dungeon ? t('camp.subDungeon', { place: placeLabel(g.location), n: g.dungeon.floor + 2 }) : placeLabel(g.location);
     $('#camp-sky').dataset.time = g.timeOfDay;
     $('#camp-clock-text').textContent = t('world.clock', { day: g.day, time: t(`times.${g.timeOfDay}`), weather: t(`weather.${g.currentWeather}`) });
     $('#camp-gold').textContent = goldText(g.gold);
@@ -176,7 +177,7 @@
    * dagens visa har noter runt sig. */
   /** Lägerbilden: lägereldens egen (scene i data/world.js), annars camp_scene. */
   function campScene() {
-    const id = mode === 'garrison' ? null : D.WORLD.NODES[game().location]?.scene;
+    const id = mode === 'garrison' || mode === 'dungeon' ? null : D.WORLD.NODES[game().location]?.scene;
     return CAMP.SCENES[id] ? id : CAMP.DEFAULT_SCENE;
   }
 
@@ -259,7 +260,7 @@
   function renderActions() {
     const list = mode === 'garrison'
       ? [button(t('camp.toGuild'), leave, { key: 'leave', primary: true, small: false })]
-      : [button(t('camp.breakCamp'), leave, { key: 'leave', primary: true, small: false }), button(t('camp.rest'), doRest, { key: 'rest', small: false })];
+      : [button(t(mode === 'dungeon' ? 'camp.toDungeon' : 'camp.breakCamp'), leave, { key: 'leave', primary: true, small: false }), button(t('camp.rest'), doRest, { key: 'rest', small: false })];
     list.push(button(t('town.party'), () => ctx.openParty(), { key: 'party', small: false }));
     $('#camp-actions').replaceChildren(...list);
   }
@@ -284,7 +285,7 @@
     const e = C.errandOf(g, id);
     if (e) return { kind: 'errand', text: t('camp.party.onErrand', { errand: t(`camp.errands.${e.kind}.name`), n: e.left }) };
     if (g.camp.training[id]) {
-      const next = C.nextCampSkill(g.roster[id]);
+      const next = C.nextCampSkill(g.roster[id], g);
       return { kind: 'train', text: next ? t('camp.party.training', { pct: g.camp.meter[id] || 0 }) : t('camp.party.trainingDone') };
     }
     return { kind: 'rest', text: t('camp.party.resting') };
@@ -355,7 +356,7 @@
     parts.push(el('div', { class: 'camp-card__actions' }, actions));
     // träningen: mätaren och nästa lägerskill
     if (st.kind !== 'party' && st.kind !== 'errand') {
-      const next = C.nextCampSkill(u);
+      const next = C.nextCampSkill(u, g);
       const pct = g.camp.meter[id] || 0;
       parts.push(next
         ? el('div', { class: 'camp-train' }, [
@@ -718,7 +719,7 @@
       } else if (newTalks()) {
         sayKey('camp.gm.talks', { n: newTalks() }, { speak: false });
       } else {
-        sayKey(mode === 'garrison' ? 'camp.gm.garrison' : 'camp.gm.welcome', {}, { speak: false });
+        sayKey(mode === 'garrison' ? 'camp.gm.garrison' : mode === 'dungeon' ? 'camp.gm.dungeon' : 'camp.gm.welcome', {}, { speak: false });
       }
     } else if (gmText) {
       $('#camp-gm-text').textContent = gmText();

@@ -55,6 +55,7 @@ css/world.css           Världskartan, resetärningen och händelsedialogen
 css/town.css            Oakhaven: torget, byggnaderna, butiksrader, apoteket och tavernan
 css/camp.css            Lägret: reserven, träningsmätaren, grytan och samtalen (bygger på town.css)
 css/tavern.css          Spelbordet: kort, tärningar och bägare på krogbordet
+css/dungeon.css         Dungeonskärmen: rummen, gångarna och bytet (bygger på world.css)
 js/main.js              Uppstart, skärmar, inställningar, sparfil, PWA-registrering
 js/dev.js               Utvecklarverktyg i konsolen (F12): dev.help()
 js/i18n.js              en/sv: engelska som standard, svenska under Inställningar
@@ -79,14 +80,17 @@ js/camp.js              Lägrets regler: trupprotation, träning, ärenden, viso
 js/campScreen.js        Lägret: truppen och reserven, visor, mat, bryggning och samtal vid elden
 js/tavernGames.js       Krogspelens regler: insatser och tak, Hi-Lo, Liar's Dice, Fey Dice och Bägarspelet
 js/tavernGameScreen.js  Spelbordet: dialogen med bordet, korten, tärningarna och bägarna
+js/dungeon.js           Dungeonernas regler: våningar och rum, dörrar, fällor, byte, flykt, rumsstrider, bossar och belöningar
+js/dungeonScreen.js     Dungeonskärmen: rummen över platsens bild, panelen, dialogerna och vägen till striderna
 js/data/classes.js      Klasser i Tier 1/2, stat-tak, nivåer
 js/data/items.js        Vapen, sköldar, rustningar, nio utrustningsplatser, smycken, förbrukningsvaror, material, recept, bryggningar
 js/data/skills.js       Signatur-skills och utbytbara skills
 js/data/roster.js       De 30 hjältarna (GDD:ns 25 + 5 tillägg)
 js/data/terrain.js      Terräng och rutornas elementeffekter
-js/data/enemies.js      Fiendemallar (bl.a. Varn)
+js/data/enemies.js      Fiendemallar (bl.a. Varn), dungeonernas monster och bossar med förmågor
 js/data/battles.js      Kartor och upplägg för striderna (prologen) och kontrollen av en strid
 js/data/world.js        Världskartans platser, regioner och vägar
+js/data/dungeons.js     Dungeons och raiden: våningar, monster, bossar, belöningar, rummens regler och Paragon
 js/data/town.js         Oakhavens byggnader, sortiment, tavernans drycker, rykten och dryckernas effekter
 js/data/camp.js         Lägret: visor, måltider, ärenden, träning, Support Lite och samtalens mallar
 js/data/tavernGames.js  Krogspelen: städer, motspelare, insatser, tak och odds
@@ -106,10 +110,10 @@ icons/*.svg             Pixel-art-ikoner som SVG-rektanglar
 - [x] **Steg 2 – Speldata & tema:** 25 hjältar, klasser i Tier 1/2, vapen, vapenranker, skills, föremål och recept, truppskärm med utrustning och skills, sparfil med autosave och export/import, trä- och pergamenttema
 - [x] **Steg 3 – Stridsmotor & prolog:** rutnätsstrid med faser, vapen- och magitriangel, tre attackval, Ödets Tärning, elementresonans, stridsprognos, Danger Zone, fiende-AI, Battle Prep och sparning mitt i strid. Ett nytt äventyr börjar med en inledning i text och bild. Prologen har tre strider: man börjar med bara Aldric, Rowan ansluter i den första, och Elowen räddas, rövas bort och befrias i banditlägret i den tredje. Spelledaren ger korta tips om striden när något blir aktuellt (går att stänga av)
 - [x] **Bildstöd:** `js/assetLoader.js` laddar riktiga pixel-art-bilder ur `assets/` (hjältar, fiender, bossar, mark, föremål, byggnader och scener). Byggnader (även bro, mur och hus), fristående murar och fort, berg, kistor, träd per miljö, dekor och bossporträtt är inkopplade. Fem extra hjältar (Cassian, Orion, Ragnar, Sylphie, Thorin) och raid-bossen Ignis på 2x2 rutor finns i datan. Saknas en bild används kodgrafiken. Se `assets/README.md`
-- [x] **Steg 4 – Världskarta & Pen-and-Paper-läge:** den målade kartan över Eldoria med 29 platser i fyra regioner. Truppen reser etapp för etapp, och varje etapp slår resetärningen (D20): bakhåll, händelser med DC-slag, lugna resor och lyckokast. Bakhåll blir strider på slumpade terrängkartor. Dag/natt-cykel (natten ger −2 på tärningen), väder per region, vila vid lägereldar och spelledarens kommentarer. Fungerar i alla fönsterstorlekar (kartan panoreras på smala skärmar)
+- [x] **Steg 4 – Världskarta & Pen-and-Paper-läge:** den målade kartan över Eldoria med 29 platser (32 sedan steg 8) i fyra regioner. Truppen reser etapp för etapp, och varje etapp slår resetärningen (D20): bakhåll, händelser med DC-slag, lugna resor och lyckokast. Bakhåll blir strider på slumpade terrängkartor. Dag/natt-cykel (natten ger −2 på tärningen), väder per region, vila vid lägereldar och spelledarens kommentarer. Fungerar i alla fönsterstorlekar (kartan panoreras på smala skärmar)
 - [x] **Steg 5 – Oakhaven:** en målad stadsvy med fyra byggnader. **Smedjan** smider, uppgraderar till +5 och lagar vapen. **Marknaden** köper och säljer, och dess **apotek** brygger drycker av bär och örter med en receptbok. **Tavernan** har drycker inför nästa strid, rykten och fyra nya hjältar att hyra varje dygn. **Gillet** har uppdragstavlan, rykten och övernattning. Nio utrustningsplatser (hjälm, byxor, handskar och skor har tillkommit) och en bild per föremålstyp, färgad efter material och med +N-glöd för uppgraderade vapen
 - [x] **Steg 6 – Lägret:** slå läger vid lägereldarna (eller i gillet i Oakhaven). **Trupprotation** mellan aktiva truppen och reserven, och reserven **tränar** (XP och lägerskills), **vilar** (band) eller går på **ärenden** (örter, jakt, fiske, malm, handel). **Visor** ger hela truppen en förstärkning i tre strider, **matlagning** av kött eller fisk inför nästa strid och **enkel bryggning** utan avgift. **Support Lite:** hjältar som slåss nära varandra knyter band (rank C, B och A) med bonusar i strid och delad Ödets Tärning på A, och de pratar vid elden när de når en ny rank
 - [x] **Steg 7 – Krogspel:** ett spelbord i tavernan med rättvisa odds (ingen husfördel), en maxinsats som växer med truppens nivå och 10 rundor per spel och dygn. **Hi-Lo** i Oakhaven: gissa högre eller lägre och ta hem potten i tid. **Liar's Dice** (Dravkhar, Irondeep): tärningsbluff mot dvärgen Borgrim om guld eller järnmalm. **Fey Dice** (Sylvanor): tärningspoker med två omslag om guld eller örter, och femtal ger en runsten. **Bägarspelet** (Vael-Zar, Sunscorch): hitta tärningen, och Ödets Tärning kan avslöja fusket en gång per dygn (Pip ger +3). De tre sista öppnar när städerna låses upp, och kan provas med `dev.tavernGame()`
-- [x] **Skador och vila:** skadorna följer med mellan striderna. Vila vid lägerelden är gratis och läker 25 % per vila, upp till 75 %. I gillet kostar en natt 25 G (upp till 75 %) eller 150 G med fältskärens vård (full HP). HP syns som staplar i truppraden på kartan och i Battle Prep
-- [ ] Steg 8 – Dungeons, raids & endgame (sektion 7)
+- [x] **Skador och vila:** skadorna följer med mellan striderna. Vila vid lägerelden är gratis och läker 25 % per vila, upp till 75 %. Reserven läker 25 % per vunnen strid (vilande ända till full HP). I gillet kostar en natt 25 G (upp till 75 %) eller 150 G med fältskärens vård (full HP). HP syns som staplar i truppraden på kartan och i Battle Prep
+- [x] **Steg 8 – Dungeons, raid & Paragon:** fem dungeons rum för rum (Irondeep Caves, Mirewood Deep, Frostfall Ruins, Duskvault och Obsidian Spire) och raiden mot draken **Ignis**. Varje våning är en karta med strider, kistor, fällor, låsta dörrar (dyrka eller bryt upp med DC-slag) och altare, och vid trappan kan truppen slå läger. Bytet blir ert när ni går ut, och flyr ni förlorar ni det. Modifierare (Rik, Elit, Mörk, Lugn), monster med förmågor (regeneration, svaghet, runsköld, åkallan, gift, eldandedräkt) och sex bossar som ger en **unik skill** första gången. Efter storyn skalar dungeonerna med truppen. **Paragon** på nivå 40: varje full mätare ger +1 i en stat, och den första öppnar **Slot C**. Testa med `dev.dungeon()`, `dev.boss()` och `dev.paragon()`
 - [ ] Steg 9 – Story efter prologen, sidouppdrag & spelguide (sektion 8.2)

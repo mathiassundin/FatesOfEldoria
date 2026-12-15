@@ -2,6 +2,145 @@
    Namn på klasser, föremål, skills och karaktärernas bakgrund ligger i data.sv.js. */
 (window.FOE = window.FOE || {}).locales = window.FOE.locales || {};
 window.FOE.locales.sv = {
+  "dungeon": {
+    "mapLabel": "Våningens rum",
+    "help": "Varje rum är en knapp. Piltangenterna flyttar till närmaste rum åt det hållet. Enter väljer rummet, och Enter en gång till går dit.",
+    "lootLabel": "Bytet hittills",
+    "floor": "Våning {n} av {max}",
+    "raid": "Raid",
+    "kicker": "{place} · våning {n}",
+    "raidKicker": "{place} · raid",
+    "here": "Truppen är här",
+    "canGo": "Truppen kan gå hit",
+    "cleared": "Avklarat",
+    "unseen": "Okänt rum",
+    "notNear": "För långt bort",
+    "pressAgain": "Välj rummet en gång till för att gå dit.",
+    "enemyLevel": "Fiender runt nivå {level}",
+    "dc": "Svårighetsgrad DC {dc}",
+    "bossDown": "Bossen har fallit",
+    "doneText": "Bossen är besegrad. Lämna dungeonen för att ta med er bytet.",
+    "rooms": {
+      "entrance": {
+        "name": "Ingången",
+        "text": "Vägen ut. Härifrån kan truppen lämna dungeonen med bytet."
+      },
+      "battle": {
+        "name": "Fiender",
+        "text": "Något rör sig i mörkret. Går ni in blir det strid."
+      },
+      "chest": {
+        "name": "Kista",
+        "text": "En gammal kista. Kanske guld, kanske något bättre."
+      },
+      "trap": {
+        "name": "Fälla",
+        "text": "Golvet ser misstänkt ut. Snabba fötter klarar sig, tjuvar ännu bättre."
+      },
+      "door": {
+        "name": "Låst dörr",
+        "text": "En stängd dörr. Dyrka upp den (SKL) eller bryt upp den (STR). Misslyckas ni hör någon er."
+      },
+      "shrine": {
+        "name": "Altare",
+        "text": "Ett gammalt altare som fortfarande glöder svagt. Det läker hela truppen en gång."
+      },
+      "stairs": {
+        "name": "Trappa ned",
+        "text": "Trappan till nästa våning. Här kan truppen slå läger en gång innan den går ned."
+      },
+      "boss": {
+        "name": "Bossens sal",
+        "text": "Här väntar dungeonens härskare."
+      },
+      "unknown": {
+        "name": "Okänt rum",
+        "text": "Ingen vet vad som finns där. Gå in och se."
+      }
+    },
+    "mods": {
+      "rich": {
+        "name": "Rik",
+        "text": "+50 % guld i kistor och strider.",
+        "gm": "Det glimmar i gångarna i dag. Kistorna är tyngre än vanligt."
+      },
+      "elite": {
+        "name": "Elit",
+        "text": "Fienderna är en nivå högre.",
+        "gm": "Fienderna här verkar tränade. Var försiktiga."
+      },
+      "dark": {
+        "name": "Mörk",
+        "text": "Alla strider utkämpas i mörker.",
+        "gm": "Facklorna slocknar en efter en. Här är det natt i varje strid."
+      },
+      "calm": {
+        "name": "Lugn",
+        "text": "Inga fällor på våningarna.",
+        "gm": "Ovanligt lugnt. Inga fällor så långt ögat når."
+      }
+    },
+    "go": "Gå hit",
+    "challenge": "Utmana bossen",
+    "descend": "Gå ned till våning {n}",
+    "camp": "Slå läger vid trappan",
+    "leave": "Lämna dungeonen",
+    "leaveWin": "Gå ut med bytet",
+    "lootGold": "{gold} G",
+    "onward": "Vidare",
+    "toBattle": "Till strid!",
+    "toMap": "Till världskartan",
+    "backTo": "Tillbaka till dungeonen",
+    "checkAuto": "{name} klarar det utan slag.",
+    "chestTitle": "En kista",
+    "chestText": "Locket ger efter med ett gnissel.",
+    "trapTitle": "En fälla!",
+    "trapText": "Ett klick under foten. Snabbt nu! (DC {dc}, SPD)",
+    "trapAvoided": "Truppen hoppar undan i sista stund.",
+    "trapHit": "Fällan slår till.",
+    "trapHurt": "{name} tar {dmg} skada ({hp} HP kvar).",
+    "shrineTitle": "Ett glödande altare",
+    "shrineText": "Ljuset från altaret sköljer över truppen och läker {pct} % av allas HP.",
+    "shrineHealed": "Läkta: {names}.",
+    "shrineFull": "Alla är redan friska. Altaret slocknar ändå.",
+    "doorTitle": "En låst dörr",
+    "doorText": "Järnbeslagen och tung. Lås upp den eller bryt upp den. (DC {dc})",
+    "doorPick": "Dyrka upp låset (SKL)",
+    "doorForce": "Bryt upp dörren (STR)",
+    "doorBack": "Låt bli",
+    "doorHint": "DC {dc} · {name} +{bonus}",
+    "doorOpened": "Dörren går upp. Bakom den ligger något värt besväret.",
+    "doorAlarm": "Dörren smäller upp med ett brak – och någon på andra sidan hörde det.",
+    "leftTitle": "Ute i friska luften",
+    "leftText": "Truppen lämnar dungeonen och tar med sig bytet.",
+    "leftWinTitle": "Segern är er",
+    "leftWinText": "Med bossen besegrad går truppen ut i ljuset, tyngre än när den gick in.",
+    "noLoot": "Inget byte den här gången.",
+    "skillUnlocked": "Ny skill upplåst: {skill}.",
+    "skillLearned": "{names} lär sig {skill}.",
+    "victoryTitle": "{boss} har fallit!",
+    "victoryText": "Dungeonen är er. Bossens skatt ligger framme, och dess styrka går vidare till dem som stred.",
+    "victoryAgainTitle": "{boss} faller igen",
+    "victoryAgainText": "Bossen var lika arg som förra gången. Skatten är mindre, men fortfarande värd det.",
+    "gm": {
+      "enter": "Välkomna till {place}: {floors} våningar ned till bossen.",
+      "raid": "{place}. Ingen trappa, inga rum – bara draken. Gör er redo.",
+      "battle": "Fiender! Ställ upp truppen.",
+      "chest": "En kista! Spelledaren älskar när det glittrar.",
+      "trapAvoided": "Snyggt hoppat. Fällan klickar i tomma luften.",
+      "trapHit": "Aj. Det där kommer att synas i morgon.",
+      "shrine": "Altaret glöder. Ta vara på det, det tänds bara en gång.",
+      "stairs": "Trappan ned till våning {n}. Vill ni vila först är det nu.",
+      "stairsCamped": "Trappan ned till våning {n}. Lägret är redan slaget här.",
+      "doorOpen": "Klick. Dörren ger med sig.",
+      "doorAlarm": "Det där hördes. Nu kommer de!",
+      "newFloor": "Våning {n} av {max}. Det blir mörkare för varje steg.",
+      "won": "Rummet är rensat. Välj nästa rum.",
+      "bossDown": "{boss} är besegrad! Gå ut med bytet när ni är redo.",
+      "afterCamp": "Utvilade och mätta. Trappan väntar.",
+      "back": "Tillbaka i {place}. Välj ett rum."
+    }
+  },
   "meta": {
     "gameTitle": "Fates of Eldoria",
     "languageName": "Svenska"
@@ -26,6 +165,7 @@ window.FOE.locales.sv = {
     "toTitle": "Till huvudmenyn"
   },
   "gm": {
+    "partyFromDungeon": "Truppen tar en paus i gången. Byt utrustning eller skills, sedan går vi vidare.",
     "title": "Spelledaren",
     "greetings": [
       "Välkomna, äventyrare! Slå er ner vid lägerelden. Ikväll skriver vi Eldorias öde – med tärningar, givetvis.",
@@ -101,6 +241,9 @@ window.FOE.locales.sv = {
     "snow": "Snöstorm"
   },
   "party": {
+    "paragonMax": "Paragon {n} – max",
+    "paragonXp": "Paragon {n}: {xp}/{max} XP",
+    "slotC": "Slot C",
     "title": "Truppen",
     "heroes": "Hjältar",
     "activeParty": "Aktiv trupp {count} / {max}",
@@ -316,6 +459,10 @@ window.FOE.locales.sv = {
     }
   },
   "guide": {
+    "paragonText": "En hjälte på nivå 40 (Tier 2) fyller en Paragon-mätare i stället för att gå upp i nivå. Varje full mätare ger +1 i nästa stat (HP +2). Första Paragon-nivån öppnar Slot C för en tredje passiv skill. Inget nollställs.",
+    "paragonTitle": "Paragon",
+    "dungeonText": "En dungeon har flera våningar med rum: strider, kistor, fällor, låsta dörrar och altare. Välj ett rum intill för att gå dit. Vid trappan kan truppen slå läger en gång innan den går ned. Bytet räknas först när ni lämnar dungeonen – flyr ni ur en strid förlorar ni bytet och en del av guldet. På sista våningen väntar bossen, som ger en unik skill första gången den faller. Efter storyn skalar dungeonerna med truppens nivå.",
+    "dungeonTitle": "Dungeons och bossar",
     "heading": "Spelguide",
     "triangleTitle": "Vapentriangeln",
     "triangleText": "Svärd slår yxa, yxa slår lans och lans slår svärd. Övertag ger +20 % Hit och +20 % skada, underläge lika mycket minus.",
@@ -332,11 +479,23 @@ window.FOE.locales.sv = {
     "tavernTitle": "Krogspelen",
     "tavernText": "Varje stad har ett krogspel i tavernan: Hi-Lo i Oakhaven, Liar's Dice i Dravkhar och Irondeep, Fey Dice i Sylvanor och Bägarspelet i Vael-Zar och Sunscorch. Oddsen är rättvisa, utan husfördel. Insatsen har ett tak som växer med truppens nivå, och varje spel har 10 rundor per dygn. Insatsen dras när rundan börjar.",
     "restTitle": "Skador och vila",
-    "restText": "Skadorna följer med efter en strid. En vila vid lägerelden är gratis, tar ett tidssteg och läker 25 % av HP, men aldrig över 75 %. I Oakhavens gille kostar en natt 25 G (vila upp till 75 %) eller 150 G med fältskärens vård (full HP för alla). Den som föll i en strid i Casual kommer tillbaka med 25 % HP. En ny nivå läker inte, men ökningen av max-HP läggs på.",
+    "restText": "Skadorna följer med efter en strid. En vila vid lägerelden är gratis, tar ett tidssteg och läker 25 % av HP, men aldrig över 75 %. I Oakhavens gille kostar en natt 25 G (vila upp till 75 %) eller 150 G med fältskärens vård (full HP för alla). Reserven läker 25 % per vunnen strid (den som vilar ända upp till full HP, den som tränar upp till 75 %). Den som föll i en strid i Casual kommer tillbaka med 25 % HP. En ny nivå läker inte, men ökningen av max-HP läggs på.",
     "tipsTitle": "Spelledarens tips",
     "more": "Den fullständiga spelguiden byggs ut i ett senare steg."
   },
   "battle": {
+    "ability": {
+      "regen": "Regeneration: läker {pct} % per tur (bryts av magi och eld)",
+      "regenOff": "Regenerationen är bruten",
+      "weak": "Svag mot {elements}: +50 % skada",
+      "doubleStrike": "Anfaller två gånger",
+      "runeShield": "Runsköld: +{def} DEF mot vapen (bryts av magi)",
+      "runeShieldOff": "Runskölden är bruten",
+      "summon": "Väcker {count} döda var {every}:e tur",
+      "splash": "Förbannelsen sprider sig: {pct} % skada på grannar",
+      "breath": "Eldandedräkt: {length} rutor bakom målet, {pct} % skada",
+      "flies": "Flyger"
+    },
     "tips": {
       "title": "Spelledarens tips",
       "ok": "Uppfattat",
@@ -417,6 +576,7 @@ window.FOE.locales.sv = {
       "captive": "fånge"
     },
     "status": {
+      "poisoned": "Förgiftad ({dmg} per tur, {turns} turer)",
       "stunned": "bedövad",
       "dropped": "har tappat vapnet",
       "loot": "bär på stöldgods",
@@ -524,6 +684,10 @@ window.FOE.locales.sv = {
       "rerolled": "(Falskspelare: en etta slogs om.)"
     },
     "float": {
+      "runeShieldOff": "Runsköld bruten!",
+      "regenOff": "Regeneration bruten!",
+      "cured": "Botad",
+      "poisoned": "Förgiftad!",
       "fateShared": "Delat öde!",
       "miss": "Miss",
       "fumble": "Fummel!",
@@ -538,6 +702,15 @@ window.FOE.locales.sv = {
       "broken": "Vapnet gick sönder!"
     },
     "say": {
+      "ability": {
+        "splash": "Förbannelsen från {name} sprider sig.",
+        "breath": "{name} sprutar eld!",
+        "summon": "{name} väcker de döda."
+      },
+      "runeShieldOff": "Runskölden kring {name} spricker.",
+      "regenOff": "{name} slutar läka sina sår.",
+      "cured": "{name} är botad från giftet.",
+      "poisoned": "{name} är förgiftad.",
       "selected": "{name} vald. {mov} i förflyttning.",
       "inspect": "Visar hur långt {name} når.",
       "inspectOff": "Räckvidden dold.",
@@ -576,11 +749,15 @@ window.FOE.locales.sv = {
         "dark": "En skugga lägger sig över målet."
       },
       "damage": {
+        "breath": "Elden sveper över {name}: {amount} skada, {hp} HP kvar.",
+        "splash": "Förbannelsen träffar {name}: {amount} skada, {hp} HP kvar.",
+        "poison": "Giftet bränner {name}: {amount} skada, {hp} HP kvar.",
         "burning": "{name} bränns: {amount} skada, {hp} HP kvar.",
         "chain": "Blixten träffar {name}: {amount} skada, {hp} HP kvar."
       },
       "fateShared": "{from} delar ödet med {name}: {count} laddning.",
       "heal": {
+        "ability": "{name} läker: +{amount} HP ({hp}).",
         "camp": "{name} är utvilad: +{amount} HP ({hp}).",
         "staff": "{from} helar {name}: +{amount} HP ({hp}).",
         "item": "{name} använder {item}: +{amount} HP ({hp}).",
@@ -610,6 +787,8 @@ window.FOE.locales.sv = {
       "defeat": "Nederlag…"
     },
     "gm": {
+      "runeShieldOff": "Runskölden kring {name} är bruten. Nu tar vapnen fäste.",
+      "regenOff": "Magi och eld stoppar regenerationen. Nu biter det på {name}!",
       "playerPhase": [
         "Er tur! Tänk efter – eller kasta er in i det. Det brukar också gå.",
         "Tärningarna är varma. Vad gör ni?",
@@ -680,6 +859,14 @@ window.FOE.locales.sv = {
       "progress": "{n} / {total}"
     },
     "result": {
+      "slotC": "Slot C öppnad!",
+      "paragonSay": "{name} når Paragon {n}: {gains}.",
+      "paragonUp": "PARAGON!",
+      "paragonLv": "P{n}",
+      "bossReward": "Bossens belöning väntar i dungeonen.",
+      "banked": "Guld och föremål läggs i dungeonens byte. Det är ert när ni tar er ut.",
+      "toDungeon": "Vidare i dungeonen",
+      "flee": "Fly till {town} (−{gold} G)",
       "victory": "Seger!",
       "defeat": "Nederlag",
       "xpTitle": "Erfarenhet",
@@ -697,6 +884,8 @@ window.FOE.locales.sv = {
       "returned": "{name} föll men återvänder (Casual).",
       "fallen": "{name} föll och är borta för alltid (Classic).",
       "text": {
+        "boss": "Bossen har fallit!",
+        "dungeon": "Rummet är rensat. Gångarna väntar.",
         "next": "Bra kämpat! Nästa strid väntar.",
         "done": "Prologen är klar. Truppen samlas i Oakhaven.",
         "ambush": "Stråtrövarna är besegrade. Vägen är fri."
@@ -722,6 +911,8 @@ window.FOE.locales.sv = {
       "wiped": "Hela truppen har fallit. Spelledaren samlar ihop tärningarna för ett nytt försök."
     },
     "menu": {
+      "fleeConfirm": "Fly ur dungeonen? Truppen tar sig till {town} men tappar {gold} G och allt byte från dungeonen.",
+      "flee": "Fly ur dungeonen",
       "open": "Meny",
       "title": "Stridsmeny",
       "resume": "Fortsätt striden",
@@ -731,6 +922,9 @@ window.FOE.locales.sv = {
     }
   },
   "world": {
+    "dungeonCleared": "Bossen besegrad: {n} ×",
+    "dungeonFloors": "{n} våningar. Bossen: {boss}.",
+    "raidBoss": "Raid: {boss} väntar i en enda strid.",
     "mapLabel": "Karta över Eldoria",
     "help": "Varje plats är en knapp. Piltangenterna flyttar till närmaste plats åt det hållet. Enter väljer platsen, och Enter en gång till reser dit.",
     "partyLabel": "Truppen",
@@ -824,6 +1018,9 @@ window.FOE.locales.sv = {
       }
     },
     "nodes": {
+      "ignis_lair": "Vulkanens hjärta, där Ignis sover på en bädd av guld och aska. Ingen trappa, ingen reträtt – bara draken.",
+      "obsidian_spire": "En spira av svart glas mitt i kratern. Någon där inne läser högt ur böcker som inte borde läsas.",
+      "mirewood_deep": "Ett sjunkande träsk sydost om Sylvanor. Döda träd, dimma och något stort som andas under ytan.",
       "oakhaven": "Huvudstaden och gillets hem. Här finns smedjan, marknaden, tavernan och uppdragstavlan.",
       "alderford": "Byn vid floden i utkanten av The Elderwoods, där prologen började. Fogden hälsar glatt.",
       "blackfang": "Banditernas gamla gömställe. Det står tomt sedan truppen befriade Elowen.",
@@ -1002,6 +1199,8 @@ window.FOE.locales.sv = {
       }
     },
     "gm": {
+      "dungeonLeft": "Truppen kliver ut ur {place} och blinkar mot dagsljuset.",
+      "dungeonFled": "Truppen flydde ur {place} och tog sig till {town}, men tappade {gold} G på vägen. Bytet är borta, men alla lever.",
       "intro": "Här är världskartan! Välj en plats och res dit etapp för etapp. Varje etapp slår vi resetärningen. Natten är farligare, och vädret skiftar mellan regionerna.",
       "welcome": "Välkomna tillbaka! Truppen står vid {place}. Vart bär det av?",
       "ambushWon": "Vägen är fri! Truppen når {place}.",
@@ -1257,6 +1456,8 @@ window.FOE.locales.sv = {
     }
   },
   "camp": {
+    "toDungeon": "Tillbaka in i gångarna",
+    "subDungeon": "{place} – vid trappan till våning {n}",
     "title": "Lägret",
     "sceneLabel": "Truppen runt elden",
     "scenePlaying": "Spelar {song}",
@@ -1320,8 +1521,8 @@ window.FOE.locales.sv = {
       "recall": "Kalla hem",
       "nextSkill": "Nästa lägerskill: {skill} ({pct} %)",
       "meterLabel": "Träning mot {skill}",
-      "trainHelp": "Tränar: får en fjärdedel av stridens XP och fyller mätaren med 20 % per vunnen strid.",
-      "restHelp": "Vilar: knyter band (+1 support per vunnen strid) med andra som vilar. Välj Träna för XP och lägerskills.",
+      "trainHelp": "Tränar: får en fjärdedel av stridens XP och fyller mätaren med 20 % per vunnen strid. Läker 25 % HP per vunnen strid, upp till 75 %.",
+      "restHelp": "Vilar: läker 25 % HP per vunnen strid, ända upp till full HP, och knyter band (+1 support per vunnen strid) med andra som vilar. Välj Träna för XP och lägerskills.",
       "allSkills": "Alla lägerskills är upplärda. Träningen ger fortfarande XP.",
       "errandsTitle": "Ärenden",
       "errandCount": "{n} / {max} ute",
@@ -1596,6 +1797,7 @@ window.FOE.locales.sv = {
       }
     },
     "gm": {
+      "dungeon": "Ett kort läger vid trappan. Vila, laga mat eller byt hjältar – sedan väntar nästa våning.",
       "first": "Lägret! Här vilar reserven, här lagar vi mat och här sjunger vi. Och här pratar hjältarna med varandra, när de väl kommit överens.",
       "welcome": [
         "Elden sprakar. Vad gör truppen i kväll?",

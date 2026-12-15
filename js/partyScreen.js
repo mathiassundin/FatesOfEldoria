@@ -186,8 +186,17 @@
     const meter = $('#hero-xp');
     const capped = G.isLevelCapped(u);
     const need = G.xpToNext(u.level);
-    const pct = capped ? 100 : Math.floor((u.xp / need) * 100);
-    const label = capped ? (u.level >= LEVELS.MAX_LEVEL ? t('party.xpMax') : t('party.xpCapped')) : t('party.xp', { xp: u.xp, max: need });
+    // Paragon (steg 8): på nivå 40 fyller XP:n Paragon-mätaren i stället
+    const paragon = G.paragonOpen(u);
+    const pMax = (u.paragon || 0) >= FOE.data.PARAGON.max;
+    let pct = capped ? 100 : Math.floor((u.xp / need) * 100);
+    let label = capped ? (u.level >= LEVELS.MAX_LEVEL ? t('party.xpMax') : t('party.xpCapped')) : t('party.xp', { xp: u.xp, max: need });
+    if (paragon) {
+      pct = pMax ? 100 : Math.floor(((u.paragonXp || 0) / FOE.data.PARAGON.xp) * 100);
+      label = pMax ? t('party.paragonMax', { n: u.paragon || 0 })
+        : t('party.paragonXp', { n: u.paragon || 0, xp: u.paragonXp || 0, max: FOE.data.PARAGON.xp });
+    }
+    meter.classList.toggle('is-paragon', paragon);
     meter.setAttribute('aria-valuenow', String(pct));
     meter.setAttribute('aria-label', label);
     $('#hero-xp-label').textContent = label;
@@ -394,6 +403,7 @@
 
   function renderSkills(u) {
     const def = ROSTER_BY_ID[u.id];
+    if (!G.skillSlots(u).includes(ui.skillSlot)) ui.skillSlot = 'slotA';
     const slots = [el('li', {}, el('div', { class: 'slot-card slot-card--signature' }, [
       skillIcon(def.signature),
       el('span', {}, [
@@ -402,7 +412,7 @@
         el('span', { class: 'slot-card__desc', text: skillDesc(def.signature) }),
       ]),
     ]))];
-    for (const slot of ['slotA', 'slotB']) {
+    for (const slot of G.skillSlots(u)) {
       const id = u.skills[slot];
       const label = t(`party.${slot}`);
       slots.push(el('li', {}, el('button', {
@@ -446,7 +456,7 @@
     list.replaceChildren();
     const skills = G.skillList(u).filter((s) => ui.skillTab === 'all' || s.category === ui.skillTab);
     for (const s of skills) {
-      const inSlot = u.skills.slotA === s.id ? 'A' : u.skills.slotB === s.id ? 'B' : null;
+      const inSlot = u.skills.slotA === s.id ? 'A' : u.skills.slotB === s.id ? 'B' : u.skills.slotC === s.id ? 'C' : null;
       const lockLine = s.unlocked ? '' : `(${unlockText(s.unlock)})`;
       let badge = null;
       if (inSlot) badge = el('span', { class: 'skill-card__badge skill-card__badge--on', 'aria-hidden': 'true' });

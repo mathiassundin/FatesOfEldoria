@@ -746,7 +746,19 @@
     if (bu.loot) status.push(t('battle.status.loot'));
     if (bu.side === 'enemy') status.push(t(`battle.ai.${AI.modeOf(b, bu)}`));
     if (bu.side === 'captive') status.push(t('battle.status.captive'));
+    if (bu.poison) status.push(t('battle.status.poisoned', { dmg: bu.poison.damage, turns: bu.poison.turns }));
+    // monstrens och bossarnas förmågor (steg 8): bruten regeneration och runsköld syns som brutna
+    for (const k of Object.keys(bu.ab || {})) {
+      const off = (k === 'regen' && bu.regenOff) || (k === 'runeShield' && bu.shieldOff);
+      status.push(t(`battle.ability.${k}${off ? 'Off' : ''}`, abilityParams(bu.ab[k])));
+    }
     $('#bu-status').textContent = status.join(' · ');
+  }
+
+  /** Värdena i en förmågas text (procent, försvar, tur …). */
+  function abilityParams(a) {
+    if (!a || typeof a !== 'object') return {};
+    return { pct: a.pct ?? '', def: a.def ?? '', every: a.every ?? '', count: a.count ?? '', length: a.length ?? '', elements: Array.isArray(a) ? a.map((e) => t(`elements.${e}`)).join(', ') : '' };
   }
 
   function renderTurnOrder() {
@@ -1727,6 +1739,27 @@
           view.floater(midX(bu), bu.y, t('battle.float.freed'), 'heal');
           say.push(t('battle.say.freed', { name: unitName(bu) }));
           break;
+        case 'poisoned':
+          view.floater(midX(bu), bu.y, t('battle.float.poisoned'), 'miss');
+          say.push(t('battle.say.poisoned', { name: unitName(bu), dmg: ev.damage, turns: ev.turns }));
+          break;
+        case 'cured':
+          view.floater(midX(bu), bu.y, t('battle.float.cured'), 'heal');
+          say.push(t('battle.say.cured', { name: unitName(bu) }));
+          break;
+        case 'abilityOff':
+          audio.play('crit');
+          view.pulse(B.cellsOf(b, bu), 'rgb(120 200 255 / 0.6)', ms(700));
+          view.floater(midX(bu), bu.y - 0.3, t(`battle.float.${ev.ability}Off`), 'info', 1200);
+          say.push(t(`battle.say.${ev.ability}Off`, { name: unitName(bu) }));
+          gmSay(`battle.gm.${ev.ability}Off`, { name: unitName(bu) });
+          await sleep(ms(550));
+          break;
+        case 'ability':
+          if (ev.tiles?.length) view.pulse(ev.tiles, ev.ability === 'breath' ? ELEMENT_FLASH.fire : ev.ability === 'splash' ? ELEMENT_FLASH.dark : 'rgb(120 255 160 / 0.6)', ms(800));
+          say.push(t(`battle.say.ability.${ev.ability}`, { name: unitName(bu) }));
+          await sleep(ms(450));
+          break;
         case 'spawn':
           view.pulse(B.cellsOf(b, bu), 'rgb(255 80 60 / 0.6)', ms(800));
           say.push(t('battle.say.spawn', { name: unitName(bu), cell: coord(bu.x, bu.y) }));
@@ -1759,12 +1792,15 @@
 
   /** Spela upp en dialog (locales → story.scenes.<id>). Löses när spelaren klickat igenom. */
   function playScene(id) {
-    const lines = tRaw(`story.scenes.${id}`);
-    if (!Array.isArray(lines) || !lines.length) return Promise.resolve();
+    // en replik med "opt" hörs bara om talaren är med i striden (t.ex. Bram i Irondeep Caves)
+    const keep = (l) => !l.opt || b?.units.some((u) => u.kind === 'hero' && u.side === 'player' && u.ref === l.who);
+    const linesNow = () => (Array.isArray(tRaw(`story.scenes.${id}`)) ? tRaw(`story.scenes.${id}`).filter(keep) : []);
+    const lines = linesNow();
+    if (!lines.length) return Promise.resolve();
     const dialog = $('#scene-dialog');
     let i = 0;
     const show = () => {
-      const line = tRaw(`story.scenes.${id}`)[i];
+      const line = linesNow()[i];
       dialog.dataset.speaker = line.who === 'gm' ? 'gm' : D.ROSTER_BY_ID[line.who] ? 'hero' : 'enemy';
       drawSpeaker($('#scene-portrait'), line.who);
       $('#scene-speaker').textContent = speakerName(line.who);
@@ -1853,6 +1889,13 @@
       : t(entry.capped ? 'battle.result.maxed' : 'battle.result.noXp');
     // hur mycket av XP:n som kom av att delta (verktygstips)
     if (entry.gained && entry.join) li.querySelector('.xp-card__gain').title = t('battle.result.xpJoin', { xp: entry.join });
+    if (entry.before.paragonOpen) {
+      // Paragon (steg 8): på nivå 40 fyller XP:n Paragon-mätaren
+      li.classList.add('is-paragon');
+      if (entry.gained) li.querySelector('.xp-card__gain').textContent = t('battle.result.xpGain', { xp: entry.gained });
+      setParagonCard(li, entry.before.paragon, entry.before.paragonXp);
+      return li;
+    }
     setXpCard(li, entry.before.level, entry.before.xp, entry.capped && !entry.levels.length);
     return li;
   }
@@ -1861,6 +1904,64 @@
     li.querySelector('.xp-card__lv').textContent = t('battle.result.lv', { level });
     li.querySelector('.xp-bar__fill').style.width = `${capped ? 100 : (xp / FOE.game.xpToNext(level)) * 100}%`;
     li.classList.toggle('is-max', capped);
+  }
+
+  function setParagonCard(li, n, xp) {
+    const P = D.PARAGON;
+    li.querySelector('.xp-card__lv').textContent = t('battle.result.paragonLv', { n });
+    li.querySelector('.xp-bar__fill').style.width = `${n >= P.max ? 100 : (xp / P.xp) * 100}%`;
+    li.classList.toggle('is-max', n >= P.max);
+  }
+
+  /** Paragon-mätaren från from till to (av PARAGON.xp). */
+  function tweenParagonBar(li, from, to, alive) {
+    const fill = li.querySelector('.xp-bar__fill');
+    const need = D.PARAGON.xp;
+    const dur = ms(Math.max(220, ((to - from) / need) * XP_BAR_MS));
+    if (dur <= 0 || to <= from) { fill.style.width = `${(to / need) * 100}%`; return Promise.resolve(); }
+    return new Promise((resolve) => {
+      const t0 = performance.now();
+      const step = (now) => {
+        if (!alive()) { resolve(); return; }
+        const k = Math.min(1, (now - t0) / dur);
+        fill.style.width = `${((from + (to - from) * (1 - (1 - k) ** 2)) / need) * 100}%`;
+        if (k < 1) requestAnimationFrame(step); else resolve();
+      };
+      requestAnimationFrame(step);
+    });
+  }
+
+  async function animateParagon(li, e, alive) {
+    let xp = e.before.paragonXp;
+    const totals = {};
+    for (const p of e.paragon) {
+      await tweenParagonBar(li, xp, D.PARAGON.xp, alive);
+      if (!alive()) return;
+      totals[p.stat] = (totals[p.stat] || 0) + (p.stat === 'hp' ? D.PARAGON.hpPerStep : 1);
+      const ul = li.querySelector('.xp-card__gains');
+      ul.textContent = '';
+      for (const [k, v] of Object.entries(totals)) {
+        const chip = document.createElement('li');
+        chip.textContent = `${t(`stats.${k}`)} +${v}`;
+        ul.appendChild(chip);
+      }
+      if (p.slotC) {
+        const chip = document.createElement('li');
+        chip.textContent = t('battle.result.slotC');
+        ul.appendChild(chip);
+      }
+      li.querySelector('.xp-card__ding').textContent = t('battle.result.paragonUp');
+      li.classList.remove('is-ding');
+      void li.offsetWidth;
+      li.classList.add('is-ding', 'is-levelup');
+      setParagonCard(li, p.level, 0);
+      audio.play('levelUp');
+      await sleep(ms(700));
+      if (!alive()) return;
+      xp = 0;
+    }
+    setParagonCard(li, e.after.paragon, xp);
+    if (e.after.paragon < D.PARAGON.max) await tweenParagonBar(li, xp, e.after.paragonXp, alive);
   }
 
   /** Mätaren från from till to (XP inom nivån level). ease = mjuk inbromsning på sista biten. */
@@ -1906,6 +2007,7 @@
     await Promise.all(entries.map(async (e, i) => {
       const li = cards[i];
       await sleep(ms(i * 160));
+      if (e.before.paragonOpen) { await animateParagon(li, e, alive); return; }
       let xp = e.before.xp;
       let level = e.before.level;
       const totals = {};
@@ -1930,6 +2032,10 @@
   function xpSummaryText(entries) {
     return entries.map((e) => {
       const name = D.ROSTER_BY_ID[e.id].name;
+      if (e.paragon?.length) {
+        const gains = e.paragon.map((p) => `${t(`statsLong.${p.stat}`) || t(`stats.${p.stat}`)} +${p.stat === 'hp' ? D.PARAGON.hpPerStep : 1}`).join(', ');
+        return t('battle.result.paragonSay', { name, n: e.after.paragon, gains });
+      }
       if (!e.levels.length) return t('battle.result.xpSay', { name, xp: e.gained, level: e.after.level });
       const totals = {};
       for (const lv of e.levels) for (const [k, v] of Object.entries(lv.gains)) totals[k] = (totals[k] || 0) + v;
@@ -1963,13 +2069,15 @@
     $('#result-title').textContent = t(`battle.result.${res.type}`);
     const lines = [];
     if (res.type === 'victory') {
-      lines.push(t('battle.result.gold', { gold: summary.gold }));
+      if (summary.gold > 0) lines.push(t('battle.result.gold', { gold: summary.gold }));
       for (const id of summary.items) lines.push(t('battle.result.item', { item: itemName(id) }));
       for (const id of summary.recruits) lines.push(t('battle.result.recruit', { name: D.ROSTER_BY_ID[id].name, epithet: D.ROSTER_BY_ID[id].epithet }));
       for (const id of summary.returned) lines.push(t('battle.result.returned', { name: D.ROSTER_BY_ID[id].name }));
       for (const id of summary.fallen) lines.push(t('battle.result.fallen', { name: D.ROSTER_BY_ID[id].name }));
       lines.push(...campLines(summary.camp));
-      $('#result-text').textContent = t(`battle.result.text.${def.next ? 'next' : def.kind === 'ambush' ? 'ambush' : 'done'}`);
+      if (summary.banked) lines.push(t('battle.result.banked'));
+      lines.push(...dungeonLines(summary.dungeon));
+      $('#result-text').textContent = t(`battle.result.text.${def.next ? 'next' : def.kind === 'ambush' ? 'ambush' : def.kind === 'dungeon' ? (def.dungeon?.boss ? 'boss' : 'dungeon') : 'done'}`);
     } else {
       $('#result-text').textContent = t(`battle.defeat.${res.reason === 'protect' ? res.ref : 'wiped'}`, { name: res.ref ? D.ROSTER_BY_ID[res.ref]?.name : '' });
     }
@@ -2001,10 +2109,12 @@
     // Efter prologen och efter ett bakhåll går resan vidare på världskartan
     if (res.type === 'victory') {
       if (def.next) first = add(t('battle.result.nextBattle'), () => ctx.startBattle(def.next), true);
+      else if (def.kind === 'dungeon') first = add(t('battle.result.toDungeon'), () => ctx.exit('dungeon', 'won'), true);
       else first = add(t(def.kind === 'ambush' ? 'battle.result.travelOn' : 'battle.result.toMap'), () => ctx.exit('world', def.kind === 'ambush' ? 'ambushWon' : 'prologueDone'), true);
     } else {
       first = add(t('battle.result.retry'), () => ctx.startBattle(b.id, b.def), true);
       if (def.kind === 'ambush') add(t('battle.result.retreat'), () => ctx.exit('world', 'retreat'));
+      else if (def.kind === 'dungeon') add(t('battle.result.flee', fleeParams()), () => ctx.fleeDungeon());
       else add(t('battle.result.toTitle'), () => ctx.exit('title'));
     }
     dialog.addEventListener('cancel', (e) => e.preventDefault(), { once: true });
@@ -2017,11 +2127,27 @@
     announce(`${t(`battle.result.${res.type}`)}. ${$('#result-text').textContent} ${lines.join('. ')} ${xpSummaryText(xpEntries)}`);
   }
 
+  /** Vad flykten ur dungeonen kostar (texten i menyn och efter en förlust). */
+  function fleeParams() {
+    const g = ctx.getGame();
+    const R = D.DUNGEON_RULES.RETREAT;
+    const town = FOE.dungeon.nearestTown(g.dungeon?.id || g.location);
+    return { gold: Math.min(R.max, Math.floor((g.gold * R.pct) / 100)), town: D.WORLD.NODES[town].name };
+  }
+
+  /** Dungeonens rader i segersammanfattningen. */
+  function dungeonLines(info) {
+    if (!info?.boss) return [];
+    return [t('battle.result.bossReward')];
+  }
+
   /* ---------- Meny ---------- */
   async function openMenu() {
     const dialog = $('#battle-menu');
     const restart = $('[data-bmenu="restart"]');
     restart.hidden = ctx.getGame().mode === 'classic' && !b.result;
+    // Fly (GDD 7): bara i dungeonen, och inte efter att striden är avgjord
+    $('[data-bmenu="flee"]').parentElement.hidden = B.defOf(b).kind !== 'dungeon' || !!b.result;
     dialog.showModal();
     $('[data-bmenu="resume"]').focus();
     audio.play('confirm');
@@ -2044,6 +2170,9 @@
           }
           break;
         case 'title': ctx.exit('title'); break;
+        case 'flee':
+          if (await ctx.confirm(t('battle.menu.fleeConfirm', fleeParams()))) ctx.fleeDungeon();
+          break;
         default:
       }
     });

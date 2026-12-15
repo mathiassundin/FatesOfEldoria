@@ -32,6 +32,14 @@ Object.assign(window.FOE.locales.sv, {
       }
     ],
     "battles": {
+      "dungeon_boss": {
+        "name": "{place}: {boss}",
+        "gm": "Dungeonens härskare. Fäll bossen så är våningen er."
+      },
+      "dungeon": {
+        "name": "{place} – våning {floor}",
+        "gm": "Fiender i gången. Fäll dem alla så är rummet ert."
+      },
       "prologue_1": {
         "name": "Prolog I: Vägen till Alderford",
         "gm": "Ett litet bakhåll på landsvägen. Perfekt för att värma upp tärningarna."
@@ -50,6 +58,205 @@ Object.assign(window.FOE.locales.sv, {
       }
     },
     "scenes": {
+      "d_ignis_victory": [
+        {
+          "who": "ignis",
+          "text": "Imponerande… Vi ses igen… om tusen år."
+        },
+        {
+          "who": "gm",
+          "text": "Draken sjunker ihop i sin glödande bädd. Vulkanen suckar, och askan lägger sig."
+        },
+        {
+          "who": "gm",
+          "text": "Drakens hjärta slår nu i truppen: Drakhjärta. Eldmark bränner er aldrig mer."
+        }
+      ],
+      "d_ignis_intro": [
+        {
+          "who": "gm",
+          "text": "Vulkanens hjärta. Luften darrar av hetta, och på en bädd av guld och aska öppnar Ignis ett gult öga."
+        },
+        {
+          "who": "ignis",
+          "text": "Små varelser. I tusen år har ingen vågat väcka mig. Ni får äran att vara de första – och de sista."
+        },
+        {
+          "who": "seraphina",
+          "text": "Elden är min. Den kan inte vara din också.",
+          "opt": true
+        },
+        {
+          "who": "gm",
+          "text": "Ignis flyger över allt, och elden från gapet når rutorna bakom målet. Ställ er inte på rad. Lycka till."
+        }
+      ],
+      "d_spire_victory": [
+        {
+          "who": "obsidian_sorcerer",
+          "text": "Mästaren… kommer att… få veta…"
+        },
+        {
+          "who": "gm",
+          "text": "Vharos glasbok splittras i tusen bitar. Spiran tystnar."
+        },
+        {
+          "who": "gm",
+          "text": "Det som stod i boken sitter kvar i truppens minne: Förbannelselära."
+        }
+      ],
+      "d_spire_intro": [
+        {
+          "who": "gm",
+          "text": "Högst upp i spiran står Vharos med en bok av svart glas. Varje ord som läses högt får väggarna att spricka."
+        },
+        {
+          "who": "obsidian_sorcerer",
+          "text": "Mästaren lovade mig att ni skulle komma. Mästaren lovade också att ni skulle vara fler."
+        },
+        {
+          "who": "morwen",
+          "text": "Obsidianmagi. Klumpigt, högljutt och onödigt. Jag älskar det.",
+          "opt": true
+        },
+        {
+          "who": "gm",
+          "text": "Förbannelserna sprider sig till alla som står bredvid målet. Sprid ut truppen."
+        }
+      ],
+      "d_duskvault_victory": [
+        {
+          "who": "duskvault_lich",
+          "text": "Det här… är bara… ett avbrott…"
+        },
+        {
+          "who": "gm",
+          "text": "Morvath smulas till damm. De gröna lågorna slocknar, och skeletten faller ihop där de står."
+        },
+        {
+          "who": "gm",
+          "text": "Den som stod emot döden lär sig slå först: Vantage."
+        }
+      ],
+      "d_duskvault_intro": [
+        {
+          "who": "gm",
+          "text": "Kryptans djupaste sal. Ljusen brinner med grön låga, och på en tron av ben sitter Morvath."
+        },
+        {
+          "who": "duskvault_lich",
+          "text": "Levande. Hur förfriskande. Ni blir utmärkta tjänare när ni har slutat andas."
+        },
+        {
+          "who": "malakor",
+          "text": "Morvath. Jag läste dina böcker en gång. Jag ångrar det fortfarande.",
+          "opt": true
+        },
+        {
+          "who": "gm",
+          "text": "Lichen står kvar på sin tron och väcker skelett var tredje tur. Var snabba."
+        }
+      ],
+      "d_frostfall_victory": [
+        {
+          "who": "stone_colossus",
+          "text": "Vakten… är… över."
+        },
+        {
+          "who": "gm",
+          "text": "Kolossen faller sönder i block av is och sten. Under den ligger en lans av silver, blank som på första dagen."
+        },
+        {
+          "who": "gm",
+          "text": "Runorna lämnar ett spår i truppens hud: Runhud."
+        }
+      ],
+      "d_frostfall_intro": [
+        {
+          "who": "gm",
+          "text": "I mitten av ruinen står en staty av sten och is, tre gånger så lång som en man. Runorna på den börjar lysa."
+        },
+        {
+          "who": "stone_colossus",
+          "text": "INGEN… PASSERAR… HRIMGARD."
+        },
+        {
+          "who": "gm",
+          "text": "Runskölden gör kolossen nästan omöjlig att skada med vapen. Magi bryter skölden – sedan biter stålet."
+        }
+      ],
+      "d_mirewood_victory": [
+        {
+          "who": "gm",
+          "text": "Huvudena sjunker ett efter ett ned i dyn. Dimman lättar, och fåglarna vågar sjunga igen."
+        },
+        {
+          "who": "mirella",
+          "text": "Tre flaskor hydragift! Det här räcker till… nej, det säger jag inte högt.",
+          "opt": true
+        },
+        {
+          "who": "gm",
+          "text": "Hydrans list går vidare till truppen: Giftbett. Och någon har lämnat ett Master Seal i dyn."
+        }
+      ],
+      "d_mirewood_intro": [
+        {
+          "who": "gm",
+          "text": "Vattnet i Mirewood Deep är stilla. Alldeles för stilla. Sedan reser sig fem huvuden ur dyn, ett i taget."
+        },
+        {
+          "who": "bog_hydra",
+          "text": "Sssssss…"
+        },
+        {
+          "who": "mirella",
+          "text": "Mirewyrm! Jag har samlat gift från den i åratal – men aldrig från alla huvudena samtidigt.",
+          "opt": true
+        },
+        {
+          "who": "gm",
+          "text": "Hydran biter två gånger och dess bett förgiftar. Den tål inte eld. Ta med motgift."
+        }
+      ],
+      "d_irondeep_victory": [
+        {
+          "who": "troll_chieftain",
+          "text": "Grukk… trött. Grukk sover nu. Ta malmen…"
+        },
+        {
+          "who": "gm",
+          "text": "Hövdingen rasar ihop över sin tron av vagnar. Gruvan blir tyst – för första gången på månader."
+        },
+        {
+          "who": "bram",
+          "text": "Det här ska firas. Jag har en tunna kvar någonstans!",
+          "opt": true
+        },
+        {
+          "who": "gm",
+          "text": "Ni har lärt er något av trollets envishet: Trollblod."
+        }
+      ],
+      "d_irondeep_intro": [
+        {
+          "who": "gm",
+          "text": "Längst in i gruvan har någon byggt en tron av malmvagnar. På den sitter ett troll med en klubba stor som en ek."
+        },
+        {
+          "who": "troll_chieftain",
+          "text": "GRUKK äger gruvan nu. Små människor betalar tull. Tull är… allt."
+        },
+        {
+          "who": "bram",
+          "text": "Jag har rullat tunnor genom de här gångarna i tio år. Ingen tar ut tull på mina tunnor!",
+          "opt": true
+        },
+        {
+          "who": "gm",
+          "text": "Trollets sår läker medan ni tittar. Magi och eld stoppar det – kom ihåg det."
+        }
+      ],
       "p1_intro": [
         { "who": "gm", "text": "Landsvägen mot Alderford slingrar sig genom stilla jordbruksbygd. Lite för stilla. En ensam riddare i buckig rustning rider fram och nynnar på en marschsång, lätt falskt." },
         { "who": "aldric", "text": "Sir Aldric av Oakhavens äventyrargille, på uppdrag! …Nåja. Jag ska leverera ett brev. Men det är ett väldigt viktigt brev." },

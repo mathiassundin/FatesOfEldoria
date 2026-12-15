@@ -89,6 +89,7 @@ function changeLanguage(lang) {
   if (state.screen === 'world') FOE.worldScreen.render();
   if (state.screen === 'town') FOE.townScreen.render();
   if (state.screen === 'camp') FOE.campScreen.render();
+  if (state.screen === 'dungeon') FOE.dungeonScreen.render();
   FOE.tavernGameScreen.render();
   renderGuideTips();
 }
@@ -540,6 +541,7 @@ function showScreen(name, opts = {}) {
   $('#screen-world').hidden = name !== 'world';
   $('#screen-town').hidden = name !== 'town';
   $('#screen-camp').hidden = name !== 'camp';
+  $('#screen-dungeon').hidden = name !== 'dungeon';
   $('#screen-battle').hidden = name !== 'battle';
   $('#btn-to-title').hidden = name === 'title';
 
@@ -554,7 +556,8 @@ function showScreen(name, opts = {}) {
   if (leaving === 'world' && name !== 'world') FOE.worldScreen.close();
   if (leaving === 'town' && name !== 'town') FOE.townScreen.close();
   if (leaving === 'camp' && name !== 'camp') FOE.campScreen.close();
-  if (name !== 'party') { state.returnToBattle = false; if (name !== 'town' && name !== 'camp') state.partyFrom = null; }
+  if (leaving === 'dungeon' && name !== 'dungeon') FOE.dungeonScreen.close();
+  if (name !== 'party') { state.returnToBattle = false; if (!['town', 'camp', 'dungeon'].includes(name)) state.partyFrom = null; }
   if (name === 'party') {
     FOE.partyScreen.open();
     renderBattleButton();
@@ -563,6 +566,7 @@ function showScreen(name, opts = {}) {
   if (name === 'world') FOE.worldScreen.open(opts);
   if (name === 'town') FOE.townScreen.open(opts);
   if (name === 'camp') FOE.campScreen.open(opts);
+  if (name === 'dungeon') FOE.dungeonScreen.open(opts);
   $('#main').scrollTop = 0;
   $('#screen-party').scrollTop = 0;
 }
@@ -586,6 +590,10 @@ function startBattle(battleId, def = null) {
  */
 function exitBattle(dest, reason) {
   persist();
+  if (dest === 'dungeon' && state.game?.dungeon) {
+    openDungeon(reason);
+    return;
+  }
   if (dest === 'world') {
     showScreen('world', { reason });
     $('#world-title').focus();
@@ -608,10 +616,10 @@ function exitBattle(dest, reason) {
 function renderBattleButton() {
   const btn = $('#act-battle');
   const g = state.game;
-  const next = g && (g.battle ? 'resume' : FOE.game.nextStoryBattle(g) ? 'story' : 'world');
+  const next = g && (g.battle ? 'resume' : FOE.game.nextStoryBattle(g) ? 'story' : g.dungeon ? 'dungeon' : 'world');
   btn.hidden = !next;
   if (!next) return;
-  btn.textContent = state.returnToBattle ? t('battle.toPrep') : t(next === 'resume' ? 'battle.resume' : next === 'story' ? 'battle.continueStory' : 'world.toMap');
+  btn.textContent = state.returnToBattle ? t('battle.toPrep') : t(next === 'resume' ? 'battle.resume' : next === 'story' ? 'battle.continueStory' : next === 'dungeon' ? 'dungeon.backTo' : 'world.toMap');
 }
 
 function onBattleButton() {
@@ -623,9 +631,43 @@ function onBattleButton() {
     showScreen('battle');
   } else if (FOE.game.nextStoryBattle(g)) {
     startBattle(FOE.game.nextStoryBattle(g));
+  } else if (g.dungeon) {
+    openDungeon('resume');
   } else {
     openWorld();
   }
+}
+
+/**
+ * Dungeonen (steg 8): rumskartan. reason: 'enter' | 'won' | 'camp' | 'resume'.
+ * Saknas ett besök (t.ex. efter flykt) visas kartan.
+ */
+function openDungeon(reason) {
+  if (!state.game?.dungeon) { openWorld(); return; }
+  persist();
+  showScreen('dungeon', { reason });
+  state.partyFrom = null;
+  $('#dungeon-title').focus();
+}
+
+/** Fly ur en strid i dungeonen (GDD 7): bytet tappas, lite guld, och truppen står vid närmaste stad. */
+function fleeDungeon() {
+  const g = state.game;
+  if (!g?.dungeon) return;
+  FOE.dungeon.flee(g);
+  persist();
+  showScreen('world', { reason: 'dungeonFled' });
+  $('#world-title').focus();
+}
+
+/** Truppskärmen från dungeonen: Tillbaka leder dit igen. */
+function openPartyFromDungeon() {
+  audio.play('confirm');
+  persist();
+  state.partyFrom = 'dungeon';
+  showScreen('party');
+  sayParty(() => t('gm.partyFromDungeon'));
+  $('#party-title').focus();
 }
 
 /** Världskartan (efter prologen). */
@@ -648,6 +690,11 @@ function partyBack() {
     audio.play('cancel');
     persist();
     openCamp(state.campMode, { resume: true });
+    return;
+  }
+  if (g && g.dungeon && !g.battle && !FOE.game.nextStoryBattle(g)) {
+    audio.play('cancel');
+    openDungeon('resume');
     return;
   }
   if (g && !g.battle && !FOE.game.nextStoryBattle(g)) {
@@ -686,6 +733,7 @@ function openCamp(mode = 'field', { resume = false } = {}) {
 function leaveCamp(mode) {
   persist();
   if (mode === 'garrison') openTown({ resume: true });
+  else if (mode === 'dungeon') openDungeon('camp');
   else openWorld('camp');
 }
 
@@ -960,6 +1008,10 @@ function continueGame() {
     showScreen('battle');
     return;
   }
+  if (state.game.dungeon) {
+    openDungeon('resume');
+    return;
+  }
   if (!FOE.game.nextStoryBattle(state.game)) {
     openWorld('continue');
     return;
@@ -1150,6 +1202,7 @@ function boot() {
       if (state.screen === 'world') FOE.worldScreen.render();
       if (state.screen === 'town') FOE.townScreen.render();
       if (state.screen === 'camp') FOE.campScreen.render();
+      if (state.screen === 'dungeon') FOE.dungeonScreen.render();
       applyTitleBackground();
     });
   }
@@ -1162,7 +1215,7 @@ function boot() {
 
   // Spelledarens lilla porträtt på truppskärmen och i striden (bilden när den laddats)
   // och ikonerna i spelguiden
-  const drawGmNotes = () => ['#party-gm-sprite', '#world-gm-sprite', '#town-gm-sprite', '#camp-gm-sprite', '#battle-gm-sprite', '#battle-tip-sprite'].forEach((sel) => FOE.renderer.drawGameMaster($(sel), 'idle', { crop: 'face' }));
+  const drawGmNotes = () => ['#party-gm-sprite', '#world-gm-sprite', '#dungeon-gm-sprite', '#town-gm-sprite', '#camp-gm-sprite', '#battle-gm-sprite', '#battle-tip-sprite'].forEach((sel) => FOE.renderer.drawGameMaster($(sel), 'idle', { crop: 'face' }));
   drawGmNotes();
   if (FOE.assets) FOE.assets.onChange(drawGmNotes);
   document.querySelectorAll('canvas[data-item-icon]').forEach((c) => drawItemIcon(c, c.dataset.itemIcon));
@@ -1189,6 +1242,7 @@ function boot() {
     openSettings: (tab) => openSettingsDialog(tab),
     confirm: confirmDialog,
     updateSetting,
+    fleeDungeon,
   });
 
   FOE.worldScreen.init({
@@ -1201,7 +1255,21 @@ function boot() {
     openParty: openPartyFromWorld,
     openTown: () => { audio.play('confirm'); openTown(); },
     openCamp: () => { audio.play('confirm'); openCamp('field'); },
+    openDungeon: () => { audio.play('confirm'); openDungeon('enter'); },
     isOpen: () => state.screen === 'world',
+  });
+
+  FOE.dungeonScreen.init({
+    getGame: () => state.game,
+    persist,
+    announce,
+    settings: () => state.settings,
+    reducedMotion: prefersReducedMotion,
+    startBattle,
+    openParty: openPartyFromDungeon,
+    openCamp: () => { audio.play('confirm'); openCamp('dungeon'); },
+    leave: (reason) => { persist(); openWorld(reason); },
+    isOpen: () => state.screen === 'dungeon',
   });
 
   FOE.townScreen.init({
@@ -1243,7 +1311,7 @@ function boot() {
   enablePwa();
 }
 
-FOE.app = { APP_VERSION, announce, state, persist, showScreen, openWorld, openTown, openCamp, startBattle };
+FOE.app = { APP_VERSION, announce, state, persist, showScreen, openWorld, openTown, openCamp, openDungeon, startBattle };
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
 else boot();

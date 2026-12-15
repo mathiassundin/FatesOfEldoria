@@ -21,6 +21,9 @@
  *   Elementhugg 1,4x + element-resonans, kostar 1 Ödets Tärning.
  *   Ödets Tärning (designbeslut fråga 12 + steg 3): 20 = träffar säkert, +50 % skada och
  *   garanterad dubbelattack. 2–19 = +värdet på Hit och Crit. 1 = fummel: vapnet tappas.
+ *   Monstrens och bossarnas förmågor (steg 8, abilities i data/enemies.js): regeneration som
+ *   bryts av eld/magi, svaghet för ett element, dubbla slag, runsköld som bryts av magi,
+ *   frammaning, stänk och eldandedräkt. Gift (vapen och skills) skadar i början av fasen.
  */
 (function (FOE) {
   'use strict';
@@ -118,7 +121,10 @@
   /** Fiender till varandra? Fångar (side 'captive') är ingens fiende: de kan inte anfallas och anfaller inte. */
   const isFoe = (a, c) => a.side !== 'captive' && c.side !== 'captive' && (a.side === 'enemy') !== (c.side === 'enemy');
   const sideOf = (b, side) => units(b).filter((u) => u.side === side);
-  const moveTypeOf = (bu) => CLASSES[bu.u.classId].moveType;
+  // en drake som flyger (abilities.flies) rör sig som en flygande enhet men är ingen för bågarna
+  const moveTypeOf = (bu) => (bu.ab?.flies ? 'flying' : CLASSES[bu.u.classId].moveType);
+  const classMoveOf = (bu) => CLASSES[bu.u.classId].moveType;
+  const abilityOf = (bu, key) => bu.ab?.[key] || null;
   const statsOf = (bu) => G.getStats(bu.u);
   const maxHp = (bu) => statsOf(bu).hp;
   const effectsOf = (bu) => G.activeSkills(bu.u).map((id) => SKILLS[id]?.effect).filter(Boolean);
@@ -218,7 +224,7 @@
     return addUnit(b, {
       side: 'enemy', kind: 'enemy', ref: e.tpl, u: makeEnemyUnit(e.tpl, e.level), x: e.x, y: e.y,
       ai: e.ai || 'aggressive', wake: e.wake || 0, boss: !!tpl.boss, elite: !!(e.elite || tpl.elite), element: tpl.element, fate: 0,
-      size: tpl.size || 1,
+      size: tpl.size || 1, ab: tpl.abilities ? clone(tpl.abilities) : null, ...(e.summoned ? { summoned: true } : {}),
     });
   }
 
@@ -618,6 +624,7 @@
       case 'onResonantTile': return !!fxAt(b, pos.x, pos.y) || isWet(b, pos.x, pos.y);
       case 'attackedBy': return ctx.role === 'defender' && !!other && weaponOf(other)?.type === e.weaponType;
       case 'timeOfDay': return b.timeOfDay === e.time;
+      case 'usingMagic': return !!ctx.magic;
       default: return false;
     }
   }
@@ -740,7 +747,7 @@
     const bS = bD.stats;
     const magic = MAGIC_TYPES.includes(w.type);
     const tri = triangleOf(w.type, weaponOf(B)?.type);
-    const effective = (w.effective || []).includes(moveTypeOf(B));
+    const effective = (w.effective || []).includes(classMoveOf(B));
     const choice = ATTACKS[ctx.choice] || ATTACKS.standard;
     const element = ctx.choice === 'element' ? A.element : (w.element || null);
     const aPos = ctx.aPos || A;
@@ -756,9 +763,13 @@
     let power = aD.attack + (A.buffs.mt || 0) + (A.buffs.power || 0) + aBon.damage + aSup.damage + (effective ? w.mt * 2 : 0);
     const pct = tri * TRIANGLE_BONUS.damagePct + aTime.damagePct + weatherPct(b, element) + aBon.damagePct;
     power = Math.floor((power * (100 + pct)) / 100);
-    const defense = (magic ? bS.res : bS.def) + terrain.def + bBon.def + bSup.def;
+    // runskölden (stenkolossen) står emot fysiska anfall tills magi bryter den
+    const shield = !magic && abilityOf(B, 'runeShield') && !B.shieldOff ? B.ab.runeShield.def : 0;
+    const defense = (magic ? bS.res : bS.def) + terrain.def + bBon.def + bSup.def + shield;
     let dmg = Math.max(0, power - defense);
     dmg = Math.floor(dmg * choice.mult);
+    const weak = !!element && (abilityOf(B, 'weak') || []).includes(element);
+    if (weak) dmg = Math.floor(dmg * 1.5);
     dmg = Math.max(0, dmg + effectValue(B, 'damageTaken'));
 
     const fog = b.weather === 'fog' && ctx.dist >= 2 ? -15 : 0;
@@ -766,7 +777,7 @@
       - (bD.avoid + terrain.avoid + bBon.avoid + bSup.avoid + bTime.avoid + (B.buffs.avoid || 0));
     const crit = aD.crit + aBon.crit + aSup.crit - bD.critAvoid;
     return {
-      dmg, hit: clamp(hit), crit: clamp(crit), triangle: tri, effective, magic, element,
+      dmg, hit: clamp(hit), crit: clamp(crit), triangle: tri, effective, magic, element, weak, shield,
       weaponType: w.type, spd: aS.spd, support: aSup.rank ? { rank: aSup.rank, partner: aSup.partner } : null,
     };
   }
@@ -800,9 +811,9 @@
       const canCounter = canCounterAt(b, B, A, d);
       const attacker = strikeCalc(b, A, B, { role: 'attacker', dist: d, choice, enemyCanCounter: canCounter });
       const defender = canCounter ? strikeCalc(b, B, A, { role: 'defender', dist: d, choice: 'standard', enemyCanCounter: true }) : null;
-      attacker.count = attacker.spd - (defender ? defender.spd : statsOf(B).spd) >= followUpNeed(A) ? 2 : 1;
+      attacker.count = abilityOf(A, 'doubleStrike') || attacker.spd - (defender ? defender.spd : statsOf(B).spd) >= followUpNeed(A) ? 2 : 1;
       if (defender) {
-        defender.count = defender.spd - attacker.spd >= followUpNeed(B) ? 2 : 1;
+        defender.count = abilityOf(B, 'doubleStrike') || defender.spd - attacker.spd >= followUpNeed(B) ? 2 : 1;
         defender.first = effectsOf(B).some((e) => e.counterFirst && conditionHolds(b, e, B, A, { role: 'defender', dist: d }));
       }
       return { attacker, defender, dist: d, choice, aHp: A.u.hp, aMax: maxHp(A), bHp: B.u.hp, bMax: maxHp(B) };
@@ -841,7 +852,7 @@
   function grantXp(b, bu, units, weaponType, wexp, events) {
     if (bu.side !== 'player' || !onMap(bu)) return;
     const rank = weaponType ? G.addWeaponExp(bu.u, weaponType, wexp) : null;
-    const gained = units > 0 && !G.isLevelCapped(bu.u) ? G.xpReward(bu.u, units) : 0;
+    const gained = units > 0 && G.canGainXp(bu.u) ? G.xpReward(bu.u, units) : 0;
     if (gained > 0) bu.xpEarned = (bu.xpEarned || 0) + gained;
     if (gained > 0 || rank) events.push({ type: 'xp', bid: bu.bid, gained, total: bu.xpEarned || 0, rank, weaponType });
   }
@@ -969,6 +980,65 @@
     events.push({ type: 'resonance', element: A.element, bid: A.bid, tiles });
   }
 
+  /* ---------- Förmågor vid en träff (steg 8) ---------- */
+  /**
+   * Efter en träff: gift från vapnet eller en skill, regenerationen och runskölden bryts
+   * av eld och magi, och anfallarens stänk och eldandedräkt träffar fler.
+   */
+  function onHit(b, X, Y, calc, done, events, specials) {
+    if (Y.u.hp > 0) {
+      const w = weaponOf(X);
+      const venom = (w && ITEMS[X.u.equipment.weapon?.id]?.poison) || effectsOf(X).find((e) => e.poisonOnHit)?.poisonOnHit;
+      if (venom && done > 0) {
+        Y.poison = { damage: venom.damage, turns: Math.max(venom.turns, Y.poison?.turns || 0) };
+        events.push({ type: 'poisoned', bid: Y.bid, damage: venom.damage, turns: venom.turns });
+      }
+      if (abilityOf(Y, 'regen') && !Y.regenOff && (calc.magic || calc.element === 'fire')) {
+        Y.regenOff = true;
+        events.push({ type: 'abilityOff', bid: Y.bid, ability: 'regen' });
+      }
+      if (abilityOf(Y, 'runeShield') && !Y.shieldOff && calc.magic) {
+        Y.shieldOff = true;
+        events.push({ type: 'abilityOff', bid: Y.bid, ability: 'runeShield' });
+      }
+    }
+    if (done <= 0 || specials.has(X.bid)) return;
+    const splash = abilityOf(X, 'splash');
+    if (splash) {
+      specials.add(X.bid);
+      const touching = (i, j) => { const p = posOf(b, i); const q = posOf(b, j); return Math.abs(p.x - q.x) + Math.abs(p.y - q.y) === 1; };
+      const victims = units(b).filter((t) => t !== Y && t !== X && isFoe(t, X) && cellsOf(b, Y).some((i) => cellsOf(b, t).some((j) => touching(i, j))));
+      if (victims.length) events.push({ type: 'ability', bid: X.bid, ability: 'splash', tiles: victims.map((t) => idxOf(b, t.x, t.y)) });
+      for (const t of victims) applyDamage(b, t, Math.max(1, Math.floor((done * splash.pct) / 100)), events, { source: 'splash', from: X });
+    }
+    const breath = abilityOf(X, 'breath');
+    if (breath) {
+      specials.add(X.bid);
+      // linjen från drakens mitt genom målet och vidare (den dominerande riktningen)
+      const s = sizeOf(X);
+      const cx = X.x + (s - 1) / 2;
+      const cy = X.y + (s - 1) / 2;
+      const ddx = Y.x - cx;
+      const ddy = Y.y - cy;
+      const [dx, dy] = Math.abs(ddx) >= Math.abs(ddy) ? [Math.sign(ddx) || 1, 0] : [0, Math.sign(ddy) || 1];
+      const tiles = [];
+      const hitUnits = new Set();
+      for (let k = 1; k <= breath.length; k++) {
+        const x = Y.x + dx * k;
+        const y = Y.y + dy * k;
+        if (!inBounds(b, x, y) || tileId(b, x, y) === 'wall') break;
+        const i = idxOf(b, x, y);
+        tiles.push(i);
+        const t = tileId(b, x, y);
+        if (t === 'grass' || t === 'forest') setFx(b, i, 'burning', X.side);
+        const victim = unitAt(b, x, y);
+        if (victim && victim !== Y && isFoe(victim, X)) hitUnits.add(victim);
+      }
+      events.push({ type: 'ability', bid: X.bid, ability: 'breath', tiles });
+      for (const t of hitUnits) applyDamage(b, t, Math.max(1, Math.floor((done * breath.pct) / 100)), events, { source: 'breath', from: X });
+    }
+  }
+
   /* ---------- Anfall ---------- */
   /**
    * Utför ett anfall. opts: { choice: 'standard'|'bash'|'element', fate: bool }.
@@ -1019,6 +1089,7 @@
 
     const swung = new Set();
     let resonated = false;
+    const specials = new Set(); // stänk och eldandedräkt en gång per anfall och sida
 
     for (const who of seq) {
       if (!onMap(A) || !onMap(B)) break;
@@ -1062,6 +1133,7 @@
         const heal = Math.min(maxHp(X) - X.u.hp, Math.floor((done * drain) / 100));
         if (heal > 0) { X.u.hp += heal; events.push({ type: 'heal', bid: X.bid, amount: heal, hp: X.u.hp, source: 'drain' }); }
       }
+      if (hit) onHit(b, X, Y, calc, done, events, specials);
       if (Y.u.hp === 0) { kill(b, Y, X, events); break; }
       if (isA && hit && choice === 'bash' && !Y.stun) {
         Y.stun = ATTACKS.bash.stun;
@@ -1114,11 +1186,13 @@
       const def = ITEMS[item.id];
       const heal = def.heal != null;
       const oil = def.effect === 'weaponOil';
+      const cure = def.effect === 'cure';
       const ok = (heal && bu.u.hp < maxHp(bu))
+        || (cure && !!bu.poison)
         || (oil && !!bu.u.equipment.weapon && !bu.buffs.mt)
         || (!!def.regen && !(bu.buffs.regen?.turns > 0))
         || (!!def.boost && Object.keys(def.boost).some((k) => !bu.buffs[k]));
-      return { index, item, def, ok: !!ok, usable: heal || oil || !!def.regen || !!def.boost };
+      return { index, item, def, ok: !!ok, usable: heal || oil || cure || !!def.regen || !!def.boost };
     }).filter(Boolean);
   }
 
@@ -1140,6 +1214,8 @@
     }
     let effect = false;
     if (def.effect === 'weaponOil') { bu.buffs.mt = def.mt; effect = true; }
+    // motgift: giftet går ur kroppen (hydran i Mirewood Deep)
+    if (def.effect === 'cure' && bu.poison) { delete bu.poison; effect = true; events.push({ type: 'cured', bid: bu.bid }); }
     // Mirellas Mirakelbrygd gäller alla läkedrycker, även läkning över tid (designbeslut 3.4)
     if (def.regen) { bu.buffs.regen = { amount: Math.floor(def.regen.amount * mult), turns: def.regen.turns }; effect = true; }
     if (def.boost) {
@@ -1254,6 +1330,19 @@
           events.push({ type: 'heal', bid: bu.bid, amount, hp: bu.u.hp, source: 'camp' });
         }
       }
+      // gift: skadar i början av den egna fasen (aldrig dödligt), tills det går ur kroppen
+      if (bu.poison?.turns > 0) {
+        applyDamage(b, bu, bu.poison.damage, events, { source: 'poison', lethal: false });
+        bu.poison.turns -= 1;
+        if (bu.poison.turns <= 0) delete bu.poison;
+      }
+      // regeneration (trollen) tills eld eller magi har träffat, och skillen Trollblod
+      const regenPct = (abilityOf(bu, 'regen') && !bu.regenOff ? bu.ab.regen.pct : 0) + effectValue(bu, 'regenPct');
+      if (regenPct && bu.u.hp < maxHp(bu)) {
+        const amount = Math.min(maxHp(bu) - bu.u.hp, Math.max(1, Math.floor((maxHp(bu) * regenPct) / 100)));
+        bu.u.hp += amount;
+        events.push({ type: 'heal', bid: bu.bid, amount, hp: bu.u.hp, source: 'ability' });
+      }
       if (bu.stun) {
         bu.stun = 0;
         bu.moved = true;
@@ -1280,6 +1369,26 @@
         }
       }
     }
+    // frammaning (lichen): var every:e tur kallar bossen fram hjälp intill sig
+    for (const bu of sideOf(b, side)) {
+      const sm = abilityOf(bu, 'summon');
+      if (!sm || b.turn % sm.every !== 0) continue;
+      const alive = b.units.filter((u) => u.summoned && onMap(u)).length;
+      const n = Math.min(sm.count, SUMMON_MAX - alive);
+      const spawned = [];
+      for (let i = 0; i < n; i++) {
+        const spot = freeSpotAround(b, bu);
+        if (!spot) break;
+        const s = addEnemy(b, { tpl: sm.tpl, level: Math.max(1, bu.u.level - sm.levelDrop), x: spot.x, y: spot.y, ai: 'aggressive', summoned: true });
+        s.acted = true; // agerar först nästa fas
+        s.moved = true;
+        spawned.push(s.bid);
+      }
+      if (spawned.length) {
+        events.push({ type: 'ability', bid: bu.bid, ability: 'summon', tiles: spawned.map((id) => { const s = byBid(b, id); return idxOf(b, s.x, s.y); }) });
+        for (const id of spawned) events.push({ type: 'spawn', bid: id });
+      }
+    }
     // Storyhändelser och förstärkningar
     const def = defOf(b);
     (def.triggers || []).forEach((tr, i) => {
@@ -1301,6 +1410,24 @@
     });
     checkEnd(b, events);
     return events;
+  }
+
+  /** Högst så många framkallade fiender på kartan samtidigt. */
+  const SUMMON_MAX = 4;
+
+  /** En ledig ruta runt en enhet (även en jätte), inom två steg. */
+  function freeSpotAround(b, bu) {
+    const s = sizeOf(bu);
+    for (let r = 1; r <= 2; r++) {
+      for (let y = bu.y - r; y < bu.y + s + r; y++) {
+        for (let x = bu.x - r; x < bu.x + s + r; x++) {
+          if (!inBounds(b, x, y) || unitAt(b, x, y) || chestAt(b, x, y)) continue;
+          if (!Number.isFinite(terrainAt(b, x, y).cost.infantry)) continue;
+          return { x, y };
+        }
+      }
+    }
+    return null;
   }
 
   /** Närmaste lediga ruta (själva rutan eller en granne) som går att stå på. */
@@ -1398,11 +1525,11 @@
       // XP:n från striden betalas ut nu (bonusen är redan med i xpEarned), plus
       // XP för att delta till den som står kvar vid segern (med föremålens bonus),
       // mer för den som ligger under snittet i striden
-      const before = { level: u.level, xp: u.xp };
-      const join = bu.alive && !G.isLevelCapped(u) ? G.xpReward(u, joinXp(u, avgLevel)) : 0;
+      const before = { level: u.level, xp: u.xp, paragon: u.paragon || 0, paragonXp: u.paragonXp || 0, paragonOpen: G.paragonOpen(u) };
+      const join = bu.alive && G.canGainXp(u) ? G.xpReward(u, joinXp(u, avgLevel)) : 0;
       const earned = (bu.xpEarned || 0) + join;
       const res = earned > 0 ? G.gainXp(u, earned, () => rand(b), { bonus: false }) : { gained: 0, levels: [], capped: G.isLevelCapped(u) };
-      summary.xp.push({ id: bu.ref, before, gained: res.gained, join, levels: res.levels, after: { level: u.level, xp: u.xp }, capped: res.capped });
+      summary.xp.push({ id: bu.ref, before, gained: res.gained, join, levels: res.levels, after: { level: u.level, xp: u.xp, paragon: u.paragon || 0, paragonXp: u.paragonXp || 0 }, capped: res.capped, paragon: res.paragon || [] });
       delete u.tempBonus; // tavernans förstärkningar gällde bara striden
       // skadorna följer med (designbeslut 3.10). Prologen börjar varje strid med full HP,
       // och den som föll i Casual kommer tillbaka med en fjärdedel
@@ -1416,10 +1543,18 @@
     // förstärkningarna: dryck och måltid är förbrukade, en visa räknar ned (3 strider)
     if (b.partyBuffs?.length) game.buffs = consumeBuffs(game.buffs || [], b.partyBuffs);
     const gold = (def.rewards?.gold || 0) + b.rewards.gold;
-    game.gold = Math.min(9999999, game.gold + gold);
     summary.gold = gold;
-    for (const id of [...(def.rewards?.items || []), ...b.rewards.items]) {
-      if (G.convoyAdd(game, G.makeItem(game, id))) summary.items.push(id);
+    // i en dungeon hamnar bytet i dungeonens byte (det tappas om truppen flyr, js/dungeon.js)
+    const bank = def.kind === 'dungeon' && game.dungeon ? game.dungeon.loot : null;
+    if (bank) {
+      bank.gold += gold;
+      for (const id of [...(def.rewards?.items || []), ...b.rewards.items]) { bank.items.push(id); summary.items.push(id); }
+      summary.banked = true;
+    } else {
+      game.gold = Math.min(9999999, game.gold + gold);
+      for (const id of [...(def.rewards?.items || []), ...b.rewards.items]) {
+        if (G.convoyAdd(game, G.makeItem(game, id))) summary.items.push(id);
+      }
     }
     for (const id of def.rewards?.recruit || []) {
       if (!game.roster[id]) { G.recruit(game, id); summary.recruits.push(id); }
@@ -1429,6 +1564,8 @@
     summary.camp = FOE.camp ? FOE.camp.afterBattle(game, b, summary) : null;
     // bakhåll på världskartan: truppen tar sig fram till resmålet (js/world.js)
     if (def.kind === 'ambush') FOE.world?.arrive(game);
+    // dungeonen: rummet är klarat, bossen ger sin belöning (js/dungeon.js)
+    if (def.kind === 'dungeon') summary.dungeon = FOE.dungeon?.afterBattle(game, def, heroes.map((bu) => bu.ref).filter((id) => game.roster[id])) || null;
     game.stats.battles += 1;
     game.stats.victories += 1;
     G.advanceTime(game);
@@ -1446,7 +1583,7 @@
     ATTACKS, FOLLOW_UP_SPEED, FATE_CRIT, XP,
     defOf, createBattle, deployable, setDeployed, swapStart, refreshDeployed, startBattle, startTiles, isStart, deployed,
     rand, trueHitChance, idxOf, posOf, inBounds, dist, sizeOf, at, cellsOf, tileId, terrainAt, fxAt, isWet, units, unitAt, byBid, isFoe, sideOf,
-    statsOf, maxHp, weaponOf, moveTypeOf, effectsOf, movePoints, reachable, pathTo, moveUnit, undoMove,
+    statsOf, maxHp, weaponOf, moveTypeOf, classMoveOf, abilityOf, effectsOf, movePoints, reachable, pathTo, moveUnit, undoMove,
     attackRange, staffRange, inRange, tilesInRange, attackTargets, healTargets, tradePartners, attackChoices,
     threatOf, dangerZone, terrainBonus, triangleOf, forecast, fateCritMin, fatePool, supportPartners, supportBonus,
     resolveAttack, resolveHeal, usableItems, useItem, tradeItem, chestAt, openChest, onEdge, escape, wait,

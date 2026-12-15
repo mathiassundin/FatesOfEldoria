@@ -15,6 +15,11 @@ Object.assign(window.FOE.locales.sv, {
     "necklace": "Halsband", "consumable": "Förbrukningsvara", "material": "Material"
   },
   "classes": {
+    "lich": "Lich",
+    "wisp": "Irrbloss",
+    "golem": "Golem",
+    "brute": "Råskinn",
+    "beast": "Best",
     "cavalier": "Riddare", "armor_knight": "Pansarriddare", "fighter": "Yxkämpe", "myrmidon": "Fäktare",
     "soldier": "Spjutkrigare", "archer": "Bågskytt", "ranger": "Skogsvaktare", "thief": "Tjuv",
     "mage": "Magiker", "fire_mage": "Eldmagiker", "thunder_mage": "Åskmagiker", "shaman": "Mörk magiker",
@@ -27,6 +32,45 @@ Object.assign(window.FOE.locales.sv, {
     "dragon": "Drake"
   },
   "items": {
+    "hydra_venom": {
+      "name": "Hydragift"
+    },
+    "obsidian": {
+      "name": "Obsidian"
+    },
+    "dragonscale_mail": {
+      "name": "Drakfjällsbrynja",
+      "desc": "En brynja av Ignis fjäll. Skyddar mot både vapen och magi."
+    },
+    "obsidian_tome": {
+      "name": "Obsidianboken",
+      "desc": "En tung bok av svart glas. Stark mörkermagi."
+    },
+    "venom_edge": {
+      "name": "Giftegg",
+      "desc": "Ett svärd med hydrans gift i eggen. Förgiftar vid träff."
+    },
+    "obsidian_hex": {
+      "name": "Obsidianförbannelse"
+    },
+    "grave_tome": {
+      "name": "Gravbok"
+    },
+    "wisp_light": {
+      "name": "Irrbloss"
+    },
+    "venom_fangs": {
+      "name": "Gifthuggtänder"
+    },
+    "stone_fists": {
+      "name": "Stennävar"
+    },
+    "troll_club": {
+      "name": "Trollklubba"
+    },
+    "claws": {
+      "name": "Klor"
+    },
     "rusty_sword": { "name": "Rostigt svärd" },
     "iron_sword": { "name": "Järnsvärd" },
     "steel_sword": { "name": "Stålsvärd" },
@@ -150,6 +194,26 @@ Object.assign(window.FOE.locales.sv, {
     "emerald": { "name": "Smaragd", "desc": "Säljs för fullt pris. Används i jordsmycken." }
   },
   "skills": {
+    "dragon_heart": {
+      "name": "Drakhjärta",
+      "desc": "+5 HP. Brinnande mark skadar inte, den läker 2 HP i stället."
+    },
+    "hex_lore": {
+      "name": "Förbannelselära",
+      "desc": "Med magi: +2 skada och +10 Hit."
+    },
+    "rune_skin": {
+      "name": "Runhud",
+      "desc": "+1 DEF och +2 RES."
+    },
+    "venom_strike": {
+      "name": "Giftbett",
+      "desc": "Träffar förgiftar: 2 skada per tur i 2 turer."
+    },
+    "troll_blood": {
+      "name": "Trollblod",
+      "desc": "Läker 10 % av max-HP i början av varje egen tur."
+    },
     "last_defense": { "name": "Sista Försvaret", "desc": "+3 DEF när HP är under 30 %." },
     "falcon_eye": { "name": "Falköga", "desc": "+10 % Hit." },
     "gentle_breeze": { "name": "Mild Bris", "desc": "Helar 3 HP på allierade inom 1 ruta i början av varje runda." },
@@ -247,6 +311,22 @@ Object.assign(window.FOE.locales.sv, {
     "wet": "Blöt", "burning": "Brinner (rökridå)", "lit": "Helgad mark", "shadow": "Skugga", "stone": "Stenbarriär"
   },
   "enemies": {
+    "deserter_knight": "Desertör",
+    "sand_raider": "Sandplundrare",
+    "wyvern_raider": "Wyvernplundrare",
+    "ash_imp": "Askimp",
+    "dark_mage": "Mörk magiker",
+    "cultist": "Kultist",
+    "skeleton_archer": "Skelettbågskytt",
+    "skeleton_warrior": "Skelettkrigare",
+    "stone_golem": "Stengolem",
+    "frost_wolf": "Frostvarg",
+    "corrupted_treant": "Förvriden trädjätte",
+    "will_o_wisp": "Irrbloss",
+    "fen_lurker": "Kärrlurare",
+    "dire_wolf": "Jättevarg",
+    "troll": "Troll",
+    "cave_goblin": "Grottgoblin",
     "bandit": "Bandit", "sellsword": "Legosoldat", "poacher": "Tjuvskytt", "cutpurse": "Ficktjuv", "hedge_mage": "Häxmagiker", "bandit_rider": "Banditryttare"
   }
 });

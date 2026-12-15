@@ -56,7 +56,9 @@
       'village_scene', 'village_alderford', 'village_highwatch', 'village_hammerfall', 'village_whisperfen', 'village_sunscorch',
       // byarnas tjänster: <nod>_<tjänst> (services i data/world.js)
       'alderford_wharf', 'highwatch_garrison', 'hammerfall_training', 'whisperfen_apothecary', 'sunscorch_bazaar', 'sunscorch_arena',
-      'dungeon_scene', 'dungeon_blackfang', 'dungeon_irondeep_caves', 'dungeon_frostfall', 'dungeon_duskvault', 'elderwoods_scene', 'mountain_pass_scene', 'ashen_wastes_scene',
+      'dungeon_scene', 'dungeon_blackfang', 'dungeon_irondeep_caves', 'dungeon_frostfall', 'dungeon_duskvault', 'elderwoods_scene',
+      // steg 8: bilder som ännu inte finns (reservkedjan i data/world.js visar dungeon_scene tills de läggs till)
+      'dungeon_mirewood', 'dungeon_obsidian_spire', 'raid_ignis', 'mountain_pass_scene', 'ashen_wastes_scene',
       'title_menu'],
     // kartikoner för byarna som står på omålad mark (icons i data/world.js)
     map: ['highwatch', 'hammerfall', 'whisperfen', 'sunscorch'],
@@ -72,7 +74,7 @@
      byarnas tjänster, data/world.js) måste stå i katalogen, annars laddas de aldrig. */
   (function validateWorldScenes() {
     for (const [id, n] of Object.entries(FOE.data?.WORLD?.NODES || {})) {
-      for (const scene of [n.scene, ...(n.services || []).map((s) => `${id}_${s}`)]) {
+      for (const scene of [...[].concat(n.scene || []), ...(n.services || []).map((s) => `${id}_${s}`)]) {
         if (scene && !CATALOG.scenes.includes(scene)) throw new Error(`Plats ${id}: scenbilden ${scene} saknas i CATALOG.scenes`);
       }
     }

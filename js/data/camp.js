@@ -69,9 +69,11 @@
    *                       av max-HP, men aldrig över restCap %. Gillets vanliga
    *                       övernattning vilar på samma sätt (TOWN.INN).
    *   fallenPct           en hjälte som föll i Casual kommer tillbaka med så mycket HP
+   *   reservePct          reserven läker så mycket per vunnen strid: den som vilar upp
+   *                       till full HP, den som tränar högst till restCap
    *   Prologens strider börjar alltid med full HP.
    */
-  const RECOVERY = f({ restPct: 25, restCap: 75, fallenPct: 25 });
+  const RECOVERY = f({ restPct: 25, restCap: 75, fallenPct: 25, reservePct: 25 });
   const CAMP_SKILLS = f(['iron_skin', 'life_force', 'resistance', 'fleet_foot', 'fate_focus', 'cardsharp']);
   const MAX_ERRANDS = 3;
   /** Viktade urval för fynd: [id, vikt]. */

@@ -15,6 +15,11 @@ Object.assign(window.FOE.locales.en, {
     "necklace": "Necklace", "consumable": "Consumable", "material": "Material"
   },
   "classes": {
+    "lich": "Lich",
+    "wisp": "Wisp",
+    "golem": "Golem",
+    "brute": "Brute",
+    "beast": "Beast",
     "cavalier": "Cavalier", "armor_knight": "Armor Knight", "fighter": "Fighter", "myrmidon": "Myrmidon",
     "soldier": "Soldier", "archer": "Archer", "ranger": "Ranger", "thief": "Thief",
     "mage": "Mage", "fire_mage": "Fire Mage", "thunder_mage": "Thunder Mage", "shaman": "Dark Mage",
@@ -27,6 +32,45 @@ Object.assign(window.FOE.locales.en, {
     "dragon": "Dragon"
   },
   "items": {
+    "hydra_venom": {
+      "name": "Hydra Venom"
+    },
+    "obsidian": {
+      "name": "Obsidian"
+    },
+    "dragonscale_mail": {
+      "name": "Dragonscale Mail",
+      "desc": "Mail made from Ignis's scales. Guards against both weapons and magic."
+    },
+    "obsidian_tome": {
+      "name": "Obsidian Tome",
+      "desc": "A heavy book of black glass. Powerful dark magic."
+    },
+    "venom_edge": {
+      "name": "Venom Edge",
+      "desc": "A sword with the hydra's venom on its edge. Poisons on hit."
+    },
+    "obsidian_hex": {
+      "name": "Obsidian Hex"
+    },
+    "grave_tome": {
+      "name": "Grave Tome"
+    },
+    "wisp_light": {
+      "name": "Wisp Light"
+    },
+    "venom_fangs": {
+      "name": "Venom Fangs"
+    },
+    "stone_fists": {
+      "name": "Stone Fists"
+    },
+    "troll_club": {
+      "name": "Troll Club"
+    },
+    "claws": {
+      "name": "Claws"
+    },
     "rusty_sword": { "name": "Rusty Sword" },
     "iron_sword": { "name": "Iron Sword" },
     "steel_sword": { "name": "Steel Sword" },
@@ -150,6 +194,26 @@ Object.assign(window.FOE.locales.en, {
     "emerald": { "name": "Emerald", "desc": "Sells for full price. Used in earth jewelry." }
   },
   "skills": {
+    "dragon_heart": {
+      "name": "Dragon Heart",
+      "desc": "+5 HP. Burning ground does no harm; it heals 2 HP instead."
+    },
+    "hex_lore": {
+      "name": "Hex Lore",
+      "desc": "With magic: +2 damage and +10 Hit."
+    },
+    "rune_skin": {
+      "name": "Rune Skin",
+      "desc": "+1 DEF and +2 RES."
+    },
+    "venom_strike": {
+      "name": "Venom Strike",
+      "desc": "Hits poison: 2 damage per turn for 2 turns."
+    },
+    "troll_blood": {
+      "name": "Troll Blood",
+      "desc": "Heals 10% of max HP at the start of each own turn."
+    },
     "last_defense": { "name": "Last Defense", "desc": "+3 DEF when HP is below 30%." },
     "falcon_eye": { "name": "Falcon Eye", "desc": "+10% Hit." },
     "gentle_breeze": { "name": "Gentle Breeze", "desc": "Heals allies within 1 tile for 3 HP at the start of each turn." },
@@ -247,6 +311,22 @@ Object.assign(window.FOE.locales.en, {
     "wet": "Wet", "burning": "Burning (smoke screen)", "lit": "Hallowed ground", "shadow": "Shadow", "stone": "Stone barrier"
   },
   "enemies": {
+    "deserter_knight": "Deserter Knight",
+    "sand_raider": "Sand Raider",
+    "wyvern_raider": "Wyvern Raider",
+    "ash_imp": "Ash Imp",
+    "dark_mage": "Dark Mage",
+    "cultist": "Cultist",
+    "skeleton_archer": "Skeleton Archer",
+    "skeleton_warrior": "Skeleton Warrior",
+    "stone_golem": "Stone Golem",
+    "frost_wolf": "Frost Wolf",
+    "corrupted_treant": "Corrupted Treant",
+    "will_o_wisp": "Will-o'-Wisp",
+    "fen_lurker": "Fen Lurker",
+    "dire_wolf": "Dire Wolf",
+    "troll": "Troll",
+    "cave_goblin": "Cave Goblin",
     "bandit": "Bandit", "sellsword": "Sellsword", "poacher": "Poacher", "cutpurse": "Cutpurse", "hedge_mage": "Hedge Mage", "bandit_rider": "Bandit Rider"
   }
 });

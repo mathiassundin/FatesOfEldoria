@@ -71,6 +71,12 @@
 
     /* ----- Monster (bara fiender, ingen befordran leder hit) ----- */
     dragon:        { tier: 2, weapons: ['anima'], moveType: 'infantry', mov: 4, monster: true, promo: S(0, 0, 0, 0, 0, 0, 0, 0) },
+    // dungeonernas monster (steg 8): djur och odöda slåss med klor, gift och sten (monstervapen i data/items.js)
+    beast:         { tier: 2, weapons: ['axe'], moveType: 'infantry', mov: 6, monster: true, promo: S(0, 0, 0, 0, 0, 0, 0, 0) },
+    brute:         { tier: 2, weapons: ['axe'], moveType: 'infantry', mov: 5, monster: true, promo: S(0, 0, 0, 0, 0, 0, 0, 0) },
+    golem:         { tier: 2, weapons: ['axe'], moveType: 'armored', mov: 4, monster: true, promo: S(0, 0, 0, 0, 0, 0, 0, 0) },
+    wisp:          { tier: 2, weapons: ['anima'], moveType: 'flying', mov: 6, monster: true, promo: S(0, 0, 0, 0, 0, 0, 0, 0) },
+    lich:          { tier: 2, weapons: ['dark'], moveType: 'infantry', mov: 5, monster: true, promo: S(0, 0, 0, 0, 0, 0, 0, 0) },
   };
 
   // Kontroll vid uppstart: varje befordran pekar på en befintlig Tier 2-klass.

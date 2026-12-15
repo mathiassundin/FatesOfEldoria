@@ -1,0 +1,132 @@
+/* =========================================================================
+   Fates of Eldoria – dungeon.css
+   Grottor och raid (steg 8, designbeslut 3.11): våningens rum som en karta
+   över platsens bild. Skärmen återanvänder världskartans layout (world.css:
+   .world, .world__bar, .world-panel, .world-party) och lägger till rummen,
+   gångarna, modifierarens etikett och bytet hittills.
+   ========================================================================= */
+
+body[data-screen="dungeon"] .topbar {
+  background-color: var(--wood-800);
+  background-image: repeating-linear-gradient(0deg, rgb(0 0 0 / 0.10) 0 2px, transparent 2px 9px), linear-gradient(180deg, var(--wood-700), var(--wood-900));
+  border-bottom: 3px solid var(--outline);
+  box-shadow: inset 0 -2px 0 var(--gold-deep), 0 4px 10px rgb(0 0 0 / 0.4);
+}
+:root[data-contrast="high"] body[data-screen="dungeon"] .topbar { background: #000; border-bottom-color: #fff; box-shadow: none; }
+
+.dungeon__map { background: #0c0a10; }
+
+/* Modifieraren (Rik, Elit, Mörk, Lugn) */
+.dungeon__mod {
+  margin: 0;
+  padding: 1px 8px;
+  border: 2px solid var(--gold-deep);
+  border-radius: 999px;
+  background: rgb(18 12 8 / 0.75);
+  color: var(--gold-bright);
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.dungeon__mod[hidden] { display: none; }
+.dungeon__mod[data-mod="elite"], .dungeon__mod[data-mod="dark"] { border-color: #8e2a22; color: #ffb0a0; }
+.dungeon__mod[data-mod="calm"] { border-color: var(--teal); color: #bff3e6; }
+
+/* ---------- Rummen ---------- */
+.dungeon .scene-node--room { width: clamp(40px, 8.5%, 92px); height: auto; aspect-ratio: 1; }
+.dungeon .scene-node--room .scene-node__mark {
+  inset: 0;
+  border: 2px solid var(--gold-deep);
+  border-radius: 10px;
+  background: radial-gradient(circle at 50% 40%, rgb(70 56 44 / 0.92), rgb(22 16 12 / 0.94));
+  box-shadow: 0 0 0 2px var(--outline), 0 4px 10px rgb(0 0 0 / 0.65);
+  transform: none;
+}
+.dungeon .dungeon-room__icon {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 50%;
+  width: 82%;
+  height: 82%;
+  object-fit: contain;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 2px 1px rgb(0 0 0 / 0.55));
+}
+.dungeon .dungeon-room__icon[hidden] { display: none; }
+.dungeon .dungeon-room__unknown {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: none;
+  place-items: center;
+  font: 700 clamp(1rem, 2.2vw, 1.7rem)/1 var(--font-display);
+  color: rgb(242 222 176 / 0.75);
+  pointer-events: none;
+}
+.dungeon .scene-node[data-type="unknown"] .dungeon-room__icon { display: none; }
+.dungeon .scene-node[data-type="unknown"] .dungeon-room__unknown { display: grid; }
+.dungeon .scene-node[data-type="boss"] .scene-node__mark { border-color: #b04a3a; background: radial-gradient(circle at 50% 40%, rgb(110 36 30 / 0.92), rgb(30 10 10 / 0.95)); }
+.dungeon .scene-node[data-type="stairs"] .scene-node__mark { border-color: var(--teal); }
+
+/* Tillstånd: här, grannar (pulserar), klarade (dämpade), okända (mörka) */
+.dungeon .scene-node[data-state="hidden"] { opacity: 0.55; }
+.dungeon .scene-node[data-state="hidden"] .scene-node__mark { border-style: dashed; background: rgb(14 10 8 / 0.9); }
+.dungeon .scene-node[data-done="true"]:not([data-state="here"]) .dungeon-room__icon { opacity: 0.55; filter: grayscale(0.7) drop-shadow(0 2px 1px rgb(0 0 0 / 0.55)); }
+.dungeon .scene-node[data-state="near"] .scene-node__mark {
+  border-color: var(--gold-bright);
+  box-shadow: 0 0 0 2px var(--outline), 0 0 12px rgb(255 214 120 / 0.6);
+  animation: world-pulse 1.8s ease-in-out infinite;
+}
+.dungeon .scene-node[data-state="here"] .scene-node__mark { border: 3px solid var(--gold-bright); box-shadow: 0 0 0 2px var(--outline), 0 0 18px rgb(255 214 120 / 0.85); animation: none; }
+.dungeon .scene-node.is-selected .scene-node__mark { border: 3px solid #6fe3ff; box-shadow: 0 0 0 2px var(--outline), 0 0 14px rgb(111 227 255 / 0.85); animation: none; }
+.dungeon .scene-node:hover .scene-node__mark,
+.dungeon .scene-node:focus-visible .scene-node__mark { border: 3px solid var(--gold-bright); box-shadow: 0 0 0 2px var(--outline), 0 0 0 5px var(--focus), 0 0 16px rgb(255 214 120 / 0.8); }
+.dungeon[data-busy="true"] .scene-node { cursor: progress; }
+
+/* Etiketter: vald, här och fokus (de andra rummen har bara ikonen) */
+.dungeon .scene-node__label { display: none; z-index: 3; font-size: clamp(0.7rem, 1.1vw, 0.85rem); }
+.dungeon .scene-node.is-selected .scene-node__label,
+.dungeon .scene-node[data-state="here"] .scene-node__label,
+.dungeon .scene-node:hover .scene-node__label,
+.dungeon .scene-node:focus-visible .scene-node__label { display: block; }
+.dungeon .scene-node.is-selected .scene-node__label,
+.dungeon .scene-node:focus-visible .scene-node__label { z-index: 4; border-color: #6fe3ff; }
+
+/* Gångarna: kända gångar syns svagt, gångar från rummet man står i lyser */
+.scene-route--dungeon { stroke: #c8b08a; stroke-width: 4; stroke-dasharray: 2 8; opacity: 0.18; transition: opacity 0.2s; }
+.scene-route--dungeon.is-known { opacity: 0.5; }
+.scene-route--dungeon.is-near { opacity: 1; stroke: var(--gold-bright); stroke-dasharray: 4 6; }
+.dungeon .world-token { z-index: 2; }
+
+/* Bytet hittills */
+.dungeon-loot { flex: none; display: grid; gap: 2px; }
+.dungeon-loot__text { margin: 0; font-size: 0.88rem; color: var(--gold-bright); font-weight: 700; }
+
+:root[data-contrast="high"] .dungeon .scene-node--room .scene-node__mark { background: #000; border-color: #fff; }
+:root[data-contrast="high"] .scene-route--dungeon.is-near { stroke: #ffe14d; }
+:root[data-contrast="high"] .dungeon__mod { background: #000; border-color: #fff; color: #fff; }
+
+/* ---------- Mindre fönster ---------- */
+@media (max-width: 639px), (orientation: portrait) and (max-width: 899px) {
+  .dungeon .scene-node--room { width: clamp(30px, 11%, 64px); }
+  .dungeon__mod { font-size: 0.72rem; }
+  .dungeon-loot { display: none; }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  .dungeon .scene-node--room { width: clamp(30px, 8%, 60px); }
+  /* skiljetecknet döljs i world.css: våningen på en egen rad */
+  .dungeon #dungeon-floor { display: block; font-size: 0.85rem; }
+  .dungeon-loot { display: none; }
+  .dungeon__mod { display: none; }
+}
+@media (max-height: 700px) and (min-width: 640px) {
+  .dungeon-loot__text { font-size: 0.8rem; }
+}
+/* Låga fönster: bytet går före truppraden (truppen nås via knappen) */
+@media (max-height: 640px) and (orientation: landscape) {
+  .dungeon .world-party { display: none; }
+}

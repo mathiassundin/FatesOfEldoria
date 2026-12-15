@@ -227,8 +227,9 @@
   /** Bilden överst i kortet, hel i 16:9 (ingen beskärning). Saknas bilden döljs rutan. */
   function renderPicture(id, n) {
     const pic = $('#wp-pic');
-    const sceneId = placeScene(id, n);
-    const img = sceneId && FOE.assets ? FOE.assets.scene(sceneId) : null;
+    let img = null;
+    // en lista är en reservkedja (data/world.js): den första bilden som finns
+    if (FOE.assets) for (const sceneId of [].concat(placeScene(id, n) || [])) if ((img = FOE.assets.scene(sceneId))) break;
     pic.hidden = !img;
     if (img && pic.src !== img.src) pic.src = img.src;
   }
@@ -254,6 +255,12 @@
       line(t(steps === 1 ? 'world.oneStage' : 'world.stagesAway', { n: steps }));
     }
     if (n.levels) line(t('world.levels', { min: n.levels[0], max: n.levels[1] }));
+    const dg = D.DUNGEONS?.[id];
+    if (dg) {
+      line(dg.raid ? t('world.raidBoss', { boss: D.ENEMIES[dg.boss.tpl].name }) : t('world.dungeonFloors', { n: dg.floors, boss: D.ENEMIES[dg.boss.tpl].name }));
+      const clears = FOE.dungeon.record(g, id).clears;
+      if (clears) line(t('world.dungeonCleared', { n: clears }), 'is-here');
+    }
     const rec = W.regionLevel(n.region);
     if (!n.levels && W.partyLevel(g) < rec) line(t('world.dangerous', { level: rec }), 'is-warn');
     if (g.timeOfDay === 'night' && !here) line(t('world.nightRisk', { n: W.NIGHT_PENALTY }), 'is-warn');
@@ -364,6 +371,13 @@
     const n = NODES[id];
     if (n.home) {
       ctx.openTown();
+      return;
+    }
+    // dungeonerna och raiden (steg 8): rumskartan (js/dungeonScreen.js)
+    if (D.DUNGEONS?.[id] && !game().battle) {
+      if (!game().dungeon) FOE.dungeon.enter(game(), id);
+      ctx.persist();
+      ctx.openDungeon();
       return;
     }
     audio.play('confirm');
@@ -722,6 +736,11 @@
       ctx.persist();
       if (reason === 'retreat') say(() => t(r.lost ? 'world.gm.retreatLost' : 'world.gm.retreat', { gold: r.lost, place: placeName(r.to) }), { speak: false });
       else say(() => t('world.gm.interrupted', { place: placeName(g.location) }), { speak: false });
+    } else if (reason === 'dungeonFled') {
+      const r = FOE.dungeon.lastFled;
+      say(() => t('world.gm.dungeonFled', { gold: r?.lost || 0, place: placeName(r?.id || g.location), town: placeName(g.location) }), { speak: false });
+    } else if (reason === 'dungeonLeft') {
+      say(() => t('world.gm.dungeonLeft', { place: placeName(g.location) }), { speak: false });
     } else if (reason === 'ambushWon') {
       say(() => t('world.gm.ambushWon', { place: placeName(g.location) }), { speak: false });
     } else if (reason === 'town') {

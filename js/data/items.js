@@ -58,6 +58,8 @@
     killing_edge:  W('sword', 'C', 8, 80, 30, 20, 1300, { icon: 'longsword', tint: 'steel' }),
     flame_sword:   W('sword', 'C', 9, 85, 5, 30, 1100, { element: 'fire', craftOnly: true }),
     silver_sword:  W('sword', 'A', 12, 80, 0, 20, 1500, { icon: 'longsword' }),
+    // Giftklinga (smids av hydrans gift, steg 8): förgiftar den som träffas (3 skada per tur i 3 turer)
+    venom_edge:    W('sword', 'C', 8, 80, 15, 30, 1200, { craftOnly: true, icon: 'longsword', tint: 'bitter', poison: { damage: 3, turns: 3 } }),
 
     /* ----- Lansar ----- */
     iron_lance:    W('lance', 'E', 6, 80, 0, 45, 360),
@@ -94,6 +96,14 @@
     starfall:      W('anima', 'B', 7, 65, 0, 8, 2400, { element: 'fire', range: [1, 5], farCast: true }),
     /* Monstervapen: bara fiender bär dem (säljs, smids och tappas aldrig) */
     dragon_breath: W('anima', 'A', 14, 85, 5, 99, 0, { element: 'fire', monsterOnly: true }),
+    // dungeonernas monster (steg 8): klor, klubbor, stenhänder, irrbloss och bossarnas förbannelser
+    claws:         W('axe', 'D', 7, 80, 5, 99, 0, { monsterOnly: true }),
+    troll_club:    W('axe', 'C', 11, 70, 0, 99, 0, { monsterOnly: true, icon: 'double_axe' }),
+    stone_fists:   W('axe', 'C', 10, 70, 0, 99, 0, { monsterOnly: true }),
+    venom_fangs:   W('axe', 'B', 11, 80, 5, 99, 0, { element: 'water', monsterOnly: true, poison: { damage: 3, turns: 3 } }),
+    wisp_light:    W('anima', 'D', 6, 90, 5, 99, 0, { element: 'wind', monsterOnly: true }),
+    grave_tome:    W('dark', 'A', 13, 80, 5, 99, 0, { element: 'dark', monsterOnly: true }),
+    obsidian_hex:  W('dark', 'A', 12, 80, 5, 99, 0, { element: 'fire', monsterOnly: true, range: [1, 3] }),
 
     /* ----- Ljus ----- */
     glimmer:       W('light', 'E', 4, 95, 5, 40, 500, { element: 'light' }),
@@ -106,6 +116,7 @@
     umbra:         W('dark', 'C', 11, 70, 0, 30, 1100, { element: 'dark' }),
     abyss:         W('dark', 'A', 15, 70, 5, 20, 2000, { element: 'dark' }),
     shadow_reach:  W('dark', 'B', 8, 60, 0, 8, 2400, { element: 'dark', range: [1, 5], farCast: true }),
+    obsidian_tome: W('dark', 'B', 13, 75, 5, 25, 1600, { element: 'dark', craftOnly: true }),
 
     /* ----- Trollstavar (helande & stöd) ----- */
     heal_staff:    ST('E', 30, 600, { heal: 10 }),
@@ -128,6 +139,7 @@
     chainmail:     GEAR('armor', 450, { def: 2 }, { icon: 'heavy_armor', tint: 'iron' }),
     worn_plate:    GEAR('armor', 300, { def: 3, spd: -1 }, { heavy: true, icon: 'heavy_armor', tint: 'rust' }),
     plate_armor:   GEAR('armor', 1000, { def: 4, spd: -1 }, { heavy: true, icon: 'heavy_armor', tint: 'steel' }),
+    dragonscale_mail: GEAR('armor', 2400, { def: 4, res: 3 }, { icon: 'heavy_armor', tint: 'fire', craftOnly: true }),
     mage_robe:     GEAR('armor', 300, { res: 2 }, { icon: 'robe', tint: 'violet' }),
     silk_mantle:   GEAR('armor', 800, { res: 2, spd: 1 }, { icon: 'robe', tint: 'water' }),
 
@@ -187,6 +199,9 @@
     fire_stone:    MAT(200, { icon: 'stone', tint: 'fire' }),
     mithril:       MAT(400),
     dragon_scale:  MAT(800),
+    // bossarnas material (steg 8): obsidian (Obsidian Spire) och hydragift (Mirewood Deep)
+    obsidian:      MAT(300, { icon: 'stone', tint: 'dark' }),
+    hydra_venom:   MAT(200, { icon: 'antidote', tint: 'bitter' }),
     herbs:         MAT(15),
     rune_stone:    MAT(250, { icon: 'stone' }),
     crystal_fire:  MAT(150),
@@ -269,6 +284,10 @@
     grove_ring:   { gold: 200, materials: { emerald: 1, iron_ingot: 1 } },
     diamond_pendant: { gold: 400, materials: { diamond: 1, mithril: 1 } },
     iron_ingot:   { gold: 20, materials: { iron_ore: 2 } },
+    // av dungeon-bossarnas material (steg 8, designbeslut 3.11)
+    venom_edge:   { gold: 300, materials: { iron_ingot: 1, hydra_venom: 2 } },
+    obsidian_tome: { gold: 400, materials: { obsidian: 2, crystal_dark: 1 } },
+    dragonscale_mail: { gold: 800, materials: { dragon_scale: 2, mithril: 1 } },
   };
 
   /**

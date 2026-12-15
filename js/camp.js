@@ -60,8 +60,10 @@
   }
 
   /** Nästa lägerskill som träningen låser upp (null när alla är klara). */
-  function nextCampSkill(unit) {
-    return CAMP.CAMP_SKILLS.find((id) => !G.skillStatus(unit, id).unlocked) || null;
+  /** Nästa skill som träningen lär ut: lägerskillsen, sedan de fällda bossarnas (steg 8). */
+  function nextCampSkill(unit, game = null) {
+    const pool = [...CAMP.CAMP_SKILLS, ...(FOE.dungeon && game ? FOE.dungeon.bossSkills(game) : [])];
+    return pool.find((id) => !G.skillStatus(unit, id).unlocked) || null;
   }
 
   /* ---------- Ärenden ---------- */
@@ -292,7 +294,7 @@
    * Returnerar nyheterna för segerskärmen.
    */
   function afterBattle(game, b, summary, rng = Math.random) {
-    const out = { ranks: [], xp: [], skills: [], returns: [] };
+    const out = { ranks: [], xp: [], skills: [], returns: [], healed: [] };
     const c = game.camp;
     // städa bort hjältar som inte längre finns (Classic)
     for (const id of Object.keys(c.training)) if (!game.roster[id]) delete c.training[id];
@@ -319,7 +321,7 @@
       const share = Math.round(avg * CAMP.TRAINING.xpShare * G.xpToNext(u.level));
       const res = share > 0 ? G.gainXp(u, share, rng) : { gained: 0, levels: [] };
       const entry = { id: r.id, gained: res.gained, levels: res.levels.map((l) => l.level), skill: null };
-      const next = nextCampSkill(u);
+      const next = nextCampSkill(u, game);
       if (next) {
         c.meter[r.id] = (c.meter[r.id] || 0) + CAMP.TRAINING.step;
         if (c.meter[r.id] >= 100) {
@@ -333,7 +335,11 @@
       out.xp.push(entry);
     }
 
-    // 3. Vila: +1 support per par i reserven
+    // 3. Läkning i reserven: den som vilar läker upp till full HP, den som tränar högst till 75 %
+    const R = D.CAMP.RECOVERY;
+    out.healed = benched.map((r) => G.healUnit(game.roster[r.id], R.reservePct, r.activity === 'rest' ? 100 : R.restCap)).filter(Boolean);
+
+    // Vila: +1 support per par i reserven
     const resting = benched.filter((x) => x.activity === 'rest').map((x) => x.id);
     for (let i = 0; i < resting.length; i++) {
       for (let j = i + 1; j < resting.length; j++) {

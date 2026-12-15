@@ -26,7 +26,7 @@
     const app = FOE.app;
     app.persist();
     const screen = app.state.screen;
-    const views = { party: FOE.partyScreen, world: FOE.worldScreen, town: FOE.townScreen, camp: FOE.campScreen };
+    const views = { party: FOE.partyScreen, world: FOE.worldScreen, town: FOE.townScreen, camp: FOE.campScreen, dungeon: FOE.dungeonScreen };
     if (screen === 'party') FOE.partyScreen.open();
     else views[screen]?.render?.();
     if (screen === 'battle') console.info('Striden använder kopior av hjältarna: ändringen syns i nästa strid.');
@@ -272,6 +272,67 @@
     return say(`${id} mot ${TG.GAMES[id].opponent}: ${FOE.tavernGames.roundsLeft(g, id)} rundor kvar i dag.`);
   }
 
+  /* ---------- Dungeons (steg 8) ---------- */
+  /** Gå in i en dungeon direkt: dev.dungeon('frostfall'). floor = börja på en senare våning. */
+  function dungeon(place = 'irondeep_caves', { floor = 0 } = {}) {
+    const g = game();
+    const id = placeId(place);
+    if (!D.DUNGEONS[id]) unknown('dungeonen', id, Object.keys(D.DUNGEONS));
+    g.battle = null;
+    g.world.travel = null;
+    g.dungeon = null;
+    g.location = id;
+    if (!g.world.visited.includes(id)) g.world.visited.push(id);
+    FOE.dungeon.enter(g, id);
+    for (let i = 0; i < floor; i++) if (!down(g)) break;
+    FOE.app.persist();
+    FOE.app.openDungeon('enter');
+    return say(`${D.WORLD.NODES[id].name}: våning ${g.dungeon.floor + 1} av ${g.dungeon.floors}.`);
+  }
+  /** Ned en våning (truppen ställs vid trappan först). */
+  function down(g) {
+    const st = g.dungeon;
+    const stairs = st.rooms.find((r) => r.type === 'stairs');
+    if (!stairs || st.floor >= st.floors - 1) return false;
+    st.at = stairs.id;
+    stairs.done = true;
+    return !!FOE.dungeon.descend(g);
+  }
+  /** Gå direkt till bossen på den här våningen (stå i rummet bredvid): dev.boss(). */
+  function boss() {
+    const g = game();
+    const st = g.dungeon;
+    if (!st) throw new Error('Truppen är inte i en dungeon. Kör dev.dungeon() först.');
+    while (down(g));
+    const room = st.rooms.find((r) => r.type === 'boss');
+    if (!room) throw new Error('Ingen boss på den här våningen.');
+    const next = st.rooms.find((r) => r.links.includes(room.id));
+    for (const r of st.rooms) r.seen = true;
+    next.done = true;
+    st.at = next.id;
+    FOE.app.persist();
+    FOE.app.openDungeon('resume');
+    return say(`Truppen står bredvid bossens sal (${D.ENEMIES[D.DUNGEONS[st.id].boss.tpl].name}).`);
+  }
+  /** Storyn klar (dungeonerna skalar efter truppen): dev.endgame() / dev.endgame(false). */
+  function endgame(on = true) {
+    game().flags.storyDone = !!on;
+    commit();
+    return say(on ? 'Storyn räknas som klar: dungeonerna skalar efter truppens nivå.' : 'Storyn räknas som pågående.');
+  }
+  /** Paragon-nivåer: dev.paragon(3, who). Hjälten måste vara nivå 40 i en Tier 2-klass. */
+  function paragon(n = 1, who = 'party') {
+    const out = [];
+    for (const u of heroes(who)) {
+      if (!G.paragonOpen(u)) { out.push(`${u.id}: inte nivå 40 Tier 2`); continue; }
+      const r = G.gainXp(u, D.PARAGON.xp * n - (u.paragonXp || 0), Math.random, { bonus: false });
+      u.hp = G.getStats(u).hp;
+      out.push(`${u.id} P${u.paragon} (+${r.paragon.length})`);
+    }
+    commit();
+    return say(out.join(', '));
+  }
+
   /* ---------- Övrigt ---------- */
   function save() { FOE.app.persist(); return say('Sparat.'); }
 
@@ -294,6 +355,10 @@
     ["dev.mats(20) / dev.items('sword')", 'Alla material / lista föremål'],
     ["dev.time('night') / dev.pass(4) / dev.weather('rain')", 'Tid och väder'],
     ["dev.tavernGame('liars')", "Krogspel här och nu: 'hilo', 'liars', 'fey', 'cups'. { reset: true } = nya rundor för dygnet"],
+    ["dev.dungeon('frostfall', { floor: 2 })", 'Gå in i en dungeon direkt, ev. på en senare våning'],
+    ['dev.boss()', 'Ned till sista våningen, bredvid bossens sal'],
+    ['dev.endgame() / dev.endgame(false)', 'Storyn klar: dungeonerna skalar efter truppens nivå'],
+    ['dev.paragon(1, who)', 'Paragon-nivåer för hjältar på nivå 40 (Tier 2). Första ger Slot C'],
     ['dev.game()', 'Spelstatus (objektet som sparas)'],
   ];
   function help() {
@@ -308,7 +373,7 @@
   const api = {
     help, win, lose, battle, skipPrologue, goto, town, camp, places,
     level, xp, heal, recruit, skill, support, list, roster,
-    gold, item, mats, items, time, pass, weather, save, tavernGame,
+    gold, item, mats, items, time, pass, weather, save, tavernGame, dungeon, boss, endgame, paragon,
     game: () => FOE.app?.state.game || null,
   };
   for (const k of Object.keys(api)) if (k !== 'game') api[k] = safe(api[k]);

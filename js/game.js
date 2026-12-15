@@ -146,8 +146,27 @@
    */
   function activeSkills(unit) {
     const signature = ROSTER_BY_ID[unit.id]?.signature ?? unit.signature ?? null;
-    return [signature, unit.skills?.slotA, unit.skills?.slotB].filter(Boolean);
+    return [signature, unit.skills?.slotA, unit.skills?.slotB, hasSlotC(unit) ? unit.skills?.slotC : null].filter(Boolean);
   }
+
+  /* ---------- Paragon (steg 8, designbeslut 3.11) ----------
+   * På nivå 40 (Tier 2) fyller XP:n en Paragon-mätare i stället (unit.paragonXp). Varje full
+   * mätare höjer unit.paragon med 1 och ger +1 i nästa stat i PARAGON.ORDER (HP +2). Nivån
+   * nollställs aldrig. Första gången öppnas en tredje skill-plats (Slot C). */
+  const paragonOpen = (unit) => CLASSES[unit.classId]?.tier === 2 && unit.level >= LEVELS.MAX_LEVEL;
+  const hasSlotC = (unit) => (unit.paragon || 0) >= 1;
+  /** Statbonusen från Paragon-nivåerna. */
+  function paragonBonus(unit) {
+    const P = D.PARAGON;
+    const out = {};
+    for (let i = 0; i < (unit.paragon || 0); i++) {
+      const k = P.ORDER[i % P.ORDER.length];
+      out[k] = (out[k] || 0) + (k === 'hp' ? P.hpPerStep : 1);
+    }
+    return out;
+  }
+  /** Kan enheten få XP (nivåer, eller Paragon på nivå 40)? */
+  const canGainXp = (unit) => !isLevelCapped(unit) || (paragonOpen(unit) && (unit.paragon || 0) < D.PARAGON.max);
 
   /**
    * Stats inklusive utrustning och statiska skill-bonusar. unit.tempBonus är
@@ -165,6 +184,7 @@
       if (item) add(ITEMS[item.id].bonus);
     }
     for (const id of activeSkills(unit)) add(SKILLS[id].stats);
+    if (unit.paragon) add(paragonBonus(unit));
     add(unit.tempBonus?.stats);
     for (const k of Object.keys(out)) out[k] = Math.max(0, out[k]);
     out.hp = Math.max(1, out.hp);
@@ -272,6 +292,7 @@
   function gainXp(unit, amount, rng = Math.random, { bonus = true, scale = false } = {}) {
     if (scale) amount *= xpScale(unit.level);
     const result = { gained: 0, levels: [], capped: false };
+    if (paragonOpen(unit)) return gainParagon(unit, amount, bonus, result);
     if (isLevelCapped(unit)) {
       unit.xp = 0;
       result.capped = true;
@@ -292,6 +313,29 @@
       unit.xp = 0;
       result.capped = true;
     }
+    return result;
+  }
+
+  /** XP på nivå 40 fyller Paragon-mätaren. result.paragon = nya Paragon-nivåer [{ level, stat }]. */
+  function gainParagon(unit, amount, bonus, result) {
+    const P = D.PARAGON;
+    result.capped = true;
+    result.paragon = [];
+    unit.xp = 0;
+    if ((unit.paragon || 0) >= P.max) { unit.paragonXp = 0; return result; }
+    const gained = bonus ? withXpBonus(unit, amount) : Math.max(0, Math.floor(amount));
+    result.gained = gained;
+    const maxBefore = getStats(unit).hp;
+    unit.paragonXp = (unit.paragonXp || 0) + gained;
+    while (unit.paragonXp >= P.xp && (unit.paragon || 0) < P.max) {
+      unit.paragonXp -= P.xp;
+      unit.paragon = (unit.paragon || 0) + 1;
+      const stat = P.ORDER[(unit.paragon - 1) % P.ORDER.length];
+      result.paragon.push({ level: unit.paragon, stat, slotC: unit.paragon === 1 });
+      if (unit.paragon === 1 && unit.skills && !('slotC' in unit.skills)) unit.skills.slotC = null;
+    }
+    if (unit.paragon >= P.max) unit.paragonXp = 0;
+    if (result.paragon.length && unit.hp > 0) unit.hp = Math.min(getStats(unit).hp, unit.hp + Math.max(0, getStats(unit).hp - maxBefore));
     return result;
   }
 
@@ -417,16 +461,17 @@
    * (den som redan har mer behåller det). Returnerar [{ id, from, to }] för dem som läkte.
    */
   function restHeal(state, { pct = D.CAMP.RECOVERY.restPct, cap = D.CAMP.RECOVERY.restCap } = {}) {
-    const out = [];
-    for (const u of livingHeroes(state)) {
-      const max = getStats(u).hp;
-      const top = Math.ceil((max * cap) / 100);
-      if (u.hp >= top) continue;
-      const from = u.hp;
-      u.hp = Math.min(top, u.hp + Math.ceil((max * pct) / 100));
-      out.push({ id: u.id, from, to: u.hp });
-    }
-    return out;
+    return livingHeroes(state).map((u) => healUnit(u, pct, cap)).filter(Boolean);
+  }
+
+  /** Läk en hjälte pct % av max-HP, högst till cap %. Returnerar { id, from, to } eller null. */
+  function healUnit(u, pct, cap = 100) {
+    const max = getStats(u).hp;
+    const top = Math.ceil((max * cap) / 100);
+    if (u.hp >= top || u.hp <= 0) return null;
+    const from = u.hp;
+    u.hp = Math.min(top, u.hp + Math.ceil((max * pct) / 100));
+    return { id: u.id, from, to: u.hp };
   }
 
   /** Full HP för alla levande hjältar. Returnerar [{ id, from, to }] för dem som läkte. */
@@ -466,11 +511,15 @@
       .map(([id, sk]) => ({ id, category: sk.category, ...skillStatus(unit, id) }));
   }
 
+  /** Skill-platserna: A och B, plus C efter första Paragon-nivån. */
+  const skillSlots = (unit) => (hasSlotC(unit) ? ['slotA', 'slotB', 'slotC'] : ['slotA', 'slotB']);
+
   function equipSkill(unit, slot, skillId) {
-    if (slot !== 'slotA' && slot !== 'slotB') return { ok: false, reason: 'badSlot' };
+    if (!skillSlots(unit).includes(slot)) return { ok: false, reason: 'badSlot' };
     if (!skillStatus(unit, skillId).unlocked) return { ok: false, reason: 'locked' };
-    const other = slot === 'slotA' ? 'slotB' : 'slotA';
-    if (unit.skills[other] === skillId) unit.skills[other] = unit.skills[slot];
+    // finns skillen redan på en annan plats byter de två plats
+    const other = skillSlots(unit).find((s) => s !== slot && unit.skills[s] === skillId);
+    if (other) unit.skills[other] = unit.skills[slot] ?? null;
     unit.skills[slot] = skillId;
     clampHp(unit);
     return { ok: true };
@@ -649,10 +698,14 @@
       if (!Array.isArray(u.consumables) || u.consumables.length !== CONSUMABLE_SLOTS) err(`${where}: bad consumables`);
       else u.consumables.forEach((item, i) => { if (item != null) checkItem(item, `${where}.consumables[${i}]`, ['consumable']); });
       if (!isObj(u.skills)) err(`${where}: skills missing`);
-      else for (const slot of ['slotA', 'slotB']) {
+      else for (const slot of ['slotA', 'slotB', 'slotC']) {
         const s = u.skills[slot];
         if (s != null && (!SKILLS[s] || SKILLS[s].signature)) err(`${where}: bad skill ${s}`);
       }
+      // Paragon (steg 8): bara på nivå 40, och Slot C bara efter första Paragon-nivån
+      if (!isInt(u.paragon ?? 0, 0, D.PARAGON.max) || (u.paragon && u.level < LEVELS.MAX_LEVEL)) err(`${where}: bad paragon`);
+      if (!isInt(u.paragonXp ?? 0, 0, D.PARAGON.xp - 1)) err(`${where}: bad paragonXp`);
+      if (u.skills?.slotC != null && !(u.paragon >= 1)) err(`${where}: slotC locked`);
       if (!Array.isArray(u.unlockedSkills) || u.unlockedSkills.some((s) => !SKILLS[s])) err(`${where}: bad unlockedSkills`);
       if (typeof u.alive !== 'boolean') err(`${where}: bad alive flag`);
     }
@@ -666,6 +719,15 @@
     if (g.supports && (!isObj(g.supports) || Object.values(g.supports).some((v) => !isInt(v, 0, 999)))) err('invalid supports');
     if (g.flags != null && !isObj(g.flags)) err('invalid flags');
     if (!isInt(g.flags?.prologueStep ?? 0, 0, D.PROLOGUE.length)) err('invalid prologueStep');
+    // Dungeonerna (steg 8): avklarade dungeons, bossarnas skills och ett pågående besök
+    const fl = g.flags || {};
+    if (fl.dungeons != null && (!isObj(fl.dungeons) || Object.entries(fl.dungeons).some(([id, r]) => !D.DUNGEONS[id] || !isObj(r) || !isInt(r.clears, 0)))) err('invalid dungeon records');
+    if (fl.bossSkills != null && (!Array.isArray(fl.bossSkills) || fl.bossSkills.some((s) => SKILLS[s]?.unlock?.type !== 'boss'))) err('invalid bossSkills');
+    if (fl.storyDone != null && typeof fl.storyDone !== 'boolean') err('invalid storyDone');
+    if (g.dungeon != null) {
+      if (FOE.dungeon) FOE.dungeon.validate(g.dungeon, err);
+      if (g.dungeon && g.location !== g.dungeon.id) err('dungeon: party is elsewhere');
+    }
     // Världskartan: platsen och resan måste finnas bland noderna (data/world.js)
     const NODES = D.WORLD.NODES;
     if (!NODES[g.location]) err('invalid location');
@@ -752,8 +814,8 @@
     makeItem, convoyAdd, convoyTake, addMaterial, weaponStats,
     rankOf, rankProgress, addWeaponExp,
     createUnit, classOf, tierOf, activeSkills, getStats, getDerived,
-    maxLevelFor, isLevelCapped, gainXp, withXpBonus, xpToNext, xpScale, xpReward, rollGrowth, promotionOptions, promote,
-    restHeal, healAll, hurtHeroes,
+    maxLevelFor, isLevelCapped, canGainXp, paragonOpen, paragonBonus, hasSlotC, skillSlots, gainXp, withXpBonus, xpToNext, xpScale, xpReward, rollGrowth, promotionOptions, promote,
+    restHeal, healUnit, healAll, hurtHeroes,
     canEquip, equipFromConvoy, unequip, equipConsumable, unequipConsumable,
     skillStatus, skillList, equipSkill, unequipSkill,
     createNewGame, newWorld, newTown, newCamp, recruit, supportKey, timeIndex, advanceTime, validateGame, migrate, nextStoryBattle,
