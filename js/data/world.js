@@ -14,7 +14,8 @@
  *   biome    markbild för bakhåll här (annars regionens)
  *   home     huvudbasen (Oakhaven)
  *   cleared  platsen är redan avklarad i storyn (Blackfang Hollow efter prologen)
- *   label    'left' = etiketten till vänster om platsen (när den annars krockar med en granne)
+ *   label    var etiketten står när den annars krockar med en granne: 'left' = till vänster,
+ *            'below-right' = under men förskjuten åt höger (standard: centrerad under)
  *   icons    ikoner på kartan för platser på omålad mark: [bildnyckel, dx, dy, skala]
  *            (dx/dy i nodens bredd, ritas i ordning, den första längst bak)
  *   scene    egen scenbild i assets/scenes/ (platskortet, designbeslut 3.8). Utan den
@@ -50,10 +51,10 @@
 
   const NODES = Object.freeze({
     // The Green Realm
-    oakhaven:       N('town', 'green', [258, 352], { name: 'Oakhaven', home: true }),
+    oakhaven:       N('town', 'green', [258, 352], { name: 'Oakhaven', home: true, label: 'left' }),
     camp_greenwood: N('camp', 'green', [205, 205]),
-    trade_oakroad:  N('trade', 'green', [355, 282]),
-    cross_fields:   N('cross', 'green', [330, 440]),
+    trade_oakroad:  N('trade', 'green', [355, 282], { label: 'below-right' }),
+    cross_fields:   N('cross', 'green', [330, 440], { label: 'left' }),
     trade_southfold: N('trade', 'green', [390, 490]),
     blackfang:      N('dungeon', 'green', [250, 543], { name: 'Blackfang Hollow', levels: [1, 3], cleared: true, scene: 'dungeon_blackfang' }),
     alderford:      N('village', 'green', [525, 470], { name: 'Alderford', scene: 'village_alderford' }),
