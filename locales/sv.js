@@ -757,6 +757,7 @@ window.FOE.locales.sv = {
     "rest": "Vila vid elden",
     "visit": "Besök {name}",
     "enterDungeon": "Gå in",
+    "serviceBack": "Tillbaka",
     "rolling": "Tärningen rullar…",
     "rollPlain": "Resetärningen: {roll}.",
     "rollNight": "Resetärningen: {roll} {mod} (natt) = {total}.",
@@ -799,6 +800,24 @@ window.FOE.locales.sv = {
       "camp": "En lägereld vid vägen. Här kan truppen vila medan tiden går.",
       "trade": "En handelsplats där vägarna möts. Handlarna packar fortfarande upp sina varor.",
       "cross": "Ett vägskäl med gamla milstenar. Härifrån går vägarna åt flera håll."
+    },
+    "services": {
+      "alderford": {
+        "wharf": { "name": "Flodkajen", "text": "Pråmar lägger till vid de gamla bryggorna med säd, äpplen och saltad fisk. Härifrån får byarna längs floden sin proviant.", "soon": "Kajfogden räknar fortfarande lasten. Längre fram kan truppen köpa proviant och fisk här." }
+      },
+      "highwatch": {
+        "garrison": { "name": "Garnisonen", "text": "I den höga stenhallen planerar vakten sina patruller mot bergspassen. Anslagstavlan fylls med förseglade uppdrag.", "soon": "Kommendanten har inga uppdrag åt främlingar ännu. Kom tillbaka när truppen har gjort sig ett namn." }
+      },
+      "hammerfall": {
+        "training": { "name": "Övningsplatsen", "text": "I den snötrampade ringen tränar bärsärkar och dvärgar sida vid sida, från gryning till skymning.", "soon": "Kämparna mäter truppen med blicken. Längre fram får hjältarna träna här mot betalning." }
+      },
+      "whisperfen": {
+        "apothecary": { "name": "Mirellas apotek", "text": "Hyllorna är fulla av glödande brygder, torkade svampar och sådant som helst inte ska nämnas. Det luktar sjöbotten.", "soon": "Mirella rör i kitteln och fnissar åt något som bara hon förstår. Disken är stängd tills vidare." }
+      },
+      "sunscorch": {
+        "bazaar": { "name": "Basaren", "text": "Under de randiga markiserna glittrar guldsmycken, ädelstenar och krökta klingor i solen.", "soon": "Handlarna pratar pris med varandra, men inte med främlingar. Än." },
+        "arena": { "name": "Arenan", "text": "Gladiatorernas arena, där publiken en gång jublade för den obesegrade Zara. Sanden bär spår av tusen dueller.", "soon": "Arenan vilar mellan spelen. När nästa turnering utlyses kan truppen ställa upp." }
+      }
     },
     "nodes": {
       "oakhaven": "Huvudstaden och gillets hem. Här finns smedjan, marknaden, tavernan och uppdragstavlan.",

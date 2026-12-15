@@ -17,6 +17,7 @@
  *   props/<propId>            natur och miljö, 64x64 eller 64x96, transparent
  *   structures/<structId>     byggnader/ruiner över flera rutor (FIT.structures)
  *   scenes/<sceneId>          textfria bakgrundsscener
+ *   map/<nodeId>              kartikon för en plats på omålad mark (1024x1024, transparent)
  *   npc/<id>                  bifigurer, t.ex. npc/game_master_portrait (spelledaren)
  *
  * Regler:
@@ -52,8 +53,13 @@
       'market_oakhaven', 'market_khazadvorn', 'market_sylvanor', 'market_vaelzar',
       'tradepost_oakhaven', 'tradepost_khazadvorn', 'tradepost_sylvanor', 'tradepost_vaelzar',
       'crossroad_oakhaven', 'crossroad_khazadvorn', 'crossroad_sylvanor', 'crossroad_vaelzar',
-      'village_scene', 'village_alderford', 'village_highwatch', 'village_hammerfall', 'village_whisperfen', 'village_sunscorch', 'dungeon_scene', 'dungeon_blackfang', 'dungeon_irondeep_caves', 'dungeon_frostfall', 'dungeon_duskvault', 'elderwoods_scene', 'mountain_pass_scene', 'ashen_wastes_scene',
+      'village_scene', 'village_alderford', 'village_highwatch', 'village_hammerfall', 'village_whisperfen', 'village_sunscorch',
+      // byarnas tjänster: <nod>_<tjänst> (services i data/world.js)
+      'alderford_wharf', 'highwatch_garrison', 'hammerfall_training', 'whisperfen_apothecary', 'sunscorch_bazaar', 'sunscorch_arena',
+      'dungeon_scene', 'dungeon_blackfang', 'dungeon_irondeep_caves', 'dungeon_frostfall', 'dungeon_duskvault', 'elderwoods_scene', 'mountain_pass_scene', 'ashen_wastes_scene',
       'title_menu'],
+    // kartikoner för byarna som står på omålad mark (icons i data/world.js)
+    map: ['highwatch', 'hammerfall', 'whisperfen', 'sunscorch'],
     npc: ['game_master_portrait'],
     // föremålsbilder per grundtyp (steg 5, designbeslut 3.4): färg och +N läggs på i kod
     items: ['sword', 'longsword', 'axe', 'double_axe', 'hand_axe', 'lance', 'javelin', 'bow', 'longbow', 'tome', 'staff',
@@ -61,6 +67,16 @@
       'potion', 'antidote', 'key', 'lockpick', 'weapon_oil', 'master_seal', 'meal',
       'ore', 'ingot', 'coal', 'stone', 'crystal', 'moonsilver', 'dragon_scale', 'herb', 'berry', 'meat', 'fish', 'gem'],
   });
+
+  /* Kontroll vid uppstart: scenbilderna som världskartans platser pekar på (egen bild och
+     byarnas tjänster, data/world.js) måste stå i katalogen, annars laddas de aldrig. */
+  (function validateWorldScenes() {
+    for (const [id, n] of Object.entries(FOE.data?.WORLD?.NODES || {})) {
+      for (const scene of [n.scene, ...(n.services || []).map((s) => `${id}_${s}`)]) {
+        if (scene && !CATALOG.scenes.includes(scene)) throw new Error(`Plats ${id}: scenbilden ${scene} saknas i CATALOG.scenes`);
+      }
+    }
+  })();
 
   /** Små bilder (högst SMALL px) räknas som ritade för 64 px rutor och skalas skarpt. */
   const GRID = 64;
@@ -393,6 +409,7 @@
   const structureKey = (id) => `structures/${id}`;
   const sceneKey = (id) => `scenes/${id}`;
   const npcKey = (id) => `npc/${id}`;
+  const mapKey = (id) => `map/${id}`;
   const itemKey = (icon) => `items/${icon}`;
 
   /** Möjliga nycklar för en enhets strids-sprite (bossar: bosses/ före enemies/). */
@@ -431,6 +448,7 @@
     for (const id of CATALOG.structures) keys.push(structureKey(id));
     for (const id of CATALOG.scenes) keys.push(sceneKey(id));
     for (const id of CATALOG.npc) keys.push(npcKey(id));
+    for (const id of CATALOG.map) keys.push(mapKey(id));
     for (const id of CATALOG.items) keys.push(itemKey(id));
     for (const h of FOE.data?.ROSTER || []) keys.push(heroSpriteKey(h.id), heroPortraitKey(h.id));
     for (const [id, e] of Object.entries(FOE.data?.ENEMIES || {})) {
@@ -455,7 +473,7 @@
     isSmall, textureTiles, fitBox, structureBox, scaled,
     load, get, first, has, status, preload, onChange, init, report, url,
     get version() { return version; },
-    keys: { heroSprite: heroSpriteKey, heroPortrait: heroPortraitKey, enemySprite: enemySpriteKey, bossSprite: bossSpriteKey, enemyPortrait: enemyPortraitKey, bossPortrait: bossPortraitKey, tile: tileKey, prop: propKey, structure: structureKey, scene: sceneKey, npc: npcKey, item: itemKey },
+    keys: { heroSprite: heroSpriteKey, heroPortrait: heroPortraitKey, enemySprite: enemySpriteKey, bossSprite: bossSpriteKey, enemyPortrait: enemyPortraitKey, bossPortrait: bossPortraitKey, tile: tileKey, prop: propKey, structure: structureKey, scene: sceneKey, npc: npcKey, map: mapKey, item: itemKey },
     unitSprite, unitSpriteKey, unitPortrait, footOf,
     heroSprite: (id) => get(heroSpriteKey(id)),
     heroPortrait: (id) => get(heroPortraitKey(id)),

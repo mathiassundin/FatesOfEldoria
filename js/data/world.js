@@ -17,9 +17,12 @@
  *   label    var etiketten står när den annars krockar med en granne: 'left' = till vänster,
  *            'below-right' = under men förskjuten åt höger (standard: centrerad under)
  *   icons    ikoner på kartan för platser på omålad mark: [bildnyckel, dx, dy, skala]
+ *            (bildnyckeln kan vara en lista: den första bilden som finns används)
  *            (dx/dy i nodens bredd, ritas i ordning, den första längst bak)
  *   scene    egen scenbild i assets/scenes/ (platskortet, designbeslut 3.8). Utan den
  *            väljs bilden efter sorten och regionen (placeScene i js/worldScreen.js)
+ *   services byns tjänster: id:n, bilden är scenes/<nod>_<tjänst> och texterna
+ *            world.services.<nod>.<tjänst> i locales (tjänstedialogen i js/worldScreen.js)
  *
  * ROUTES binder ihop noderna längs de målade, streckade vägarna. Varje etapp
  * tar ett tidssteg och slår resetärningen (GDD 4.2).
@@ -57,17 +60,17 @@
     cross_fields:   N('cross', 'green', [330, 440], { label: 'left' }),
     trade_southfold: N('trade', 'green', [390, 490]),
     blackfang:      N('dungeon', 'green', [250, 543], { name: 'Blackfang Hollow', levels: [1, 3], cleared: true, scene: 'dungeon_blackfang' }),
-    alderford:      N('village', 'green', [525, 470], { name: 'Alderford', scene: 'village_alderford' }),
+    alderford:      N('village', 'green', [525, 470], { name: 'Alderford', scene: 'village_alderford', services: ['wharf'] }),
     cross_midlands: N('cross', 'green', [672, 380]),
     // grunddokumentets mindre platser (Highwatch, Hammerfall, Whisperfen, Sunscorch) står på
     // omålad mark och får en ikon ur assets/structures/ och props/ (designbeslut 3.5)
-    highwatch:      N('village', 'green', [430, 180], { name: 'Highwatch', scene: 'village_highwatch', icons: [['structures/castle']] }),
+    highwatch:      N('village', 'green', [430, 180], { name: 'Highwatch', scene: 'village_highwatch', services: ['garrison'], icons: [[['map/highwatch', 'structures/castle'], 0, 0.1, 1.2]] }),
     // The Wild Peaks
     dravkhar:       N('town', 'peaks', [545, 298], { name: 'Dravkhar' }),
     trade_peakroad: N('trade', 'peaks', [740, 310]),
     irondeep_caves: N('dungeon', 'peaks', [688, 160], { name: 'Irondeep Caves', levels: [1, 4], biome: 'snow', label: 'left', scene: 'dungeon_irondeep_caves' }),
     irondeep:       N('town', 'peaks', [835, 150], { name: 'Irondeep', biome: 'snow' }),
-    hammerfall:     N('village', 'peaks', [740, 247], { name: 'Hammerfall', biome: 'snow', label: 'left', scene: 'village_hammerfall', icons: [['structures/bandit_hideout']] }),
+    hammerfall:     N('village', 'peaks', [740, 247], { name: 'Hammerfall', biome: 'snow', label: 'left', scene: 'village_hammerfall', services: ['training'], icons: [[['map/hammerfall', 'structures/bandit_hideout'], 0, 0, 1.2]] }),
     camp_frost:     N('camp', 'peaks', [968, 202], { biome: 'snow', scene: 'camp_khazadvorn' }),
     frostfall:      N('dungeon', 'peaks', [1010, 100], { name: 'Frostfall Ruins', levels: [10, 14], biome: 'snow', scene: 'dungeon_frostfall' }),
     // The Elderwoods
@@ -76,14 +79,14 @@
     trade_coast:    N('trade', 'elder', [637, 573]),
     sylvanor:       N('town', 'elder', [772, 608], { name: 'Sylvanor' }),
     camp_marsh:     N('camp', 'elder', [935, 668], { scene: 'camp_sylvanor' }),
-    whisperfen:     N('village', 'elder', [845, 705], { name: 'Whisperfen', scene: 'village_whisperfen', icons: [['props/reeds', 0.45, 0.15, 0.6], ['structures/village_house']] }),
+    whisperfen:     N('village', 'elder', [845, 705], { name: 'Whisperfen', scene: 'village_whisperfen', services: ['apothecary'], icons: [[['map/whisperfen', 'structures/village_house'], 0, 0, 1.2]] }),
     // The Ashen Wastes
     cross_east:     N('cross', 'ashen', [975, 430]),
     trade_dunes:    N('trade', 'ashen', [1113, 280]),
     trade_ashroad:  N('trade', 'ashen', [1073, 452]),
     vaelzar:        N('town', 'ashen', [1170, 385], { name: 'Vael-Zar' }),
     camp_ash:       N('camp', 'ashen', [1268, 310], { scene: 'camp_vaelzar' }),
-    sunscorch:      N('village', 'ashen', [1212, 215], { name: 'Sunscorch', scene: 'village_sunscorch', icons: [['props/palm_tree', -0.4, -0.2, 0.8], ['structures/camp_tent', 0.1, 0, 0.9]] }),
+    sunscorch:      N('village', 'ashen', [1212, 215], { name: 'Sunscorch', scene: 'village_sunscorch', services: ['bazaar', 'arena'], icons: [[['map/sunscorch', 'structures/camp_tent'], 0, 0.3, 1.2]] }),
     duskvault:      N('dungeon', 'ashen', [1190, 565], { name: 'Duskvault', levels: [16, 20], scene: 'dungeon_duskvault' }),
   });
 
@@ -135,6 +138,8 @@
       if (!REGIONS[n.region]) throw new Error(`Nod ${id}: okänd region ${n.region}`);
       if (!['town', 'village', 'dungeon', 'camp', 'trade', 'cross'].includes(n.kind)) throw new Error(`Nod ${id}: okänd typ ${n.kind}`);
       if (n.biome && !BIOMES[n.biome]) throw new Error(`Nod ${id}: okänd miljö ${n.biome}`);
+      if (n.services && n.kind !== 'village') throw new Error(`Nod ${id}: bara byar har tjänster`);
+      // att bilderna (scene och <nod>_<tjänst>) finns i CATALOG.scenes kontrolleras i js/assetLoader.js
     }
     for (const [id, r] of Object.entries(REGIONS)) {
       if (!BIOMES[r.biome]) throw new Error(`Region ${id}: okänd miljö`);

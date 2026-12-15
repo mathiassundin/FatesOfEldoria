@@ -66,7 +66,7 @@
         img.className = 'scene-node__icon';
         img.alt = '';
         img.draggable = false;
-        img.dataset.asset = key;
+        img.dataset.asset = [].concat(key).join('|'); // reservkedja: den första bilden som finns
         img.style.cssText = `--dx:${dx};--dy:${dy};--s:${scale}`;
         btn.prepend(img);
       }
@@ -79,7 +79,8 @@
   /** Ikonernas bilder (de laddas i bakgrunden; render körs igen när de är klara). */
   function paintIcons() {
     for (const img of document.querySelectorAll('#world-map .scene-node__icon')) {
-      const src = FOE.assets?.get(img.dataset.asset)?.src;
+      let src = null;
+      for (const key of img.dataset.asset.split('|')) if ((src = FOE.assets?.get(key)?.src)) break;
       img.hidden = !src;
       if (src && img.src !== src) img.src = src;
     }
@@ -278,6 +279,8 @@
     } else if (n.kind === 'camp') {
       add(t('world.makeCamp'), () => ctx.openCamp(), { primary: true, key: 'camp' });
       add(t('world.rest'), restHere, { key: 'rest' });
+    } else if (n.services) {
+      n.services.forEach((s, i) => add(t(`world.services.${id}.${s}.name`), () => openService(id, s), { primary: i === 0, key: `service-${s}` }));
     } else if (n.kind !== 'cross') {
       add(t(n.kind === 'dungeon' ? 'world.enterDungeon' : 'world.visit', { name: nodeName(id) }), () => visit(id), { primary: true, key: 'visit' });
     }
@@ -354,6 +357,36 @@
     const key = n.kind === 'dungeon' ? (n.cleared ? 'world.gm.cleared' : 'world.gm.sealed') : n.kind === 'trade' ? 'world.gm.trade' : n.kind === 'village' ? 'world.gm.village' : 'world.gm.town';
     sayKey(key, { name: nodeName(id) });
     ctx.announce(gmText());
+  }
+
+  /**
+   * En tjänst i en by (services i data/world.js): bilden hel, namn och beskrivning.
+   * Själva tjänsterna (handel, uppdrag, träning, arena) kommer i senare steg.
+   */
+  let service = null; // [nod, tjänst] i den öppna tjänstedialogen
+
+  function openService(id, s) {
+    service = [id, s];
+    fillService();
+    audio.play('confirm');
+    sayKey(`world.services.${id}.${s}.soon`);
+    const d = $('#service-dialog');
+    if (!d.open) d.showModal();
+    d.querySelector('.dialog__inner').scrollTop = 0;
+    $('#service-close').focus({ preventScroll: true });
+  }
+
+  /** Tjänstedialogens bild och texter (igen vid språkbyte och när bilden laddats). */
+  function fillService() {
+    const [id, s] = service;
+    const base = `world.services.${id}.${s}`;
+    const img = FOE.assets?.scene(`${id}_${s}`);
+    $('#service-pic').hidden = !img;
+    if (img && $('#service-img').src !== img.src) $('#service-img').src = img.src;
+    $('#service-kicker').textContent = nodeName(id);
+    $('#service-title').textContent = t(`${base}.name`);
+    $('#service-text').textContent = t(`${base}.text`);
+    $('#service-soon').textContent = t(`${base}.soon`);
   }
 
   function restHere() {
@@ -698,6 +731,7 @@
     // Esc mitt i en händelse: valet måste göras (bakhåll och händelser går inte att avbryta)
     dialog().addEventListener('cancel', (e) => e.preventDefault());
     $('#world-roll').addEventListener('click', () => { $('#world-roll').hidden = true; });
+    $('#service-close').addEventListener('click', () => $('#service-dialog').close());
     window.addEventListener('resize', () => { if (ctx.isOpen()) layout(); });
   }
 
@@ -707,6 +741,7 @@
     render();
     layout();
     if (gmText) $('#world-gm-text').textContent = gmText();
+    if (service && $('#service-dialog').open) fillService();
   }
 
   FOE.worldScreen = { init, open, close, render: refresh, layout };

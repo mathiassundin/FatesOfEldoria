@@ -851,6 +851,22 @@
     </div>
   </dialog>
 
+  <!-- ===================== Byns tjänst (världskartan) ===================== -->
+  <dialog id="service-dialog" class="dialog dialog--wide service" aria-labelledby="service-title" aria-describedby="service-text">
+    <div class="dialog__inner">
+      <div class="service__pic" id="service-pic"><img id="service-img" alt="" draggable="false"></div>
+      <div class="service__body">
+        <p class="event__kicker" id="service-kicker"></p>
+        <h2 class="service__title" id="service-title"></h2>
+        <p class="service__text" id="service-text"></p>
+        <p class="event__result service__soon" id="service-soon"></p>
+      </div>
+      <footer class="dialog__footer service__footer">
+        <button type="button" class="btn btn--primary" id="service-close" data-i18n="world.serviceBack">Back</button>
+      </footer>
+    </div>
+  </dialog>
+
   <!-- ===================== Stridens resultat ===================== -->
   <dialog id="result-dialog" class="dialog dialog--small result" aria-labelledby="result-title" aria-describedby="result-text">
     <div class="dialog__inner">

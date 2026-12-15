@@ -757,6 +757,7 @@ window.FOE.locales.en = {
     "rest": "Rest by the fire",
     "visit": "Visit {name}",
     "enterDungeon": "Enter",
+    "serviceBack": "Back",
     "rolling": "The die is rolling…",
     "rollPlain": "Travel die: {roll}.",
     "rollNight": "Travel die: {roll} {mod} (night) = {total}.",
@@ -799,6 +800,24 @@ window.FOE.locales.en = {
       "camp": "A campfire by the road. The party can rest here while time passes.",
       "trade": "A trading post where the roads meet. The traders are still unpacking their goods.",
       "cross": "A crossroads with old milestones. Roads lead off in several directions."
+    },
+    "services": {
+      "alderford": {
+        "wharf": { "name": "The River Wharf", "text": "Barges tie up at the old jetties with grain, apples and salted fish. This is where the villages along the river get their provisions.", "soon": "The wharf master is still counting the cargo. Later on, the party can buy provisions and fish here." }
+      },
+      "highwatch": {
+        "garrison": { "name": "The Garrison", "text": "In the high stone hall the watch plans its patrols toward the mountain passes. The notice board fills up with sealed contracts.", "soon": "The commander has no work for strangers yet. Come back once the party has made a name for itself." }
+      },
+      "hammerfall": {
+        "training": { "name": "The Training Grounds", "text": "In the trampled snowy ring, berserkers and dwarves train side by side from dawn to dusk.", "soon": "The fighters size up the party. Later on, the heroes can train here for a fee." }
+      },
+      "whisperfen": {
+        "apothecary": { "name": "Mirella's Apothecary", "text": "The shelves are crowded with glowing brews, dried mushrooms and things best left unnamed. It smells like the bottom of a lake.", "soon": "Mirella stirs the cauldron and giggles at something only she understands. The counter is closed for now." }
+      },
+      "sunscorch": {
+        "bazaar": { "name": "The Bazaar", "text": "Under the striped awnings, gold jewellery, gemstones and curved blades glitter in the sun.", "soon": "The traders haggle with each other, but not with strangers. Yet." },
+        "arena": { "name": "The Arena", "text": "The gladiators' arena, where the crowd once cheered for the undefeated Zara. The sand bears the marks of a thousand duels.", "soon": "The arena rests between the games. When the next tournament is announced, the party can enter." }
+      }
     },
     "nodes": {
       "oakhaven": "The capital and home of the guild, with the smithy, the market, the tavern and the quest board.",
