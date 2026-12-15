@@ -71,9 +71,10 @@
       look: { face: 'strong', skin: SKIN.light, hair: '#d0d0d8', hairStyle: 'long', beard: 'full', headgear: 'hood', outfit: '#1a1028', outfitStyle: 'robe', accent: '#b080ff', eyes: '#c090ff' },
     },
     // Sidouppdragen: handelsmannen som ska eskorteras (en allierad som inte slåss)
+    // HP-basen 36 och tillväxten 200 %: handelsmannen når kanten 70-100 % av gångerna även när hjältarna bara anfaller
     merchant: {
       classId: 'thief', element: 'earth', level: 1, tags: ['greedy'], npc: true,
-      base: S(20, 2, 0, 2, 3, 5, 3, 2), growth: G(80, 10, 0, 20, 20, 30, 25, 20),
+      base: S(36, 2, 0, 2, 3, 5, 3, 2), growth: G(200, 10, 0, 20, 20, 30, 25, 20),
       equipment: { weapon: 'rusty_sword' },
       look: { face: 'broad', skin: SKIN.tan, hair: '#5a3a2a', hairStyle: 'short', beard: 'full', headgear: 'cap', outfit: '#6a4a8a', outfitStyle: 'leather', accent: '#d0a040', eyes: '#3a2a1a' },
     },
