@@ -38,13 +38,22 @@
   const FATE_CRIT = 20;
   const FATE_CRIT_DAMAGE = 1.5;
   /**
-   * XP: för att fälla en fiende (60–100 efter nivåskillnad, +20 för en boss),
-   * för att läka med stav (20), så att helare också kan gå upp, och för att
-   * delta (join: varje hjälte som står kvar vid segern).
+   * XP i XP-enheter (designbeslut 3.2). En enhet räknas om efter hjältens nivå
+   * (game.xpReward), så att belöningen följer XP-kurvan i data/classes.js.
+   *   kill  fälla en fiende: 30 ± 5 per nivåskillnad, 5–60 (+20 för en boss). Den som
+   *         ligger långt över fienden får nästan inget, den som ligger under får mer.
+   *   hit   träffa utan att fälla: 10 ± 2 per nivåskillnad, minst 1. En miss ger 1.
+   *   heal  läka med stav (25), så att helare också går upp.
+   *   join  delta: varje hjälte som står kvar vid segern får 15, plus 10 per nivå under
+   *         snittet för hjältarna i striden (högst 60), så att de som ligger efter kommer ikapp.
    * XP:n sparas på enheten under striden (xpEarned) och betalas ut i
    * segersammanfattningen (applyVictory). Förlust ger ingen XP.
    */
-  const XP = Object.freeze({ killBase: 70, killPerLevel: 5, killMin: 60, killMax: 100, bossBonus: 20, heal: 20, join: 15 });
+  const XP = Object.freeze({
+    killBase: 30, killPerLevel: 5, killMin: 5, killMax: 60, bossBonus: 20,
+    hitBase: 10, hitPerLevel: 2, hitMin: 1, miss: 1,
+    heal: 25, join: 15, joinPerLevel: 10, joinMax: 60,
+  });
   const WEAPON_EXP = Object.freeze({ attack: 2, staff: 3 });
   const PHASES = Object.freeze(['player', 'ally', 'enemy']);
   const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -813,14 +822,25 @@
     return Math.min(XP.killMax, base + (foe.boss ? XP.bossBonus : 0));
   }
 
+  /** XP-enheter för att träffa en fiende som står kvar. */
+  function hitXp(bu, foe) {
+    return Math.max(XP.hitMin, XP.hitBase + (foe.u.level - bu.u.level) * XP.hitPerLevel);
+  }
+
+  /** XP-enheter för att delta: mer för den som ligger under snittet (avg) i striden. */
+  function joinXp(u, avg) {
+    return Math.min(XP.joinMax, XP.join + Math.max(0, Math.floor(avg - u.level)) * XP.joinPerLevel);
+  }
+
   /**
    * Vapen-EXP direkt och XP till striden "kassa" (bu.xpEarned) för en hjälte i
-   * spelarens trupp. Nivåerna kommer först i segersammanfattningen.
+   * spelarens trupp. units är XP-enheter (räknas om efter nivån). Nivåerna kommer
+   * först i segersammanfattningen.
    */
-  function grantXp(b, bu, amount, weaponType, wexp, events) {
+  function grantXp(b, bu, units, weaponType, wexp, events) {
     if (bu.side !== 'player' || !onMap(bu)) return;
     const rank = weaponType ? G.addWeaponExp(bu.u, weaponType, wexp) : null;
-    const gained = amount > 0 && !G.isLevelCapped(bu.u) ? G.withXpBonus(bu.u, amount) : 0;
+    const gained = units > 0 && !G.isLevelCapped(bu.u) ? G.xpReward(bu.u, units) : 0;
     if (gained > 0) bu.xpEarned = (bu.xpEarned || 0) + gained;
     if (gained > 0 || rank) events.push({ type: 'xp', bid: bu.bid, gained, total: bu.xpEarned || 0, rank, weaponType });
   }
@@ -1059,7 +1079,8 @@
     // XP och vapen-EXP (bara spelarens hjältar)
     for (const [me, foe] of [[A, B], [B, A]]) {
       if (me.side !== 'player' || !swung.has(me.bid)) continue;
-      const xp = foe.alive ? 0 : killXp(me, foe); // XP bara för att fälla fienden
+      const hit = events.some((e) => e.type === 'strike' && e.from === me.bid && e.hit);
+      const xp = !foe.alive ? killXp(me, foe) : hit ? hitXp(me, foe) : XP.miss;
       const type = me === A ? fc.attacker.weaponType : fc.defender?.weaponType;
       grantXp(b, me, xp, type, WEAPON_EXP.attack, events);
     }
@@ -1361,7 +1382,9 @@
   function applyVictory(game, b) {
     const def = defOf(b);
     const summary = { gold: 0, items: [], recruits: [], fallen: [], returned: [], xp: [] };
-    for (const bu of b.units.filter((u) => u.side === 'player' && u.kind === 'hero')) {
+    const heroes = b.units.filter((u) => u.side === 'player' && u.kind === 'hero');
+    const avgLevel = heroes.length ? heroes.reduce((s, bu) => s + bu.u.level, 0) / heroes.length : 1;
+    for (const bu of heroes) {
       const u = bu.u;
       if (!bu.alive && game.mode === 'classic') {
         delete game.roster[bu.ref];
@@ -1372,9 +1395,10 @@
       }
       if (!bu.alive) summary.returned.push(bu.ref);
       // XP:n från striden betalas ut nu (bonusen är redan med i xpEarned), plus
-      // XP för att delta till den som står kvar vid segern (med föremålens bonus)
+      // XP för att delta till den som står kvar vid segern (med föremålens bonus),
+      // mer för den som ligger under snittet i striden
       const before = { level: u.level, xp: u.xp };
-      const join = bu.alive && !G.isLevelCapped(u) ? G.withXpBonus(u, XP.join) : 0;
+      const join = bu.alive && !G.isLevelCapped(u) ? G.xpReward(u, joinXp(u, avgLevel)) : 0;
       const earned = (bu.xpEarned || 0) + join;
       const res = earned > 0 ? G.gainXp(u, earned, () => rand(b), { bonus: false }) : { gained: 0, levels: [], capped: G.isLevelCapped(u) };
       summary.xp.push({ id: bu.ref, before, gained: res.gained, join, levels: res.levels, after: { level: u.level, xp: u.xp }, capped: res.capped });

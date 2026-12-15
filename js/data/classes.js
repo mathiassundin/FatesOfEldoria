@@ -84,6 +84,15 @@
   FOE.data.STAT_KEYS = STAT_KEYS;
   FOE.data.S = S;
   FOE.data.CAPS = CAPS;
-  FOE.data.LEVELS = Object.freeze({ TIER1_MAX_LEVEL, MAX_LEVEL, PROMOTION_MIN_LEVEL, XP_PER_LEVEL: 100 });
+  /**
+   * XP-kurvan (designbeslut 3.2): XP som krävs från nivå L till L+1 (räknas från 0 för varje nivå)
+   *   base + step·(L−1) + accel·(L−1)(L−2)  →  100, 175, 350, 625, 1000 …
+   * Belöningarna i striden och på resan räknas i "XP-enheter" som skalas med hjältens nivå
+   * (game.xpScale). Skalan växer lite långsammare än kurvan (slowdown), så att varje nivå
+   * kräver gradvis fler fällda fiender: ungefär 3 på nivå 1, 6 på nivå 11 och 9 på nivå 21.
+   */
+  const XP_CURVE = Object.freeze({ base: 100, step: 75, accel: 50, slowdown: 12 });
+
+  FOE.data.LEVELS = Object.freeze({ TIER1_MAX_LEVEL, MAX_LEVEL, PROMOTION_MIN_LEVEL, XP_CURVE });
   FOE.data.CLASSES = CLASSES;
 })(window.FOE = window.FOE || {});

@@ -182,7 +182,7 @@
   /* ---------- Belöningar ---------- */
   function grantXp(game, amount) {
     return activeHeroes(game).map((u) => {
-      const res = G.gainXp(u, amount);
+      const res = G.gainXp(u, amount, Math.random, { scale: true }); // amount i XP-enheter (battle.js)
       u.hp = G.getStats(u).hp;
       return { id: u.id, gained: res.gained, levels: res.levels.map((l) => l.level) };
     });

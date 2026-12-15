@@ -1834,8 +1834,7 @@
    * nollställs och fortsätter med resterande XP. Hastigheten följer
    * animationsinställningen (Hoppa över = direkt till slutläget).
    */
-  const XP_PER_LEVEL = D.LEVELS.XP_PER_LEVEL;
-  const XP_BAR_MS = 1100; // tid för en hel mätare
+  const XP_BAR_MS = 1100; // tid för en hel mätare (varje nivå kräver mer XP: G.xpToNext)
   let xpToken = 0;
 
   function xpCard(entry) {
@@ -1860,16 +1859,17 @@
 
   function setXpCard(li, level, xp, capped = false) {
     li.querySelector('.xp-card__lv').textContent = t('battle.result.lv', { level });
-    li.querySelector('.xp-bar__fill').style.width = `${capped ? 100 : (xp / XP_PER_LEVEL) * 100}%`;
+    li.querySelector('.xp-bar__fill').style.width = `${capped ? 100 : (xp / FOE.game.xpToNext(level)) * 100}%`;
     li.classList.toggle('is-max', capped);
   }
 
-  /** Mätaren från from till to (XP inom nivån). ease = mjuk inbromsning på sista biten. */
-  function tweenXpBar(li, from, to, alive, ease) {
+  /** Mätaren från from till to (XP inom nivån level). ease = mjuk inbromsning på sista biten. */
+  function tweenXpBar(li, level, from, to, alive, ease) {
     const fill = li.querySelector('.xp-bar__fill');
-    const dur = ms(Math.max(220, ((to - from) / XP_PER_LEVEL) * XP_BAR_MS));
+    const need = FOE.game.xpToNext(level);
+    const dur = ms(Math.max(220, ((to - from) / need) * XP_BAR_MS));
     if (dur <= 0 || to <= from) {
-      fill.style.width = `${(to / XP_PER_LEVEL) * 100}%`;
+      fill.style.width = `${(to / need) * 100}%`;
       return Promise.resolve();
     }
     return new Promise((resolve) => {
@@ -1878,7 +1878,7 @@
         if (!alive()) { resolve(); return; }
         const k = Math.min(1, (now - t0) / dur);
         const e = ease ? 1 - (1 - k) ** 2 : k;
-        fill.style.width = `${((from + (to - from) * e) / XP_PER_LEVEL) * 100}%`;
+        fill.style.width = `${((from + (to - from) * e) / need) * 100}%`;
         if (k < 1) requestAnimationFrame(step); else resolve();
       };
       requestAnimationFrame(step);
@@ -1907,9 +1907,10 @@
       const li = cards[i];
       await sleep(ms(i * 160));
       let xp = e.before.xp;
+      let level = e.before.level;
       const totals = {};
       for (const lv of e.levels) {
-        await tweenXpBar(li, xp, XP_PER_LEVEL, alive, false);
+        await tweenXpBar(li, level, xp, FOE.game.xpToNext(level), alive, false);
         if (!alive()) return;
         for (const [k, v] of Object.entries(lv.gains)) totals[k] = (totals[k] || 0) + v;
         dingXpCard(li, lv.level, totals);
@@ -1917,10 +1918,11 @@
         await sleep(ms(700));
         if (!alive()) return;
         xp = 0;
+        level = lv.level;
         setXpCard(li, lv.level, 0);
       }
       if (e.capped) { setXpCard(li, e.after.level, 0, true); return; }
-      await tweenXpBar(li, xp, e.after.xp, alive, true);
+      await tweenXpBar(li, e.after.level, xp, e.after.xp, alive, true);
     }));
   }
 

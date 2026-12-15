@@ -185,8 +185,9 @@
 
     const meter = $('#hero-xp');
     const capped = G.isLevelCapped(u);
-    const pct = capped ? 100 : u.xp;
-    const label = capped ? (u.level >= LEVELS.MAX_LEVEL ? t('party.xpMax') : t('party.xpCapped')) : t('party.xp', { xp: u.xp, max: LEVELS.XP_PER_LEVEL });
+    const need = G.xpToNext(u.level);
+    const pct = capped ? 100 : Math.floor((u.xp / need) * 100);
+    const label = capped ? (u.level >= LEVELS.MAX_LEVEL ? t('party.xpMax') : t('party.xpCapped')) : t('party.xp', { xp: u.xp, max: need });
     meter.setAttribute('aria-valuenow', String(pct));
     meter.setAttribute('aria-label', label);
     $('#hero-xp-label').textContent = label;

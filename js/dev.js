@@ -147,7 +147,7 @@
     const out = [];
     for (const u of heroes(who)) {
       let guard = 0;
-      while (u.level < target && !G.isLevelCapped(u) && guard++ < 200) G.gainXp(u, D.LEVELS.XP_PER_LEVEL - u.xp, Math.random, { bonus: false });
+      while (u.level < target && !G.isLevelCapped(u) && guard++ < 200) G.gainXp(u, G.xpToNext(u.level) - u.xp, Math.random, { bonus: false });
       u.hp = G.getStats(u).hp;
       out.push(`${u.id} ${u.level}${u.level < target ? ` (taket för ${u.classId})` : ''}`);
     }

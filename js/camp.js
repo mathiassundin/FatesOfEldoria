@@ -311,11 +311,12 @@
     const benched = reserve(game).filter((r) => !deployed.has(r.id));
 
     // 2. Träning
-    const gains = (summary.xp || []).map((e) => e.gained || 0);
-    const avg = gains.length ? gains.reduce((s, n) => s + n, 0) / gains.length : 0;
-    const share = Math.round(avg * CAMP.TRAINING.xpShare);
+    // andelen räknas som del av en nivå (XP:n skalas med nivån), så den passar hjältar på alla nivåer
+    const parts = (summary.xp || []).map((e) => (e.gained || 0) / G.xpToNext(e.before?.level || 1));
+    const avg = parts.length ? parts.reduce((s, n) => s + n, 0) / parts.length : 0;
     for (const r of benched.filter((x) => x.activity === 'train')) {
       const u = game.roster[r.id];
+      const share = Math.round(avg * CAMP.TRAINING.xpShare * G.xpToNext(u.level));
       const res = share > 0 ? G.gainXp(u, share, rng) : { gained: 0, levels: [] };
       u.hp = G.getStats(u).hp;
       const entry = { id: r.id, gained: res.gained, levels: res.levels.map((l) => l.level), skill: null };

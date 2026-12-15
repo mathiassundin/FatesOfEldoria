@@ -328,7 +328,7 @@ window.FOE.locales.sv = {
     "travelTitle": "Resetärningen",
     "travelText": "När truppen reser slås en D20 för varje etapp: 1–4 bakhåll, 5–10 händelse, 11–16 lugn resa och 17–20 lyckokast. På natten dras 2 från slaget. Vid bakhåll väljer ni att slåss (mer byte), förhandla (DC 12) eller smyga förbi (DC 15, tjuvar +3). Tiden går ett steg per etapp, och vädret slås för regionen ni kommer till.",
     "levelTitle": "Nivåer och klassbyte",
-    "levelText": "Hjältar tjänar XP genom att fälla fiender (60–100, mer mot starkare fiender och bossar), genom att läka (20) och genom att delta: varje hjälte som står kvar vid segern får 15. XP:n betalas ut i sammanfattningen efter en vunnen strid. 100 XP ger en ny nivå. Från nivå 10 kan en hjälte byta till en Tier 2-klass med en Master Seal. På nivå 20 stannar XP:n tills klassbytet är gjort. Maxnivån är 40.",
+    "levelText": "Hjältar tjänar XP genom att fälla fiender, träffa dem, läka och delta: varje hjälte som står kvar vid segern får XP, och mer om hen ligger under truppens snittnivå. Mot svagare fiender ger allt mindre, mot starkare mer. XP:n betalas ut i sammanfattningen efter en vunnen strid. Varje nivå kräver mer XP än den förra (100, 175, 350, 625 …), men belöningarna växer också med nivån. Från nivå 10 kan en hjälte byta till en Tier 2-klass med en Master Seal. På nivå 20 stannar XP:n tills klassbytet är gjort. Maxnivån är 40.",
     "tipsTitle": "Spelledarens tips",
     "more": "Den fullständiga spelguiden byggs ut i ett senare steg."
   },
@@ -762,7 +762,7 @@ window.FOE.locales.sv = {
     "rollPlain": "Resetärningen: {roll}.",
     "rollNight": "Resetärningen: {roll} {mod} (natt) = {total}.",
     "newDay": "Dag {day} gryr.",
-    "calmSay": "En lugn resa. Hjältarna får {xp} XP.",
+    "calmSay": "En lugn resa. Erfarenhet: {list}.",
     "levelUp": "{name} når nivå {level}!",
     "eventKicker": "Händelse på vägen",
     "ambushKicker": "Bakhåll!",
@@ -790,7 +790,7 @@ window.FOE.locales.sv = {
       "paid": "−{gold} G",
       "item": "Föremål: {item}",
       "material": "Material: {item} ×{qty}",
-      "xp": "+{xp} XP till varje hjälte i truppen",
+      "xp": "Erfarenhet: {list}",
       "time": "Det tog tid. Nu är det {time}."
     },
     "desc": {

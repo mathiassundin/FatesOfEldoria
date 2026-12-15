@@ -441,8 +441,8 @@
         const xp = W.calmXp(g);
         W.arrive(g);
         ctx.persist();
-        sayKey('world.gm.calm', { xp: W.CALM_XP });
-        ctx.announce(`${nodeName(to)}. ${t('world.calmSay', { xp: W.CALM_XP })} ${levelUps(xp)} ${timeNote}`);
+        sayKey('world.gm.calm');
+        ctx.announce(`${nodeName(to)}. ${t('world.calmSay', { list: xpList(xp) })} ${levelUps(xp)} ${timeNote}`);
         break;
       }
       case 'lucky': {
@@ -480,6 +480,11 @@
   }
 
   /** Nya nivåer efter XP på vägen, som text för skärmläsaren och panelen. */
+  /** "Aldric +40, Rowan +12": XP:n skalas efter nivån, så varje hjälte får sin egen summa. */
+  function xpList(xp) {
+    return xp.filter((e) => e.gained > 0).map((e) => `${heroName(e.id)} +${e.gained}`).join(', ');
+  }
+
   function levelUps(xp) {
     return xp.filter((e) => e.levels.length).map((e) => t('world.levelUp', { name: heroName(e.id), level: e.levels[e.levels.length - 1] })).join(' ');
   }
@@ -561,7 +566,7 @@
     if (out.gold < 0) lines.push(t('world.reward.paid', { gold: -out.gold }));
     for (const id of out.items || []) lines.push(t('world.reward.item', { item: itemName(id) }));
     for (const [id, qty] of Object.entries(out.materials || {})) lines.push(t('world.reward.material', { item: itemName(id), qty }));
-    if (out.xp?.length) lines.push(t('world.reward.xp', { xp: out.xp[0].gained }));
+    if (out.xp?.some((e) => e.gained > 0)) lines.push(t('world.reward.xp', { list: xpList(out.xp) }));
     for (const e of out.xp || []) if (e.levels.length) lines.push(t('world.levelUp', { name: heroName(e.id), level: e.levels[e.levels.length - 1] }));
     if (out.time?.length) lines.push(t('world.reward.time', { time: t(`times.${game().timeOfDay}`).toLocaleLowerCase() }));
     return lines;

@@ -239,19 +239,38 @@
     return gains;
   }
 
-  /**
-   * Ge XP. 100 XP = 1 level. Returnerar { gained, levels: [{level, gains}], capped }.
-   */
+  /** XP som krävs från nivå level till nästa (LEVELS.XP_CURVE: 100, 175, 350, 625 …). */
+  function xpToNext(level) {
+    const { base, step, accel } = LEVELS.XP_CURVE;
+    const n = Math.max(0, level - 1);
+    return base + step * n + accel * n * (n - 1);
+  }
+
+  /** Hur många XP en XP-enhet är värd på en nivå (1 på nivå 1, sedan växande). */
+  function xpScale(level) {
+    const { base, slowdown } = LEVELS.XP_CURVE;
+    return xpToNext(level) / (base * (1 + (Math.max(1, level) - 1) / slowdown));
+  }
+
   /** XP efter föremålens XP-bonus (xpBonus i procent). */
   function withXpBonus(unit, amount) {
     return Math.max(0, Math.floor(amount * (1 + xpBonusPct(unit) / 100)));
   }
 
+  /** XP-enheter (strid, resa) omräknade till XP för hjältens nivå, med föremålens bonus. */
+  function xpReward(unit, units) {
+    return withXpBonus(unit, units * xpScale(unit.level));
+  }
+
   /**
-   * Lägg till XP och rulla nya nivåer. bonus: false när beloppet redan har
-   * föremålens XP-bonus (striden sparar XP med bonus och betalar ut vid segern).
+   * Lägg till XP och rulla nya nivåer (xpToNext per nivå). Returnerar
+   * { gained, levels: [{level, gains}], capped }.
+   *   bonus: false när beloppet redan har föremålens XP-bonus (striden sparar XP med
+   *          bonus och betalar ut vid segern)
+   *   scale: true när beloppet är XP-enheter som ska räknas om efter nivån (xpScale)
    */
-  function gainXp(unit, amount, rng = Math.random, { bonus = true } = {}) {
+  function gainXp(unit, amount, rng = Math.random, { bonus = true, scale = false } = {}) {
+    if (scale) amount *= xpScale(unit.level);
     const result = { gained: 0, levels: [], capped: false };
     if (isLevelCapped(unit)) {
       unit.xp = 0;
@@ -261,8 +280,8 @@
     const gained = bonus ? withXpBonus(unit, amount) : Math.max(0, Math.floor(amount));
     result.gained = gained;
     unit.xp += gained;
-    while (unit.xp >= LEVELS.XP_PER_LEVEL && !isLevelCapped(unit)) {
-      unit.xp -= LEVELS.XP_PER_LEVEL;
+    while (unit.xp >= xpToNext(unit.level) && !isLevelCapped(unit)) {
+      unit.xp -= xpToNext(unit.level);
       unit.level += 1;
       result.levels.push({ level: unit.level, gains: rollGrowth(unit, rng) });
     }
@@ -494,10 +513,21 @@
     return { training: {}, meter: {}, errands: [], talks: [], log: [], songDay: 0, cookedAt: -1 };
   }
 
-  /** Lägg till en karaktär i rostern. Hamnar i aktiva truppen om det finns plats. */
-  function recruit(state, charId) {
+  /**
+   * Lägg till en karaktär i rostern. Hamnar i aktiva truppen om det finns plats.
+   * En ny hjälte ansluter minst på den aktiva truppens snittnivå (avrundat nedåt), så
+   * att den inte hamnar långt efter (designbeslut 3.2). Nivåerna rullas som vanligt.
+   */
+  function recruit(state, charId, rng = Math.random) {
     if (state.roster[charId]) return state.roster[charId];
     const unit = createUnit(state, charId);
+    const active = state.party.map((id) => state.roster[id]).filter(Boolean);
+    const avg = active.length ? Math.floor(active.reduce((s, u) => s + u.level, 0) / active.length) : 1;
+    for (let guard = 0; unit.level < avg && !isLevelCapped(unit) && guard < 60; guard++) {
+      unit.level += 1;
+      rollGrowth(unit, rng);
+    }
+    unit.hp = getStats(unit).hp;
     state.roster[charId] = unit;
     if (state.party.length < MAX_ACTIVE_PARTY) state.party.push(charId);
     return unit;
@@ -568,7 +598,7 @@
       if (!cls) { err(`${where}: unknown class`); continue; }
       const [minL, maxL] = cls.tier === 1 ? [1, LEVELS.TIER1_MAX_LEVEL] : [LEVELS.TIER1_MAX_LEVEL + 1, LEVELS.MAX_LEVEL];
       if (!isInt(u.level, minL, maxL)) err(`${where}: level out of range`);
-      if (!isInt(u.xp, 0, LEVELS.XP_PER_LEVEL - 1)) err(`${where}: bad xp`);
+      if (!isInt(u.xp, 0, xpToNext(u.level) - 1)) err(`${where}: bad xp`);
       if (!isObj(u.stats) || STAT_KEYS.some((k) => !isInt(u.stats[k], 0, CAPS[cls.tier][k]))) err(`${where}: bad stats`);
       if (!isInt(u.hp, 0, 999)) err(`${where}: bad hp`);
       if (!isObj(u.weaponExp) || Object.entries(u.weaponExp).some(([t, e]) => !D.WEAPON_TYPES.includes(t) || !isInt(e, 0, RANK_EXP.S))) err(`${where}: bad weaponExp`);
@@ -681,7 +711,7 @@
     makeItem, convoyAdd, convoyTake, addMaterial, weaponStats,
     rankOf, rankProgress, addWeaponExp,
     createUnit, classOf, tierOf, activeSkills, getStats, getDerived,
-    maxLevelFor, isLevelCapped, gainXp, withXpBonus, rollGrowth, promotionOptions, promote,
+    maxLevelFor, isLevelCapped, gainXp, withXpBonus, xpToNext, xpScale, xpReward, rollGrowth, promotionOptions, promote,
     canEquip, equipFromConvoy, unequip, equipConsumable, unequipConsumable,
     skillStatus, skillList, equipSkill, unequipSkill,
     createNewGame, newWorld, newTown, newCamp, recruit, supportKey, timeIndex, advanceTime, validateGame, migrate, nextStoryBattle,

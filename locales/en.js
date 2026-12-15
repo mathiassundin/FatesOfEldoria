@@ -328,7 +328,7 @@ window.FOE.locales.en = {
     "travelTitle": "The travel die",
     "travelText": "When the party travels, a D20 is rolled for every stage: 1–4 ambush, 5–10 event, 11–16 calm journey and 17–20 lucky find. At night, 2 is subtracted from the roll. In an ambush you choose to fight (more loot), negotiate (DC 12) or sneak past (DC 15, thieves +3). Time moves one step per stage, and the weather is rolled for the region you arrive in.",
     "levelTitle": "Levels and class change",
-    "levelText": "Heroes earn XP by defeating enemies (60–100, more against stronger foes and bosses), by healing (20) and by taking part: every hero still standing at the victory gets 15. The XP is paid out in the summary after a won battle. 100 XP grants a new level. From level 10 a hero can change to a Tier 2 class with a Master Seal. At level 20, XP stops until the class change is made. The level cap is 40.",
+    "levelText": "Heroes earn XP by defeating enemies, hitting them, healing and taking part: every hero still standing at the victory gets XP, and more if they are below the party's average level. Weaker foes give less, stronger foes more. The XP is paid out in the summary after a won battle. Each level needs more XP than the last (100, 175, 350, 625 …), but the rewards grow with the level too. From level 10 a hero can change to a Tier 2 class with a Master Seal. At level 20, XP stops until the class change is made. The level cap is 40.",
     "tipsTitle": "Game Master's tips",
     "more": "The full game guide will be expanded in a later step."
   },
@@ -762,7 +762,7 @@ window.FOE.locales.en = {
     "rollPlain": "Travel die: {roll}.",
     "rollNight": "Travel die: {roll} {mod} (night) = {total}.",
     "newDay": "Day {day} dawns.",
-    "calmSay": "A calm journey. The heroes gain {xp} XP.",
+    "calmSay": "A calm journey. Experience: {list}.",
     "levelUp": "{name} reaches level {level}!",
     "eventKicker": "Event on the road",
     "ambushKicker": "Ambush!",
@@ -790,7 +790,7 @@ window.FOE.locales.en = {
       "paid": "−{gold} G",
       "item": "Item: {item}",
       "material": "Material: {item} ×{qty}",
-      "xp": "+{xp} XP to every hero in the party",
+      "xp": "Experience: {list}",
       "time": "That took time. It is now {time}."
     },
     "desc": {
