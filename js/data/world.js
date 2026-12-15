@@ -15,6 +15,8 @@
  *   home     huvudbasen (Oakhaven)
  *   cleared  platsen är redan avklarad i storyn (Blackfang Hollow efter prologen)
  *   label    'left' = etiketten till vänster om platsen (när den annars krockar med en granne)
+ *   scene    egen scenbild i assets/scenes/ (platskortet, designbeslut 3.8). Utan den
+ *            väljs bilden efter sorten och regionen (placeScene i js/worldScreen.js)
  *
  * ROUTES binder ihop noderna längs de målade, streckade vägarna. Varje etapp
  * tar ett tidssteg och slår resetärningen (GDD 4.2).
@@ -51,29 +53,29 @@
     trade_oakroad:  N('trade', 'green', [355, 282]),
     cross_fields:   N('cross', 'green', [330, 440]),
     trade_southfold: N('trade', 'green', [390, 490]),
-    blackfang:      N('dungeon', 'green', [250, 543], { name: 'Blackfang Hollow', levels: [1, 3], cleared: true }),
+    blackfang:      N('dungeon', 'green', [250, 543], { name: 'Blackfang Hollow', levels: [1, 3], cleared: true, scene: 'dungeon_blackfang' }),
     alderford:      N('village', 'green', [525, 470], { name: 'Alderford' }),
     cross_midlands: N('cross', 'green', [672, 380]),
     // The Wild Peaks
     dravkhar:       N('town', 'peaks', [545, 298], { name: 'Dravkhar' }),
     trade_peakroad: N('trade', 'peaks', [740, 310]),
-    irondeep_caves: N('dungeon', 'peaks', [688, 160], { name: 'Irondeep Caves', levels: [1, 4], biome: 'snow', label: 'left' }),
+    irondeep_caves: N('dungeon', 'peaks', [688, 160], { name: 'Irondeep Caves', levels: [1, 4], biome: 'snow', label: 'left', scene: 'dungeon_irondeep_caves' }),
     irondeep:       N('town', 'peaks', [835, 150], { name: 'Irondeep', biome: 'snow' }),
-    camp_frost:     N('camp', 'peaks', [968, 202], { biome: 'snow' }),
-    frostfall:      N('dungeon', 'peaks', [1010, 100], { name: 'Frostfall Ruins', levels: [10, 14], biome: 'snow' }),
+    camp_frost:     N('camp', 'peaks', [968, 202], { biome: 'snow', scene: 'camp_khazadvorn' }),
+    frostfall:      N('dungeon', 'peaks', [1010, 100], { name: 'Frostfall Ruins', levels: [10, 14], biome: 'snow', scene: 'dungeon_frostfall' }),
     // The Elderwoods
     trade_elder:    N('trade', 'elder', [745, 428]),
     trade_bluff:    N('trade', 'elder', [853, 507]),
     trade_coast:    N('trade', 'elder', [637, 573]),
     sylvanor:       N('town', 'elder', [772, 608], { name: 'Sylvanor' }),
-    camp_marsh:     N('camp', 'elder', [935, 668]),
+    camp_marsh:     N('camp', 'elder', [935, 668], { scene: 'camp_sylvanor' }),
     // The Ashen Wastes
     cross_east:     N('cross', 'ashen', [975, 430]),
     trade_dunes:    N('trade', 'ashen', [1113, 280]),
     trade_ashroad:  N('trade', 'ashen', [1073, 452]),
     vaelzar:        N('town', 'ashen', [1170, 385], { name: 'Vael-Zar' }),
-    camp_ash:       N('camp', 'ashen', [1268, 310]),
-    duskvault:      N('dungeon', 'ashen', [1190, 565], { name: 'Duskvault', levels: [16, 20] }),
+    camp_ash:       N('camp', 'ashen', [1268, 310], { scene: 'camp_vaelzar' }),
+    duskvault:      N('dungeon', 'ashen', [1190, 565], { name: 'Duskvault', levels: [16, 20], scene: 'dungeon_duskvault' }),
   });
 
   /** Vägarna mellan noderna (de streckade linjerna i bilden). */

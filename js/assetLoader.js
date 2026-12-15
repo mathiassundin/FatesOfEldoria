@@ -46,12 +46,13 @@
       'castle', 'church', 'dungeon_entrance', 'village_house', 'village_tavern', 'watchtower'],
     scenes: ['worldmap_eldoria', 'bg_oakhaven', 'bg_dravkhar', 'bg_irondeep', 'bg_sylvanor', 'bg_vaelzar', 'bg_forge', 'bg_minigame_table', 'camp_scene',
       'tavern_oakhaven', 'tavern_khazadvorn', 'tavern_sylvanor', 'tavern_vaelzar',
+      'camp_khazadvorn', 'camp_sylvanor', 'camp_vaelzar',
       // gille, marknad och handelsplats per region (suffixet är REGIONS[].art i data/world.js, designbeslut 3.8)
       'guild_oakhaven', 'guild_khazadvorn', 'guild_sylvanor', 'guild_vaelzar',
       'market_oakhaven', 'market_khazadvorn', 'market_sylvanor', 'market_vaelzar',
       'tradepost_oakhaven', 'tradepost_khazadvorn', 'tradepost_sylvanor', 'tradepost_vaelzar',
       'crossroad_oakhaven', 'crossroad_khazadvorn', 'crossroad_sylvanor', 'crossroad_vaelzar',
-      'village_scene', 'dungeon_scene', 'elderwoods_scene', 'mountain_pass_scene', 'ashen_wastes_scene',
+      'village_scene', 'dungeon_scene', 'dungeon_blackfang', 'dungeon_irondeep_caves', 'dungeon_frostfall', 'dungeon_duskvault', 'elderwoods_scene', 'mountain_pass_scene', 'ashen_wastes_scene',
       'title_menu'],
     npc: ['game_master_portrait'],
     // föremålsbilder per grundtyp (steg 5, designbeslut 3.4): färg och +N läggs på i kod

@@ -190,6 +190,7 @@
    * Städerna visar sitt torg (bg_<stad>, D.TOWN.SQUARES).
    */
   function placeScene(id, n) {
+    if (n.scene) return n.scene;
     const art = REGIONS[n.region].art;
     switch (n.kind) {
       case 'town': return D.TOWN?.SQUARES[id]?.scene || `market_${art}`;

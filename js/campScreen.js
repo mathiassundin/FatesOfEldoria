@@ -174,19 +174,28 @@
    * Reserven och hjältar på ärenden finns bara i panelen (designbeslut 3.7).
    * En figur är en knapp som väljer hjälten i panelen. Musikern som spelar
    * dagens visa har noter runt sig. */
+  /** Lägerbilden: lägereldens egen (scene i data/world.js), annars camp_scene. */
+  function campScene() {
+    const id = mode === 'garrison' ? null : D.WORLD.NODES[game().location]?.scene;
+    return CAMP.SCENES[id] ? id : CAMP.DEFAULT_SCENE;
+  }
+
   function renderScene() {
-    if (!stage) stage = new R.SceneStage($('#camp-scene'), { sceneId: 'camp_scene', fit: 'contain' });
+    const sceneId = campScene();
+    if (!stage) stage = new R.SceneStage($('#camp-scene'), { sceneId, fit: 'contain' });
+    else if (stage.sceneId !== sceneId) stage.setScene(sceneId, { fit: 'contain' });
     const g = game();
     stage.setTint(g.timeOfDay, g.currentWeather);
     const song = C.activeSong(g);
-    const key = `${g.party.join(',')}|${song?.player || ''}|${getLanguage()}`;
+    const key = `${sceneId}|${g.party.join(',')}|${song?.player || ''}|${getLanguage()}`;
     if (stageKey !== key) {
       stageKey = key;
       stage.clear();
-      g.party.slice(0, CAMP.SEATS.length).forEach((id, i) => {
-        const [x, y] = CAMP.SEATS[i];
+      const seats = CAMP.SCENES[sceneId].seats;
+      g.party.slice(0, seats.length).forEach((id, i) => {
+        const [x, y, height = CAMP.SEAT_HEIGHT] = seats[i];
         const node = stage.addSprite({
-          id: `hero:${id}`, hero: id, x, y, height: CAMP.SEAT_HEIGHT, flip: x > CAMP.FIRE_X,
+          id: `hero:${id}`, hero: id, x, y, height, flip: x > CAMP.FIRE_X,
           label: song?.player === id ? `${heroName(id)}. ${t('camp.scenePlaying', { song: songName(song.song) })}` : heroName(id),
           onClick: () => pickHero(id),
         });
@@ -736,7 +745,7 @@
 
   function refresh() {
     if (!ctx?.isOpen()) return;
-    stage?.setScene('camp_scene', { fit: 'contain' });
+    stage?.setScene(campScene(), { fit: 'contain' });
     stageKey = null; // figurerna ritas om (ny bild eller nytt språk)
     render();
     if (gmText) $('#camp-gm-text').textContent = gmText();

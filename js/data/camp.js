@@ -80,11 +80,23 @@
   });
   const ERRAND_ORDER = f(['herbs', 'hunt', 'fish', 'ore', 'trade']);
 
-  /* ---------- Platserna runt elden i camp_scene ----------
-   * Aktiva truppen (högst 6) sitter på stubbar och stockar: [x %, y %] för
-   * fötterna i bilden, främre stubbarna först. Figurerna vänds mot elden.
-   * Reserven och hjältar på ärenden visas bara i panelen (designbeslut 3.7). */
-  const SEATS = f([[31.4, 85], [66.7, 84], [58.8, 67.5], [35.5, 69], [71.5, 70], [80.3, 76.5]].map(f));
+  /* ---------- Platserna runt elden ----------
+   * Aktiva truppen (högst 6) sitter på stubbar och stockar: [x %, y %, höjd %]
+   * för fötterna i bilden, främre stubbarna först. Höjden kan utelämnas
+   * (SEAT_HEIGHT); platser längre bak får en mindre figur. Figurerna vänds mot
+   * elden. Reserven och hjältar på ärenden visas bara i panelen (designbeslut 3.7).
+   * Varje lägerbild har egna platser, uppmätta på bilden (designbeslut 3.8).
+   * Vilken bild en lägereld har står som scene på platsen i data/world.js;
+   * utan den, och i gillet i Oakhaven, används camp_scene. */
+  const seats = (list) => f(list.map(f));
+  const SEATS = seats([[31.4, 85], [66.7, 84], [58.8, 67.5], [35.5, 69], [71.5, 70], [80.3, 76.5]]);
+  const SCENES = f({
+    camp_scene: f({ seats: SEATS }), // The Green Realm och gillet i Oakhaven
+    camp_khazadvorn: f({ seats: seats([[36, 80], [68, 82], [61.5, 61.5, 16], [40, 64.5, 16], [72, 67.5, 16], [91, 78.5]]) }),
+    camp_sylvanor: f({ seats: seats([[35, 79], [64.5, 80.5], [58, 62, 16], [40, 64.5, 16], [68.5, 67.5, 16], [89.5, 58, 14]]) }),
+    camp_vaelzar: f({ seats: seats([[32.5, 79], [65.5, 80.5], [58, 61, 16], [37, 65, 16], [68.5, 67, 16], [89.5, 61.5, 15]]) }),
+  });
+  const DEFAULT_SCENE = 'camp_scene';
   const SEAT_HEIGHT = 18;
   const FIRE_X = 50;
   const FORAGERS = f(['lyra', 'faelar']);
@@ -193,14 +205,18 @@
     const [a, b] = pair.split('_');
     if (ROSTER_BY_ID[a]?.partner !== b || supportKey(a, b) !== pair) throw new Error(`Partnerpar ${pair} stämmer inte med rostern`);
   }
-  if (SEATS.length < D.MAX_ACTIVE_PARTY) throw new Error('Lägret har för få platser runt elden');
+  for (const [id, s] of Object.entries(SCENES)) {
+    if (s.seats.length < D.MAX_ACTIVE_PARTY) throw new Error(`Lägret ${id} har för få platser runt elden`);
+    for (const [x, y, h = SEAT_HEIGHT] of s.seats) if (x < 0 || x > 100 || y < h || y > 100) throw new Error(`Lägret ${id}: plats utanför bilden`);
+  }
+  for (const [id, n] of Object.entries(D.WORLD?.NODES || {})) if (n.kind === 'camp' && n.scene && !SCENES[n.scene]) throw new Error(`Lägereld ${id}: okänd lägerbild ${n.scene}`);
   for (const r of ['C', 'B', 'A']) if (!TALKS.some((x) => x.rank === r && !x.tag && !x.sameElement)) throw new Error(`Samtal saknar reserv för rank ${r}`);
 
   Object.assign(D, {
     CAMP: f({
       SONGS, SONG_ORDER, SONG_DURATION, SONG_SUPPORT, MEAL_MAINS, MEAL_SIDES,
       TRAINING, CAMP_SKILLS, MAX_ERRANDS, POOLS, ERRANDS, ERRAND_ORDER, FORAGERS,
-      SEATS, SEAT_HEIGHT, FIRE_X,
+      SEATS, SCENES, DEFAULT_SCENE, SEAT_HEIGHT, FIRE_X,
       SUPPORT, TALKS, PARTNER_TALKS,
     }),
     buffDef, mealDef, supportRank, rankMin,
