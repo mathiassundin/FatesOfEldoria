@@ -810,7 +810,11 @@ window.FOE.locales.sv = {
       "frostfall": "Uråldriga ruiner i isen. Ingen som gått in har berättat vad som finns där.",
       "sylvanor": "Alvernas trädtoppsstad, känd för magi och helande brygder.",
       "vaelzar": "En fästning av svart obsidian i askan. Mörka magiker och wyvernryttare håller till här.",
-      "duskvault": "En krypta bortom vulkanen där skuggorna aldrig rör sig åt rätt håll."
+      "duskvault": "En krypta bortom vulkanen där skuggorna aldrig rör sig åt rätt håll.",
+      "highwatch": "Fästningsstaden vid gränsen. Vakttornen håller utkik mot bergspassen i norr.",
+      "hammerfall": "Krigarnas utpost bland klipporna. Här tränar bärsärkar och dvärgar sida vid sida.",
+      "whisperfen": "En by på pålar i träsket. Lyktorna i dimman lyser även när ingen tänt dem.",
+      "sunscorch": "Oasmarknaden i öknen, känd för exotiska smycken och krökta klingor."
     },
     "lucky": {
       "chest": {
@@ -984,6 +988,7 @@ window.FOE.locales.sv = {
       "leftCamp": "Truppen släcker elden och packar ihop. Vart bär det av?",
       "leftTown": "Truppen lämnar Oakhaven. Vart bär det av?",
       "town": "{name} hälsar er välkomna, men stadens dörrar öppnar sig längre fram i äventyret.",
+      "village": "{name} hälsar er välkomna. Byborna har inget att erbjuda truppen ännu, men kom gärna tillbaka längre fram i äventyret.",
       "trade": "Handlarna packar fortfarande upp. Kom tillbaka när marknaderna öppnat.",
       "sealed": "Ingången till {name} är förseglad med runor som inte vill släppa in er. Än.",
       "cleared": "{name} står tom. Banditerna har inte vågat komma tillbaka.",

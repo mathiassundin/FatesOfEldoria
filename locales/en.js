@@ -810,7 +810,11 @@ window.FOE.locales.en = {
       "frostfall": "Ancient ruins in the ice. Nobody who went in has told what is inside.",
       "sylvanor": "The elves' treetop city, known for magic and healing brews.",
       "vaelzar": "A fortress of black obsidian in the ash, home to dark mages and wyvern riders.",
-      "duskvault": "A crypt beyond the volcano where the shadows never move the right way."
+      "duskvault": "A crypt beyond the volcano where the shadows never move the right way.",
+      "highwatch": "The fortress town on the border. Its watchtowers keep an eye on the mountain passes to the north.",
+      "hammerfall": "The warriors' outpost among the cliffs. Berserkers and dwarves train side by side here.",
+      "whisperfen": "A village on stilts in the marsh. The lanterns in the mist glow even when nobody has lit them.",
+      "sunscorch": "The oasis market in the desert, famous for exotic jewellery and curved blades."
     },
     "lucky": {
       "chest": {
@@ -984,6 +988,7 @@ window.FOE.locales.en = {
       "leftCamp": "The party puts out the fire and packs up. Where to?",
       "leftTown": "The party leaves Oakhaven. Where to?",
       "town": "{name} welcomes you, but the town's doors open later in the adventure.",
+      "village": "{name} welcomes you. The villagers have nothing to offer the party yet, but come back later in the adventure.",
       "trade": "The traders are still unpacking. Come back once the markets are open.",
       "sealed": "The entrance to {name} is sealed with runes that will not let you in. Yet.",
       "cleared": "{name} stands empty. The bandits have not dared to come back.",

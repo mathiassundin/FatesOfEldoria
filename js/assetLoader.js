@@ -52,7 +52,7 @@
       'market_oakhaven', 'market_khazadvorn', 'market_sylvanor', 'market_vaelzar',
       'tradepost_oakhaven', 'tradepost_khazadvorn', 'tradepost_sylvanor', 'tradepost_vaelzar',
       'crossroad_oakhaven', 'crossroad_khazadvorn', 'crossroad_sylvanor', 'crossroad_vaelzar',
-      'village_scene', 'dungeon_scene', 'dungeon_blackfang', 'dungeon_irondeep_caves', 'dungeon_frostfall', 'dungeon_duskvault', 'elderwoods_scene', 'mountain_pass_scene', 'ashen_wastes_scene',
+      'village_scene', 'village_alderford', 'village_highwatch', 'village_hammerfall', 'village_whisperfen', 'village_sunscorch', 'dungeon_scene', 'dungeon_blackfang', 'dungeon_irondeep_caves', 'dungeon_frostfall', 'dungeon_duskvault', 'elderwoods_scene', 'mountain_pass_scene', 'ashen_wastes_scene',
       'title_menu'],
     npc: ['game_master_portrait'],
     // föremålsbilder per grundtyp (steg 5, designbeslut 3.4): färg och +N läggs på i kod

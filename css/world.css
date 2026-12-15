@@ -98,6 +98,20 @@ body[data-screen="world"] .topbar {
 
 /* Platserna: en ring över den målade ikonen. Grannarna pulserar svagt. */
 .world .scene-node { width: clamp(26px, 3.8%, 54px); height: auto; aspect-ratio: 1; }
+/* Ikon för platser på omålad mark (icons i data/world.js): byggnadsbilden står bakom
+   ringen, lite uppåt, som de målade ikonerna. --dx/--dy i nodens bredd, --s skala. */
+.world .scene-node__icon {
+  position: absolute;
+  left: calc(50% + var(--dx, 0) * 100%);
+  top: calc(50% + var(--dy, 0) * 100%);
+  width: calc(210% * var(--s, 1));
+  height: auto;
+  transform: translate(-50%, -62%);
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 2px 1px rgb(0 0 0 / 0.35));
+}
+.world .scene-node__icon[hidden] { display: none; }
 .world .scene-node--cross { width: clamp(24px, 2.8%, 40px); }
 .world .scene-node__mark {
   inset: 0;

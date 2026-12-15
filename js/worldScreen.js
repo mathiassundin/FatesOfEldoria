@@ -60,9 +60,28 @@
     for (const id of Object.keys(NODES)) {
       const btn = stage.addNode({ id, x: NODES[id].x, y: NODES[id].y, kind: NODES[id].kind, label: nodeName(id), onClick: () => onNode(id) });
       btn.dataset.node = id;
+      // ikon för platser på omålad mark (icons i data/world.js), bakom ringen
+      for (const [key, dx = 0, dy = 0, scale = 1] of NODES[id].icons || []) {
+        const img = document.createElement('img');
+        img.className = 'scene-node__icon';
+        img.alt = '';
+        img.draggable = false;
+        img.dataset.asset = key;
+        img.style.cssText = `--dx:${dx};--dy:${dy};--s:${scale}`;
+        btn.prepend(img);
+      }
       if (NODES[id].label) btn.dataset.label = NODES[id].label;
       btn.addEventListener('keydown', onNodeKey);
       btn.addEventListener('focus', () => panTo(id, { smooth: true }));
+    }
+  }
+
+  /** Ikonernas bilder (de laddas i bakgrunden; render körs igen när de är klara). */
+  function paintIcons() {
+    for (const img of document.querySelectorAll('#world-map .scene-node__icon')) {
+      const src = FOE.assets?.get(img.dataset.asset)?.src;
+      img.hidden = !src;
+      if (src && img.src !== src) img.src = src;
     }
   }
 
@@ -135,6 +154,7 @@
   function render() {
     const g = game();
     if (!g || !stage) return;
+    paintIcons();
     const here = g.location;
     const near = new Set(W.neighborsOf(here));
     const path = selected && selected !== here ? W.pathTo(here, selected) || [] : [];
@@ -331,7 +351,7 @@
       return;
     }
     audio.play('confirm');
-    const key = n.kind === 'dungeon' ? (n.cleared ? 'world.gm.cleared' : 'world.gm.sealed') : n.kind === 'trade' ? 'world.gm.trade' : 'world.gm.town';
+    const key = n.kind === 'dungeon' ? (n.cleared ? 'world.gm.cleared' : 'world.gm.sealed') : n.kind === 'trade' ? 'world.gm.trade' : n.kind === 'village' ? 'world.gm.village' : 'world.gm.town';
     sayKey(key, { name: nodeName(id) });
     ctx.announce(gmText());
   }
