@@ -553,7 +553,7 @@
       convoy: [],
       materials: {},
       supports: {},
-      flags: { prologueStep: 0 },
+      flags: { prologueStep: 0, storyStep: 0 },
       buffs: [],           // förstärkningar: [{ id }], måltid { id: 'meal', main, side }, visa { id, battles, until }
       town: newTown(),     // Oakhaven (steg 5, js/town.js)
       camp: newCamp(),     // Lägret (steg 6, js/camp.js)
@@ -724,6 +724,9 @@
     if (fl.dungeons != null && (!isObj(fl.dungeons) || Object.entries(fl.dungeons).some(([id, r]) => !D.DUNGEONS[id] || !isObj(r) || !isInt(r.clears, 0)))) err('invalid dungeon records');
     if (fl.bossSkills != null && (!Array.isArray(fl.bossSkills) || fl.bossSkills.some((s) => SKILLS[s]?.unlock?.type !== 'boss'))) err('invalid bossSkills');
     if (fl.storyDone != null && typeof fl.storyDone !== 'boolean') err('invalid storyDone');
+    // huvudstoryn (steg 9, js/story.js) och sidouppdragen (js/bounty.js)
+    FOE.story?.validate(g, err);
+    FOE.bounty?.validate(g, err);
     if (g.dungeon != null) {
       if (FOE.dungeon) FOE.dungeon.validate(g.dungeon, err);
       if (g.dungeon && g.location !== g.dungeon.id) err('dungeon: party is elsewhere');
@@ -801,6 +804,9 @@
     if (!g.town || typeof g.town !== 'object') g.town = newTown();
     if (!Array.isArray(g.town.recipes)) g.town.recipes = [];
     if (!Array.isArray(g.town.rumors)) g.town.rumors = [];
+    // Storyn och sidouppdragen (steg 9)
+    FOE.story?.migrate(g);
+    FOE.bounty?.migrate(g);
     return g;
   }
 

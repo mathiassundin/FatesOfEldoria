@@ -164,6 +164,26 @@
     return { to: approach(b, bu, chests, { adjacent: false }) || here, action: null };
   }
 
+  /**
+   * Eskorten (sidouppdraget, js/bounty.js) går mot högerkanten, högst ESCORT_PACE rutor
+   * per tur, och undviker hellre rutor som många fiender når. Den anfaller aldrig.
+   */
+  const ESCORT_PACE = 3;
+  function planEscort(b, bu) {
+    const here = { x: bu.x, y: bu.y };
+    if (bu.x === b.w - 1) return { to: here, action: { type: 'escape' } };
+    const { stops } = B.reachable(b, bu, { limit: ESCORT_PACE });
+    const threat = threatFor(b, bu);
+    let best = null;
+    for (const s of [B.idxOf(b, bu.x, bu.y), ...stops]) {
+      const p = B.posOf(b, s);
+      const score = p.x * 10 - (threat.get(s) || 0) * 6;
+      if (!best || score > best.score) best = { score, p };
+    }
+    const to = best?.p || here;
+    return { to, action: to.x === b.w - 1 ? { type: 'escape' } : null };
+  }
+
   /** Planera ett drag: { to: {x, y}, action: null | { type, target? } }. */
   function plan(b, bu) {
     const mode = modeOf(b, bu);
@@ -172,6 +192,7 @@
       const atk = bestAttack(b, bu, [B.idxOf(b, bu.x, bu.y)]);
       return { to: here, action: atk ? { type: 'attack', target: atk.target.bid } : null };
     }
+    if (mode === 'escort') return planEscort(b, bu);
     const { stops } = B.reachable(b, bu);
     if (mode === 'healer') return planHealer(b, bu, stops);
     if (mode === 'thief') {

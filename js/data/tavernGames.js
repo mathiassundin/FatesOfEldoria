@@ -12,8 +12,8 @@
  *   opponent  motspelarens namn (översätts aldrig)
  *   stakes    vad man kan satsa: 'gold' och/eller ett material (id i data/items.js)
  *
- * Spelen öppnar i sina städer när städerna låses upp (story, steg 9). Fram till
- * dess spelas Hi-Lo i Oakhaven, och de andra går att prova med dev.tavernGame(id).
+ * Spelen öppnar i sina städer när storyn låser upp städerna (steg 9, js/story.js).
+ * Hi-Lo spelas i Oakhaven från början, och alla går att prova med dev.tavernGame(id).
  */
 (function (FOE) {
   'use strict';

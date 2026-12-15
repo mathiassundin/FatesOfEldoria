@@ -152,7 +152,9 @@
       const fail = (msg) => { throw new Error(`Strid ${id}: ${msg}`); };
       if (!Array.isArray(b.map) || !b.map.length || b.map.some((row) => typeof row !== 'string')) fail('kartan saknas');
       if (!b.deploy || !Array.isArray(b.deploy.starts) || !Array.isArray(b.deploy.required) || !Array.isArray(b.enemies)) fail('deploy eller fiender saknas');
-      if (!b.objective || !['rout', 'boss'].includes(b.objective.type)) fail('okänt mål');
+      if (!b.objective || !['rout', 'boss', 'survive', 'escort'].includes(b.objective.type)) fail('okänt mål');
+      if (b.objective.type === 'survive' && !(Number.isInteger(b.objective.turns) && b.objective.turns > 0)) fail('överlev: antal turer saknas');
+      if (b.objective.type === 'escort' && (!b.escort || !ENEMIES[b.escort.tpl])) fail('eskort: vem som ska eskorteras saknas');
       const w = b.map[0].length;
       b.map.forEach((row, y) => {
         if (row.length !== w) fail(`rad ${y} har fel längd`);

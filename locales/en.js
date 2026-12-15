@@ -2,6 +2,45 @@
    Names of classes, items, skills and character backgrounds live in data.en.js. */
 (window.FOE = window.FOE || {}).locales = window.FOE.locales || {};
 window.FOE.locales.en = {
+  "bounty": {
+    "boardTitle": "Notice board",
+    "help": "New jobs every day, matched to the party's level. One job at a time – travel there and fight. Completed: {done}.",
+    "activeTitle": "Your job",
+    "offersTitle": "Today's jobs (day {day})",
+    "where": "Place: {place}",
+    "level": "Level {level}",
+    "reward": "Reward: {gold} G and {item}",
+    "here": "The party is there. Start the job from the place card on the map.",
+    "goTo": "Travel to {place} on the map.",
+    "abandon": "Abandon",
+    "abandoned": "Job abandoned: {name}.",
+    "accept": "Take the job",
+    "swap": "Switch to this one",
+    "accepted": "The job is yours: {name}. Travel to {place}.",
+    "empty": "The board is empty for today. Come back tomorrow.",
+    "kinds": {
+      "camp": {
+        "name": "Clear a camp",
+        "title": "Bandit camp at {place}",
+        "text": "Bandits have made camp by the road. Defeat them all."
+      },
+      "wanted": {
+        "name": "Wanted",
+        "title": "Wanted: {name}",
+        "text": "{name} has been robbing caravans for weeks. Bring down the leader – the bodyguards don't matter."
+      },
+      "survive": {
+        "name": "Hold the line",
+        "title": "Hold the line at {place}",
+        "text": "The villagers need time to escape. Hold out for {turns} rounds while the enemies come in waves."
+      },
+      "escort": {
+        "name": "Escort",
+        "title": "Escort a merchant at {place}",
+        "text": "A merchant needs to cross the road to the right edge. The merchant walks slowly and won't fight – and must not fall."
+      }
+    }
+  },
   "dungeon": {
     "mapLabel": "Rooms on this floor",
     "help": "Each room is a button. The arrow keys move to the nearest room in that direction. Enter selects the room, and Enter again goes there.",
@@ -459,6 +498,138 @@ window.FOE.locales.en = {
     }
   },
   "guide": {
+    "codex": {
+      "title": "Game guide",
+      "close": "Close the game guide",
+      "search": "Search the guide",
+      "searchPlaceholder": "Search, e.g. rain or shield",
+      "tabsLabel": "Guide chapters",
+      "hits": "{n} results for “{q}”.",
+      "noHits": "No results for “{q}”. Try another word.",
+      "intro": "The game guide collects the rules: combat, the triangle, elements, dice, progression, the world and the game master's tips. You can also open it from the main menu, the button in the top bar and the battle menu.",
+      "open": "Open the game guide",
+      "quick": "Go straight to",
+      "tabs": {
+        "basics": "Basics",
+        "triangle": "Triangle",
+        "elements": "Elements",
+        "dice": "Dice",
+        "progress": "Progression",
+        "world": "World",
+        "tips": "Tips"
+      },
+      "table": {
+        "type": "Type",
+        "beats": "Beats",
+        "losesTo": "Loses to"
+      },
+      "articles": {
+        "prep": {
+          "title": "Preparations",
+          "text": "Before a battle you pick which heroes take part (at most as many as there are blue start tiles). Swap places by selecting a hero and then a blue tile. Hand out items from the convoy and start the battle when you are ready."
+        },
+        "phases": {
+          "title": "Turns and phases",
+          "text": "A round has three phases: your party, allies (green) and enemies. In your phase each hero may move and then take one action: attack, heal, use an item, trade or wait. You can undo a move as long as the hero has not acted. End the turn when you are done."
+        },
+        "combat": {
+          "title": "Attacks and counters",
+          "text": "The attacker strikes first. If the defender can reach back, it counters. A unit with at least {spd} more SPD than its opponent strikes once more. Damage is strength (or magic) plus the weapon's might minus the target's DEF (or RES against magic). Hit chance is weighted: the game rolls two numbers and takes the average, so high chances hit more often than they look and low ones less often."
+        },
+        "attacks": {
+          "title": "Attack types",
+          "text": "Standard: a normal attack. Shield bash: needs a shield and only works at 1 tile. It deals 70% damage with −15 hit, but stuns the target for a turn. Elemental strike: costs 1 charge of the Fate Die, deals 140% damage and awakens the element's resonance on the battlefield."
+        },
+        "forecast": {
+          "title": "The forecast",
+          "text": "Before you attack, the forecast shows damage, hit chance and crit for both sides, and whether anyone strikes twice. The arrow shows the triangle: up is an advantage, down a disadvantage. Pick the attack type and roll the Fate Die in the menu, then confirm with Attack."
+        },
+        "danger": {
+          "title": "Danger Zone",
+          "text": "Danger Zone (key Z) colours every tile the enemies can reach next turn. Keep weak heroes outside it, or lure out one enemy at a time. You can also select an enemy to see its reach alone."
+        },
+        "objectives": {
+          "title": "Objectives and defeat",
+          "text": "The objective is shown in the battle's top bar. Defeat all enemies, defeat the boss, hold out for a number of rounds, or escort someone to the right edge. The battle is lost if the whole party falls, if Sir Aldric falls or if the escorted person falls. A lost story battle can be retried at once or later."
+        },
+        "weaponTable": {
+          "title": "The weapon triangle as a table",
+          "text": "Bows and staves stand outside the triangle."
+        },
+        "magicTable": {
+          "title": "The magic triangle as a table",
+          "text": "The bonus is the same as in the weapon triangle. Magic against weapons is not affected by the triangle."
+        },
+        "tomes": {
+          "title": "Tomes and staves",
+          "text": "Magic strikes the target's RES instead of DEF and reaches 1–2 tiles, so a mage can counter both up close and at range. Staves heal allies and wear down like weapons. A weapon that reaches zero durability breaks."
+        },
+        "resonance": {
+          "title": "Elemental resonance",
+          "text": "An elemental strike changes the ground. Fire sets grass and forest alight: burning brush gives +30 avoid from the smoke but 3 damage per turn. Water soaks the target and the tiles around it. Wind jumps on across wet tiles within 3 tiles and deals half damage to the new targets. Earth raises a stone barrier behind the target that nobody can pass. Light hallows the attacker's tile, and allies standing there heal 3 HP per turn. Dark casts a shadow on the target: −15 avoid. The effects last 2–3 turns."
+        },
+        "terrain": {
+          "title": "Terrain",
+          "text": "Forest gives DEF +1 and avoid +20, mountains DEF +2 and +30, ruins DEF +2 and +15. A fort gives DEF +2 and +20 and heals 10% of max HP at the start of your phase. Water and mountains stop riders and heavy units, but flying units go anywhere. In return they get no terrain bonus. Puddles are wet from the start."
+        },
+        "weather": {
+          "title": "Weather",
+          "text": "The weather is rolled when the party arrives in a region. Rain soaks all outdoor ground, gives wind and water magic +25% damage, fire −25% and bows −1 range. Fog gives −15 hit on attacks from 2 tiles or more, and forests give 10 extra avoid. Snowstorms (only in the mountains) give heavy units and riders −1 movement."
+        },
+        "daynight": {
+          "title": "Day and night",
+          "text": "A day has four steps: dawn, day, dusk and night. Each journey and rest takes one step. By day light heroes get +10 hit and +10% damage, by night dark heroes do. Thieves and assassins get +15 avoid at night, and bows reach 1 tile shorter. The travel die gets −2 at night."
+        },
+        "checks": {
+          "title": "DC checks",
+          "text": "Traps, locked doors and events are settled with a DC check: D20 plus a bonus against the difficulty. The bonus comes from the best-suited hero in the party: stat / 3 (at most +5) plus a class bonus, e.g. +3 for thieves sneaking. A natural 20 always succeeds, a natural 1 always fails."
+        },
+        "gm": {
+          "title": "The game master",
+          "text": "The game master narrates, comments on the dice and gives tips the first time something new happens in battle. Tips can be turned off, or shown again, under Settings → Game guide. All tips can be read under the Tips tab."
+        },
+        "promotion": {
+          "title": "Class change",
+          "text": "From level 10 a hero can change to a Tier 2 class with a Master Seal. Most classes have two or three classes to choose from. The change gives stat bonuses and new weapons. At level 20 XP stops until the change is made. Master Seals are gained when a seal is broken in the story and as treasure from some dungeon bosses."
+        },
+        "durability": {
+          "title": "Durability and the forge",
+          "text": "Every attack wears down the weapon. When its durability runs out it breaks and is gone. The forge in each town repairs weapons, forges new ones and upgrades old ones. A worn weapon is worth less when you sell it."
+        },
+        "convoy": {
+          "title": "The convoy",
+          "text": "The convoy holds 200 items and travels with the party. Hand out weapons and items from the preparations before a battle, from the party view or at camp. Loot from battles goes into the convoy."
+        },
+        "camp": {
+          "title": "The camp",
+          "text": "At camp the party cooks (a bonus for the next battle), listens to songs and sends heroes in the reserve on errands or training. It is also where heroes who have grown close talk to each other."
+        },
+        "support": {
+          "title": "Supports",
+          "text": "Heroes who fight side by side build bonds: at most 5 points per battle and pair. Rank C (10 points), B (25) and A (45) give a bonus when the partner stands within 2 tiles: C gives +5 hit and avoid, B also +1 damage and DEF, A also +10 crit, and the partner may share its charge of the Fate Die."
+        },
+        "story": {
+          "title": "The Five Seals",
+          "text": "The story has five chapters of three battles each. Every chapter ends with a seal being broken. The box at the top of the map shows the next goal, and the place is marked with a yellow exclamation mark. Story battles have a recommended level. If the party is far above it, the enemies grow with you."
+        },
+        "regions": {
+          "title": "Regions",
+          "text": "The Green Realm and The Elderwoods are open from the start. The Wild Peaks open when chapter 2 begins and The Ashen Wastes when chapter 4 begins. Closed places are grey with a lock. Roads have a recommended level, and harder regions have stronger enemies."
+        },
+        "towns": {
+          "title": "Towns",
+          "text": "Oakhaven is open from the start. Sylvanor, Dravkhar, Irondeep and Vael-Zar open their gates when the story reaches them. Each town has a market, a forge, a tavern with its own game and a guild. The guild shows the main quest and how far you have come in the story."
+        },
+        "bounties": {
+          "title": "Side quests",
+          "text": "The notice board in the Oakhaven guild and the garrison in Highwatch have new quests every day, scaled to the party's level. There are four kinds: clear a camp, wanted (fell the leader), hold out and escort. Take one quest at a time, travel there (the place is marked with a blue question mark) and start it from the place card. The reward is gold and an item."
+        },
+        "tips": {
+          "title": "The game master's tips",
+          "text": "These are the tips the game master gives in battle, gathered in one place."
+        }
+      }
+    },
     "paragonText": "A hero at level 40 (Tier 2) fills a Paragon meter instead of levelling up. Each full meter gives +1 to the next stat (HP +2). The first Paragon level opens Slot C for a third passive skill. Nothing is reset.",
     "paragonTitle": "Paragon",
     "dungeonText": "A dungeon has several floors of rooms: battles, chests, traps, locked doors and shrines. Pick an adjacent room to go there. At the stairs the party may camp once before heading down. Loot only counts once you leave the dungeon – flee from a battle and you lose the loot and some gold. The boss waits on the last floor and grants a unique skill the first time it falls. After the story, dungeons scale with the party's level.",
@@ -479,9 +650,7 @@ window.FOE.locales.en = {
     "tavernTitle": "Tavern games",
     "tavernText": "Every town has a tavern game: Hi-Lo in Oakhaven, Liar's Dice in Dravkhar and Irondeep, Fey Dice in Sylvanor and The Cup Game in Vael-Zar and Sunscorch. The odds are fair, with no house edge. Stakes have a cap that grows with the party's level, and each game has 10 rounds per day. The stake is paid when the round starts.",
     "restTitle": "Wounds and rest",
-    "restText": "Wounds carry over after a battle. Resting by a campfire is free, takes one time step and heals 25 % of HP, but never above 75 %. In the Oakhaven guild a night costs 25 G (rest up to 75 %) or 150 G with the field surgeon's care (full HP for everyone). The reserve heals 25 % per battle won (resting heroes all the way to full HP, training heroes up to 75 %). A hero who fell in battle in Casual comes back with 25 % HP. A new level does not heal, but the rise in max HP is added.",
-    "tipsTitle": "Game Master's tips",
-    "more": "The full game guide will be expanded in a later step."
+    "restText": "Wounds carry over after a battle. Resting by a campfire is free, takes one time step and heals 25 % of HP, but never above 75 %. In the Oakhaven guild a night costs 25 G (rest up to 75 %) or 150 G with the field surgeon's care (full HP for everyone). The reserve heals 25 % per battle won (resting heroes all the way to full HP, training heroes up to 75 %). A hero who fell in battle in Casual comes back with 25 % HP. A new level does not heal, but the rise in max HP is added."
   },
   "battle": {
     "ability": {
@@ -591,6 +760,8 @@ window.FOE.locales.en = {
       "thief": "Thief – after chests"
     },
     "objective": {
+      "escort": "Goal: get {name} to the right edge. {name} must not fall.",
+      "survive": "Goal: survive for {turns} rounds ({left} left).",
       "rout": "Goal: defeat all enemies.",
       "boss": "Goal: defeat {boss}.",
       "protect": "{names} must not fall."
@@ -702,6 +873,7 @@ window.FOE.locales.en = {
       "broken": "Weapon broke!"
     },
     "say": {
+      "escortOut": "{name} slips off the edge to safety.",
       "ability": {
         "splash": "The hex from {name} spreads.",
         "breath": "{name} breathes fire!",
@@ -787,6 +959,7 @@ window.FOE.locales.en = {
       "defeat": "Defeat…"
     },
     "gm": {
+      "escortSafe": "The merchant is safe! Job done.",
       "runeShieldOff": "The rune shield around {name} is broken. Now the weapons bite.",
       "regenOff": "Magic and fire stop the regeneration. Now {name} feels it!",
       "playerPhase": [
@@ -859,6 +1032,11 @@ window.FOE.locales.en = {
       "progress": "{n} / {total}"
     },
     "result": {
+      "bountyDone": "Bounty complete: {name}.",
+      "chapterDone": "Chapter {n} complete: {name}.",
+      "regionOpened": "The road into {region} is open!",
+      "townOpened": "{town} opens its gates: tavern, market, forge and guild.",
+      "backToMap": "Back to the map",
       "slotC": "Slot C opened!",
       "paragonSay": "{name} reaches Paragon {n}: {gains}.",
       "paragonUp": "PARAGON!",
@@ -884,6 +1062,10 @@ window.FOE.locales.en = {
       "returned": "{name} fell but returns (Casual).",
       "fallen": "{name} fell and is gone forever (Classic).",
       "text": {
+        "bounty": "The bounty is complete. The reward is yours.",
+        "storyDone": "The five Seals are saved!",
+        "seal": "The Seal holds! One step closer to the Master.",
+        "story": "Victory! The story moves on.",
         "boss": "The boss has fallen!",
         "dungeon": "The room is clear. The tunnels await.",
         "next": "Well fought! The next battle awaits.",
@@ -906,6 +1088,7 @@ window.FOE.locales.en = {
       "toTitle": "To the main menu"
     },
     "defeat": {
+      "escort": "The merchant fell, and the caravan is lost. Let's try again.",
       "aldric": "Sir Aldric hits the ground with a clonk. The campaign can't go on without him – we'll reroll and try again.",
       "elowen": "The priestess has fallen, and the star chart is lost. We rewind and try again.",
       "wiped": "The whole party has fallen. The Game Master gathers up the dice for another try."
@@ -922,6 +1105,27 @@ window.FOE.locales.en = {
     }
   },
   "world": {
+    "quest": {
+      "title": "Chapter {n}: {name}",
+      "goTo": "Goal: travel to {place}",
+      "fightHere": "Goal: {battle}",
+      "show": "Show the place on the map.",
+      "doneTitle": "The Five Seals",
+      "doneGoal": "Every Seal is saved. The world is yours."
+    },
+    "locks": {
+      "peaks": "The pass to The Wild Peaks is snowed in. The dwarves are digging from the other side, but nobody knows when they will break through. Until then, no one crosses the mountains.",
+      "ashen": "An ash storm rages over The Ashen Wastes. Caravans turn back at the border, and those who tried to push through never returned. The storm has to die down first."
+    },
+    "bountyFight": "Take on the bounty",
+    "storyFight": "Story battle",
+    "townOpen": "The city has opened its gates to the party.",
+    "bountyLine": "Bounty: {name}",
+    "storyLine": "Story battle: {battle}",
+    "questBounty": "your bounty is waiting here",
+    "questStory": "the main quest continues here",
+    "lockedLine": "The road into {region} is closed.",
+    "lockedShort": "closed region",
     "dungeonCleared": "Boss defeated: {n} ×",
     "dungeonFloors": "{n} floors. Boss: {boss}.",
     "raidBoss": "Raid: {boss} awaits in a single battle.",
@@ -1199,6 +1403,17 @@ window.FOE.locales.en = {
       }
     },
     "gm": {
+      "garrisonBoard": "The garrison's notice board. The commander's jobs pay well – and nobody asks whether you are noble.",
+      "nextGoal": "Next goal: {place}.",
+      "regionOpened": {
+        "peaks": "The pass to The Wild Peaks is open!",
+        "ashen": "The ash storm has died down – The Ashen Wastes are open!"
+      },
+      "townOpened": "{town} opens its gates.",
+      "chapterDone": "Chapter {n}, {name}, is complete!",
+      "storyDone": "The five Seals are saved! All of Eldoria is open, the dungeons grow with you, and the notice boards always have new jobs.",
+      "storyRetreat": "The party falls back to gather strength at {place}. The battle waits until you are ready.",
+      "bountyWon": "Bounty complete! The reward is yours. The notice board has more whenever you want.",
       "dungeonLeft": "The party steps out of {place}, blinking at the daylight.",
       "dungeonFled": "The party fled {place} and made it to {town}, but dropped {gold} G on the way. The loot is gone, but everyone is alive.",
       "intro": "Here is the world map! Pick a place and travel there stage by stage. Every stage, we roll the travel die. The night is more dangerous, and the weather shifts between regions.",
@@ -1208,7 +1423,7 @@ window.FOE.locales.en = {
       "retreatLost": "The party flees back to {place} and drops {gold} G on the way.",
       "interrupted": "The journey was interrupted. The party is still at {place}.",
       "leftCamp": "The party puts out the fire and packs up. Where to?",
-      "leftTown": "The party leaves Oakhaven. Where to?",
+      "leftTown": "The party leaves {town}. Where to next?",
       "town": "{name} welcomes you, but the town's doors open later in the adventure.",
       "village": "{name} welcomes you. The villagers have nothing to offer the party yet, but come back later in the adventure.",
       "trade": "The traders are still unpacking. Come back once the markets are open.",
@@ -1240,7 +1455,7 @@ window.FOE.locales.en = {
     }
   },
   "town": {
-    "squareLabel": "Oakhaven square",
+    "squareLabel": "The square in {town}",
     "tabsLabel": "Parts of the building",
     "filterLabel": "Show",
     "buildings": {
@@ -1255,7 +1470,7 @@ window.FOE.locales.en = {
       "market": "Buy and sell. The apothecary brews draughts from berries and herbs.",
       "tavern": "Drinks for the next battle, rumors and heroes for hire."
     },
-    "leave": "Leave Oakhaven",
+    "leave": "Leave {town}",
     "toSquare": "To the square",
     "party": "Party",
     "buy": "Buy",
@@ -1406,9 +1621,10 @@ window.FOE.locales.en = {
       "joinedReserve": "{name} joins the guild ({gold}). The active party is full, so {name} waits in the reserve."
     },
     "guild": {
+      "mainQuestDone": "All five Seals are saved. The guild has never had so many visitors – or such a famous roof.",
       "questTitle": "Quest board",
       "mainQuest": "The Five Seals:",
-      "mainQuestText": "The prologue is over. The Game Master is still writing the next chapter. Meanwhile, the party can travel, gather materials and grow stronger.",
+      "mainQuestText": "Chapter {n}, {name} ({done}/{total}). {text} Next goal: {place}.",
       "rumorsTitle": "Rumors you have heard",
       "noRumors": "No rumors yet. Ask the barkeep in the tavern.",
       "servicesTitle": "The guild",
@@ -1435,6 +1651,12 @@ window.FOE.locales.en = {
       "seals": "\"The old folk speak of five seals that keep something big and hungry locked away. One of them is said to have cracked.\""
     },
     "gm": {
+      "welcomeTown": {
+        "dravkhar": "Welcome to Dravkhar, the deep anvil! The dwarves have readied the guild hall for you. And the ale.",
+        "irondeep": "Irondeep! The mining town smells of coal and iron. The market has ore, and the tavern has Borgrim.",
+        "sylvanor": "Sylvanor, the city in the treetops. The lanterns shine again thanks to you. Mind the rope bridges.",
+        "vaelzar": "Vael-Zar, the obsidian city. The people greet their liberators – and Zahir is already waiting at the cups."
+      },
       "welcome": [
         "Welcome to Oakhaven! The forge, the market, the tavern and the guild. Pick a building.",
         "Oakhaven, sweet Oakhaven. Pip, leave the market stalls alone.",

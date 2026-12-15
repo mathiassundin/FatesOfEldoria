@@ -1,5 +1,6 @@
 /**
- * townScreen.js – Oakhaven (steg 5, konceptbild 2, 10, 13 och 16).
+ * townScreen.js – Städerna: Oakhaven (steg 5, konceptbild 2, 10, 13 och 16) och från steg 9
+ * Dravkhar, Irondeep, Sylvanor och Vael-Zar när storyn har öppnat dem (js/story.js).
  *
  * Torget är den målade stadsvyn (assets/scenes/bg_oakhaven) med fyra
  * klickbara byggnader. Varje byggnad öppnar en vy med bakgrundsbild och en
@@ -39,9 +40,12 @@
     tavern: ['bar', 'game', 'recruit'],
     guild: [],
   };
-  // bilderna i Oakhaven (TOWN.SQUARES i data/town.js). En lista = egen bild
+  // staden truppen står i (Oakhaven, och från steg 9 städerna som storyn har öppnat)
+  let town = 'oakhaven';
+  const townName = () => D.WORLD.NODES[town].name;
+  // bilderna i staden (TOWN.SQUARES i data/town.js). En lista = egen bild
   // först, sedan reserven (SceneStage visar den första som finns, designbeslut 3.8)
-  const DECOR = { ...TOWN.SQUARES.oakhaven.decor, square: TOWN.SQUARES.oakhaven.scene };
+  const decorOf = (v) => (v === 'square' ? TOWN.SQUARES[town].scene : TOWN.SQUARES[town].decor[v]);
 
   const game = () => ctx.getGame();
   const fmt = (n) => new Intl.NumberFormat(getLanguage()).format(n);
@@ -123,18 +127,18 @@
    * figurer: personer man kan hyra eller handla med står i panelen, så att bilden
    * inte blir full när listan växer (designbeslut 3.6). */
   function renderScene() {
-    const sceneId = DECOR[view];
+    const sceneId = decorOf(view);
     // hela bilden visas alltid; ytan runt den fylls av SceneStage (designbeslut 3.8)
     const fit = 'contain';
     if (!stage) stage = new R.SceneStage($('#town-scene'), { sceneId, fit });
-    const key = `${view}|${getLanguage()}`;
+    const key = `${town}|${view}|${getLanguage()}`;
     if (stageView === key) return;
     stageView = key;
     stage.setScene(sceneId, { fit });
     stage.clear();
     if (view === 'square') {
       for (const id of TOWN.BUILDING_ORDER) {
-        const b = TOWN.BUILDINGS[id];
+        const b = TOWN.SQUARES[town].buildings[id];
         const btn = stage.addHotspot({ id, x: b.x, y: b.y, w: b.w, h: b.h, label: t(`town.buildings.${id}`), onClick: () => enter(id) });
         btn.dataset.building = id;
         btn.setAttribute('aria-label', `${t(`town.buildings.${id}`)}. ${t(`town.buildingDesc.${id}`)}`);
@@ -152,8 +156,9 @@
   /* ---------- Rubrik ---------- */
   function renderBar() {
     const g = game();
-    $('#town-place').textContent = view === 'square' ? 'Oakhaven' : t(`town.buildings.${view}`);
-    $('#town-sub').textContent = view === 'square' ? '' : 'Oakhaven';
+    $('#town-place').textContent = view === 'square' ? townName() : t(`town.buildings.${view}`);
+    $('#town-sub').textContent = view === 'square' ? '' : townName();
+    $('#town-scene-label').textContent = t('town.squareLabel', { town: townName() });
     $('#town-sky').dataset.time = g.timeOfDay;
     $('#town-clock-text').textContent = t('world.clock', { day: g.day, time: t(`times.${g.timeOfDay}`), weather: t(`weather.${g.currentWeather}`) });
     $('#town-gold').textContent = goldText(g.gold);
@@ -228,7 +233,7 @@
     const box = $('#town-actions');
     box.replaceChildren(
       view === 'square'
-        ? button(t('town.leave'), leave, { key: 'leave', primary: true, small: false })
+        ? button(t('town.leave', { town: townName() }), leave, { key: 'leave', primary: true, small: false })
         : button(t('town.toSquare'), () => go('square'), { key: 'square', primary: true, small: false }),
       button(t('town.party'), () => ctx.openParty(), { key: 'party', small: false }),
     );
@@ -662,7 +667,7 @@
     const g = game();
     const TGD = D.TAVERN_GAMES;
     const TGL = FOE.tavernGames;
-    const id = TGL.gameAt('oakhaven');
+    const id = TGL.gameAt(town);
     const def = TGD.GAMES[id];
     const left = TGL.roundsLeft(g, id);
     const name = t(`tavernGames.games.${id}.name`);
@@ -679,7 +684,7 @@
           el('li', { text: t('tavernGames.rounds', { n: left, max: TGD.LIMITS.roundsPerDay }) }),
           el('li', { text: t('tavernGames.cap', { amount: goldText(TGL.stakeCap(g, 'gold')) }) }),
         ]),
-        button(t('town.game.sit', { name: def.opponent }), () => FOE.tavernGameScreen.open(id, { place: 'oakhaven', onClose: () => { render(); } }), {
+        button(t('town.game.sit', { name: def.opponent }), () => FOE.tavernGameScreen.open(id, { place: town, onClose: () => { render(); } }), {
           key: 'sit', primary: !reason, disabled: !!reason, reason, small: false,
         }),
       ]),
@@ -771,10 +776,21 @@
   function guildPanel() {
     const g = game();
     const heard = TOWN.RUMORS.filter((r) => g.town.rumors.includes(r));
+    // huvuduppdraget (js/story.js) och, i Oakhaven, anslagstavlan med sidouppdragen (js/bounty.js)
+    const S = FOE.story;
+    const nextId = S.next(g);
+    const p = S.progress(g);
+    const quest = nextId
+      ? t('town.guild.mainQuestText', { n: p.chapter, name: t(`story.chapters.${p.chapter}.name`), done: p.done, total: p.total,
+        text: t(`story.chapters.${p.chapter}.text`), place: D.WORLD.NODES[D.BATTLES[nextId].at].name || t(`world.kindsIndef.${D.WORLD.NODES[D.BATTLES[nextId].at].kind}`) })
+      : t('town.guild.mainQuestDone');
+    const board = D.BOUNTIES.BOARDS[town] ? el('div', { class: 'bounty-board' }) : null;
+    if (board) FOE.bountyBoard.render(board, town, { getGame: game, persist: ctx.persist, announce: ctx.announce });
     return [
       section(t('town.guild.questTitle'), [
-        el('p', { class: 'town-quest' }, [el('strong', { text: t('town.guild.mainQuest') }), ` ${t('town.guild.mainQuestText')}`]),
+        el('p', { class: 'town-quest' }, [el('strong', { text: t('town.guild.mainQuest') }), ` ${quest}`]),
       ]),
+      board ? section(t('bounty.boardTitle'), board) : null,
       section(t('town.guild.rumorsTitle'), heard.length
         ? el('ul', { class: 'town-rumors', role: 'list' }, heard.map((r) => el('li', { text: t(`town.rumors.${r}`) })))
         : emptyLine(t('town.guild.noRumors')), { count: t('town.recipes.count', { n: heard.length, max: TOWN.RUMORS.length }) }),
@@ -790,7 +806,7 @@
         el('p', { class: 'town-note', text: t('town.guild.campHelp') }),
         button(t('town.guild.openCamp'), () => ctx.openCamp(), { key: 'guildcamp', primary: true }),
       ])),
-    ];
+    ].filter(Boolean);
   }
 
   function doRest(care) {
@@ -816,7 +832,7 @@
     render();
     if (next === 'square') sayKey('town.gm.square', {}, { speak: false });
     else sayKey(`town.gm.enter.${next}`, {}, { speak: false });
-    ctx.announce(view === 'square' ? t('town.squareLabel') : t(`town.buildings.${view}`));
+    ctx.announce(view === 'square' ? t('town.squareLabel', { town: townName() }) : t(`town.buildings.${view}`));
     (view === 'square' ? $('#town-title') : $('.town-tab[aria-selected="true"]') || $('#town-title'))?.focus({ preventScroll: true });
   }
 
@@ -829,11 +845,14 @@
    * Öppna Oakhaven. at = byggnaden att börja i (efter truppskärmen kommer man
    * tillbaka dit man var).
    */
-  function open({ resume = false } = {}) {
+  function open({ resume = false, town: at = null } = {}) {
+    // utan angiven stad: den stad truppen står i (annars ligger den förra kvar, t.ex. efter truppskärmen)
+    const want = at || (resume ? null : game()?.location);
+    if (want && TOWN.SQUARES[want]) town = want;
     if (!resume) {
       view = 'square';
       brewSlots = [];
-      sayKey('town.gm.welcome', {}, { speak: false });
+      sayKey(town === 'oakhaven' ? 'town.gm.welcome' : `town.gm.welcomeTown.${town}`, {}, { speak: false });
     } else if (gmText) {
       $('#town-gm-text').textContent = gmText();
     }

@@ -74,14 +74,18 @@ js/battleScreen.js      Stridsskärmen: markör, menyer, prognos, scener, tillg�
 js/storyIntro.js        Inledningen före prologen: scenbild, rubrik och text per sida
 js/world.js             Världskartans regler: resor, resetärning, tid och väder, händelser, bakhåll
 js/worldScreen.js       Världskartan: platser, panel, resa, tärning och händelsedialog
-js/town.js              Oakhavens regler: köp, sälj, smide, uppgradering, lagning, bryggning, drycker, rekrytering
-js/townScreen.js        Oakhaven: torget, smedjan, marknaden med apoteket, tavernan och gillet
+js/town.js              Städernas regler: köp, sälj, smide, uppgradering, lagning, bryggning, drycker, rekrytering
+js/townScreen.js        Städerna: torget, smedjan, marknaden med apoteket, tavernan och gillet
 js/camp.js              Lägrets regler: trupprotation, träning, ärenden, visor, matlagning, Support Lite och samtal
 js/campScreen.js        Lägret: truppen och reserven, visor, mat, bryggning och samtal vid elden
 js/tavernGames.js       Krogspelens regler: insatser och tak, Hi-Lo, Liar's Dice, Fey Dice och Bägarspelet
 js/tavernGameScreen.js  Spelbordet: dialogen med bordet, korten, tärningarna och bägarna
 js/dungeon.js           Dungeonernas regler: våningar och rum, dörrar, fällor, byte, flykt, rumsstrider, bossar och belöningar
 js/dungeonScreen.js     Dungeonskärmen: rummen över platsens bild, panelen, dialogerna och vägen till striderna
+js/story.js             Storyns regler: nästa storystrid, kapitel, spärrade regioner och öppnade städer
+js/bounty.js            Sidouppdragens regler: dagens uppdrag på tavlorna, ta och överge, uppdragsstriderna
+js/bountyBoard.js       Anslagstavlan: uppdragskorten i gillet och i garnisonen i Highwatch
+js/codex.js             Spelguiden: dialog med flikar, sök och triangeltabeller
 js/data/classes.js      Klasser i Tier 1/2, stat-tak, nivåer
 js/data/items.js        Vapen, sköldar, rustningar, nio utrustningsplatser, smycken, förbrukningsvaror, material, recept, bryggningar
 js/data/skills.js       Signatur-skills och utbytbara skills
@@ -89,9 +93,11 @@ js/data/roster.js       De 30 hjältarna (GDD:ns 25 + 5 tillägg)
 js/data/terrain.js      Terräng och rutornas elementeffekter
 js/data/enemies.js      Fiendemallar (bl.a. Varn), dungeonernas monster och bossar med förmågor
 js/data/battles.js      Kartor och upplägg för striderna (prologen) och kontrollen av en strid
+js/data/story.js        De fem sigillen: storystriderna, storyns fiender och bossar, regionspärrarna
+js/data/bounties.js     Sidouppdragen: tavlorna, sorterna, belöningarna och de efterlystas namn
 js/data/world.js        Världskartans platser, regioner och vägar
 js/data/dungeons.js     Dungeons och raiden: våningar, monster, bossar, belöningar, rummens regler och Paragon
-js/data/town.js         Oakhavens byggnader, sortiment, tavernans drycker, rykten och dryckernas effekter
+js/data/town.js         Städernas byggnader och torg, sortiment, tavernans drycker, rykten och dryckernas effekter
 js/data/camp.js         Lägret: visor, måltider, ärenden, träning, Support Lite och samtalens mallar
 js/data/tavernGames.js  Krogspelen: städer, motspelare, insatser, tak och odds
 js/data/assetsBundle.js Valfritt: bilder som data-URI (window.ASSET_BUNDLE)
@@ -116,4 +122,4 @@ icons/*.svg             Pixel-art-ikoner som SVG-rektanglar
 - [x] **Steg 7 – Krogspel:** ett spelbord i tavernan med rättvisa odds (ingen husfördel), en maxinsats som växer med truppens nivå och 10 rundor per spel och dygn. **Hi-Lo** i Oakhaven: gissa högre eller lägre och ta hem potten i tid. **Liar's Dice** (Dravkhar, Irondeep): tärningsbluff mot dvärgen Borgrim om guld eller järnmalm. **Fey Dice** (Sylvanor): tärningspoker med två omslag om guld eller örter, och femtal ger en runsten. **Bägarspelet** (Vael-Zar, Sunscorch): hitta tärningen, och Ödets Tärning kan avslöja fusket en gång per dygn (Pip ger +3). De tre sista öppnar när städerna låses upp, och kan provas med `dev.tavernGame()`
 - [x] **Skador och vila:** skadorna följer med mellan striderna. Vila vid lägerelden är gratis och läker 25 % per vila, upp till 75 %. Reserven läker 25 % per vunnen strid (vilande ända till full HP). I gillet kostar en natt 25 G (upp till 75 %) eller 150 G med fältskärens vård (full HP). HP syns som staplar i truppraden på kartan och i Battle Prep
 - [x] **Steg 8 – Dungeons, raid & Paragon:** fem dungeons rum för rum (Irondeep Caves, Mirewood Deep, Frostfall Ruins, Duskvault och Obsidian Spire) och raiden mot draken **Ignis**. Varje våning är en karta med strider, kistor, fällor, låsta dörrar (dyrka eller bryt upp med DC-slag) och altare, och vid trappan kan truppen slå läger. Bytet blir ert när ni går ut, och flyr ni förlorar ni det. Modifierare (Rik, Elit, Mörk, Lugn), monster med förmågor (regeneration, svaghet, runsköld, åkallan, gift, eldandedräkt) och sex bossar som ger en **unik skill** första gången. Efter storyn skalar dungeonerna med truppen. **Paragon** på nivå 40: varje full mätare ger +1 i en stat, och den första öppnar **Slot C**. Testa med `dev.dungeon()`, `dev.boss()` och `dev.paragon()`
-- [ ] Steg 9 – Story efter prologen, sidouppdrag & spelguide (sektion 8.2)
+- [x] **Steg 9 – Story, sidouppdrag & spelguide:** **De fem sigillen** i fem kapitel med 15 handgjorda strider, scener och fem bossar, och Lyra, Brynja, Isolde, Vespera och Morwen ansluter längs vägen. Nya mål: **håll stånd** och **eskort**. Regionerna öppnas i takt med storyn (The Wild Peaks i kapitel 2, The Ashen Wastes i kapitel 4), och **Sylvanor, Dravkhar, Irondeep och Vael-Zar** öppnar som städer med egna torg och krogspel. En uppdragsruta på kartan visar nästa mål. **Sidouppdrag** på anslagstavlorna i Oakhavens gille och Highwatchs garnison: tre nya varje dygn (rensa läger, efterlyst, håll stånd, eskort), efter truppens nivå. **Spelguiden** är en egen dialog med flikar och sök, och den nås från huvudmenyn, toppraden, stridsmenyn och inställningarna. Testa med `dev.story()` och `dev.bounty()`

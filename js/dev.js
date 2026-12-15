@@ -320,6 +320,44 @@
     commit();
     return say(on ? 'Storyn räknas som klar: dungeonerna skalar efter truppens nivå.' : 'Storyn räknas som pågående.');
   }
+  /**
+   * Hoppa i storyn (steg 9): dev.story(n) = n storystrider klara (0–15), dev.story('c3_2') = den
+   * striden står på tur. Truppen flyttas till platsen för nästa strid. dev.story('done') = allt klart.
+   */
+  function story(to = 0) {
+    const g = game();
+    const ORDER = D.STORY.BATTLES;
+    g.flags.prologueStep = D.PROLOGUE.length;
+    const n = to === 'done' ? ORDER.length : typeof to === 'string' ? ORDER.indexOf(to) : Number(to);
+    if (!(n >= 0 && n <= ORDER.length)) throw new Error(`Okänt steg. Välj 0–${ORDER.length} eller ett id: ${ORDER.join(', ')}`);
+    g.flags.storyStep = n;
+    g.flags.storyDone = n >= ORDER.length;
+    const next = ORDER[n];
+    if (next) { g.location = D.BATTLES[next].at; g.world.travel = null; g.dungeon = null; }
+    commit();
+    if (FOE.app.state.screen === 'world') FOE.app.openWorld('continue');
+    return say(next ? `Nästa storystrid: ${next} vid ${D.WORLD.NODES[D.BATTLES[next].at].name || D.BATTLES[next].at} (kapitel ${D.BATTLES[next].chapter}).` : 'Storyn är klar: hela världen är öppen.');
+  }
+  /** Ta ett sidouppdrag och ställ truppen på platsen: dev.bounty('escort'). */
+  function bounty(kind = null, board = 'oakhaven') {
+    const g = game();
+    const B = FOE.bounty;
+    g.bounty = null;
+    const list = B.offers(g, board);
+    const offer = (kind && list.find((o) => o.kind === kind)) || list[0];
+    if (!offer) throw new Error('Tavlan är tom.');
+    if (kind && offer.kind !== kind) {
+      // dygnets tavla saknar sorten: gör om det första uppdraget
+      offer.kind = kind;
+      if (kind === 'wanted') offer.outlaw = D.BOUNTIES.OUTLAWS[0];
+    }
+    B.state(g).active = offer;
+    g.location = offer.at;
+    g.world.travel = null;
+    commit();
+    if (FOE.app.state.screen === 'world') FOE.app.openWorld('continue');
+    return say(`Uppdrag: ${offer.kind} vid ${offer.at}, nivå ${offer.level}. Tryck "Utför uppdraget" på kartan.`);
+  }
   /** Paragon-nivåer: dev.paragon(3, who). Hjälten måste vara nivå 40 i en Tier 2-klass. */
   function paragon(n = 1, who = 'party') {
     const out = [];
@@ -357,6 +395,8 @@
     ["dev.tavernGame('liars')", "Krogspel här och nu: 'hilo', 'liars', 'fey', 'cups'. { reset: true } = nya rundor för dygnet"],
     ["dev.dungeon('frostfall', { floor: 2 })", 'Gå in i en dungeon direkt, ev. på en senare våning'],
     ['dev.boss()', 'Ned till sista våningen, bredvid bossens sal'],
+    ["dev.story(3) / dev.story('c3_2') / dev.story('done')", 'Hoppa i huvudstoryn (antal klara strider eller nästa strid) och res dit'],
+    ["dev.bounty('escort')", 'Ta ett sidouppdrag (camp, wanted, survive, escort) och ställ truppen där'],
     ['dev.endgame() / dev.endgame(false)', 'Storyn klar: dungeonerna skalar efter truppens nivå'],
     ['dev.paragon(1, who)', 'Paragon-nivåer för hjältar på nivå 40 (Tier 2). Första ger Slot C'],
     ['dev.game()', 'Spelstatus (objektet som sparas)'],
@@ -373,7 +413,7 @@
   const api = {
     help, win, lose, battle, skipPrologue, goto, town, camp, places,
     level, xp, heal, recruit, skill, support, list, roster,
-    gold, item, mats, items, time, pass, weather, save, tavernGame, dungeon, boss, endgame, paragon,
+    gold, item, mats, items, time, pass, weather, save, tavernGame, dungeon, boss, endgame, paragon, story, bounty,
     game: () => FOE.app?.state.game || null,
   };
   for (const k of Object.keys(api)) if (k !== 'game') api[k] = safe(api[k]);

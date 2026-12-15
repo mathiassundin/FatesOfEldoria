@@ -37,6 +37,8 @@
   <script defer src="js/data/town.js"></script>
   <script defer src="js/data/tavernGames.js"></script>
   <script defer src="js/data/camp.js"></script>
+  <script defer src="js/data/story.js"></script>
+  <script defer src="js/data/bounties.js"></script>
   <script defer src="js/data/assetsBundle.js"></script>
   <script defer src="js/assetLoader.js"></script>
   <script defer src="js/game.js"></script>
@@ -53,6 +55,9 @@
   <script defer src="js/storyIntro.js"></script>
   <script defer src="js/world.js"></script>
   <script defer src="js/dungeon.js"></script>
+  <script defer src="js/story.js"></script>
+  <script defer src="js/bounty.js"></script>
+  <script defer src="js/bountyBoard.js"></script>
   <script defer src="js/worldScreen.js"></script>
   <script defer src="js/town.js"></script>
   <script defer src="js/camp.js"></script>
@@ -61,6 +66,7 @@
   <script defer src="js/campScreen.js"></script>
   <script defer src="js/tavernGameScreen.js"></script>
   <script defer src="js/dungeonScreen.js"></script>
+  <script defer src="js/codex.js"></script>
   <script defer src="js/main.js"></script>
   <script defer src="js/dev.js"></script>
 </head>
@@ -318,6 +324,7 @@
           <h3 id="world-map-label" class="visually-hidden" data-i18n="world.mapLabel">Karta över Eldoria</h3>
           <p id="world-help" class="visually-hidden" data-i18n="world.help">Varje plats är en knapp. Piltangenterna flyttar till närmaste plats åt det hållet. Enter väljer platsen, och Enter en gång till reser dit.</p>
           <div class="world__map" id="world-map" role="group" aria-labelledby="world-map-label" aria-describedby="world-help"></div>
+          <button type="button" class="world-quest" id="world-quest"><span class="world-quest__title" id="world-quest-title"></span><span class="world-quest__goal" id="world-quest-goal"></span></button>
           <div class="world-roll" id="world-roll" aria-hidden="true" hidden>
             <div class="world-roll__card">
               <div class="d20 d20--big" id="world-die" data-state="idle">
@@ -694,7 +701,7 @@
             </div>
           </section>
 
-          <!-- Spelguide (förhandsvisning; hela guiden byggs i steg 9) -->
+          <!-- Spelguide: tipsinställningar och vägen in i spelguiden (js/codex.js) -->
           <section id="spanel-guide" class="settings__panel" role="tabpanel" aria-labelledby="stab-guide" tabindex="0" hidden>
             <div class="setting-row">
               <span class="setting-row__name" id="lbl-tips" data-i18n="settings.tips">Spelledarens tips i striden</span>
@@ -712,29 +719,18 @@
                 <canvas data-item-icon="iron_lance" width="12" height="12"></canvas><span>›</span>
                 <canvas data-item-icon="iron_sword" width="12" height="12"></canvas>
               </div>
-              <h4 data-i18n="guide.triangleTitle">Vapentriangeln</h4>
-              <p data-i18n="guide.triangleText"></p>
-              <h4 data-i18n="guide.magicTitle">Magitriangeln</h4>
-              <p data-i18n="guide.magicText"></p>
-              <h4 data-i18n="guide.bowTitle">Pilbågar</h4>
-              <p data-i18n="guide.bowText"></p>
-              <h4 data-i18n="guide.fateTitle">Ödets Tärning (D20)</h4>
-              <p data-i18n="guide.fateText"></p>
-              <h4 data-i18n="guide.travelTitle">Resetärningen</h4>
-              <p data-i18n="guide.travelText"></p>
-              <h4 data-i18n="guide.levelTitle">Nivåer och klassbyte</h4>
-              <p data-i18n="guide.levelText"></p>
-              <h4 data-i18n="guide.tavernTitle">Krogspelen</h4>
-              <p data-i18n="guide.tavernText"></p>
-              <h4 data-i18n="guide.restTitle">Skador och vila</h4>
-              <p data-i18n="guide.restText"></p>
-              <h4 data-i18n="guide.dungeonTitle">Dungeons och bossar</h4>
-              <p data-i18n="guide.dungeonText"></p>
-              <h4 data-i18n="guide.paragonTitle">Paragon</h4>
-              <p data-i18n="guide.paragonText"></p>
-              <h4 data-i18n="guide.tipsTitle">Spelledarens tips</h4>
-              <ul class="guide-tips" id="guide-tips" role="list"></ul>
-              <p class="hint" data-i18n="guide.more"></p>
+              <p data-i18n="guide.codex.intro"></p>
+              <button type="button" class="btn btn--primary guide-card__open" data-codex-tab="" data-i18n="guide.codex.open">Öppna spelguiden</button>
+              <h4 id="guide-quick" data-i18n="guide.codex.quick">Gå direkt till</h4>
+              <ul class="guide-quick" role="list" aria-labelledby="guide-quick">
+                <li><button type="button" class="btn btn--small" data-codex-tab="basics" data-i18n="guide.codex.tabs.basics">Grunder</button></li>
+                <li><button type="button" class="btn btn--small" data-codex-tab="triangle" data-i18n="guide.codex.tabs.triangle">Triangeln</button></li>
+                <li><button type="button" class="btn btn--small" data-codex-tab="elements" data-i18n="guide.codex.tabs.elements">Element</button></li>
+                <li><button type="button" class="btn btn--small" data-codex-tab="dice" data-i18n="guide.codex.tabs.dice">Tärningar</button></li>
+                <li><button type="button" class="btn btn--small" data-codex-tab="progress" data-i18n="guide.codex.tabs.progress">Utveckling</button></li>
+                <li><button type="button" class="btn btn--small" data-codex-tab="world" data-i18n="guide.codex.tabs.world">Världen</button></li>
+                <li><button type="button" class="btn btn--small" data-codex-tab="tips" data-i18n="guide.codex.tabs.tips">Tips</button></li>
+              </ul>
             </div>
           </section>
 
@@ -840,6 +836,27 @@
     </div>
   </dialog>
 
+  <!-- ===================== Spelguiden (steg 9, GDD 8.2) ===================== -->
+  <dialog id="codex-dialog" class="dialog dialog--wide codex" aria-labelledby="codex-title">
+    <div class="dialog__inner">
+      <header class="dialog__header">
+        <h2 id="codex-title" data-i18n="guide.codex.title">Spelguide</h2>
+        <button type="button" class="icon-btn" id="codex-close" data-i18n-aria-label="guide.codex.close" aria-label="Stäng spelguiden">
+          <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false" shape-rendering="crispEdges">
+            <path d="M3 3h2v1h1v1h1v1h2V5h1V4h1V3h2v2h-1v1h-1v1h-1v2h1v1h1v1h1v2h-2v-1h-1v-1H9v-1H7v1H6v1H5v1H3v-2h1v-1h1V9h1V7H5V6H4V5H3z"/>
+          </svg>
+        </button>
+      </header>
+      <div class="codex__search">
+        <label for="codex-search" id="codex-search-label" data-i18n="guide.codex.search">Sök i guiden</label>
+        <input type="search" id="codex-search" autocomplete="off" spellcheck="false" data-i18n-placeholder="guide.codex.searchPlaceholder">
+      </div>
+      <div class="codex__tabs" id="codex-tabs" role="tablist" data-i18n-aria-label="guide.codex.tabsLabel" aria-label="Guidens kapitel"></div>
+      <div class="codex__body" id="codex-body" role="tabpanel" tabindex="0"></div>
+      <p class="visually-hidden" id="codex-status" role="status"></p>
+    </div>
+  </dialog>
+
   <!-- ===================== Bekräftelse ===================== -->
   <dialog id="confirm-dialog" class="dialog dialog--small" role="alertdialog" aria-labelledby="confirm-title" aria-describedby="confirm-message">
     <form method="dialog" class="dialog__inner">
@@ -913,6 +930,7 @@
         <h2 class="service__title" id="service-title"></h2>
         <p class="service__text" id="service-text"></p>
         <p class="event__result service__soon" id="service-soon"></p>
+        <div class="bounty-board" id="service-board" hidden></div>
       </div>
       <footer class="dialog__footer service__footer">
         <button type="button" class="btn btn--primary" id="service-close" data-i18n="world.serviceBack">Back</button>

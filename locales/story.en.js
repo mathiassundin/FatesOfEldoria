@@ -4,6 +4,28 @@
    scene (assets/scenes/<scene>.png), a title and a text. Loaded after en.js. */
 Object.assign(window.FOE.locales.en, {
   "story": {
+    "chapters": {
+      "1": {
+        "name": "The Sunken Seal",
+        "text": "Elowen's map points to an old shrine in the marsh by Whisperfen. Cultists serving the Master are already marching through The Elderwoods."
+      },
+      "2": {
+        "name": "The Iron Seal",
+        "text": "The pass to The Wild Peaks is open again. Deserters in the Master's pay besiege the dwarves' hold, and something stirs deep beneath the mines."
+      },
+      "3": {
+        "name": "The Seal Beneath the Guild",
+        "text": "The third Seal lies closer than anyone thought: in The Green Realm, beneath the party's own roof. And someone in Highwatch is selling secrets."
+      },
+      "4": {
+        "name": "The Ash Seal",
+        "text": "The ash storms have died down and the road into The Ashen Wastes is open. Wyvern riders wait there, along with the black gates of Vael-Zar and the fourth Seal."
+      },
+      "5": {
+        "name": "The Last Seal",
+        "text": "Osric Vane, the Master, has set out for the volcano to break the last Seal. This is the end of the tale – one way or another."
+      }
+    },
     "intro": [
       {
         "scene": "worldmap_eldoria",
@@ -32,6 +54,70 @@ Object.assign(window.FOE.locales.en, {
       }
     ],
     "battles": {
+      "bounty": {
+        "name": "Bounty: {name}",
+        "gm": "A job from the notice board. The reward is waiting after the victory."
+      },
+      "c5_3": {
+        "name": "Chapter 5: The Fifth Seal",
+        "gm": "Osric Vane stands at the Seal. Defeat the Master."
+      },
+      "c5_2": {
+        "name": "Chapter 5: The Burning Dunes",
+        "gm": "Hold out while Morwen breaks the ward. Survive six rounds."
+      },
+      "c5_1": {
+        "name": "Chapter 5: The Crater's Edge",
+        "gm": "The Master's guards hold the crater. Defeat them all."
+      },
+      "c4_3": {
+        "name": "Chapter 4: The Oasis Seal",
+        "gm": "Sabra guards the Seal in the oasis. Defeat Sabra."
+      },
+      "c4_2": {
+        "name": "Chapter 4: The Obsidian Gate",
+        "gm": "Dark mages hold the gate of Vael-Zar. Free the city."
+      },
+      "c4_1": {
+        "name": "Chapter 4: The Ash Road",
+        "gm": "Wyvern riders block the road. Defeat them all."
+      },
+      "c3_3": {
+        "name": "Chapter 3: The Guild Under Siege",
+        "gm": "Merrick wants the Seal beneath the guild. Defeat Merrick."
+      },
+      "c3_2": {
+        "name": "Chapter 3: The Highwatch Betrayal",
+        "gm": "The courtyard is full of traitors. Clear it."
+      },
+      "c3_1": {
+        "name": "Chapter 3: Smugglers at the Wharf",
+        "gm": "Smugglers with stolen papers. Take them all – and the chests before the thieves do."
+      },
+      "c2_3": {
+        "name": "Chapter 2: The Anvil Shrine",
+        "gm": "Gorran stands by the Seal. Defeat Gorran."
+      },
+      "c2_2": {
+        "name": "Chapter 2: The Deep Gate",
+        "gm": "Goblins and trolls are pouring out of the mine. Stop them."
+      },
+      "c2_1": {
+        "name": "Chapter 2: The Siege of Dravkhar",
+        "gm": "Deserters are storming the dwarves' gate. Drive them off."
+      },
+      "c1_3": {
+        "name": "Chapter 1: The Sunken Shrine",
+        "gm": "Hessa wants to crack the Seal. Defeat Hessa."
+      },
+      "c1_2": {
+        "name": "Chapter 1: The Gate of Sylvanor",
+        "gm": "Hold the gate until the lanterns are lit. Survive five rounds."
+      },
+      "c1_1": {
+        "name": "Chapter 1: The Coast Road",
+        "gm": "Cultists are raiding a caravan. Defeat them all."
+      },
       "dungeon_boss": {
         "name": "{place}: {boss}",
         "gm": "The ruler of the dungeon. Defeat the boss and the floor is yours."
@@ -58,6 +144,631 @@ Object.assign(window.FOE.locales.en, {
       }
     },
     "scenes": {
+      "c5_3_victory": [
+        {
+          "who": "osric",
+          "text": "The darkness… promised…"
+        },
+        {
+          "who": "gm",
+          "text": "Osric Vane falls, and the purple robe crumbles to ash. The altar shines white. The fifth Seal holds – all five hold."
+        },
+        {
+          "who": "aldric",
+          "text": "We… we did it. The guild saved Eldoria. This goes in the ledger in big letters."
+        },
+        {
+          "who": "elowen",
+          "text": "And maybe we can fix the roof now.",
+          "opt": true
+        },
+        {
+          "who": "gm",
+          "text": "But the volcano rumbles. Something huge opened one yellow eye while the battle raged: Ignis, the dragon, is awake. Those who dare know where it lives."
+        },
+        {
+          "who": "gm",
+          "text": "The five Seals are saved. All of Eldoria is open, the dungeons grow with you, and the notice boards always have new jobs. Thank you for playing – the tale goes on for as long as you like."
+        }
+      ],
+      "c5_3_taunt": [
+        {
+          "who": "osric",
+          "text": "Every Seal you saved only made me more determined."
+        },
+        {
+          "who": "elowen",
+          "text": "And every Seal made us stronger!",
+          "opt": true
+        }
+      ],
+      "c5_3_intro": [
+        {
+          "who": "gm",
+          "text": "The foot of the volcano. Lava glows in the cracks, and at an altar of black stone stands a figure in a purple robe: Osric Vane, the Master."
+        },
+        {
+          "who": "osric",
+          "text": "Aldric. Still wearing the helmet, I see. The guild hasn't changed."
+        },
+        {
+          "who": "aldric",
+          "text": "And you haven't changed either, guildmaster. You still owe us three months' rent."
+        },
+        {
+          "who": "osric",
+          "text": "Five Seals hold back the darkness beneath the world. I only need to break one. And the darkness pays better than the guild ever did."
+        },
+        {
+          "who": "gm",
+          "text": "Defeat Osric Vane. Every third turn the Master summons cultists. This is the finale – good luck."
+        }
+      ],
+      "c5_2_victory": [
+        {
+          "who": "gm",
+          "text": "Morwen's signs flare, and the ward shatters with a sound like glass on stone. The road to the volcano is open."
+        },
+        {
+          "who": "morwen",
+          "text": "There. Now go and hit him on the head. Politely, if possible."
+        },
+        {
+          "who": "gm",
+          "text": "Next goal: the volcano. The fifth Seal."
+        }
+      ],
+      "c5_2_storm": [
+        {
+          "who": "gm",
+          "text": "The sand whirls up. More enemies appear in the storm."
+        }
+      ],
+      "c5_2_intro": [
+        {
+          "who": "gm",
+          "text": "The burning dunes, at night. Morwen draws signs in the sand, and the Master's servants come from every direction."
+        },
+        {
+          "who": "morwen",
+          "text": "Six rounds. Give me six rounds, and don't talk to me while I work."
+        },
+        {
+          "who": "gm",
+          "text": "Survive for six rounds. Enemies come from both sides. Defeat them all before then and you win anyway."
+        }
+      ],
+      "c5_1_victory": [
+        {
+          "who": "morwen",
+          "text": "Osric has warded the road to the volcano. I can break the ward – if someone keeps my back clear meanwhile."
+        },
+        {
+          "who": "gm",
+          "text": "Morwen, The Ash Witch, joins the party! Next goal: the dunes by the trading post to the north."
+        }
+      ],
+      "c5_1_more": [
+        {
+          "who": "gm",
+          "text": "More guards step out of the ash."
+        }
+      ],
+      "c5_1_intro": [
+        {
+          "who": "gm",
+          "text": "The crater's edge. Ash falls like snow, and by the campfire stands an old woman with a one-eyed raven on her shoulder – surrounded by the Master's guards."
+        },
+        {
+          "who": "morwen",
+          "text": "Finally. I've been waiting an hour for someone to rescue me. Or for me to get bored and do it myself."
+        },
+        {
+          "who": "aldric",
+          "text": "Fear not, my lady! The guild is here!"
+        },
+        {
+          "who": "morwen",
+          "text": "I rarely fear. But I often sigh."
+        },
+        {
+          "who": "gm",
+          "text": "Morwen fights as an ally. Defeat every enemy."
+        }
+      ],
+      "c4_3_victory": [
+        {
+          "who": "sabra",
+          "text": "Too late… Osric is already at the mountain of fire… the fifth…"
+        },
+        {
+          "who": "gm",
+          "text": "The stone in the oasis shines bright. The fourth Seal holds. Among Sabra's gear lies a Master Seal."
+        },
+        {
+          "who": "gm",
+          "text": "One Seal left, at the volcano. Next goal: the campfire at the crater's edge."
+        }
+      ],
+      "c4_3_taunt": [
+        {
+          "who": "sabra",
+          "text": "Into the air! Let them chase shadows!"
+        }
+      ],
+      "c4_3_intro": [
+        {
+          "who": "gm",
+          "text": "The oasis at Sunscorch glitters in the midday heat. In the middle of the water lies a stone with the same mark as in the marsh, the mountain and beneath the guild."
+        },
+        {
+          "who": "sabra",
+          "text": "Osric promised me the sky. You only get the sand."
+        },
+        {
+          "who": "aldric",
+          "text": "Sand is underrated. It gets everywhere. Especially into armour."
+        },
+        {
+          "who": "gm",
+          "text": "Defeat Sabra. The oasis cannot be waded – but the wyverns fly right over it."
+        }
+      ],
+      "c4_2_victory": [
+        {
+          "who": "gm",
+          "text": "The mages flee, and the people of Vael-Zar dare to step into the streets again. The city opens its gates to the party."
+        },
+        {
+          "who": "aldric",
+          "text": "Where is the fourth Seal? Don't say \"beneath our roof\" again."
+        },
+        {
+          "who": "gm",
+          "text": "Beneath the oasis at Sunscorch. And there waits Sabra, queen of the wyvern riders. Next goal: Sunscorch."
+        }
+      ],
+      "c4_2_gate": [
+        {
+          "who": "gm",
+          "text": "More enemies stream out of the city's alleys."
+        }
+      ],
+      "c4_2_intro": [
+        {
+          "who": "gm",
+          "text": "Vael-Zar, the city of black obsidian. The moon gleams on its walls, and mages in purple robes stand in the gate."
+        },
+        {
+          "who": "dark_mage",
+          "text": "The city belongs to the Master now. Turn back, or become part of the wall."
+        },
+        {
+          "who": "elowen",
+          "text": "Dark magic. Light bites hard on them – let me go first. Well, second.",
+          "opt": true
+        },
+        {
+          "who": "gm",
+          "text": "Defeat every enemy. The mages at the gates hold their posts."
+        }
+      ],
+      "c4_1_victory": [
+        {
+          "who": "gm",
+          "text": "The last wyverns flee towards the horizon. The road to Vael-Zar is clear."
+        },
+        {
+          "who": "vespera",
+          "text": "Vael-Zar's gates have been shut for a month. Dark mages hold the city. I'm coming along."
+        },
+        {
+          "who": "gm",
+          "text": "Vespera, Nightwing, joins the party!"
+        }
+      ],
+      "c4_1_wings": [
+        {
+          "who": "gm",
+          "text": "Two more riders dive out of the sun – one from the north, one from the south."
+        }
+      ],
+      "c4_1_intro": [
+        {
+          "who": "gm",
+          "text": "The Ash Road. Black sand, a yellow sky and wings that blot out the sun. Wyvern riders circle over the caravan road."
+        },
+        {
+          "who": "vespera",
+          "text": "Sabra's people. They take their tolls in blood. Onyx and I have hunted them for months."
+        },
+        {
+          "who": "aldric",
+          "text": "A dragon! …A small dragon. A wyvern. Is it friendly? It looks friendly."
+        },
+        {
+          "who": "gm",
+          "text": "Vespera fights as an ally. Bows are doubly dangerous against flying enemies. Defeat them all."
+        }
+      ],
+      "c3_3_victory": [
+        {
+          "who": "merrick",
+          "text": "You don't understand… Osric Vane… has always been one step ahead…"
+        },
+        {
+          "who": "aldric",
+          "text": "Osric Vane? The guildmaster? The one who vanished with the guild's treasury twenty years ago?"
+        },
+        {
+          "who": "gm",
+          "text": "The stone beneath the guild settles. The third Seal holds. And in the south the ash storms have died down – the road into The Ashen Wastes is open."
+        }
+      ],
+      "c3_3_wave": [
+        {
+          "who": "merrick",
+          "text": "Flank them! No one enters the hall!"
+        }
+      ],
+      "c3_3_intro": [
+        {
+          "who": "gm",
+          "text": "Dusk in Oakhaven. Merrick's riders have surrounded the guild. The floor of the old hall has split open – and beneath it, a stone glows."
+        },
+        {
+          "who": "merrick",
+          "text": "Twenty years I've waited. The Master promised me Highwatch, then Oakhaven, then everything."
+        },
+        {
+          "who": "aldric",
+          "text": "That is our floor! We were just… well, we were just about to fix it!"
+        },
+        {
+          "who": "gm",
+          "text": "Defeat Merrick. Defend the guild – reinforcements arrive from the north and south."
+        }
+      ],
+      "c3_2_victory": [
+        {
+          "who": "gm",
+          "text": "The courtyard is clear. But Merrick is gone – riding for Oakhaven with the best of the riders."
+        },
+        {
+          "who": "isolde",
+          "text": "To the guild. To the Seal. We have to get there first!"
+        },
+        {
+          "who": "gm",
+          "text": "Isolde, The Dusk Rider, joins the party! Next goal: Oakhaven."
+        }
+      ],
+      "c3_2_alarm": [
+        {
+          "who": "sellsword",
+          "text": "Alarm! Wake the guard – the one we're paying, that is!"
+        }
+      ],
+      "c3_2_intro": [
+        {
+          "who": "gm",
+          "text": "Highwatch, at night. The gate stands open. In the courtyard wait deserters and dark mages – and not a single guard."
+        },
+        {
+          "who": "isolde",
+          "text": "Merrick has sold the fortress! My family's fortress! Cloudberry and I are taking it back. With or without you."
+        },
+        {
+          "who": "aldric",
+          "text": "With, naturally. The guild always takes jobs that contain the word \"fortress\"."
+        },
+        {
+          "who": "gm",
+          "text": "Isolde fights as an ally. Defeat every enemy in the courtyard."
+        }
+      ],
+      "c3_1_victory": [
+        {
+          "who": "gm",
+          "text": "The crates hold the guild's old ledgers – and a letter with Highwatch's wax seal: \"The gate opens at the turn of the moon. M.\""
+        },
+        {
+          "who": "rowan",
+          "text": "M. The commander of Highwatch is called Merrick.",
+          "opt": true
+        },
+        {
+          "who": "gm",
+          "text": "Next goal: Highwatch."
+        }
+      ],
+      "c3_1_boats": [
+        {
+          "who": "gm",
+          "text": "Two more boats dock at the wharf. The smugglers have backup."
+        }
+      ],
+      "c3_1_intro": [
+        {
+          "who": "gm",
+          "text": "Rain over Alderford. At the wharf, smugglers are unloading crates marked with the guild's old seal."
+        },
+        {
+          "who": "aldric",
+          "text": "Our crates! Our… old, lost crates! Who has them?"
+        },
+        {
+          "who": "gm",
+          "text": "Defeat every smuggler. Two chests stand by the wharf – and the thieves are running for them. The rain strengthens wind and water."
+        }
+      ],
+      "c2_3_victory": [
+        {
+          "who": "gorran",
+          "text": "The gold… came from Oakhaven. Beneath your own roof… lies the third…"
+        },
+        {
+          "who": "gm",
+          "text": "The sledgehammer falls to the ground. The rune stone glows once more. The second Seal holds."
+        },
+        {
+          "who": "aldric",
+          "text": "Beneath our roof? The guild's cellar? All we keep down there is… old boots and leaks."
+        },
+        {
+          "who": "gm",
+          "text": "In the ruins the party finds a Master Seal. The next chapter takes you home to The Green Realm."
+        }
+      ],
+      "c2_3_taunt": [
+        {
+          "who": "gorran",
+          "text": "Come on, then. This armour has taken worse than a rusty knight."
+        }
+      ],
+      "c2_3_intro": [
+        {
+          "who": "gm",
+          "text": "Dawn over Hammerfall. At the Anvil Shrine stands Gorran, the warlord, with a sledgehammer raised over the rune stone."
+        },
+        {
+          "who": "gorran",
+          "text": "One more blow and it cracks. The Master pays in gold – real gold, with the guild's stamp on it."
+        },
+        {
+          "who": "aldric",
+          "text": "The guild's stamp? That… that's impossible. We haven't had gold since the pumpkin incident."
+        },
+        {
+          "who": "gm",
+          "text": "Defeat Gorran. The knights at the shrine hold their posts until you come close."
+        }
+      ],
+      "c2_2_victory": [
+        {
+          "who": "gm",
+          "text": "It goes quiet. The miners come out of hiding and promise the party free ore for a year. Or a week. They are still negotiating."
+        },
+        {
+          "who": "elowen",
+          "text": "The tremors come from Hammerfall. The Seal there is giving way.",
+          "opt": true
+        },
+        {
+          "who": "gm",
+          "text": "Irondeep opens its gates to the party. Next goal: Hammerfall."
+        }
+      ],
+      "c2_2_mine": [
+        {
+          "who": "gm",
+          "text": "Another rumble from the mine – more creatures tumble out into the snow."
+        }
+      ],
+      "c2_2_intro": [
+        {
+          "who": "gm",
+          "text": "Irondeep, at night. The ground trembles, and goblins, wolves and trolls pour from the mine's mouth – fleeing something deeper down."
+        },
+        {
+          "who": "rowan",
+          "text": "They're not running from us. They're running from the mountain.",
+          "opt": true
+        },
+        {
+          "who": "aldric",
+          "text": "Then we stand in the way of both them and the mountain. Excellent. Exactly as I planned."
+        },
+        {
+          "who": "gm",
+          "text": "Defeat every enemy. The trolls heal every turn until fire or magic hits them, and more crawl out of the mine."
+        }
+      ],
+      "c2_1_victory": [
+        {
+          "who": "gm",
+          "text": "The deserters retreat towards the mountains. Dravkhar's gate opens with a roar, and the dwarves hand out ale in enormous mugs."
+        },
+        {
+          "who": "brynja",
+          "text": "Gorran took the army towards Hammerfall – my village. That's where the old anvil stands, the shrine. I'm coming with you."
+        },
+        {
+          "who": "gm",
+          "text": "Brynja, The Shieldmaiden, joins the party! Dravkhar opens its gates. But first: something is shaking the mines of Irondeep."
+        }
+      ],
+      "c2_1_more": [
+        {
+          "who": "deserter_knight",
+          "text": "Gorran pays double to whoever takes the gate! Forward!"
+        },
+        {
+          "who": "gm",
+          "text": "More riders gallop through the snow."
+        }
+      ],
+      "c2_1_intro": [
+        {
+          "who": "gm",
+          "text": "Snow whirls around Dravkhar, the dwarves' hold. An army of deserters stands at the gate – and they are not here to trade."
+        },
+        {
+          "who": "brynja",
+          "text": "You there, in the dented armour! You look like you can take a hit. Stand next to me."
+        },
+        {
+          "who": "aldric",
+          "text": "Patina, my lady. It's called patina. But yes – gladly!"
+        },
+        {
+          "who": "gm",
+          "text": "Brynja fights as an ally. The snowstorm slows riders and armoured units on open ground. Defeat every enemy."
+        }
+      ],
+      "c1_3_victory": [
+        {
+          "who": "hessa",
+          "text": "One Seal… is only one of five… The mountain… remembers…"
+        },
+        {
+          "who": "gm",
+          "text": "Hessa collapses at the altar. The stone stops creaking, and a faint glow settles over the marsh. The first Seal holds."
+        },
+        {
+          "who": "elowen",
+          "text": "The map shows another mark: an anvil, high up in the mountains.",
+          "opt": true
+        },
+        {
+          "who": "gm",
+          "text": "And good news from the north: the dwarves have dug through the snow. The pass to The Wild Peaks is open!"
+        }
+      ],
+      "c1_3_taunt": [
+        {
+          "who": "hessa",
+          "text": "The Master has five doors to knock on. You cannot stand at all of them."
+        }
+      ],
+      "c1_3_intro": [
+        {
+          "who": "gm",
+          "text": "The shrine at Whisperfen has sunk halfway into the mud. At the altar stands Hessa, reading aloud from a book that should not exist."
+        },
+        {
+          "who": "hessa",
+          "text": "Three hundred years of silence. Do you hear the Seal creak? It's music."
+        },
+        {
+          "who": "aldric",
+          "text": "Stop reading at once! In the name of the guild! …And the library's too, that book is surely overdue."
+        },
+        {
+          "who": "gm",
+          "text": "Defeat Hessa to save the Seal. Wisps and marsh creatures guard the path – the water cannot be crossed on foot."
+        }
+      ],
+      "c1_2_victory": [
+        {
+          "who": "gm",
+          "text": "One by one the lanterns light up in the treetops. The cultists are dazzled and flee screaming into the forest."
+        },
+        {
+          "who": "elowen",
+          "text": "The sisters say the cult's leader, Hessa, has gone to the shrine in the marsh. To the Seal!",
+          "opt": true
+        },
+        {
+          "who": "gm",
+          "text": "Sylvanor opens its gates to the party: tavern, market, forge and guild. Next goal: Whisperfen."
+        }
+      ],
+      "c1_2_wave": [
+        {
+          "who": "dark_mage",
+          "text": "Put out the last light! When Sylvanor goes dark, the Seal will open on its own!"
+        },
+        {
+          "who": "gm",
+          "text": "A new wave bursts out of the fog. Hold the line!"
+        }
+      ],
+      "c1_2_intro": [
+        {
+          "who": "gm",
+          "text": "Night in Sylvanor. The treetop city's lanterns are dark – someone stole the oil – and fog creeps between the trunks."
+        },
+        {
+          "who": "elowen",
+          "text": "The monastery! The sisters only need time to light the lanterns again. The light keeps the darkness away.",
+          "opt": true
+        },
+        {
+          "who": "aldric",
+          "text": "Then we'll give them time. No one passes this gate. …Which gate was it again?"
+        },
+        {
+          "who": "gm",
+          "text": "Hold out for five rounds. Enemies come in waves from the east, and the forts by the gate protect and heal. Defeat them all before then and you win anyway."
+        }
+      ],
+      "c1_1_victory": [
+        {
+          "who": "gm",
+          "text": "The cultists flee into the forest. The caravan is saved, and the merchants offer dried fish out of sheer gratitude."
+        },
+        {
+          "who": "lyra",
+          "text": "They talked about Sylvanor. That the gate will fall tonight. I'm coming with you."
+        },
+        {
+          "who": "rowan",
+          "text": "Another tracker. Good. Then I can stop pretending I know where we're going.",
+          "opt": true
+        },
+        {
+          "who": "gm",
+          "text": "Lyra, The Mossbearer, joins the party!"
+        }
+      ],
+      "c1_1_more": [
+        {
+          "who": "cultist",
+          "text": "More of us! Don't let the knight reach the wagons!"
+        },
+        {
+          "who": "gm",
+          "text": "Reinforcements step out on the eastern road."
+        }
+      ],
+      "c1_1_intro": [
+        {
+          "who": "gm",
+          "text": "The coast road to Sylvanor. The sea roars, the gulls scream – and a caravan is on fire."
+        },
+        {
+          "who": "elowen",
+          "text": "That symbol on their hoods… the same one that was on the map they tried to steal from me!",
+          "opt": true
+        },
+        {
+          "who": "cultist",
+          "text": "Search the wagons! The Master wants every map, every book."
+        },
+        {
+          "who": "lyra",
+          "text": "I've been lying in these bushes for two days waiting for this. Your timing is excellent."
+        },
+        {
+          "who": "aldric",
+          "text": "A lady in a bush! The guild welcomes you. Will you aim at the ones who aren't me?"
+        },
+        {
+          "who": "gm",
+          "text": "Lyra fights as an ally (green). Defeat every enemy – and watch out, a thief has an eye on the chest by the road."
+        }
+      ],
       "d_ignis_victory": [
         {
           "who": "ignis",

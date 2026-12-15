@@ -2,6 +2,45 @@
    Namn på klasser, föremål, skills och karaktärernas bakgrund ligger i data.sv.js. */
 (window.FOE = window.FOE || {}).locales = window.FOE.locales || {};
 window.FOE.locales.sv = {
+  "bounty": {
+    "boardTitle": "Anslagstavlan",
+    "help": "Nya uppdrag varje dygn, efter truppens nivå. Ett uppdrag i taget – res dit och slåss. Klarade: {done}.",
+    "activeTitle": "Ert uppdrag",
+    "offersTitle": "Dagens uppdrag (dag {day})",
+    "where": "Plats: {place}",
+    "level": "Nivå {level}",
+    "reward": "Belöning: {gold} G och {item}",
+    "here": "Truppen är på plats. Starta uppdraget från platskortet på kartan.",
+    "goTo": "Res till {place} på kartan.",
+    "abandon": "Överge",
+    "abandoned": "Uppdraget är övergivet: {name}.",
+    "accept": "Ta uppdraget",
+    "swap": "Byt till det här",
+    "accepted": "Uppdraget är ert: {name}. Res till {place}.",
+    "empty": "Tavlan är tom för i dag. Kom tillbaka i morgon.",
+    "kinds": {
+      "camp": {
+        "name": "Rensa läger",
+        "title": "Banditläger vid {place}",
+        "text": "Banditer har slagit läger vid vägen. Besegra dem alla."
+      },
+      "wanted": {
+        "name": "Efterlyst",
+        "title": "Efterlyst: {name}",
+        "text": "{name} har plundrat karavaner i veckor. Fäll ledaren – livvakterna spelar ingen roll."
+      },
+      "survive": {
+        "name": "Håll stånd",
+        "title": "Håll stånd vid {place}",
+        "text": "Byborna behöver tid att fly. Håll ut i {turns} rundor medan fienderna kommer i vågor."
+      },
+      "escort": {
+        "name": "Eskort",
+        "title": "Eskortera en handelsman vid {place}",
+        "text": "En handelsman ska över vägen till högra kanten. Handelsmannen går långsamt och slåss inte – och får inte falla."
+      }
+    }
+  },
   "dungeon": {
     "mapLabel": "Våningens rum",
     "help": "Varje rum är en knapp. Piltangenterna flyttar till närmaste rum åt det hållet. Enter väljer rummet, och Enter en gång till går dit.",
@@ -459,6 +498,138 @@ window.FOE.locales.sv = {
     }
   },
   "guide": {
+    "codex": {
+      "title": "Spelguide",
+      "close": "Stäng spelguiden",
+      "search": "Sök i guiden",
+      "searchPlaceholder": "Sök, t.ex. regn eller sköld",
+      "tabsLabel": "Guidens kapitel",
+      "hits": "{n} träffar på ”{q}”.",
+      "noHits": "Inga träffar på ”{q}”. Pröva ett annat ord.",
+      "intro": "Spelguiden samlar reglerna: strid, triangeln, elementen, tärningarna, utvecklingen, världen och spelledarens tips. Du når den också från huvudmenyn, från knappen i toppraden och från stridsmenyn.",
+      "open": "Öppna spelguiden",
+      "quick": "Gå direkt till",
+      "tabs": {
+        "basics": "Grunder",
+        "triangle": "Triangeln",
+        "elements": "Element",
+        "dice": "Tärningar",
+        "progress": "Utveckling",
+        "world": "Världen",
+        "tips": "Tips"
+      },
+      "table": {
+        "type": "Typ",
+        "beats": "Slår",
+        "losesTo": "Förlorar mot"
+      },
+      "articles": {
+        "prep": {
+          "title": "Förberedelser",
+          "text": "Före en strid väljer du vilka hjältar som är med (högst så många som det finns blå startrutor). Byt plats genom att välja en hjälte och sedan en blå ruta. Dela ut föremål ur förrådskistan och starta striden när du är redo."
+        },
+        "phases": {
+          "title": "Turer och faser",
+          "text": "En runda har tre faser: din trupp, allierade (gröna) och fiender. I din fas får varje hjälte flytta och sedan göra en handling: anfalla, hela, använda ett föremål, byta föremål eller vänta. Ångra en förflyttning så länge hjälten inte har agerat. Avsluta turen när du är klar."
+        },
+        "combat": {
+          "title": "Anfall och motanfall",
+          "text": "Den som anfaller slår först. Når försvararen tillbaka slår den tillbaka. Den som har minst {spd} SPD mer än motståndaren slår en gång till. Skadan är styrka (eller magi) plus vapnets styrka minus målets DEF (eller RES mot magi). Träffchansen vägs: spelet slår två tal och tar snittet, så höga chanser träffar oftare än de ser ut och låga mer sällan."
+        },
+        "attacks": {
+          "title": "Anfallstyper",
+          "text": "Standard: ett vanligt anfall. Sköldslag: kräver sköld och går bara på 1 ruta. Det gör 70 % skada och ger −15 träff, men bedövar målet en tur. Elementhugg: kostar 1 laddning av Ödets Tärning, gör 140 % skada och väcker elementets resonans på slagfältet."
+        },
+        "forecast": {
+          "title": "Prognosen",
+          "text": "Innan du anfaller visar prognosen skada, träffchans och crit för båda sidor, och om någon slår två gånger. Pilen visar triangeln: uppåt är övertag, nedåt underläge. Välj anfallstyp och slå Ödets Tärning i menyn, och bekräfta med Anfall."
+        },
+        "danger": {
+          "title": "Danger Zone",
+          "text": "Danger Zone (tangent Z) färgar alla rutor som fienderna når nästa tur. Ställ svaga hjältar utanför, eller locka fram en fiende i taget. Du kan också välja en fiende för att se just dess räckvidd."
+        },
+        "objectives": {
+          "title": "Mål och förlust",
+          "text": "Målet står i stridens topprad. Besegra alla fiender, besegra bossen, håll stånd ett visst antal rundor, eller eskortera någon till högra kanten. Striden är förlorad om hela truppen faller, om Sir Aldric faller eller om den som eskorteras faller. En förlorad storystrid kan tas om direkt eller vid ett senare tillfälle."
+        },
+        "weaponTable": {
+          "title": "Vapentriangeln i tabell",
+          "text": "Pilbågar och stavar står utanför triangeln."
+        },
+        "magicTable": {
+          "title": "Magitriangeln i tabell",
+          "text": "Bonusen är densamma som i vapentriangeln. Magi mot vapen påverkas inte av triangeln."
+        },
+        "tomes": {
+          "title": "Tomer och stavar",
+          "text": "Magi slår mot målets RES i stället för DEF och når 1–2 rutor, så en magiker kan slå tillbaka både nära och på avstånd. Stavar helar allierade och slits som vapen. Ett vapen som når noll i hållbarhet går sönder."
+        },
+        "resonance": {
+          "title": "Element-resonans",
+          "text": "Ett Elementhugg ändrar marken. Eld tänder gräs och skog: brinnande buskage ger +30 undvikande av röken men 3 skada per tur. Vatten blöter målet och rutorna runt det. Vind hoppar vidare över blöta rutor inom 3 rutor och gör halv skada på de nya målen. Jord reser en stenbarriär bakom målet som ingen kan passera. Ljus helgar anfallarens ruta, och allierade som står där helas 3 HP per tur. Mörker kastar en skugga på målet: −15 undvikande. Effekterna varar 2–3 turer."
+        },
+        "terrain": {
+          "title": "Terräng",
+          "text": "Skog ger DEF +1 och undvikande +20, berg DEF +2 och +30, ruiner DEF +2 och +15. Ett fort ger DEF +2 och +20 och helar 10 % av max-HP i början av din fas. Vatten och berg stoppar ryttare och tunga enheter, men flygande enheter tar sig fram överallt. De får i gengäld ingen terrängbonus. Pölar är blöta från start."
+        },
+        "weather": {
+          "title": "Väder",
+          "text": "Vädret slås när truppen kommer till en region. Regn blöter all mark utomhus, ger vind- och vattenmagi +25 % skada, eld −25 % och bågar −1 räckvidd. Dimma ger −15 träff på anfall från 2 rutor eller längre, och skogen ger 10 extra undvikande. Snöstorm (bara i bergen) ger tunga enheter och ryttare −1 förflyttning."
+        },
+        "daynight": {
+          "title": "Dag och natt",
+          "text": "Dygnet har fyra steg: gryning, dag, skymning och natt. Varje resa och vila tar ett steg. På dagen får ljushjältar +10 träff och +10 % skada, på natten mörkerhjältar. Tjuvar och lönnmördare får +15 undvikande på natten, och bågar når 1 ruta kortare. Resetärningen får −2 på natten."
+        },
+        "checks": {
+          "title": "DC-slag",
+          "text": "Fällor, låsta dörrar och händelser avgörs med ett DC-slag: D20 plus bonus mot svårighetsgraden. Bonusen kommer från den hjälte i truppen som passar bäst: stat / 3 (högst +5) plus klassbonus, t.ex. +3 för tjuvar som smyger. En naturlig 20 lyckas alltid, en naturlig 1 misslyckas alltid."
+        },
+        "gm": {
+          "title": "Spelledaren",
+          "text": "Spelledaren berättar, kommenterar tärningarna och ger tips första gången något nytt händer i striden. Tipsen kan slås av, eller visas igen, under Inställningar → Spelguide. Alla tips finns att läsa under fliken Tips."
+        },
+        "promotion": {
+          "title": "Klassbyte",
+          "text": "Från nivå 10 kan en hjälte byta till en Tier 2-klass med en Master Seal. De flesta klasser har två eller tre klasser att välja mellan. Bytet ger statbonusar och nya vapen. På nivå 20 stannar XP:n tills bytet är gjort. Master Seals fås när ett sigill bryts i storyn och som skatt hos vissa dungeonbossar."
+        },
+        "durability": {
+          "title": "Hållbarhet och smedja",
+          "text": "Varje anfall sliter på vapnet. När hållbarheten tar slut går det sönder och försvinner. Smedjan i städerna lagar vapen, smider nya och förstärker gamla. Ett slitet vapen är värt mindre när du säljer det."
+        },
+        "convoy": {
+          "title": "Förrådet",
+          "text": "Förrådskistan rymmer 200 föremål och följer med truppen. Dela ut vapen och föremål från förberedelserna före en strid, från truppvyn eller vid läger. Byten från striden hamnar i förrådet."
+        },
+        "camp": {
+          "title": "Lägret",
+          "text": "I lägret lagar truppen mat (en bonus för nästa strid), lyssnar på visor och skickar hjältar i reserven på ärenden eller träning. Där sker också samtalen mellan hjältar som står varandra nära."
+        },
+        "support": {
+          "title": "Support",
+          "text": "Hjältar som strider bredvid varandra bygger band: högst 5 poäng per strid och par. Ranken C (10 poäng), B (25) och A (45) ger bonus när partnern står inom 2 rutor: C ger +5 träff och undvikande, B dessutom +1 skada och DEF, A dessutom +10 crit, och partnern får dela sin laddning av Ödets Tärning."
+        },
+        "story": {
+          "title": "De fem sigillen",
+          "text": "Storyn har fem kapitel med tre strider vardera. Varje kapitel slutar med att ett sigill bryts. Rutan överst på kartan visar nästa mål, och platsen märks med ett gult utropstecken. Storystriderna har en rekommenderad nivå. Ligger truppen långt över den växer fienderna med er."
+        },
+        "regions": {
+          "title": "Regioner",
+          "text": "The Green Realm och The Elderwoods är öppna från början. The Wild Peaks öppnar när kapitel 2 börjar och The Ashen Wastes när kapitel 4 börjar. Stängda platser är gråa med ett lås. Vägarna har en rekommenderad nivå, och svårare regioner har starkare fiender."
+        },
+        "towns": {
+          "title": "Städer",
+          "text": "Oakhaven är öppen från start. Sylvanor, Dravkhar, Irondeep och Vael-Zar öppnar portarna när storyn når dem. Varje stad har en marknad, en smedja, en taverna med ett eget krogspel och ett gille. Gillet visar huvuduppdraget och var ni står i storyn."
+        },
+        "bounties": {
+          "title": "Sidouppdrag",
+          "text": "Anslagstavlan i Oakhavens gille och garnisonen i Highwatch har nya uppdrag varje dygn, anpassade efter truppens nivå. Det finns fyra sorter: rensa läger, efterlyst (fäll ledaren), håll stånd och eskort. Ta ett uppdrag i taget, res dit (platsen märks med ett blått frågetecken) och starta det från platskortet. Belöningen är guld och ett föremål."
+        },
+        "tips": {
+          "title": "Spelledarens tips",
+          "text": "Det här är tipsen som spelledaren ger i striden, samlade på ett ställe."
+        }
+      }
+    },
     "paragonText": "En hjälte på nivå 40 (Tier 2) fyller en Paragon-mätare i stället för att gå upp i nivå. Varje full mätare ger +1 i nästa stat (HP +2). Första Paragon-nivån öppnar Slot C för en tredje passiv skill. Inget nollställs.",
     "paragonTitle": "Paragon",
     "dungeonText": "En dungeon har flera våningar med rum: strider, kistor, fällor, låsta dörrar och altare. Välj ett rum intill för att gå dit. Vid trappan kan truppen slå läger en gång innan den går ned. Bytet räknas först när ni lämnar dungeonen – flyr ni ur en strid förlorar ni bytet och en del av guldet. På sista våningen väntar bossen, som ger en unik skill första gången den faller. Efter storyn skalar dungeonerna med truppens nivå.",
@@ -479,9 +650,7 @@ window.FOE.locales.sv = {
     "tavernTitle": "Krogspelen",
     "tavernText": "Varje stad har ett krogspel i tavernan: Hi-Lo i Oakhaven, Liar's Dice i Dravkhar och Irondeep, Fey Dice i Sylvanor och Bägarspelet i Vael-Zar och Sunscorch. Oddsen är rättvisa, utan husfördel. Insatsen har ett tak som växer med truppens nivå, och varje spel har 10 rundor per dygn. Insatsen dras när rundan börjar.",
     "restTitle": "Skador och vila",
-    "restText": "Skadorna följer med efter en strid. En vila vid lägerelden är gratis, tar ett tidssteg och läker 25 % av HP, men aldrig över 75 %. I Oakhavens gille kostar en natt 25 G (vila upp till 75 %) eller 150 G med fältskärens vård (full HP för alla). Reserven läker 25 % per vunnen strid (den som vilar ända upp till full HP, den som tränar upp till 75 %). Den som föll i en strid i Casual kommer tillbaka med 25 % HP. En ny nivå läker inte, men ökningen av max-HP läggs på.",
-    "tipsTitle": "Spelledarens tips",
-    "more": "Den fullständiga spelguiden byggs ut i ett senare steg."
+    "restText": "Skadorna följer med efter en strid. En vila vid lägerelden är gratis, tar ett tidssteg och läker 25 % av HP, men aldrig över 75 %. I Oakhavens gille kostar en natt 25 G (vila upp till 75 %) eller 150 G med fältskärens vård (full HP för alla). Reserven läker 25 % per vunnen strid (den som vilar ända upp till full HP, den som tränar upp till 75 %). Den som föll i en strid i Casual kommer tillbaka med 25 % HP. En ny nivå läker inte, men ökningen av max-HP läggs på."
   },
   "battle": {
     "ability": {
@@ -591,6 +760,8 @@ window.FOE.locales.sv = {
       "thief": "Tjuv – vill åt kistor"
     },
     "objective": {
+      "escort": "Mål: för {name} till högra kanten. {name} får inte falla.",
+      "survive": "Mål: överlev i {turns} rundor (kvar: {left}).",
       "rout": "Mål: besegra alla fiender.",
       "boss": "Mål: besegra {boss}.",
       "protect": "{names} får inte falla."
@@ -702,6 +873,7 @@ window.FOE.locales.sv = {
       "broken": "Vapnet gick sönder!"
     },
     "say": {
+      "escortOut": "{name} tar sig ut över kanten i säkerhet.",
       "ability": {
         "splash": "Förbannelsen från {name} sprider sig.",
         "breath": "{name} sprutar eld!",
@@ -787,6 +959,7 @@ window.FOE.locales.sv = {
       "defeat": "Nederlag…"
     },
     "gm": {
+      "escortSafe": "Handelsmannen är i säkerhet! Uppdraget är klart.",
       "runeShieldOff": "Runskölden kring {name} är bruten. Nu tar vapnen fäste.",
       "regenOff": "Magi och eld stoppar regenerationen. Nu biter det på {name}!",
       "playerPhase": [
@@ -859,6 +1032,11 @@ window.FOE.locales.sv = {
       "progress": "{n} / {total}"
     },
     "result": {
+      "bountyDone": "Uppdraget utfört: {name}.",
+      "chapterDone": "Kapitel {n} klart: {name}.",
+      "regionOpened": "Vägen in i {region} är öppen!",
+      "townOpened": "{town} öppnar sina portar: taverna, marknad, smedja och gille.",
+      "backToMap": "Tillbaka till kartan",
       "slotC": "Slot C öppnad!",
       "paragonSay": "{name} når Paragon {n}: {gains}.",
       "paragonUp": "PARAGON!",
@@ -884,6 +1062,10 @@ window.FOE.locales.sv = {
       "returned": "{name} föll men återvänder (Casual).",
       "fallen": "{name} föll och är borta för alltid (Classic).",
       "text": {
+        "bounty": "Uppdraget är utfört. Belöningen är er.",
+        "storyDone": "De fem sigillen är räddade!",
+        "seal": "Sigillet håller! Ett steg närmare the Master.",
+        "story": "Seger! Storyn går vidare.",
         "boss": "Bossen har fallit!",
         "dungeon": "Rummet är rensat. Gångarna väntar.",
         "next": "Bra kämpat! Nästa strid väntar.",
@@ -906,6 +1088,7 @@ window.FOE.locales.sv = {
       "toTitle": "Till huvudmenyn"
     },
     "defeat": {
+      "escort": "Handelsmannen föll, och karavanen är förlorad. Vi försöker igen.",
       "aldric": "Sir Aldric faller till marken med ett klonk. Kampanjen kan inte fortsätta utan honom – vi slår om tärningarna och försöker igen.",
       "elowen": "Prästinnan föll, och stjärnkartan går förlorad. Vi spolar tillbaka och försöker igen.",
       "wiped": "Hela truppen har fallit. Spelledaren samlar ihop tärningarna för ett nytt försök."
@@ -922,6 +1105,27 @@ window.FOE.locales.sv = {
     }
   },
   "world": {
+    "quest": {
+      "title": "Kapitel {n}: {name}",
+      "goTo": "Mål: res till {place}",
+      "fightHere": "Mål: {battle}",
+      "show": "Visa platsen på kartan.",
+      "doneTitle": "De fem sigillen",
+      "doneGoal": "Alla sigill är räddade. Världen är er."
+    },
+    "locks": {
+      "peaks": "Passet till The Wild Peaks är igensnöat. Dvärgarna gräver från andra hållet, men ingen vet när de är igenom. Tills dess kommer ingen över bergen.",
+      "ashen": "En askstorm rasar över The Ashen Wastes. Karavanerna vänder vid gränsen, och de som försökt ta sig igenom har inte kommit tillbaka. Stormen måste lägga sig först."
+    },
+    "bountyFight": "Utför uppdraget",
+    "storyFight": "Storystrid",
+    "townOpen": "Staden har öppnat sina portar för truppen.",
+    "bountyLine": "Uppdrag: {name}",
+    "storyLine": "Storystrid: {battle}",
+    "questBounty": "ert sidouppdrag väntar här",
+    "questStory": "huvuduppdraget fortsätter här",
+    "lockedLine": "Vägen in i {region} är stängd.",
+    "lockedShort": "stängd region",
     "dungeonCleared": "Bossen besegrad: {n} ×",
     "dungeonFloors": "{n} våningar. Bossen: {boss}.",
     "raidBoss": "Raid: {boss} väntar i en enda strid.",
@@ -1199,6 +1403,17 @@ window.FOE.locales.sv = {
       }
     },
     "gm": {
+      "garrisonBoard": "Garnisonens anslagstavla. Kommendantens uppdrag betalar bra – och ingen frågar om ni är adliga.",
+      "nextGoal": "Nästa mål: {place}.",
+      "regionOpened": {
+        "peaks": "Passet till The Wild Peaks är öppet!",
+        "ashen": "Askstormen har lagt sig – The Ashen Wastes är öppna!"
+      },
+      "townOpened": "{town} öppnar sina portar.",
+      "chapterDone": "Kapitel {n}, {name}, är klart!",
+      "storyDone": "De fem sigillen är räddade! Hela Eldoria är öppet, dungeonerna växer med er och anslagstavlorna har alltid nya uppdrag.",
+      "storyRetreat": "Truppen drar sig tillbaka och samlar krafterna vid {place}. Striden väntar när ni är redo.",
+      "bountyWon": "Uppdraget är utfört! Belöningen är er. Anslagstavlan har fler när ni vill.",
       "dungeonLeft": "Truppen kliver ut ur {place} och blinkar mot dagsljuset.",
       "dungeonFled": "Truppen flydde ur {place} och tog sig till {town}, men tappade {gold} G på vägen. Bytet är borta, men alla lever.",
       "intro": "Här är världskartan! Välj en plats och res dit etapp för etapp. Varje etapp slår vi resetärningen. Natten är farligare, och vädret skiftar mellan regionerna.",
@@ -1208,7 +1423,7 @@ window.FOE.locales.sv = {
       "retreatLost": "Truppen flyr tillbaka till {place} och tappar {gold} G i flykten.",
       "interrupted": "Resan avbröts. Truppen står kvar vid {place}.",
       "leftCamp": "Truppen släcker elden och packar ihop. Vart bär det av?",
-      "leftTown": "Truppen lämnar Oakhaven. Vart bär det av?",
+      "leftTown": "Truppen lämnar {town}. Vart bär det av?",
       "town": "{name} hälsar er välkomna, men stadens dörrar öppnar sig längre fram i äventyret.",
       "village": "{name} hälsar er välkomna. Byborna har inget att erbjuda truppen ännu, men kom gärna tillbaka längre fram i äventyret.",
       "trade": "Handlarna packar fortfarande upp. Kom tillbaka när marknaderna öppnat.",
@@ -1240,7 +1455,7 @@ window.FOE.locales.sv = {
     }
   },
   "town": {
-    "squareLabel": "Oakhavens torg",
+    "squareLabel": "Torget i {town}",
     "tabsLabel": "Byggnadens delar",
     "filterLabel": "Visa",
     "buildings": {
@@ -1255,7 +1470,7 @@ window.FOE.locales.sv = {
       "market": "Köp och sälj. Apoteket brygger drycker av bär och örter.",
       "tavern": "Drycker inför nästa strid, rykten och hjältar att hyra."
     },
-    "leave": "Lämna Oakhaven",
+    "leave": "Lämna {town}",
     "toSquare": "Till torget",
     "party": "Truppen",
     "buy": "Köp",
@@ -1406,9 +1621,10 @@ window.FOE.locales.sv = {
       "joinedReserve": "{name} ansluter till gillet ({gold}). Den aktiva truppen är full, så {name} väntar i reserven."
     },
     "guild": {
+      "mainQuestDone": "Alla fem sigillen är räddade. Gillet har aldrig haft så många besökare – eller ett så berömt tak.",
       "questTitle": "Uppdragstavlan",
       "mainQuest": "De fem sigillen:",
-      "mainQuestText": "Prologen är klar. Spelledaren skriver fortfarande nästa kapitel. Under tiden kan truppen resa, samla material och bli starkare.",
+      "mainQuestText": "Kapitel {n}, {name} ({done}/{total}). {text} Nästa mål: {place}.",
       "rumorsTitle": "Rykten ni hört",
       "noRumors": "Inga rykten ännu. Fråga bartendern i tavernan.",
       "servicesTitle": "Gillet",
@@ -1435,6 +1651,12 @@ window.FOE.locales.sv = {
       "seals": "\"De gamla talar om fem sigill som håller något stort och hungrigt instängt. Ett av dem ska ha spruckit.\""
     },
     "gm": {
+      "welcomeTown": {
+        "dravkhar": "Välkomna till Dravkhar, det djupa städet! Dvärgarna har gjort i ordning gillet åt er. Och ölet.",
+        "irondeep": "Irondeep! Gruvstaden luktar kol och järn. Marknaden har malm, och tavernan har Borgrim.",
+        "sylvanor": "Sylvanor, staden i trädkronorna. Lyktorna lyser igen tack vare er. Gå försiktigt på hängbroarna.",
+        "vaelzar": "Vael-Zar, obsidianstaden. Invånarna hälsar sina befriare – och Zahir väntar redan vid bägarna."
+      },
       "welcome": [
         "Välkomna till Oakhaven! Smedjan, marknaden, tavernan och gillet. Välj en byggnad.",
         "Oakhaven, ljuva Oakhaven. Pip, lämna marknadsstånden i fred.",

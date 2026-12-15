@@ -311,6 +311,7 @@ Object.assign(window.FOE.locales.en, {
     "wet": "Wet", "burning": "Burning (smoke screen)", "lit": "Hallowed ground", "shadow": "Shadow", "stone": "Stone barrier"
   },
   "enemies": {
+    "merchant": "Merchant",
     "deserter_knight": "Deserter Knight",
     "sand_raider": "Sand Raider",
     "wyvern_raider": "Wyvern Raider",

@@ -34,15 +34,18 @@
   const regionOf = (id) => REGIONS[NODES[id].region];
   const biomeOf = (id) => NODES[id].biome || regionOf(id).biome;
 
-  /** Kortaste vägen (antal etapper) från → till, utan startnoden. null om ingen finns. */
-  function pathTo(from, to) {
+  /**
+   * Kortaste vägen (antal etapper) från → till, utan startnoden. null om ingen finns.
+   * allow(id) = platser vägen får gå genom (regionerna som storyn har öppnat, js/story.js).
+   */
+  function pathTo(from, to, allow = null) {
     if (from === to) return [];
     const prev = new Map([[from, null]]);
     const queue = [from];
     while (queue.length) {
       const cur = queue.shift();
       for (const n of neighborsOf(cur)) {
-        if (prev.has(n)) continue;
+        if (prev.has(n) || (allow && !allow(n))) continue;
         prev.set(n, cur);
         if (n === to) {
           const path = [];

@@ -31,7 +31,7 @@
    *              (uppmätta på bilderna).
    *   decor      bilden i varje byggnad, i regionens stil (art = REGIONS[].art i
    *              data/world.js). En lista = egen bild först, sedan reserven.
-   * Oakhaven använder torget nu; de andra städernas vyer byggs senare.
+   * De andra städerna öppnar sina torg när storyn låser upp dem (js/story.js townOpen).
    */
   const rect = (x, y, w, h) => Object.freeze({ x, y, w, h });
   const SHARED_SQUARE = Object.freeze({

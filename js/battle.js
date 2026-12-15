@@ -221,9 +221,12 @@
 
   function addEnemy(b, e) {
     const tpl = ENEMIES[e.tpl];
+    // storystrider: en starkare trupp möter starkare fiender (levelBoost i createBattle).
+    // Framkallade fiender har redan bossens nivå som grund
+    const level = (e.level ?? tpl.level) + (e.summoned ? 0 : b.levelBoost || 0);
     return addUnit(b, {
-      side: 'enemy', kind: 'enemy', ref: e.tpl, u: makeEnemyUnit(e.tpl, e.level), x: e.x, y: e.y,
-      ai: e.ai || 'aggressive', wake: e.wake || 0, boss: !!tpl.boss, elite: !!(e.elite || tpl.elite), element: tpl.element, fate: 0,
+      side: 'enemy', kind: 'enemy', ref: e.tpl, u: makeEnemyUnit(e.tpl, level), x: e.x, y: e.y,
+      ai: e.ai || 'aggressive', wake: e.wake || 0, boss: !!(tpl.boss || e.boss), ...(e.name ? { name: e.name } : {}), elite: !!(e.elite || tpl.elite), element: tpl.element, fate: 0,
       size: tpl.size || 1, ab: tpl.abilities ? clone(tpl.abilities) : null, ...(e.summoned ? { summoned: true } : {}),
     });
   }
@@ -282,18 +285,47 @@
       supportGain: {},
     };
     b.fateCritBonus = b.partyBuffs.reduce((s, x) => s + (buffOf(x)?.fateCrit || 0), 0);
-    for (const a of def.allies || []) {
-      const u = G.createUnit({ nextUid: 1 }, a.ref);
-      addHero(b, u, 'ally', a.x, a.y, { ai: a.ai || 'healer' });
+    // storystrider (data/story.js): är truppen starkare än striden är tänkt för höjs
+    // fienderna, så att storyn aldrig blir en promenad. De blir aldrig svagare.
+    if (def.kind === 'story' && def.level) {
+      const heroes = deployable(game).map((id) => game.roster[id]).filter(Boolean);
+      const avg = heroes.length ? Math.floor(heroes.reduce((s, u) => s + u.level, 0) / heroes.length) : 1;
+      b.levelBoost = Math.max(0, avg - def.level - STORY_SLACK);
     }
+    for (const a of def.allies || []) addHero(b, allyUnit(b, a), 'ally', a.x, a.y, { ai: a.ai || 'healer' });
     // fångar: står still tills en hjälte står bredvid när spelarfasen tar slut
     for (const c of def.captives || []) {
       const u = G.createUnit({ nextUid: 1 }, c.ref);
       addHero(b, u, 'captive', c.x, c.y, { ai: c.ai || 'healer' });
     }
+    // sidouppdraget Eskort: handelsmannen (en allierad som inte slåss) ska ut över högerkanten
+    if (def.escort) {
+      const e = def.escort;
+      addUnit(b, {
+        side: 'ally', kind: 'npc', ref: e.tpl, u: makeEnemyUnit(e.tpl, e.level), x: e.x, y: e.y,
+        ai: 'escort', escort: true, element: ENEMIES[e.tpl].element, fate: 0,
+      });
+    }
     for (const e of def.enemies) addEnemy(b, e);
     autoDeploy(b, game);
     return b;
+  }
+
+  /** Så många nivåer över stridens nivå får truppen ligga innan fienderna höjs. */
+  const STORY_SLACK = 2;
+
+  /**
+   * En allierad hjälte (NPC) i striden. level = hjälten kliver in på den nivån
+   * (storyns allierade, data/story.js), annars på sin startnivå. Tier 1 stannar på 20.
+   */
+  function allyUnit(b, a) {
+    const u = G.createUnit({ nextUid: 1 }, a.ref);
+    for (let guard = 0; a.level && u.level < a.level && !G.isLevelCapped(u) && guard < 40; guard++) {
+      u.level += 1;
+      G.rollGrowth(u, () => rand(b));
+    }
+    u.hp = G.getStats(u).hp;
+    return u;
   }
 
   /* ---------- Battle Prep: välj trupp och byt plats (GDD 5.1) ---------- */
@@ -1269,13 +1301,16 @@
 
   const onEdge = (b, bu) => bu.x === 0 || bu.y === 0 || bu.x === b.w - 1 || bu.y === b.h - 1;
 
-  /** En tjuv med byte flyr från kartan via en kantruta. */
+  /** Eskorten (sidouppdrag) är framme när den står på kartans högerkant. */
+  const atExit = (b, bu) => bu.x === b.w - 1;
+
+  /** En tjuv med byte flyr från kartan via en kantruta, och eskorten går ut över högerkanten. */
   function escape(b, bu) {
     const events = [];
-    if (!onEdge(b, bu) || !bu.loot) return events;
+    if (bu.escort ? !atExit(b, bu) : (!onEdge(b, bu) || !bu.loot)) return events;
     bu.escaped = true;
     bu.acted = true;
-    events.push({ type: 'escape', bid: bu.bid, loot: bu.loot });
+    events.push({ type: 'escape', bid: bu.bid, loot: bu.loot, escort: !!bu.escort });
     checkEnd(b, events);
     return events;
   }
@@ -1404,7 +1439,7 @@
       for (const a of tr.allies || []) {
         const spot = freeSpotNear(b, a.x, a.y);
         if (!spot) continue;
-        const bu = addHero(b, G.createUnit({ nextUid: 1 }, a.ref), 'ally', spot.x, spot.y, { ai: a.ai || 'aggressive' });
+        const bu = addHero(b, allyUnit(b, a), 'ally', spot.x, spot.y, { ai: a.ai || 'aggressive' });
         events.push({ type: 'join', bid: bu.bid });
       }
     });
@@ -1490,10 +1525,15 @@
     const def = defOf(b);
     const fallenProtected = (def.protect || []).find((ref) => b.units.some((u) => u.kind === 'hero' && u.ref === ref && !u.alive));
     let result = null;
+    const escort = b.units.find((u) => u.escort);
     if (fallenProtected) result = { type: 'defeat', reason: 'protect', ref: fallenProtected };
     else if (!sideOf(b, 'player').length && b.phase !== 'prep') result = { type: 'defeat', reason: 'wiped' };
+    else if (escort && !escort.alive) result = { type: 'defeat', reason: 'escort' };
     else if (def.objective.type === 'boss' && b.units.some((u) => u.boss && !u.alive)) result = { type: 'victory', reason: 'boss' };
-    else if (!sideOf(b, 'enemy').length) result = { type: 'victory', reason: 'rout' };
+    else if (escort?.escaped) result = { type: 'victory', reason: 'escort' };
+    // Överlev: när turen efter den sista börjar har truppen hållit ut
+    else if (def.objective.type === 'survive' && b.phase === 'player' && b.turn > def.objective.turns) result = { type: 'victory', reason: 'survive' };
+    else if (def.objective.type !== 'escort' && !sideOf(b, 'enemy').length) result = { type: 'victory', reason: 'rout' };
     if (result) {
       b.result = result;
       b.phase = result.type;
@@ -1560,6 +1600,9 @@
       if (!game.roster[id]) { G.recruit(game, id); summary.recruits.push(id); }
     }
     if (def.chapter === 'prologue' && (game.flags.prologueStep ?? 0) === def.step) game.flags.prologueStep = def.step + 1;
+    // huvudstoryn (js/story.js) och sidouppdragen (js/bounty.js)
+    if (def.kind === 'story') summary.story = FOE.story?.afterVictory(game, b.id) || null;
+    if (def.kind === 'bounty') summary.bounty = FOE.bounty?.afterVictory(game, def) || null;
     // Support Lite och lägret: poängen från striden, reservens träning och ärenden (js/camp.js)
     summary.camp = FOE.camp ? FOE.camp.afterBattle(game, b, summary) : null;
     // bakhåll på världskartan: truppen tar sig fram till resmålet (js/world.js)

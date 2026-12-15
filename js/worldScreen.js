@@ -37,6 +37,9 @@
   const placeName = (id) => NODES[id].name || t(`world.kindsIndef.${NODES[id].kind}`);
   const kindName = (id) => t(`world.kinds.${NODES[id].kind}`);
   const heroName = (id) => D.ROSTER_BY_ID[id]?.name || id;
+  // regionerna som storyn har stängt går inte att resa genom (js/story.js, fråga 18)
+  const allow = (id) => !FOE.story.lockOf(game(), id);
+  const route = (id) => W.pathTo(game().location, id, allow);
   const itemName = (id) => t(`items.${id}.name`);
 
   /* ---------- Spelledaren ---------- */
@@ -157,15 +160,21 @@
     if (!g || !stage) return;
     paintIcons();
     const here = g.location;
-    const near = new Set(W.neighborsOf(here));
-    const path = selected && selected !== here ? W.pathTo(here, selected) || [] : [];
+    const near = new Set(W.neighborsOf(here).filter(allow));
+    const path = selected && selected !== here ? route(selected) || [] : [];
     const onPath = new Set(path);
+    const storyAt = FOE.story.next(g) ? D.BATTLES[FOE.story.next(g)].at : null;
+    const bountyAt = FOE.bounty?.target(g);
 
     for (const id of Object.keys(NODES)) {
       const btn = stage.items.get(id).node;
+      const locked = !!FOE.story.lockOf(g, id);
       const state = id === here ? 'here' : near.has(id) ? 'near' : g.world.visited.includes(id) ? 'visited' : 'far';
       btn.dataset.state = state;
       btn.dataset.major = String(['town', 'village', 'dungeon'].includes(NODES[id].kind));
+      btn.dataset.locked = String(locked);
+      // huvuduppdraget och ett antaget sidouppdrag syns som märken på platsen
+      btn.dataset.quest = id === storyAt ? 'story' : id === bountyAt ? 'bounty' : '';
       btn.classList.toggle('is-selected', id === selected);
       btn.classList.toggle('is-path', onPath.has(id));
       btn.querySelector('.scene-node__label').textContent = nodeName(id);
@@ -173,7 +182,10 @@
       if (NODES[id].name) bits.push(kindName(id));
       bits.push(REGIONS[NODES[id].region].name);
       if (id === here) bits.push(t('world.here'));
-      else bits.push(t('world.stages', { n: W.pathTo(here, id).length }));
+      else if (locked) bits.push(t('world.lockedShort'));
+      else bits.push(t('world.stages', { n: route(id)?.length ?? 0 }));
+      if (id === storyAt) bits.push(t('world.questStory'));
+      if (id === bountyAt) bits.push(t('world.questBounty'));
       btn.setAttribute('aria-label', bits.join(', '));
       if (id === here) btn.setAttribute('aria-current', 'location');
       else btn.removeAttribute('aria-current');
@@ -190,6 +202,7 @@
     }
     stage.setTint(g.timeOfDay, g.currentWeather);
     renderBar();
+    renderQuest();
     renderPanel();
     renderParty();
     $('#world-root').dataset.busy = String(busy);
@@ -234,11 +247,50 @@
     if (img && pic.src !== img.src) pic.src = img.src;
   }
 
+  /**
+   * Huvuduppdraget i kartans nedre vänstra hörn (konceptbild 3): kapitlet och målet.
+   * Ett klick väljer platsen där storyn fortsätter.
+   */
+  function renderQuest() {
+    const g = game();
+    const box = $('#world-quest');
+    const nextId = FOE.story.next(g);
+    const p = FOE.story.progress(g);
+    if (!nextId) {
+      box.dataset.target = '';
+      $('#world-quest-title').textContent = t('world.quest.doneTitle');
+      $('#world-quest-goal').textContent = t('world.quest.doneGoal');
+      box.setAttribute('aria-label', `${t('world.quest.doneTitle')}. ${t('world.quest.doneGoal')}`);
+      return;
+    }
+    const at = D.BATTLES[nextId].at;
+    box.dataset.target = at;
+    const title = t('world.quest.title', { n: p.chapter, name: t(`story.chapters.${p.chapter}.name`) });
+    const goal = at === g.location ? t('world.quest.fightHere', { battle: t(`story.battles.${nextId}.name`) }) : t('world.quest.goTo', { place: nodeName(at) });
+    $('#world-quest-title').textContent = title;
+    $('#world-quest-goal').textContent = goal;
+    box.setAttribute('aria-label', `${title}. ${goal}. ${t('world.quest.show')}`);
+  }
+
+  function onQuest() {
+    const at = $('#world-quest').dataset.target;
+    if (!at || busy) return;
+    audio.play('click');
+    selected = at;
+    render();
+    panTo(at, { smooth: !still() });
+    stage.items.get(at)?.node.focus({ preventScroll: true });
+    ctx.announce(`${nodeName(at)}. ${t('world.questStory')}`);
+  }
+
   function renderPanel() {
     const g = game();
     const id = selected || g.location;
     const n = NODES[id];
     const here = id === g.location;
+    const lock = FOE.story.lockOf(g, id);
+    const storyId = FOE.story.battleAt(g, id);
+    const bountyHere = FOE.bounty?.target(g) === id;
     $('#wp-kind').textContent = `${kindName(id)} · ${REGIONS[n.region].name}`;
     $('#wp-name').textContent = nodeName(id);
     const meta = $('#wp-meta');
@@ -250,10 +302,14 @@
       meta.appendChild(li);
     };
     if (here) line(t('world.youAreHere'), 'is-here');
+    else if (lock) line(t('world.lockedLine', { region: REGIONS[lock].name }), 'is-warn');
     else {
-      const steps = W.pathTo(g.location, id).length;
+      const steps = route(id).length;
       line(t(steps === 1 ? 'world.oneStage' : 'world.stagesAway', { n: steps }));
     }
+    if (storyId) line(t('world.storyLine', { battle: t(`story.battles.${storyId}.name`) }), 'is-quest');
+    if (bountyHere) line(t('world.bountyLine', { name: FOE.bounty.title(g) }), 'is-quest');
+    if (n.kind === 'town' && !n.home && FOE.story.townOpen(g, id)) line(t('world.townOpen'), 'is-here');
     if (n.levels) line(t('world.levels', { min: n.levels[0], max: n.levels[1] }));
     const dg = D.DUNGEONS?.[id];
     if (dg) {
@@ -265,7 +321,8 @@
     if (!n.levels && W.partyLevel(g) < rec) line(t('world.dangerous', { level: rec }), 'is-warn');
     if (g.timeOfDay === 'night' && !here) line(t('world.nightRisk', { n: W.NIGHT_PENALTY }), 'is-warn');
     const desc = tRaw(`world.nodes.${id}`);
-    $('#wp-text').textContent = typeof desc === 'string' ? desc : t(`world.desc.${n.kind}`);
+    // en stängd region: spelledaren berättar varför (fråga 18), aldrig "låst av storyn"
+    $('#wp-text').textContent = lock ? t(`world.locks.${lock}`) : typeof desc === 'string' ? desc : t(`world.desc.${n.kind}`);
     renderPicture(id, n);
 
     const actions = $('#wp-actions');
@@ -282,7 +339,14 @@
       return btn;
     };
     if (!here) {
-      add(t('world.travel'), () => travelTo(id), { primary: true, key: 'travel' });
+      if (!lock) add(t('world.travel'), () => travelTo(id), { primary: true, key: 'travel' });
+    } else if (storyId || bountyHere) {
+      // huvuduppdraget (och sidouppdraget) först, platsens vanliga knappar efter
+      if (storyId) add(t('world.storyFight'), () => startStory(storyId), { primary: true, key: 'story' });
+      if (bountyHere) add(t('world.bountyFight'), startBounty, { primary: !storyId, key: 'bounty' });
+      if (n.kind === 'camp') add(t('world.makeCamp'), () => ctx.openCamp(), { key: 'camp' });
+      else if (n.services) n.services.forEach((s) => add(t(`world.services.${id}.${s}.name`), () => openService(id, s), { key: `service-${s}` }));
+      else if (n.kind !== 'cross' && n.kind !== 'trade') add(t(n.kind === 'dungeon' ? 'world.enterDungeon' : 'world.visit', { name: nodeName(id) }), () => visit(id), { key: 'visit' });
     } else if (n.kind === 'camp') {
       add(t('world.makeCamp'), () => ctx.openCamp(), { primary: true, key: 'camp' });
       add(t('world.rest'), restHere, { key: 'rest' });
@@ -332,15 +396,17 @@
   function onNode(id) {
     if (busy) return;
     const g = game();
-    if (id === selected && id !== g.location) {
+    const lock = FOE.story.lockOf(g, id);
+    if (id === selected && id !== g.location && !lock) {
       travelTo(id);
       return;
     }
     selected = id;
     audio.play('click');
     render();
-    if (id !== g.location) {
-      const steps = W.pathTo(g.location, id).length;
+    if (lock) ctx.announce(`${nodeName(id)}. ${t('world.lockedLine', { region: REGIONS[lock].name })}`);
+    else if (id !== g.location) {
+      const steps = route(id).length;
       ctx.announce(`${nodeName(id)}. ${t(steps === 1 ? 'world.oneStage' : 'world.stagesAway', { n: steps })}. ${t('world.pressAgain')}`);
     } else ctx.announce(`${nodeName(id)}. ${t('world.youAreHere')}`);
   }
@@ -366,11 +432,12 @@
     if (best) stage.items.get(best.id).node.focus();
   }
 
-  /* ---------- Platser (Oakhaven öppnar i steg 5; övriga städer och dungeons i senare steg) ---------- */
+  /* ---------- Platser: städernas torg (när storyn öppnat dem), dungeons och tjänsterna i byarna ---------- */
   function visit(id) {
     const n = NODES[id];
-    if (n.home) {
-      ctx.openTown();
+    // Oakhaven och städerna som storyn har öppnat (Dravkhar, Irondeep, Sylvanor, Vael-Zar)
+    if (n.kind === 'town' && FOE.story.townOpen(game(), id)) {
+      ctx.openTown({ town: id });
       return;
     }
     // dungeonerna och raiden (steg 8): rumskartan (js/dungeonScreen.js)
@@ -388,7 +455,7 @@
 
   /**
    * En tjänst i en by (services i data/world.js): bilden hel, namn och beskrivning.
-   * Själva tjänsterna (handel, uppdrag, träning, arena) kommer i senare steg.
+   * Garnisonen i Highwatch har anslagstavlan (js/bountyBoard.js). Övriga tjänster har bara sin text.
    */
   let service = null; // [nod, tjänst] i den öppna tjänstedialogen
 
@@ -396,7 +463,7 @@
     service = [id, s];
     fillService();
     audio.play('confirm');
-    sayKey(`world.services.${id}.${s}.soon`);
+    sayKey(D.BOUNTIES.BOARDS[id] && s === 'garrison' ? 'world.gm.garrisonBoard' : `world.services.${id}.${s}.soon`);
     const d = $('#service-dialog');
     if (!d.open) d.showModal();
     d.querySelector('.dialog__inner').scrollTop = 0;
@@ -413,7 +480,13 @@
     $('#service-kicker').textContent = nodeName(id);
     $('#service-title').textContent = t(`${base}.name`);
     $('#service-text').textContent = t(`${base}.text`);
-    $('#service-soon').textContent = t(`${base}.soon`);
+    // garnisonen i Highwatch har en anslagstavla med sidouppdrag (js/bountyBoard.js)
+    const board = D.BOUNTIES.BOARDS[id] && s === 'garrison';
+    $('#service-soon').hidden = !!board;
+    $('#service-soon').textContent = board ? '' : t(`${base}.soon`);
+    $('#service-board').hidden = !board;
+    if (board) FOE.bountyBoard.render($('#service-board'), id, { getGame: game, persist: ctx.persist, announce: ctx.announce, onChange: render });
+    else $('#service-board').textContent = '';
   }
 
   function restHere() {
@@ -436,7 +509,7 @@
   /* ---------- Resan ---------- */
   async function travelTo(target) {
     const g = game();
-    const path = W.pathTo(g.location, target);
+    const path = route(target);
     if (!path || !path.length || busy) return;
     busy = true;
     audio.play('confirm');
@@ -717,6 +790,23 @@
   }
 
   /** Bakhållet blir en strid på en slumpad terrängkarta. */
+  /** Storystriden på platsen (data/story.js): Battle Prep och sedan striden. */
+  function startStory(id) {
+    if (busy) return;
+    audio.play('confirm');
+    ctx.startBattle(id);
+  }
+
+  /** Det antagna sidouppdraget (js/bounty.js) utkämpas på platsen. */
+  function startBounty() {
+    if (busy) return;
+    const def = FOE.bounty.battle(game());
+    if (!def) return;
+    audio.play('confirm');
+    ctx.persist();
+    ctx.startBattle('bounty', def);
+  }
+
   function startAmbush(opts) {
     const def = W.makeAmbush(game(), opts);
     ctx.startBattle('ambush', def);
@@ -744,9 +834,15 @@
     } else if (reason === 'ambushWon') {
       say(() => t('world.gm.ambushWon', { place: placeName(g.location) }), { speak: false });
     } else if (reason === 'town') {
-      say(() => t('world.gm.leftTown'), { speak: false });
+      say(() => t('world.gm.leftTown', { town: placeName(g.location) }), { speak: false });
     } else if (reason === 'camp') {
       say(() => t('world.gm.leftCamp'), { speak: false });
+    } else if (reason === 'storyWon') {
+      say(() => storyNews(FOE.story.last), { speak: false });
+    } else if (reason === 'bountyWon') {
+      say(() => t('world.gm.bountyWon', { place: placeName(g.location) }), { speak: false });
+    } else if (reason === 'storyRetreat') {
+      say(() => t('world.gm.storyRetreat', { place: placeName(g.location) }), { speak: false });
     } else if (reason === 'prologueDone' || !g.world.seen.includes('intro')) {
       if (!g.world.seen.includes('intro')) g.world.seen.push('intro');
       ctx.persist();
@@ -764,6 +860,19 @@
     });
   }
 
+  /** Spelledaren efter en vunnen storystrid: vad som öppnade och vart storyn går. */
+  function storyNews(r) {
+    const g = game();
+    if (!r) return t('world.gm.welcome', { place: placeName(g.location) });
+    if (r.done) return t('world.gm.storyDone');
+    const parts = [];
+    if (r.chapterDone) parts.push(t('world.gm.chapterDone', { n: r.chapter, name: t(`story.chapters.${r.chapter}.name`) }));
+    if (r.town) parts.push(t('world.gm.townOpened', { town: nodeName(r.town) }));
+    for (const reg of r.regions) parts.push(t(`world.gm.regionOpened.${reg}`));
+    if (r.next) parts.push(t('world.gm.nextGoal', { place: nodeName(D.BATTLES[r.next].at) }));
+    return parts.join(' ');
+  }
+
   function close() {
     $('#world-roll').hidden = true;
     if (dialog().open) dialog().close();
@@ -772,6 +881,7 @@
   function init(c) {
     ctx = c;
     $('#world-party').addEventListener('click', () => ctx.openParty());
+    $('#world-quest').addEventListener('click', onQuest);
     // Esc mitt i en händelse: valet måste göras (bakhåll och händelser går inte att avbryta)
     dialog().addEventListener('cancel', (e) => e.preventDefault());
     $('#world-roll').addEventListener('click', () => { $('#world-roll').hidden = true; });

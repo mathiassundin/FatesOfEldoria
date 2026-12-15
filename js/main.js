@@ -14,7 +14,7 @@ const { audio } = FOE;
 const { TitleScene, GameMasterPortrait, drawItemIcon } = FOE.renderer;
 const { rollDie, travelOutcome, animateD20 } = FOE.dice;
 
-const APP_VERSION = '0.7.0';
+const APP_VERSION = '0.8.0';
 const isHosted = location.protocol === 'http:' || location.protocol === 'https:';
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -91,7 +91,7 @@ function changeLanguage(lang) {
   if (state.screen === 'camp') FOE.campScreen.render();
   if (state.screen === 'dungeon') FOE.dungeonScreen.render();
   FOE.tavernGameScreen.render();
-  renderGuideTips();
+  FOE.codex.refresh();
 }
 
 /* ---------- Spelstatus och auto-save ---------- */
@@ -188,17 +188,6 @@ function fillSettingsForm(form) {
     else el.value = s[el.name];
   }
   form.querySelectorAll('output[data-for]').forEach((out) => { out.textContent = `${s[out.dataset.for]}%`; });
-}
-
-/** Spelguiden listar spelledarens tips i striden, så att de går att läsa i efterhand. */
-function renderGuideTips() {
-  const list = $('#guide-tips');
-  const tips = FOE.i18n.tRaw('battle.tips.text') || {};
-  list.replaceChildren(...Object.values(tips).map((text) => {
-    const li = document.createElement('li');
-    li.textContent = text;
-    return li;
-  }));
 }
 
 function formatTime(iso) {
@@ -314,7 +303,6 @@ function bindSettingsDialog() {
   return (tabId = 'stab-audio') => {
     snapshot = { ...state.settings };
     fillSettingsForm(form);
-    renderGuideTips();
     renderSavePanel();
     selectTab(tablist, document.getElementById(tabId), { focus: false });
     dialog.showModal();
@@ -707,9 +695,9 @@ function partyBack() {
 }
 
 /** Oakhaven (steg 5): från världskartan, eller tillbaka från truppskärmen (resume). */
-function openTown({ resume = false } = {}) {
+function openTown({ resume = false, town = null } = {}) {
   persist();
-  showScreen('town', { resume });
+  showScreen('town', { resume, town });
   state.partyFrom = null;
   $('#town-title').focus();
 }
@@ -1037,7 +1025,7 @@ function bindMainMenu() {
       case 'continue': continueGame(); break;
       case 'new-game': openNewGame(); break;
       case 'load': openSlots(); break;
-      case 'codex': openSettings('stab-guide'); break;
+      case 'codex': FOE.codex.open(); break;
       case 'settings': openSettings(); break;
     }
   });
@@ -1061,7 +1049,7 @@ function bindMainMenu() {
   });
 
   $('#btn-settings').addEventListener('click', () => openSettings());
-  $('#btn-guide').addEventListener('click', () => openSettings('stab-guide'));
+  $('#btn-guide').addEventListener('click', () => FOE.codex.open());
   $('#btn-to-title').addEventListener('click', () => {
     persist();
     audio.play('cancel');
@@ -1222,6 +1210,7 @@ function boot() {
 
   const loaded = loadSavedGame();
 
+  FOE.codex.init();
   FOE.partyScreen.init({
     getGame: () => state.game,
     onChange: persist,
@@ -1253,7 +1242,7 @@ function boot() {
     reducedMotion: prefersReducedMotion,
     startBattle,
     openParty: openPartyFromWorld,
-    openTown: () => { audio.play('confirm'); openTown(); },
+    openTown: (opts) => { audio.play('confirm'); openTown(opts); },
     openCamp: () => { audio.play('confirm'); openCamp('field'); },
     openDungeon: () => { audio.play('confirm'); openDungeon('enter'); },
     isOpen: () => state.screen === 'world',

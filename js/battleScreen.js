@@ -63,7 +63,8 @@
 
   function unitName(bu) {
     if (bu.kind === 'hero') return D.ROSTER_BY_ID[bu.ref].name;
-    return D.ENEMIES[bu.ref].name || t(`enemies.${bu.ref}`);
+    // en efterlyst i ett sidouppdrag har eget namn (js/bounty.js)
+    return bu.name || D.ENEMIES[bu.ref].name || t(`enemies.${bu.ref}`);
   }
   const className = (bu) => t(`classes.${bu.u.classId}`);
   const itemName = (id) => t(`items.${id}.name`);
@@ -648,7 +649,11 @@
     $('#battle-phase').textContent = t(`battle.phases.${b.phase}`);
     $('#battle-turn').textContent = b.phase === 'prep' ? '' : t('battle.turn', { turn: b.turn });
     $('#battle-name').textContent = t(`story.battles.${b.id}.name`, def.nameParams || {});
-    $('#battle-objective').textContent = t(`battle.objective.${def.objective.type}`, { boss: unitName(b.units.find((u) => u.boss) || { kind: 'enemy', ref: 'varn' }) })
+    $('#battle-objective').textContent = t(`battle.objective.${def.objective.type}`, {
+      boss: unitName(b.units.find((u) => u.boss) || { kind: 'enemy', ref: 'varn' }),
+      turns: def.objective.turns || 0, left: Math.max(1, (def.objective.turns || 0) - b.turn + 1),
+      name: unitName(b.units.find((u) => u.escort) || { kind: 'enemy', ref: 'merchant' }),
+    })
       + ((def.protect || []).filter((r) => r !== 'aldric').length ? ` ${t('battle.objective.protect', { names: def.protect.filter((r) => r !== 'aldric').map((r) => D.ROSTER_BY_ID[r].name).join(', ') })}` : '');
     $('#battle-clock').textContent = `${t(`times.${b.timeOfDay}`)} · ${t(`weather.${b.weather}`)}`;
     const fx = [];
@@ -1712,8 +1717,8 @@
           break;
         }
         case 'escape':
-          say.push(t('battle.say.escape', { name: unitName(bu) }));
-          gmSay('battle.gm.thiefEscaped');
+          say.push(t(ev.escort ? 'battle.say.escortOut' : 'battle.say.escape', { name: unitName(bu) }));
+          gmSay(ev.escort ? 'battle.gm.escortSafe' : 'battle.gm.thiefEscaped');
           await sleep(ms(300));
           break;
         case 'fateGain':
@@ -2077,9 +2082,17 @@
       lines.push(...campLines(summary.camp));
       if (summary.banked) lines.push(t('battle.result.banked'));
       lines.push(...dungeonLines(summary.dungeon));
-      $('#result-text').textContent = t(`battle.result.text.${def.next ? 'next' : def.kind === 'ambush' ? 'ambush' : def.kind === 'dungeon' ? (def.dungeon?.boss ? 'boss' : 'dungeon') : 'done'}`);
+      // storyn: vad som öppnade (staden, regionen) och sigillet; sidouppdraget: belöningen
+      const st = summary.story;
+      if (st?.town) lines.push(t('battle.result.townOpened', { town: D.WORLD.NODES[st.town].name }));
+      for (const reg of st?.regions || []) lines.push(t('battle.result.regionOpened', { region: D.WORLD.REGIONS[reg].name }));
+      if (st?.chapterDone) lines.push(t('battle.result.chapterDone', { n: st.chapter, name: t(`story.chapters.${st.chapter}.name`) }));
+      if (summary.bounty) lines.push(t('battle.result.bountyDone', { name: summary.bounty.name }));
+      const kind = def.next ? 'next' : def.kind === 'ambush' ? 'ambush' : def.kind === 'dungeon' ? (def.dungeon?.boss ? 'boss' : 'dungeon')
+        : def.kind === 'story' ? (st?.done ? 'storyDone' : def.seal ? 'seal' : 'story') : def.kind === 'bounty' ? 'bounty' : 'done';
+      $('#result-text').textContent = t(`battle.result.text.${kind}`);
     } else {
-      $('#result-text').textContent = t(`battle.defeat.${res.reason === 'protect' ? res.ref : 'wiped'}`, { name: res.ref ? D.ROSTER_BY_ID[res.ref]?.name : '' });
+      $('#result-text').textContent = t(`battle.defeat.${res.reason === 'protect' ? res.ref : res.reason === 'escort' ? 'escort' : 'wiped'}`, { name: res.ref ? D.ROSTER_BY_ID[res.ref]?.name : '' });
     }
     // XP-korten (bara vid seger)
     const xpEntries = res.type === 'victory' ? summary.xp || [] : [];
@@ -2110,11 +2123,14 @@
     if (res.type === 'victory') {
       if (def.next) first = add(t('battle.result.nextBattle'), () => ctx.startBattle(def.next), true);
       else if (def.kind === 'dungeon') first = add(t('battle.result.toDungeon'), () => ctx.exit('dungeon', 'won'), true);
+      else if (def.kind === 'story' || def.kind === 'bounty') first = add(t('battle.result.toMap'), () => ctx.exit('world', def.kind === 'story' ? 'storyWon' : 'bountyWon'), true);
       else first = add(t(def.kind === 'ambush' ? 'battle.result.travelOn' : 'battle.result.toMap'), () => ctx.exit('world', def.kind === 'ambush' ? 'ambushWon' : 'prologueDone'), true);
     } else {
       first = add(t('battle.result.retry'), () => ctx.startBattle(b.id, b.def), true);
       if (def.kind === 'ambush') add(t('battle.result.retreat'), () => ctx.exit('world', 'retreat'));
       else if (def.kind === 'dungeon') add(t('battle.result.flee', fleeParams()), () => ctx.fleeDungeon());
+      // storyn och sidouppdragen: tillbaka till kartan och försök igen när truppen är redo
+      else if (def.kind === 'story' || def.kind === 'bounty') add(t('battle.result.backToMap'), () => ctx.exit('world', 'storyRetreat'));
       else add(t('battle.result.toTitle'), () => ctx.exit('title'));
     }
     dialog.addEventListener('cancel', (e) => e.preventDefault(), { once: true });
@@ -2161,7 +2177,7 @@
       dialog.close();
       switch (btn.dataset.bmenu) {
         case 'resume': audio.play('click'); focusCursor(); break;
-        case 'guide': ctx.openSettings('stab-guide'); break;
+        case 'guide': FOE.codex.open(); break;
         case 'settings': ctx.openSettings(); break;
         case 'restart':
           if (await ctx.confirm(t('battle.menu.restartConfirm'))) {

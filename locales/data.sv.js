@@ -311,6 +311,7 @@ Object.assign(window.FOE.locales.sv, {
     "wet": "Blöt", "burning": "Brinner (rökridå)", "lit": "Helgad mark", "shadow": "Skugga", "stone": "Stenbarriär"
   },
   "enemies": {
+    "merchant": "Handelsman",
     "deserter_knight": "Desertör",
     "sand_raider": "Sandplundrare",
     "wyvern_raider": "Wyvernplundrare",

@@ -1707,3 +1707,88 @@ canvas[data-art="image"].scene__portrait, canvas[data-art="image"].intro__gm { i
 }
 :root[data-contrast="high"] .slot-card { background: #000; color: #fff; border-color: #fff; }
 :root[data-contrast="high"] .slot-card__line--muted, :root[data-contrast="high"] .slot-card__meta { color: #e6e6e6; }
+
+/* ===================== Spelguiden (steg 9, js/codex.js) =====================
+   Rubrik, sökfält och flikar står still; bara artiklarna scrollar. */
+.codex .dialog__inner {
+  height: min(780px, calc(100dvh - 16px));
+  overflow: hidden;
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+  gap: 10px;
+}
+.codex__search { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.codex__search label { font-weight: 800; color: var(--gold); }
+.codex__search input {
+  flex: 1 1 220px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 12px;
+  font: 600 1rem var(--font-body);
+  color: var(--ink);
+  background: var(--parch-50);
+  border: 3px solid var(--outline);
+  box-shadow: inset 0 2px 0 rgb(0 0 0 / 0.15);
+}
+.codex__search input::placeholder { color: #6b5a44; opacity: 1; }
+.codex__tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.codex__tab {
+  min-height: 44px;
+  padding: 6px 14px;
+  font: 700 0.95rem var(--font-body);
+  color: var(--text);
+  background: linear-gradient(180deg, var(--wood-500), var(--wood-700));
+  border: 3px solid var(--outline);
+  box-shadow: inset 0 0 0 2px var(--wood-400);
+  cursor: pointer;
+}
+.codex__tab[aria-selected="true"] { color: var(--ink); background: linear-gradient(180deg, #f6d98f, #d9a94f); box-shadow: inset 0 0 0 2px #fff0c0; }
+.codex__body {
+  --focus: #1d4f9e;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 12px 16px 16px;
+  background: var(--card-bg);
+  background-color: var(--card-solid);
+  color: var(--card-text);
+  border: 3px solid var(--card-border);
+  box-shadow: inset 0 0 0 2px var(--parch-50), inset 0 0 18px rgb(120 80 30 / 0.28);
+}
+.codex__hits { font-weight: 700; color: var(--card-muted); }
+.codex-article { display: grid; gap: 6px; max-width: 72ch; }
+.codex-article + .codex-article { padding-top: 12px; border-top: 2px dashed rgb(120 80 30 / 0.35); }
+.codex-article__title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-family: var(--font-display); font-size: 1.1rem; }
+.codex-article__tab { font: 800 0.72rem var(--font-body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--card-muted); }
+.codex-article p { font-size: 0.95rem; line-height: 1.45; }
+.codex-tri { border-collapse: collapse; width: min(100%, 420px); font-size: 0.95rem; }
+.codex-tri th, .codex-tri td { padding: 6px 10px; border: 2px solid rgb(120 80 30 / 0.45); text-align: left; }
+.codex-tri thead th { font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--card-muted); }
+.codex-tri tbody th { font-weight: 800; }
+.codex-tri__win { color: #1f6b2a; font-weight: 700; }
+.codex-tri__lose { color: #9b2420; font-weight: 700; }
+.guide-card__open { justify-self: start; }
+.guide-quick { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+:root[data-contrast="high"] .codex__tab { background: #000; color: #fff; border-color: #fff; box-shadow: none; }
+:root[data-contrast="high"] .codex__tab[aria-selected="true"] { background: #ffe14d; color: #000; }
+:root[data-contrast="high"] .codex__body { --focus: #00ffff; box-shadow: none; }
+:root[data-contrast="high"] .codex-tri__win, :root[data-contrast="high"] .codex-tri__lose { color: inherit; }
+:root[data-contrast="high"] .codex__search input { background: #000; color: #fff; border-color: #fff; }
+
+/* Smal skärm: flikarna blir en rad som scrollar i sidled */
+@media (max-width: 600px) {
+  .codex__tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; padding: 4px; margin: -4px; }
+  .codex__tab { flex: none; }
+  .codex__search label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .codex__body { padding: 10px 12px 12px; }
+}
+/* Låg skärm: mindre luft så att artiklarna får höjden */
+@media (max-height: 520px) {
+  .codex .dialog__inner { gap: 6px; }
+  .codex__search label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .codex__search input { min-height: 38px; padding-block: 2px; }
+  .codex__tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; padding: 4px; margin: -4px; }
+  .codex__tab { flex: none; min-height: 38px; padding: 4px 10px; font-size: 0.85rem; }
+  .codex__body { padding: 8px 12px 10px; gap: 8px; }
+}

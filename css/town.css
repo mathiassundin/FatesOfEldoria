@@ -454,3 +454,32 @@ body[data-screen="town"] .topbar {
   .town-filters { margin-bottom: 6px; }
   .town-filter { min-height: 32px; padding: 2px 10px; font-size: 0.84rem; }
 }
+
+/* ---------- Anslagstavlan: sidouppdragen (steg 9, js/bountyBoard.js) ---------- */
+.bounty-board { display: grid; gap: 8px; }
+.bounty-board__head { margin: 4px 0 0; font: 700 0.95rem/1.2 var(--font-display); color: var(--card-text, #2a1a0c); }
+.bounty-board__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.bounty {
+  display: grid;
+  gap: 3px;
+  padding: 8px 10px;
+  border: 2px solid #8a6a3a;
+  border-radius: 4px;
+  background: #f6ead0;
+  box-shadow: 2px 3px 0 rgb(0 0 0 / 0.18);
+  color: #2a1a0c;
+}
+.bounty[data-kind="wanted"] { border-color: #8e2a22; }
+.bounty__kind { margin: 0; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #7a5a2a; }
+.bounty__title { margin: 0; font: 700 1rem/1.2 var(--font-display); }
+.bounty__text { margin: 0; font-size: 0.88rem; }
+.bounty__facts { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 0.82rem; font-weight: 700; color: #5a3a1a; }
+.bounty__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 3px; }
+.bounty__go { margin: 0; font-size: 0.85rem; font-weight: 700; color: #2f5a27; }
+.service .bounty-board { margin-top: 10px; }
+:root[data-contrast="high"] .bounty { background: #000; color: #fff; border-color: #fff; }
+:root[data-contrast="high"] .bounty__kind, :root[data-contrast="high"] .bounty__facts { color: #ffd84a; }
+/* i garnisonens dialog (mörkt trä) i stället för stadens pergament */
+.service .bounty-board .town-note { color: var(--text-muted); }
+.service .bounty-board__head { color: var(--gold); }
+:root[data-contrast="high"] .service .bounty-board .town-note, :root[data-contrast="high"] .service .bounty-board__head { color: #fff; }
