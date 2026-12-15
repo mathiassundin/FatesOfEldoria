@@ -57,11 +57,11 @@
       // byarnas tjänster: <nod>_<tjänst> (services i data/world.js)
       'alderford_wharf', 'highwatch_garrison', 'hammerfall_training', 'whisperfen_apothecary', 'sunscorch_bazaar', 'sunscorch_arena',
       'dungeon_scene', 'dungeon_blackfang', 'dungeon_irondeep_caves', 'dungeon_frostfall', 'dungeon_duskvault', 'elderwoods_scene',
-      // steg 8: bilder som ännu inte finns (reservkedjan i data/world.js visar dungeon_scene tills de läggs till)
+      // steg 8: grottorna och raiden (reservkedjan i data/world.js faller tillbaka på dungeon_scene)
       'dungeon_mirewood', 'dungeon_obsidian_spire', 'raid_ignis', 'mountain_pass_scene', 'ashen_wastes_scene',
       'title_menu'],
-    // kartikoner för byarna som står på omålad mark (icons i data/world.js)
-    map: ['highwatch', 'hammerfall', 'whisperfen', 'sunscorch'],
+    // kartikoner för platser som står på omålad mark (icons i data/world.js)
+    map: ['highwatch', 'hammerfall', 'whisperfen', 'sunscorch', 'mirewood_deep', 'obsidian_spire'],
     npc: ['game_master_portrait'],
     // föremålsbilder per grundtyp (steg 5, designbeslut 3.4): färg och +N läggs på i kod
     items: ['sword', 'longsword', 'axe', 'double_axe', 'hand_axe', 'lance', 'javelin', 'bow', 'longbow', 'tome', 'staff',
