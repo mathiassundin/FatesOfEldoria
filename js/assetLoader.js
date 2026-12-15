@@ -226,6 +226,12 @@
     },
     /** Porträttens ansiktsutsnitt (x, y, storlek som andel av bilden). */
     face: [0.25, 0.08, 0.54],
+    /** Egna ansiktsutsnitt för porträtt där huvudet inte sitter i övre mitten (uppmätta). */
+    faces: {
+      'bosses/boss_ignis_dragon_portrait': [0.345, 0.12, 0.58], // drakhuvudet till höger, nosen mot kanten
+      'bosses/boss_troll_chieftain_portrait': [0.29, 0.08, 0.54], // ansiktet lite till höger
+      'bosses/boss_bog_hydra_portrait': [0.33, 0.17, 0.55], // det främre, mittersta huvudet
+    },
     /**
      * Spelledarens porträtt (npc/game_master_portrait): face för de små
      * rutorna (truppen, striden), bust för titelskärmens panel. Dialogerna och

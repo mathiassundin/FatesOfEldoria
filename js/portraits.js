@@ -1399,14 +1399,15 @@
     ctx.drawImage(full, sx * fk, sy * fk, sw * fk, sh * fk, dx, dy, dw, dh);
   }
 
-  /** Porträttet: hela bilden eller ansiktsutsnittet (FOE.assets.FIT.face). */
+  /** Porträttet: hela bilden eller ansiktsutsnittet (FIT.faces för bilden, annars FIT.face). */
   function drawAssetPortrait(canvas, img, crop) {
     const w = img.naturalWidth;
     const h = img.naturalHeight;
     const side = Math.min(w, h);
     let [sx, sy, sz] = [(w - side) / 2, 0, side];
     if (crop === 'face') {
-      const [fx, fy, fs] = FOE.assets.FIT.face;
+      const own = Object.entries(FOE.assets.FIT.faces).find(([key]) => FOE.assets.get(key) === img);
+      const [fx, fy, fs] = own ? own[1] : FOE.assets.FIT.face;
       [sx, sy, sz] = [sx + fx * side, fy * side, fs * side];
     }
     const out = Math.max(1, Math.round(Math.min(sz, crop === 'face' ? FACE_MAX : PORTRAIT_MAX)));

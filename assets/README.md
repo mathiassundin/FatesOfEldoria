@@ -14,10 +14,10 @@ Lägg in bilderna här i omgångar. Spelet laddar dem vid start via `js/assetLoa
 | Mapp | Filnamn | Storlek | Används till |
 |---|---|---|---|
 | `heroes/` | `<id>_sprite.png` | 64×64 eller stor (1024×1024) | Strids-sprite i 3/4-vy. Används även i tavernan och vid lägerelden. |
-| `heroes/` | `<id>_portrait.png` | kvadratisk, t.ex. 128×128 eller 1024×1024 | Dialoger, truppen och stridsprognosen. Ansiktsutsnittet tas ur den övre mitten. |
+| `heroes/` | `<id>_portrait.png` | kvadratisk, t.ex. 128×128 eller 1024×1024 | Dialoger, truppen och stridsprognosen. Ansiktsutsnittet tas ur den övre mitten (`FIT.face`). Sitter huvudet någon annanstans får bilden ett eget utsnitt i `FIT.faces` i `js/assetLoader.js` (som drakbossen Ignis). |
 | `enemies/` | `<enemyId>_sprite.png` | ca 64×64 | Fiender på slagfältet. |
 | `bosses/` | `<bossId>_sprite.png` | större, t.ex. 96×96 | Bossar. Om filen saknas här provas `enemies/`. |
-| `bosses/` | `<bossId>_portrait.png` | kvadratisk | Bossens porträtt i dialoger och prognosen. Om filen saknas här provas `enemies/<id>_portrait.png`. |
+| `bosses/` | `<bossId>_portrait.png` | kvadratisk | Bossens porträtt i dialoger och prognosen. Om filen saknas här provas `enemies/<id>_portrait.png`. Klara: `varn`, `boss_ignis_dragon`, `boss_troll_chieftain`, `boss_bog_hydra`, `boss_duskvault_lich`, `boss_obsidian_sorcerer` och `boss_stone_colossus`. De fem sista används när bossarna läggs in i `js/data/enemies.js` (med `art` = filnamnet utan `_portrait`). Draken, trollet och hydran har egna ansiktsutsnitt i `FIT.faces`. |
 | `enemies/` | `<enemyId>_portrait.png` (valfri) | kvadratisk | Behövs inte: utan fil zoomas spriten in på huvudet (`FIT.spriteFace`, egna urklipp i `FIT.spriteFaces`). |
 | `tiles/` | `grass`, `grass_flowers`, `road`, `sand`, `snow`, `water`, `dungeon_floor`, `dungeon_wall` | 64×64 | Basmarken under allt annat. `grass_flowers` blandas in bland `grass`. |
 | `props/` | se `CATALOG.props` i `js/assetLoader.js` (träd, stenar, kistor, dungeonföremål …) | 64×64/64×96 eller 1024×1024 | Ritas ovanpå marken med foten i rutans nederkant. |
