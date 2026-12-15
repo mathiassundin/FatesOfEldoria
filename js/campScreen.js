@@ -687,9 +687,11 @@
     const g = game();
     const r = W.rest(g);
     pot = { main: null, side: null };
-    done(t(r.newDay ? 'world.gm.restNewDay' : 'world.gm.rest', {
+    const cap = D.CAMP.RECOVERY.restCap;
+    const note = r.healed.length ? ` ${t('world.gm.restHealed', { cap })}` : r.hurt ? ` ${t('world.gm.restCapped', { cap })}` : '';
+    done(`${t(r.newDay ? 'world.gm.restNewDay' : 'world.gm.rest', {
       day: g.day, time: t(`times.${g.timeOfDay}`).toLocaleLowerCase(getLanguage()), weather: t(`weather.${g.currentWeather}`).toLocaleLowerCase(getLanguage()),
-    }), 'confirm');
+    })}${note}`, 'confirm');
   }
 
   function leave() {

@@ -1018,7 +1018,7 @@
       R.drawPortrait(cv, D.ROSTER_BY_ID[id], { crop: 'face' });
       const label = document.createElement('span');
       const u = game.roster[id];
-      label.textContent = `${D.ROSTER_BY_ID[id].name} · ${t('battle.lv', { level: u.level })}${required ? ` · ${t('battle.prep.required')}` : benched ? ` · ${t('battle.prep.reserve')}` : ''}`;
+      label.textContent = `${D.ROSTER_BY_ID[id].name} · ${t('battle.lv', { level: u.level })} · ${t('battle.hpOf', { hp: u.hp, max: FOE.game.getStats(u).hp })}${required ? ` · ${t('battle.prep.required')}` : benched ? ` · ${t('battle.prep.reserve')}` : ''}`;
       if (benched) btn.classList.add('prep-hero--reserve');
       btn.append(cv, label);
       btn.addEventListener('click', () => {

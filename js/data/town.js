@@ -110,6 +110,13 @@
   /** Smedjan reparerar för halva värdet av den förbrukade hållbarheten. */
   const REPAIR_RATE = 0.5;
 
+  /**
+   * Övernattning i gillet (till gryningen). sleep: truppen vilar som vid en
+   * lägereld (CAMP.RECOVERY, högst 75 % HP). care: sängar och fältskär, full HP
+   * för alla hjältar, även reserven.
+   */
+  const INN = Object.freeze({ sleep: 25, care: 150 });
+
   // Kontroll vid uppstart
   for (const list of [...Object.values(MARKET), APOTHECARY]) {
     for (const id of list) {
@@ -130,7 +137,7 @@
   }
 
   Object.assign(D, {
-    TOWN: Object.freeze({ BUILDINGS, BUILDING_ORDER, SQUARES, MARKET, MARKET_TABS, APOTHECARY, DRINKS, RUMORS, TAVERN, REPAIR_RATE }),
+    TOWN: Object.freeze({ BUILDINGS, BUILDING_ORDER, SQUARES, MARKET, MARKET_TABS, APOTHECARY, DRINKS, RUMORS, TAVERN, REPAIR_RATE, INN }),
     BUFFS,
   });
 })(window.FOE = window.FOE || {});

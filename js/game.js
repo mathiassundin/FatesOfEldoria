@@ -280,11 +280,14 @@
     const gained = bonus ? withXpBonus(unit, amount) : Math.max(0, Math.floor(amount));
     result.gained = gained;
     unit.xp += gained;
+    const maxBefore = getStats(unit).hp;
     while (unit.xp >= xpToNext(unit.level) && !isLevelCapped(unit)) {
       unit.xp -= xpToNext(unit.level);
       unit.level += 1;
       result.levels.push({ level: unit.level, gains: rollGrowth(unit, rng) });
     }
+    // en ny nivå läker inte, men ökningen av max-HP läggs på (skadorna följer med)
+    if (result.levels.length && unit.hp > 0) unit.hp = Math.min(getStats(unit).hp, unit.hp + Math.max(0, getStats(unit).hp - maxBefore));
     if (isLevelCapped(unit)) {
       unit.xp = 0;
       result.capped = true;
@@ -405,6 +408,40 @@
   function clampHp(unit) {
     unit.hp = Math.min(unit.hp, getStats(unit).hp);
   }
+
+  /* ---------- Läkning mellan striderna (designbeslut 3.10) ---------- */
+  const livingHeroes = (state) => Object.values(state.roster).filter((u) => u.alive !== false);
+
+  /**
+   * Vila: varje levande hjälte läker pct % av max-HP, men aldrig över cap %
+   * (den som redan har mer behåller det). Returnerar [{ id, from, to }] för dem som läkte.
+   */
+  function restHeal(state, { pct = D.CAMP.RECOVERY.restPct, cap = D.CAMP.RECOVERY.restCap } = {}) {
+    const out = [];
+    for (const u of livingHeroes(state)) {
+      const max = getStats(u).hp;
+      const top = Math.ceil((max * cap) / 100);
+      if (u.hp >= top) continue;
+      const from = u.hp;
+      u.hp = Math.min(top, u.hp + Math.ceil((max * pct) / 100));
+      out.push({ id: u.id, from, to: u.hp });
+    }
+    return out;
+  }
+
+  /** Full HP för alla levande hjältar. Returnerar [{ id, from, to }] för dem som läkte. */
+  function healAll(state) {
+    const out = [];
+    for (const u of livingHeroes(state)) {
+      const max = getStats(u).hp;
+      if (u.hp < max) out.push({ id: u.id, from: u.hp, to: max });
+      u.hp = max;
+    }
+    return out;
+  }
+
+  /** Hjältar (levande) som inte har full HP. */
+  const hurtHeroes = (state) => livingHeroes(state).filter((u) => u.hp < getStats(u).hp);
 
   /* ---------- Skills ---------- */
   /** Är en utbytbar skill upplåst för enheten? Returnerar { unlocked, unlock }. */
@@ -651,6 +688,10 @@
     const tw = g.town;
     if (!isObj(tw) || !Array.isArray(tw.recipes) || tw.recipes.some((k) => !D.BREWS[k])
       || !Array.isArray(tw.rumors) || tw.rumors.some((r) => !D.TOWN.RUMORS.includes(r))) err('invalid town');
+    // Krogspelen (steg 7): dygnets rundor per spel och Ödets Tärning, saknas i äldre sparfiler
+    const tg = g.tavernGames;
+    if (tg != null && (!isObj(tg) || !isInt(tg.day, 1) || typeof tg.fateUsed !== 'boolean' || !isObj(tg.rounds)
+      || Object.entries(tg.rounds).some(([id, n]) => !D.TAVERN_GAMES?.GAMES[id] || !isInt(n, 0, 999)))) err('invalid tavernGames');
     if (g.battle != null) {
       const b = g.battle;
       // genererade strider (bakhåll) bär sin egen definition, som kontrolleras här
@@ -712,6 +753,7 @@
     rankOf, rankProgress, addWeaponExp,
     createUnit, classOf, tierOf, activeSkills, getStats, getDerived,
     maxLevelFor, isLevelCapped, gainXp, withXpBonus, xpToNext, xpScale, xpReward, rollGrowth, promotionOptions, promote,
+    restHeal, healAll, hurtHeroes,
     canEquip, equipFromConvoy, unequip, equipConsumable, unequipConsumable,
     skillStatus, skillList, equipSkill, unequipSkill,
     createNewGame, newWorld, newTown, newCamp, recruit, supportKey, timeIndex, advanceTime, validateGame, migrate, nextStoryBattle,

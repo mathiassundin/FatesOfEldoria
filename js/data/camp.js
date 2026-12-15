@@ -62,6 +62,16 @@
 
   /* ---------- Reserven: träning och ärenden (konceptbild 11) ---------- */
   const TRAINING = f({ xpShare: 0.25, step: 20 });
+
+  /**
+   * Läkning mellan striderna: skadorna följer med efter en seger.
+   *   restPct / restCap   en vila vid lägerelden (ett tidssteg, gratis) läker restPct %
+   *                       av max-HP, men aldrig över restCap %. Gillets vanliga
+   *                       övernattning vilar på samma sätt (TOWN.INN).
+   *   fallenPct           en hjälte som föll i Casual kommer tillbaka med så mycket HP
+   *   Prologens strider börjar alltid med full HP.
+   */
+  const RECOVERY = f({ restPct: 25, restCap: 75, fallenPct: 25 });
   const CAMP_SKILLS = f(['iron_skin', 'life_force', 'resistance', 'fleet_foot', 'fate_focus', 'cardsharp']);
   const MAX_ERRANDS = 3;
   /** Viktade urval för fynd: [id, vikt]. */
@@ -215,7 +225,7 @@
   Object.assign(D, {
     CAMP: f({
       SONGS, SONG_ORDER, SONG_DURATION, SONG_SUPPORT, MEAL_MAINS, MEAL_SIDES,
-      TRAINING, CAMP_SKILLS, MAX_ERRANDS, POOLS, ERRANDS, ERRAND_ORDER, FORAGERS,
+      TRAINING, RECOVERY, CAMP_SKILLS, MAX_ERRANDS, POOLS, ERRANDS, ERRAND_ORDER, FORAGERS,
       SEATS, SCENES, DEFAULT_SCENE, SEAT_HEIGHT, FIRE_X,
       SUPPORT, TALKS, PARTNER_TALKS,
     }),

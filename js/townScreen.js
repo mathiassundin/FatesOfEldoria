@@ -6,7 +6,7 @@
  * panel med flikar:
  *   Smedjan    Smida · Uppgradera · Laga
  *   Marknaden  Köp · Sälj · Apotek (bryggning) · Receptbok
- *   Tavernan   Baren (drycker och rykten) · Rekrytering (hjältarna står i bilden)
+ *   Tavernan   Baren (drycker och rykten) · Spelbordet (Hi-Lo, steg 7) · Rekrytering
  *   Gillet     Uppdragstavlan, truppen och förrådskistan, övernattning
  * Reglerna finns i js/town.js, texterna under town.* i locales.
  */
@@ -36,7 +36,7 @@
   const VIEW_TABS = {
     forge: ['craft', 'upgrade', 'repair'],
     market: ['buy', 'sell', 'apothecary', 'recipes'],
-    tavern: ['bar', 'recruit'],
+    tavern: ['bar', 'game', 'recruit'],
     guild: [],
   };
   // bilderna i Oakhaven (TOWN.SQUARES i data/town.js). En lista = egen bild
@@ -216,7 +216,7 @@
       case 'square': parts.push(...squarePanel()); break;
       case 'forge': parts.push(...(tabs.forge === 'craft' ? craftPanel() : tabs.forge === 'upgrade' ? upgradePanel() : repairPanel())); break;
       case 'market': parts.push(...(tabs.market === 'buy' ? buyPanel() : tabs.market === 'sell' ? sellPanel() : tabs.market === 'apothecary' ? apothecaryPanel() : recipesPanel())); break;
-      case 'tavern': parts.push(...(tabs.tavern === 'bar' ? barPanel() : recruitPanel())); break;
+      case 'tavern': parts.push(...(tabs.tavern === 'bar' ? barPanel() : tabs.tavern === 'game' ? gamePanel() : recruitPanel())); break;
       case 'guild': parts.push(...guildPanel()); break;
       default: break;
     }
@@ -657,6 +657,39 @@
     done(t(`town.rumors.${r.id}`), 'coin');
   }
 
+  /* ---------- Tavernan: spelbordet (steg 7, js/tavernGameScreen.js) ---------- */
+  function gamePanel() {
+    const g = game();
+    const TGD = D.TAVERN_GAMES;
+    const TGL = FOE.tavernGames;
+    const id = TGL.gameAt('oakhaven');
+    const def = TGD.GAMES[id];
+    const left = TGL.roundsLeft(g, id);
+    const name = t(`tavernGames.games.${id}.name`);
+    const reason = left <= 0 ? t('tavernGames.reasons.noRounds', { name: def.opponent }) : '';
+    const others = TGD.GAME_ORDER.filter((o) => o !== id).map((o) => el('li', {}, [
+      el('strong', { text: t(`tavernGames.games.${o}.name`) }),
+      ` · ${TGD.GAMES[o].towns.map((n) => D.WORLD.NODES[n].name).join(', ')}`,
+    ]));
+    return [
+      el('p', { class: 'town-note', text: t('town.game.help') }),
+      section(name, [
+        el('p', { class: 'town-game__rules', text: t(`tavernGames.games.${id}.short`, { name: def.opponent }) }),
+        el('ul', { class: 'town-game__facts', role: 'list' }, [
+          el('li', { text: t('tavernGames.rounds', { n: left, max: TGD.LIMITS.roundsPerDay }) }),
+          el('li', { text: t('tavernGames.cap', { amount: goldText(TGL.stakeCap(g, 'gold')) }) }),
+        ]),
+        button(t('town.game.sit', { name: def.opponent }), () => FOE.tavernGameScreen.open(id, { place: 'oakhaven', onClose: () => { render(); } }), {
+          key: 'sit', primary: !reason, disabled: !!reason, reason, small: false,
+        }),
+      ]),
+      section(t('town.game.othersTitle'), [
+        el('ul', { class: 'town-rumors', role: 'list' }, others),
+        el('p', { class: 'town-note', text: t('town.game.othersHelp') }),
+      ]),
+    ];
+  }
+
   /* ---------- Tavernan: rekrytering ---------- */
   function pickHero(id) {
     selectedHero = id;
@@ -747,7 +780,11 @@
         : emptyLine(t('town.guild.noRumors')), { count: t('town.recipes.count', { n: heard.length, max: TOWN.RUMORS.length }) }),
       section(t('town.guild.servicesTitle'), el('div', { class: 'town-services' }, [
         el('p', { class: 'town-note', text: t('town.guild.restHelp') }),
-        button(t('town.guild.rest'), doRest, { key: 'rest' }),
+        ...['sleep', 'care'].map((kind) => {
+          const price = TOWN.INN[kind];
+          const reason = g.gold < price ? reasonText({ reason: 'gold', need: price - g.gold }) : '';
+          return button(t(`town.guild.${kind}`, { gold: goldText(price) }), () => doRest(kind === 'care'), { key: `rest:${kind}`, disabled: !!reason, reason });
+        }),
         el('p', { class: 'town-note', text: t('town.guild.partyHelp') }),
         button(t('town.guild.openParty'), () => ctx.openParty(), { key: 'guildparty' }),
         el('p', { class: 'town-note', text: t('town.guild.campHelp') }),
@@ -756,11 +793,14 @@
     ];
   }
 
-  function doRest() {
+  function doRest(care) {
     const g = game();
-    T.stayNight(g);
+    const r = T.stayNight(g, { care });
+    if (!r.ok) return failed(r);
     stageView = null;
-    done(t('town.guild.rested', { day: g.day, weather: t(`weather.${g.currentWeather}`).toLocaleLowerCase(getLanguage()) }), 'confirm');
+    const params = { day: g.day, weather: t(`weather.${g.currentWeather}`).toLocaleLowerCase(getLanguage()), gold: goldText(r.price) };
+    const extra = care ? '' : r.hurt ? ` ${t('town.guild.restedHurt')}` : '';
+    done(`${t(care ? 'town.guild.cared' : 'town.guild.rested', params)}${extra}`, 'coin');
   }
 
   /* ---------- Navigering ---------- */

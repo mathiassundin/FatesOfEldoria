@@ -6,7 +6,8 @@
  * returnerar en lista med händelser som stridsskärmen spelar upp.
  *
  * Hjältarna i striden är kopior av rosterns enheter. Vid seger skrivs de
- * tillbaka (XP, stats, vapen, föremål); vid förlust kastas striden.
+ * tillbaka (XP, stats, vapen, föremål och HP: skadorna följer med); vid
+ * förlust kastas striden.
  *
  * Slump: en egen seedad generator (b.rng) så att en sparad strid fortsätter
  * exakt där den var och inte kan "slås om" genom att ladda om sidan.
@@ -1402,9 +1403,14 @@
       const earned = (bu.xpEarned || 0) + join;
       const res = earned > 0 ? G.gainXp(u, earned, () => rand(b), { bonus: false }) : { gained: 0, levels: [], capped: G.isLevelCapped(u) };
       summary.xp.push({ id: bu.ref, before, gained: res.gained, join, levels: res.levels, after: { level: u.level, xp: u.xp }, capped: res.capped });
-      u.alive = true;
       delete u.tempBonus; // tavernans förstärkningar gällde bara striden
-      u.hp = G.getStats(u).hp;
+      // skadorna följer med (designbeslut 3.10). Prologen börjar varje strid med full HP,
+      // och den som föll i Casual kommer tillbaka med en fjärdedel
+      const full = G.getStats(u).hp;
+      if (def.chapter === 'prologue') u.hp = full;
+      else if (!bu.alive) u.hp = Math.max(1, Math.ceil((full * D.CAMP.RECOVERY.fallenPct) / 100));
+      else u.hp = Math.max(1, Math.min(u.hp, full));
+      u.alive = true;
       game.roster[bu.ref] = u;
     }
     // förstärkningarna: dryck och måltid är förbrukade, en visa räknar ned (3 strider)

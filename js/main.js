@@ -14,7 +14,7 @@ const { audio } = FOE;
 const { TitleScene, GameMasterPortrait, drawItemIcon } = FOE.renderer;
 const { rollDie, travelOutcome, animateD20 } = FOE.dice;
 
-const APP_VERSION = '0.6.8';
+const APP_VERSION = '0.7.0';
 const isHosted = location.protocol === 'http:' || location.protocol === 'https:';
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -89,6 +89,7 @@ function changeLanguage(lang) {
   if (state.screen === 'world') FOE.worldScreen.render();
   if (state.screen === 'town') FOE.townScreen.render();
   if (state.screen === 'camp') FOE.campScreen.render();
+  FOE.tavernGameScreen.render();
   renderGuideTips();
 }
 
@@ -1220,6 +1221,13 @@ function boot() {
     openParty: openPartyFromCamp,
     leave: leaveCamp,
     isOpen: () => state.screen === 'camp',
+  });
+
+  FOE.tavernGameScreen.init({
+    getGame: () => state.game,
+    persist,
+    announce,
+    confirm: confirmDialog,
   });
 
   applySettings();

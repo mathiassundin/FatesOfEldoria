@@ -261,7 +261,13 @@ body[data-screen="world"] .topbar {
   cursor: pointer;
 }
 .world-party__list:hover { filter: brightness(1.15); }
-.world-party__face { width: 36px; height: 36px; border: 2px solid var(--gold-deep); background: var(--wood-800); }
+.world-party__face { display: block; width: 36px; height: 36px; border: 2px solid var(--gold-deep); background: var(--wood-800); }
+/* HP under ansiktet (skadorna följer med mellan striderna, designbeslut 3.10) */
+.world-party__hero { display: grid; gap: 2px; }
+.world-party__hp { display: block; height: 5px; background: var(--wood-800); border: 1px solid var(--outline); }
+.world-party__hp::before { content: ""; display: block; height: 100%; width: var(--pct, 100%); background: var(--teal); }
+.world-party__hp[data-level="mid"]::before { background: #d9a13a; }
+.world-party__hp[data-level="low"]::before { background: #d4473a; }
 .world-party__lv { margin-left: auto; padding-inline: 4px; font-weight: 700; font-size: 0.85rem; color: var(--gold-bright); }
 
 :root[data-contrast="high"] .world__bar,

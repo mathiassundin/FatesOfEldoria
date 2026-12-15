@@ -329,6 +329,10 @@ window.FOE.locales.en = {
     "travelText": "When the party travels, a D20 is rolled for every stage: 1–4 ambush, 5–10 event, 11–16 calm journey and 17–20 lucky find. At night, 2 is subtracted from the roll. In an ambush you choose to fight (more loot), negotiate (DC 12) or sneak past (DC 15, thieves +3). Time moves one step per stage, and the weather is rolled for the region you arrive in.",
     "levelTitle": "Levels and class change",
     "levelText": "Heroes earn XP by defeating enemies, hitting them, healing and taking part: every hero still standing at the victory gets XP, and more if they are below the party's average level. Weaker foes give less, stronger foes more. The XP is paid out in the summary after a won battle. Each level needs more XP than the last (100, 175, 350, 625 …), but the rewards grow with the level too. From level 10 a hero can change to a Tier 2 class with a Master Seal. At level 20, XP stops until the class change is made. The level cap is 40.",
+    "tavernTitle": "Tavern games",
+    "tavernText": "Every town has a tavern game: Hi-Lo in Oakhaven, Liar's Dice in Dravkhar and Irondeep, Fey Dice in Sylvanor and The Cup Game in Vael-Zar and Sunscorch. The odds are fair, with no house edge. Stakes have a cap that grows with the party's level, and each game has 10 rounds per day. The stake is paid when the round starts.",
+    "restTitle": "Wounds and rest",
+    "restText": "Wounds carry over after a battle. Resting by a campfire is free, takes one time step and heals 25 % of HP, but never above 75 %. In the Oakhaven guild a night costs 25 G (rest up to 75 %) or 150 G with the field surgeon's care (full HP for everyone). A hero who fell in battle in Casual comes back with 25 % HP. A new level does not heal, but the rise in max HP is added.",
     "tipsTitle": "Game Master's tips",
     "more": "The full game guide will be expanded in a later step."
   },
@@ -1013,6 +1017,8 @@ window.FOE.locales.en = {
       "cleared": "{name} stands empty. The bandits have not dared to come back.",
       "rest": "The party rests by the fire. It is now {time}, and the weather is {weather}.",
       "restNewDay": "The party sleeps well. Day {day} dawns, and the weather is {weather}.",
+      "restHealed": "The wounds heal a little by the fire (up to {cap} % HP).",
+      "restCapped": "The fire heals no more than {cap} % HP. The rest takes the guild in Oakhaven, a healing potion or a healer.",
       "calm": [
         "Birdsong, sunshine, no monsters. Suspiciously boring, but I'll take it.",
         "A quiet stage. Rowan claims he heard an owl laugh.",
@@ -1070,7 +1076,8 @@ window.FOE.locales.en = {
       "apothecary": "Apothecary",
       "recipes": "Recipe book",
       "bar": "Bar",
-      "recruit": "Recruitment"
+      "recruit": "Recruitment",
+      "game": "Game table"
     },
     "filters": {
       "weapons": "Weapons",
@@ -1179,6 +1186,12 @@ window.FOE.locales.en = {
       "ordered": "{name} on the table! It counts for the whole party in the next battle.",
       "orderedReplace": "{name} instead of {old}. It counts for the whole party in the next battle."
     },
+    "game": {
+      "help": "Tavern games for gold. The odds are fair, but stakes have a cap and the table closes after a few rounds a day.",
+      "sit": "Sit down with {name}",
+      "othersTitle": "Tavern games in other towns",
+      "othersHelp": "The other games wait in their towns, and open when you get there in the story."
+    },
     "recruit": {
       "today": "In the tavern, day {day}",
       "help": "A new crowd sits in the tavern every day. Recruits join the party if there is room, otherwise they wait in the reserve.",
@@ -1200,9 +1213,12 @@ window.FOE.locales.en = {
       "rumorsTitle": "Rumors you have heard",
       "noRumors": "No rumors yet. Ask the barkeep in the tavern.",
       "servicesTitle": "The guild",
-      "restHelp": "Stay the night at the guild: the party rests, a new day dawns and the tavern gets new guests.",
-      "rest": "Stay until dawn",
-      "rested": "The party sleeps soundly in the guild hall. Day {day} dawns, and the weather is {weather}.",
+      "restHelp": "Stay the night at the guild: a new day dawns and the tavern gets new guests. In an ordinary bed the party rests up to at most 75 % HP. With the field surgeon's care every hero gets full HP, the reserve too.",
+      "sleep": "Sleep until dawn ({gold})",
+      "care": "Sleep with care ({gold})",
+      "rested": "The party sleeps in the guild hall for {gold}. Day {day} dawns, and the weather is {weather}.",
+      "restedHurt": "The bed heals up to 75 % HP. The rest needs the field surgeon's care, a healing potion or a healer.",
+      "cared": "The field surgeon dresses every wound for {gold}, and the whole party is at full HP. Day {day} dawns, and the weather is {weather}.",
       "partyHelp": "Change equipment and manage the convoy.",
       "campHelp": "The reserve lives at the guild: swap heroes, train, cook and listen to the talks.",
       "openCamp": "Camp and reserve",
@@ -1235,7 +1251,8 @@ window.FOE.locales.en = {
       "tab": {
         "recipes": "The recipe book. The question marks are waiting for someone brave enough to try.",
         "apothecary": "The apothecary. Put two or three ingredients in the pot and see what happens.",
-        "recruit": "Pick a hero in the list to see what they are made of."
+        "recruit": "Pick a hero in the list to see what they are made of.",
+        "game": "The game table! Marta deals the cards. Fair play, but not free."
       }
     }
   },
@@ -1594,6 +1611,311 @@ window.FOE.locales.en = {
         "brew": "Two ingredients, no fee.",
         "talks": "Listen to what the heroes have to say to each other."
       }
+    }
+  },
+  "tavernGames": {
+    "amountMat": "{n} {name}",
+    "kicker": "{place} · against {name}",
+    "you": "You",
+    "yourDice": "Your dice: {dice}",
+    "rounds": "Rounds today: {n}/{max}",
+    "cap": "Max stake: {amount}",
+    "have": "You have: {amount}",
+    "currency": "Bet",
+    "gold": "Gold",
+    "stake": "Stake",
+    "stakeLess": "Lower the stake",
+    "stakeMore": "Raise the stake",
+    "stakeMax": "Max",
+    "stakeMaxAria": "Highest stake: {amount}",
+    "play": "Play for {amount}",
+    "again": "New round for {amount}",
+    "pickStake": "Choose a stake and take a seat at the table.",
+    "reasons": {
+      "currency": "That can't be bet at this table.",
+      "noRounds": "{name} is done playing for today. Come back tomorrow.",
+      "poor": "You can't afford the smallest stake ({amount}).",
+      "stake": "That stake won't do. Pick another."
+    },
+    "result": {
+      "win": "A win! You get {amount}.",
+      "lose": "A loss. The stake ({amount}) stays on the table.",
+      "push": "A draw. You get {amount} back."
+    },
+    "bonus": "And a {item} on top!",
+    "rulesTitle": "Rules",
+    "fair": "Fair odds: the table has no house edge. Stakes have a cap that grows with the party's level, and each game has {max} rounds per day.",
+    "leave": "Leave the table",
+    "leaveForfeit": "Give up and leave",
+    "forfeitConfirm": "The round is still going. If you leave now the stake ({amount}) is lost, and {name} laughs all the way to the bank. Leave anyway?",
+    "forfeited": "You rise from the table. The stake stays behind.",
+    "games": {
+      "hilo": {
+        "name": "Hi-Lo",
+        "short": "{name} turns cards from an ordinary deck. Guess whether the next card is higher or lower, and take the pot home before your luck runs out.",
+        "rules": "Marta turns a card. Guess whether the next card is higher or lower (ace is 1 and king 13, equal ranks lose). Every right guess multiplies the pot by the odds: the less likely the guess, the bigger the win. Take the pot whenever you like after at least one right guess. At most five guesses, and the pot can reach at most ten times the stake.",
+        "greet": [
+          "Sit, sit. The cards don't bite. Only I do.",
+          "New deck, new chances. What's your stake?",
+          "Hi-Lo, dear guests. Easy to learn, hard to stop."
+        ],
+        "deal": [
+          "First card. Higher or lower?",
+          "There. Now it's your turn to think.",
+          "The deck is shuffled. Good luck."
+        ],
+        "right": [
+          "Right again! Dare another?",
+          "Luck is on your side. For how long?",
+          "Nicely done. The pot grows."
+        ],
+        "playerWins": [
+          "Well played. Take the money before I change my mind.",
+          "You know when to stop. That's rare.",
+          "Hm. I'll shuffle better next time."
+        ],
+        "playerLoses": [
+          "Too bad! The cards are fickle.",
+          "So close. Almost.",
+          "The deck gives, the deck takes."
+        ],
+        "push": [
+          "A draw."
+        ]
+      },
+      "liars": {
+        "name": "Liar's Dice",
+        "short": "Dice bluffing with the dwarves for gold and ore. Bid, raise or call Liar!",
+        "rules": "You and Borgrim have five dice each, hidden under your cups. Ones are wild and count as any face. Bid how many dice of one face (2–6) there are at least on the whole table. Every new bid must be higher: more dice, or as many of a higher face. If you think the bid is false, call Liar! Then all dice are shown, and whoever was wrong loses the hand. The first to win two hands wins the round and gets double the stake.",
+        "greet": [
+          "Ha! A surface-dweller at the bluffing table. Sit, and keep your hands where I can see them.",
+          "Gold or ore, it's all the same to me. I'll take both.",
+          "My dice never lie. Only I do."
+        ],
+        "deal": [
+          "Shake the cup. No peeking.",
+          "The dice are cast. Let's see who lies best.",
+          "Cups down. Now the fun begins."
+        ],
+        "bids": [
+          "Your turn, surface-dweller.",
+          "Well? Raise or call.",
+          "I'm not lying. Maybe."
+        ],
+        "handWon": [
+          "Ha! The beard knows best.",
+          "A hand for me. Shall we go on?",
+          "You blinked. I saw it."
+        ],
+        "handLost": [
+          "Grr. That hand was yours.",
+          "Hmph. Luck, nothing more.",
+          "Sharp eyes. For a surface-dweller."
+        ],
+        "playerWins": [
+          "Blast it! Take your loot, and come back so I get my revenge.",
+          "You lie like a dwarf. That's praise.",
+          "Ha! Well played. Next time will be different."
+        ],
+        "playerLoses": [
+          "The gold stays in the mountain, as it should.",
+          "Bluffing a dwarf? Brave. Foolish, but brave.",
+          "Thanks for the ore, surface-dweller."
+        ],
+        "push": [
+          "A draw."
+        ]
+      },
+      "fey": {
+        "name": "Fey Dice",
+        "short": "Dice poker with the elves for gold and herbs. Build pairs, threes, full houses and straights.",
+        "rules": "Roll five dice. Keep the ones you want and reroll the rest, at most twice. Then Faenwyn rolls a hand the same way. The best hand wins double the stake, and an equal hand returns the stake. The hands from lowest to highest: nothing, pair, two pairs, three of a kind, straight, full house, four of a kind and five of a kind. Win with five of a kind and you also get a Rune Stone.",
+        "greet": [
+          "Dice are like leaves in the wind. Let's see where they blow.",
+          "Welcome beneath the trees. Bet with a light heart.",
+          "Five dice, two breaths. Then fate speaks."
+        ],
+        "deal": [
+          "The dice have spoken. Which will you listen to?",
+          "Keep what glitters and let the rest go.",
+          "A first throw. The forest waits."
+        ],
+        "playerWins": [
+          "Beautiful. The forest smiles on you tonight.",
+          "You read the dice like a tale.",
+          "Take your winnings, and may the herbs grow."
+        ],
+        "playerLoses": [
+          "The leaves fell my way this time.",
+          "Fate is a winding path.",
+          "Perhaps next moon."
+        ],
+        "push": [
+          "Equal. The forest cannot decide.",
+          "Two hands in balance. The stake goes home."
+        ]
+      },
+      "cups": {
+        "name": "The Cup Game",
+        "short": "Keep track of the die under the cups. The Fate Die can expose the cheating.",
+        "rules": "Zahir hides a die under one of three cups and moves them around. Pick the right cup and get three times the stake. Once per day you can roll the Fate Die (D20) to see through the cheating: 10–17 lifts an empty cup and 18–20 reveals where the die is. A 1 does nothing. Pip in the party gives +3 to the roll.",
+        "greet": [
+          "Come closer, come closer! Three cups, one die, endless possibilities.",
+          "Quicker than the eye, they say. Quicker than fate, I say.",
+          "Ah, a wise traveller. Follow the die, if you can."
+        ],
+        "deal": [
+          "Right, left, middle, right... Where is it now?",
+          "Quick hands, honest hearts. Well. Quick hands, at least.",
+          "The cups stand still. Choose."
+        ],
+        "fateNothing": [
+          "Fate keeps its eyes shut tonight.",
+          "Ha! The die sees nothing."
+        ],
+        "fateCaught": [
+          "What? Who taught you that trick?",
+          "Hm. Fate has sharp eyes."
+        ],
+        "playerWins": [
+          "Sharp eyes! Take the win, and say nothing to my other customers.",
+          "You followed the die all the way. Impressive.",
+          "Fate smiles on you. Not on me."
+        ],
+        "playerLoses": [
+          "Oh, so close. It was here all along.",
+          "Quicker than the eye, as I said.",
+          "Better luck next time, friend."
+        ],
+        "push": [
+          "A draw."
+        ]
+      }
+    },
+    "hilo": {
+      "ranks": {
+        "1": "ace",
+        "11": "jack",
+        "12": "queen",
+        "13": "king"
+      },
+      "ranksShort": {
+        "1": "A",
+        "11": "J",
+        "12": "Q",
+        "13": "K"
+      },
+      "suits": {
+        "spades": "spades",
+        "hearts": "hearts",
+        "diamonds": "diamonds",
+        "clubs": "clubs"
+      },
+      "card": "{rank} of {suit}",
+      "deck": "Deck: {n}",
+      "history": "Cards drawn",
+      "lost": "The pot is lost",
+      "pot": "Pot: {amount} (×{mult}) · guess {n}/{max}",
+      "higher": "Higher",
+      "lower": "Lower",
+      "noWin": "{dir} can't win with this card.",
+      "odds": "{pct} % · pot {amount}",
+      "oddsAria": "{dir}: {pct} percent chance, the pot becomes {amount}",
+      "cashOut": "Take {amount}",
+      "cashFirst": "Guess right at least once before taking the pot.",
+      "first": "Stake {stake}. The first card is the {card}. Higher or lower?",
+      "drew": "Next card: the {card}.",
+      "right": "Right! The pot is now {amount}. Guess again or take it.",
+      "maxed": "The pot has reached the cap and is taken home.",
+      "allGuesses": "Five right in a row! The pot is taken home."
+    },
+    "liars": {
+      "bid": "{q} {face}",
+      "bidOne": "{q} {face}",
+      "faces": {
+        "2": "twos",
+        "3": "threes",
+        "4": "fours",
+        "5": "fives",
+        "6": "sixes"
+      },
+      "face": {
+        "2": "two",
+        "3": "three",
+        "4": "four",
+        "5": "five",
+        "6": "six"
+      },
+      "score": "You {me} – {them} {name}",
+      "hiddenDice": "{name}'s dice, hidden",
+      "bidsLabel": "Latest bids",
+      "counted": "{n} {face} on the table",
+      "quantity": "Count",
+      "qLess": "Fewer dice",
+      "qMore": "More dice",
+      "faceLabel": "Face",
+      "raise": "Bid {bid}",
+      "invalid": "The bid must be higher than {bid}: more dice, or as many of a higher face.",
+      "call": "Liar!",
+      "nothingToCall": "There is no bid to call yet.",
+      "callAria": "Liar! You don't believe there are {bid}",
+      "next": "Next hand",
+      "oppCalls": "{name} calls Liar! on your bid of {bid}.",
+      "oppBids": "{name} bids {bid}.",
+      "oppOpens": "Stake {stake}. {name} goes first.",
+      "youOpen": "Stake {stake}. Your dice: {dice}. You open the bidding.",
+      "youOpenNext": "New hand. Your dice: {dice}. You go first.",
+      "youCall": "You call Liar! on {bid}.",
+      "reveal": "There were {n} {face}.",
+      "handYou": "You win the hand!",
+      "handThem": "{name} wins the hand."
+    },
+    "fey": {
+      "hands": {
+        "nothing": "nothing",
+        "pair": "a pair",
+        "twoPair": "two pairs",
+        "three": "three of a kind",
+        "straight": "a straight",
+        "fullHouse": "a full house",
+        "four": "four of a kind",
+        "five": "five of a kind"
+      },
+      "keepDie": "Die {n}: {v}. Keep",
+      "kept": "Keep",
+      "rerollsLeft": "Rerolls left: {n}",
+      "reroll": "Reroll ({n} left)",
+      "noRerolls": "No rerolls left. Stand with your hand.",
+      "allKept": "You are keeping every die. Release one to reroll, or stand.",
+      "suggest": "Game Master's advice",
+      "stand": "Stand",
+      "rolled": "Stake {stake}. You roll {dice}: {hand}. Choose dice to keep.",
+      "rerolled": "You reroll: {dice}, {hand}. {n} rerolls left.",
+      "suggestStand": "Game Master: that hand is done. Stand!",
+      "suggested": "The Game Master suggests keeping {dice} and rerolling the rest.",
+      "compare": "Your hand: {mine}. {name} rolls {dice}: {theirs}."
+    },
+    "cups": {
+      "cup": "Cup {n}",
+      "empty": "empty",
+      "peek": "the Fate Die saw the die here",
+      "dieHere": "the die was here",
+      "pick": "Pick cup {n}",
+      "cupsLabel": "The cups",
+      "fateChip": "Fate Die: {roll} ({total})",
+      "fate": "Roll the Fate Die (once per day)",
+      "fatePip": "Roll the Fate Die (+3 Pip)",
+      "fateDone": "The Fate Die has already been rolled this round.",
+      "fateUsed": "The Fate Die has been rolled today. It recharges tomorrow.",
+      "howPick": "Pick a cup on the table.",
+      "shuffled": "Stake {stake}. Zahir moves the cups around. Where is the die?",
+      "fateResult": {
+        "nothing": "Fate Die: {roll} (total {total}). Nothing is revealed.",
+        "hint": "Fate Die: {roll} (total {total}). Zahir's hand slips, and cup {n} turns out to be empty.",
+        "reveal": "Fate Die: {roll} (total {total}). You see exactly where the die landed!"
+      },
+      "found": "Cup {n}: there's the die!",
+      "missed": "Cup {n} is empty. The die was under cup {ball}."
     }
   },
   "confirm": {

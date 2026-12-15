@@ -329,6 +329,10 @@ window.FOE.locales.sv = {
     "travelText": "När truppen reser slås en D20 för varje etapp: 1–4 bakhåll, 5–10 händelse, 11–16 lugn resa och 17–20 lyckokast. På natten dras 2 från slaget. Vid bakhåll väljer ni att slåss (mer byte), förhandla (DC 12) eller smyga förbi (DC 15, tjuvar +3). Tiden går ett steg per etapp, och vädret slås för regionen ni kommer till.",
     "levelTitle": "Nivåer och klassbyte",
     "levelText": "Hjältar tjänar XP genom att fälla fiender, träffa dem, läka och delta: varje hjälte som står kvar vid segern får XP, och mer om hen ligger under truppens snittnivå. Mot svagare fiender ger allt mindre, mot starkare mer. XP:n betalas ut i sammanfattningen efter en vunnen strid. Varje nivå kräver mer XP än den förra (100, 175, 350, 625 …), men belöningarna växer också med nivån. Från nivå 10 kan en hjälte byta till en Tier 2-klass med en Master Seal. På nivå 20 stannar XP:n tills klassbytet är gjort. Maxnivån är 40.",
+    "tavernTitle": "Krogspelen",
+    "tavernText": "Varje stad har ett krogspel i tavernan: Hi-Lo i Oakhaven, Liar's Dice i Dravkhar och Irondeep, Fey Dice i Sylvanor och Bägarspelet i Vael-Zar och Sunscorch. Oddsen är rättvisa, utan husfördel. Insatsen har ett tak som växer med truppens nivå, och varje spel har 10 rundor per dygn. Insatsen dras när rundan börjar.",
+    "restTitle": "Skador och vila",
+    "restText": "Skadorna följer med efter en strid. En vila vid lägerelden är gratis, tar ett tidssteg och läker 25 % av HP, men aldrig över 75 %. I Oakhavens gille kostar en natt 25 G (vila upp till 75 %) eller 150 G med fältskärens vård (full HP för alla). Den som föll i en strid i Casual kommer tillbaka med 25 % HP. En ny nivå läker inte, men ökningen av max-HP läggs på.",
     "tipsTitle": "Spelledarens tips",
     "more": "Den fullständiga spelguiden byggs ut i ett senare steg."
   },
@@ -1013,6 +1017,8 @@ window.FOE.locales.sv = {
       "cleared": "{name} står tom. Banditerna har inte vågat komma tillbaka.",
       "rest": "Truppen vilar vid elden. Nu är det {time}, och vädret är {weather}.",
       "restNewDay": "Truppen sover gott. Dag {day} gryr, och vädret är {weather}.",
+      "restHealed": "Såren läker lite vid elden (upp till {cap} % HP).",
+      "restCapped": "Mer än {cap} % HP läker inte elden. Resten tar gillet i Oakhaven, en läkande dryck eller en helare.",
       "calm": [
         "Fågelkvitter, solsken, inga monster. Misstänkt tråkigt, men jag tar det.",
         "En lugn etapp. Rowan påstår att han hört en uggla skratta.",
@@ -1070,7 +1076,8 @@ window.FOE.locales.sv = {
       "apothecary": "Apotek",
       "recipes": "Receptbok",
       "bar": "Baren",
-      "recruit": "Rekrytering"
+      "recruit": "Rekrytering",
+      "game": "Spelbordet"
     },
     "filters": {
       "weapons": "Vapen",
@@ -1179,6 +1186,12 @@ window.FOE.locales.sv = {
       "ordered": "{name} på bordet! Det gäller hela truppen i nästa strid.",
       "orderedReplace": "{name} i stället för {old}. Det gäller hela truppen i nästa strid."
     },
+    "game": {
+      "help": "Krogspel om guld. Oddsen är rättvisa, men insatsen har ett tak och bordet stänger efter några rundor om dagen.",
+      "sit": "Sätt er hos {name}",
+      "othersTitle": "Krogspel i andra städer",
+      "othersHelp": "De andra spelen väntar i sina städer, och öppnar när ni når dit i berättelsen."
+    },
     "recruit": {
       "today": "I tavernan dag {day}",
       "help": "Ett nytt sällskap sitter i tavernan varje dygn. Rekryter går in i truppen om det finns plats, annars väntar de i reserven.",
@@ -1200,9 +1213,12 @@ window.FOE.locales.sv = {
       "rumorsTitle": "Rykten ni hört",
       "noRumors": "Inga rykten ännu. Fråga bartendern i tavernan.",
       "servicesTitle": "Gillet",
-      "restHelp": "Övernatta i gillet: truppen vilar upp sig, ett nytt dygn gryr och tavernan får nya gäster.",
-      "rest": "Övernatta till gryningen",
-      "rested": "Truppen sover gott i gillets sovsal. Dag {day} gryr, och vädret är {weather}.",
+      "restHelp": "Övernatta i gillet: ett nytt dygn gryr och tavernan får nya gäster. I en vanlig säng vilar truppen upp sig till högst 75 % HP. Med fältskärens vård får alla hjältar full HP, även reserven.",
+      "sleep": "Sova till gryningen ({gold})",
+      "care": "Sova med vård ({gold})",
+      "rested": "Truppen sover i gillets sovsal för {gold}. Dag {day} gryr, och vädret är {weather}.",
+      "restedHurt": "Sängen läker upp till 75 % HP. Resten kräver fältskärens vård, en läkande dryck eller en helare.",
+      "cared": "Fältskären lägger om alla sår för {gold}, och hela truppen har full HP. Dag {day} gryr, och vädret är {weather}.",
       "partyHelp": "Byt utrustning och hantera förrådskistan.",
       "campHelp": "Reserven bor i gillet: byt hjältar, träna, laga mat och lyssna på samtalen.",
       "openCamp": "Lägret och reserven",
@@ -1235,7 +1251,8 @@ window.FOE.locales.sv = {
       "tab": {
         "recipes": "Receptboken. Frågetecknen väntar på att någon ska våga prova.",
         "apothecary": "Apoteket. Lägg två eller tre ingredienser i grytan och se vad som händer.",
-        "recruit": "Välj en hjälte i listan för att se vad hen går för."
+        "recruit": "Välj en hjälte i listan för att se vad hen går för.",
+        "game": "Spelbordet! Marta delar ut korten. Rättvist spel, men inte gratis."
       }
     }
   },
@@ -1594,6 +1611,311 @@ window.FOE.locales.sv = {
         "brew": "Två ingredienser, ingen avgift.",
         "talks": "Lyssna på vad hjältarna har att säga varandra."
       }
+    }
+  },
+  "tavernGames": {
+    "amountMat": "{n} {name}",
+    "kicker": "{place} · mot {name}",
+    "you": "Ni",
+    "yourDice": "Era tärningar: {dice}",
+    "rounds": "Rundor i dag: {n}/{max}",
+    "cap": "Maxinsats: {amount}",
+    "have": "Ni har: {amount}",
+    "currency": "Satsa",
+    "gold": "Guld",
+    "stake": "Insats",
+    "stakeLess": "Minska insatsen",
+    "stakeMore": "Öka insatsen",
+    "stakeMax": "Max",
+    "stakeMaxAria": "Högsta insatsen: {amount}",
+    "play": "Spela om {amount}",
+    "again": "Ny runda om {amount}",
+    "pickStake": "Välj insats och sätt er vid bordet.",
+    "reasons": {
+      "currency": "Det går inte att satsa det här vid bordet.",
+      "noRounds": "{name} har spelat klart för i dag. Kom tillbaka i morgon.",
+      "poor": "Ni har inte råd med minsta insatsen ({amount}).",
+      "stake": "Den insatsen går inte. Välj en annan."
+    },
+    "result": {
+      "win": "Vinst! Ni får {amount}.",
+      "lose": "Förlust. Insatsen ({amount}) stannar på bordet.",
+      "push": "Oavgjort. Ni får tillbaka {amount}."
+    },
+    "bonus": "Och en {item} på köpet!",
+    "rulesTitle": "Regler",
+    "fair": "Rättvisa odds: bordet har ingen husfördel. Insatsen har ett tak som växer med truppens nivå, och varje spel har {max} rundor per dygn.",
+    "leave": "Lämna bordet",
+    "leaveForfeit": "Ge upp och gå",
+    "forfeitConfirm": "Rundan pågår. Lämnar ni bordet nu är insatsen ({amount}) förlorad, och {name} skrattar hela vägen till banken. Lämna ändå?",
+    "forfeited": "Ni reser er från bordet. Insatsen stannar där.",
+    "games": {
+      "hilo": {
+        "name": "Hi-Lo",
+        "short": "{name} vänder kort ur en vanlig kortlek. Gissa om nästa kort är högre eller lägre, och ta hem potten innan turen tar slut.",
+        "rules": "Marta vänder ett kort. Gissa om nästa kort är högre eller lägre (ess är 1 och kung 13, lika valör förlorar). Varje rätt gissning multiplicerar potten med oddsen: ju osannolikare gissning, desto större vinst. Ta hem potten när ni vill efter minst en rätt gissning. Högst fem gissningar, och potten kan bli högst tio gånger insatsen.",
+        "greet": [
+          "Sätt er, sätt er. Korten biter inte. Det gör bara jag.",
+          "Ny kortlek, nya chanser. Vad satsar ni?",
+          "Hi-Lo, kära gäster. Enkelt att lära, svårt att sluta."
+        ],
+        "deal": [
+          "Första kortet. Högre eller lägre?",
+          "Så där. Nu är det er tur att tänka.",
+          "Leken är blandad. Lycka till."
+        ],
+        "right": [
+          "Rätt igen! Vågar ni en till?",
+          "Turen är med er. Hur länge?",
+          "Snyggt. Potten växer."
+        ],
+        "playerWins": [
+          "Väl spelat. Ta pengarna innan jag ångrar mig.",
+          "Ni vet när man ska sluta. Det är sällsynt.",
+          "Hm. Jag blandar bättre nästa gång."
+        ],
+        "playerLoses": [
+          "Synd! Korten är nyckfulla.",
+          "Det var nära. Nästan.",
+          "Leken ger, leken tar."
+        ],
+        "push": [
+          "Oavgjort."
+        ]
+      },
+      "liars": {
+        "name": "Liar's Dice",
+        "short": "Tärningsbluff med dvärgarna om guld och malm. Bjud, höj eller ropa Lögn!",
+        "rules": "Ni och Borgrim har fem tärningar var, gömda under bägaren. Ettor är joker och räknas som vilken valör som helst. Bjud på hur många tärningar av en valör (2–6) det minst finns på hela bordet. Varje nytt bud måste vara högre: fler tärningar, eller lika många av en högre valör. Tror ni att budet är falskt ropar ni Lögn! Då visas alla tärningar, och den som hade fel förlorar handen. Den som först vinner två händer vinner rundan och får dubbla insatsen.",
+        "greet": [
+          "Ha! En ytbo vid bluffbordet. Sätt dig, och håll händerna där jag ser dem.",
+          "Guld eller malm, det gör mig detsamma. Jag tar båda.",
+          "Mina tärningar ljuger aldrig. Det gör bara jag."
+        ],
+        "deal": [
+          "Skaka bägaren. Ingen tjuvkikar.",
+          "Tärningarna är slagna. Låt oss se vem som ljuger bäst.",
+          "Bägarna ner. Nu börjar det roliga."
+        ],
+        "bids": [
+          "Din tur, ytbo.",
+          "Nå? Höj eller ropa.",
+          "Jag ljuger inte. Kanske."
+        ],
+        "handWon": [
+          "Ha! Skägget vet bäst.",
+          "En hand till mig. Fortsätter vi?",
+          "Du blinkade. Jag såg det."
+        ],
+        "handLost": [
+          "Grr. Den handen var din.",
+          "Hmpf. Tur, inget annat.",
+          "Bra syn. För en ytbo."
+        ],
+        "playerWins": [
+          "Fan ta det! Ta ditt byte, och kom tillbaka så jag får revansch.",
+          "Du ljuger som en dvärg. Det är beröm.",
+          "Ha! Väl spelat. Nästa gång blir annorlunda."
+        ],
+        "playerLoses": [
+          "Guldet stannar i berget, som det ska.",
+          "Bluffa mot en dvärg? Modigt. Dumt, men modigt.",
+          "Tack för malmen, ytbo."
+        ],
+        "push": [
+          "Oavgjort."
+        ]
+      },
+      "fey": {
+        "name": "Fey Dice",
+        "short": "Tärningspoker med alverna om guld och örter. Bygg par, triss, kåk och stege.",
+        "rules": "Slå fem tärningar. Håll de ni vill ha och slå om resten, högst två gånger. Sedan slår Faenwyn sin hand på samma sätt. Bästa hand vinner dubbla insatsen, och lika hand ger tillbaka insatsen. Händerna från lägst till högst: ingenting, par, två par, triss, stege, kåk, fyrtal och femtal. Vinner ni med femtal får ni dessutom en Runsten.",
+        "greet": [
+          "Tärningar är som löv i vinden. Låt oss se vart de blåser.",
+          "Välkommen under träden. Satsa med ett lätt hjärta.",
+          "Fem tärningar, två andetag. Sedan talar ödet."
+        ],
+        "deal": [
+          "Tärningarna har talat. Vilka lyssnar ni på?",
+          "Håll det som glittrar och släpp resten.",
+          "Ett första kast. Skogen väntar."
+        ],
+        "playerWins": [
+          "Vackert. Skogen ler mot er i kväll.",
+          "Ni läste tärningarna som en saga.",
+          "Tag er vinst, och må örterna växa."
+        ],
+        "playerLoses": [
+          "Löven föll åt mitt håll den här gången.",
+          "Ödet är en slingrande stig.",
+          "Kanske nästa måne."
+        ],
+        "push": [
+          "Lika. Skogen kan inte bestämma sig.",
+          "Två händer i balans. Insatsen går hem."
+        ]
+      },
+      "cups": {
+        "name": "Bägarspelet",
+        "short": "Håll koll på tärningen under bägarna. Ödets Tärning kan avslöja fusket.",
+        "rules": "Zahir gömmer en tärning under en av tre bägare och flyttar runt dem. Välj rätt bägare och få tre gånger insatsen. En gång per dygn kan ni slå Ödets Tärning (D20) för att se igenom fusket: 10–17 lyfter en tom bägare och 18–20 avslöjar var tärningen ligger. En 1:a ger ingenting. Pip i truppen ger +3 på slaget.",
+        "greet": [
+          "Kom närmare, kom närmare! Tre bägare, en tärning, oändliga möjligheter.",
+          "Snabbare än ögat, säger de. Snabbare än ödet, säger jag.",
+          "Ah, en klok resenär. Följ tärningen, om ni kan."
+        ],
+        "deal": [
+          "Höger, vänster, mitten, höger... Var är den nu?",
+          "Snabba händer, ärliga hjärtan. Nåja. Snabba händer i alla fall.",
+          "Bägarna står still. Välj."
+        ],
+        "fateNothing": [
+          "Ödet blundar i kväll.",
+          "Ha! Tärningen ser inget."
+        ],
+        "fateCaught": [
+          "Vad? Vem har lärt er det tricket?",
+          "Hm. Ödet har skarpa ögon."
+        ],
+        "playerWins": [
+          "Skarpa ögon! Ta vinsten, och säg inget till mina andra kunder.",
+          "Ni följde tärningen hela vägen. Imponerande.",
+          "Ödet ler mot er. Inte mot mig."
+        ],
+        "playerLoses": [
+          "Åh, så nära. Den låg här hela tiden.",
+          "Snabbare än ögat, som sagt.",
+          "Bättre lycka nästa gång, vän."
+        ],
+        "push": [
+          "Oavgjort."
+        ]
+      }
+    },
+    "hilo": {
+      "ranks": {
+        "1": "ess",
+        "11": "knekt",
+        "12": "dam",
+        "13": "kung"
+      },
+      "ranksShort": {
+        "1": "E",
+        "11": "Kn",
+        "12": "D",
+        "13": "K"
+      },
+      "suits": {
+        "spades": "spader",
+        "hearts": "hjärter",
+        "diamonds": "ruter",
+        "clubs": "klöver"
+      },
+      "card": "{suit} {rank}",
+      "deck": "Leken: {n}",
+      "history": "Dragna kort",
+      "lost": "Potten är förlorad",
+      "pot": "Pott: {amount} (×{mult}) · gissning {n}/{max}",
+      "higher": "Högre",
+      "lower": "Lägre",
+      "noWin": "{dir} kan inte vinna med det här kortet.",
+      "odds": "{pct} % · pott {amount}",
+      "oddsAria": "{dir}: {pct} procents chans, potten blir {amount}",
+      "cashOut": "Ta hem {amount}",
+      "cashFirst": "Gissa rätt minst en gång innan ni tar hem potten.",
+      "first": "Insats {stake}. Första kortet är {card}. Högre eller lägre?",
+      "drew": "Nästa kort: {card}.",
+      "right": "Rätt! Potten är nu {amount}. Gissa igen eller ta hem den.",
+      "maxed": "Potten har nått taket och tas hem.",
+      "allGuesses": "Fem rätt i rad! Potten tas hem."
+    },
+    "liars": {
+      "bid": "{q} {face}",
+      "bidOne": "{q} {face}",
+      "faces": {
+        "2": "tvåor",
+        "3": "treor",
+        "4": "fyror",
+        "5": "femmor",
+        "6": "sexor"
+      },
+      "face": {
+        "2": "tvåa",
+        "3": "trea",
+        "4": "fyra",
+        "5": "femma",
+        "6": "sexa"
+      },
+      "score": "Ni {me} – {them} {name}",
+      "hiddenDice": "{name}s tärningar, dolda",
+      "bidsLabel": "Senaste buden",
+      "counted": "{n} {face} på bordet",
+      "quantity": "Antal",
+      "qLess": "Färre tärningar",
+      "qMore": "Fler tärningar",
+      "faceLabel": "Valör",
+      "raise": "Bjud {bid}",
+      "invalid": "Budet måste vara högre än {bid}: fler tärningar, eller lika många av en högre valör.",
+      "call": "Lögn!",
+      "nothingToCall": "Det finns inget bud att ropa lögn på än.",
+      "callAria": "Lögn! Ni tror inte att det finns {bid}",
+      "next": "Nästa hand",
+      "oppCalls": "{name} ropar Lögn! på ert bud {bid}.",
+      "oppBids": "{name} bjuder {bid}.",
+      "oppOpens": "Insats {stake}. {name} börjar.",
+      "youOpen": "Insats {stake}. Era tärningar: {dice}. Ni börjar budgivningen.",
+      "youOpenNext": "Ny hand. Era tärningar: {dice}. Ni börjar.",
+      "youCall": "Ni ropar Lögn! på {bid}.",
+      "reveal": "Det fanns {n} {face}.",
+      "handYou": "Ni vinner handen!",
+      "handThem": "{name} vinner handen."
+    },
+    "fey": {
+      "hands": {
+        "nothing": "ingenting",
+        "pair": "par",
+        "twoPair": "två par",
+        "three": "triss",
+        "straight": "stege",
+        "fullHouse": "kåk",
+        "four": "fyrtal",
+        "five": "femtal"
+      },
+      "keepDie": "Tärning {n}: {v}. Håll",
+      "kept": "Håll",
+      "rerollsLeft": "Omslag kvar: {n}",
+      "reroll": "Slå om ({n} kvar)",
+      "noRerolls": "Inga omslag kvar. Stå med handen.",
+      "allKept": "Ni håller alla tärningar. Släpp någon för att slå om, eller stå.",
+      "suggest": "Spelledarens förslag",
+      "stand": "Stå",
+      "rolled": "Insats {stake}. Ni slår {dice}: {hand}. Välj tärningar att hålla.",
+      "rerolled": "Ni slår om: {dice}, {hand}. {n} omslag kvar.",
+      "suggestStand": "Spelledaren: den handen är färdig. Stå!",
+      "suggested": "Spelledaren föreslår att ni håller {dice} och slår om resten.",
+      "compare": "Er hand: {mine}. {name} slår {dice}: {theirs}."
+    },
+    "cups": {
+      "cup": "Bägare {n}",
+      "empty": "tom",
+      "peek": "Ödets Tärning såg tärningen här",
+      "dieHere": "tärningen låg här",
+      "pick": "Välj bägare {n}",
+      "cupsLabel": "Bägarna",
+      "fateChip": "Ödets Tärning: {roll} ({total})",
+      "fate": "Slå Ödets Tärning (1 gång per dygn)",
+      "fatePip": "Slå Ödets Tärning (+3 Pip)",
+      "fateDone": "Ödets Tärning är redan slagen i den här rundan.",
+      "fateUsed": "Ödets Tärning är slagen för i dag. Den laddas igen i morgon.",
+      "howPick": "Välj en bägare på bordet.",
+      "shuffled": "Insats {stake}. Zahir flyttar runt bägarna. Var är tärningen?",
+      "fateResult": {
+        "nothing": "Ödets Tärning: {roll} (totalt {total}). Inget avslöjas.",
+        "hint": "Ödets Tärning: {roll} (totalt {total}). Zahirs hand slinter, och bägare {n} visar sig vara tom.",
+        "reveal": "Ödets Tärning: {roll} (totalt {total}). Ni ser precis var tärningen hamnade!"
+      },
+      "found": "Bägare {n}: där är tärningen!",
+      "missed": "Bägare {n} är tom. Tärningen låg under bägare {ball}."
     }
   },
   "confirm": {

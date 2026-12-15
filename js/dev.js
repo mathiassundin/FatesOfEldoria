@@ -257,6 +257,21 @@
     return say(`Väder: ${w}`);
   }
 
+  /* ---------- Krogspelen (steg 7) ---------- */
+  /**
+   * Sätt truppen vid ett spelbord var som helst: 'hilo', 'liars', 'fey' eller 'cups'.
+   * Spelen öppnar i sina städer när städerna låses upp. reset = nya rundor och
+   * Ödets Tärning för dygnet.
+   */
+  function tavernGame(id = 'hilo', { reset = false } = {}) {
+    const g = game();
+    const TG = D.TAVERN_GAMES;
+    if (!TG.GAMES[id]) unknown('krogspelet', id, TG.GAME_ORDER.slice());
+    if (reset) g.tavernGames = null;
+    FOE.tavernGameScreen.open(id, { onClose: commit });
+    return say(`${id} mot ${TG.GAMES[id].opponent}: ${FOE.tavernGames.roundsLeft(g, id)} rundor kvar i dag.`);
+  }
+
   /* ---------- Övrigt ---------- */
   function save() { FOE.app.persist(); return say('Sparat.'); }
 
@@ -278,6 +293,7 @@
     ["dev.item('steel_sword', 2)", 'Föremål till förrådskistan, eller material'],
     ["dev.mats(20) / dev.items('sword')", 'Alla material / lista föremål'],
     ["dev.time('night') / dev.pass(4) / dev.weather('rain')", 'Tid och väder'],
+    ["dev.tavernGame('liars')", "Krogspel här och nu: 'hilo', 'liars', 'fey', 'cups'. { reset: true } = nya rundor för dygnet"],
     ['dev.game()', 'Spelstatus (objektet som sparas)'],
   ];
   function help() {
@@ -292,7 +308,7 @@
   const api = {
     help, win, lose, battle, skipPrologue, goto, town, camp, places,
     level, xp, heal, recruit, skill, support, list, roster,
-    gold, item, mats, items, time, pass, weather, save,
+    gold, item, mats, items, time, pass, weather, save, tavernGame,
     game: () => FOE.app?.state.game || null,
   };
   for (const k of Object.keys(api)) if (k !== 'game') api[k] = safe(api[k]);

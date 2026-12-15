@@ -318,7 +318,6 @@
       const u = game.roster[r.id];
       const share = Math.round(avg * CAMP.TRAINING.xpShare * G.xpToNext(u.level));
       const res = share > 0 ? G.gainXp(u, share, rng) : { gained: 0, levels: [] };
-      u.hp = G.getStats(u).hp;
       const entry = { id: r.id, gained: res.gained, levels: res.levels.map((l) => l.level), skill: null };
       const next = nextCampSkill(u);
       if (next) {

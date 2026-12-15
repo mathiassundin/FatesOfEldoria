@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="css/world.css">
   <link rel="stylesheet" href="css/town.css">
   <link rel="stylesheet" href="css/camp.css">
+  <link rel="stylesheet" href="css/tavern.css">
   <!-- Vanliga skript (inga moduler/fetch): spelet startar direkt från index.html utan server.
        Ordningen spelar roll. manifest.json + sw.js kopplas in av main.js endast när spelet ligger på en webbadress. -->
   <script defer src="locales/sv.js"></script>
@@ -32,6 +33,7 @@
   <script defer src="js/data/battles.js"></script>
   <script defer src="js/data/world.js"></script>
   <script defer src="js/data/town.js"></script>
+  <script defer src="js/data/tavernGames.js"></script>
   <script defer src="js/data/camp.js"></script>
   <script defer src="js/data/assetsBundle.js"></script>
   <script defer src="js/assetLoader.js"></script>
@@ -51,8 +53,10 @@
   <script defer src="js/worldScreen.js"></script>
   <script defer src="js/town.js"></script>
   <script defer src="js/camp.js"></script>
+  <script defer src="js/tavernGames.js"></script>
   <script defer src="js/townScreen.js"></script>
   <script defer src="js/campScreen.js"></script>
+  <script defer src="js/tavernGameScreen.js"></script>
   <script defer src="js/main.js"></script>
   <script defer src="js/dev.js"></script>
 </head>
@@ -679,6 +683,10 @@
               <p data-i18n="guide.travelText"></p>
               <h4 data-i18n="guide.levelTitle">Nivåer och klassbyte</h4>
               <p data-i18n="guide.levelText"></p>
+              <h4 data-i18n="guide.tavernTitle">Krogspelen</h4>
+              <p data-i18n="guide.tavernText"></p>
+              <h4 data-i18n="guide.restTitle">Skador och vila</h4>
+              <p data-i18n="guide.restText"></p>
               <h4 data-i18n="guide.tipsTitle">Spelledarens tips</h4>
               <ul class="guide-tips" id="guide-tips" role="list"></ul>
               <p class="hint" data-i18n="guide.more"></p>
@@ -863,6 +871,33 @@
       </div>
       <footer class="dialog__footer service__footer">
         <button type="button" class="btn btn--primary" id="service-close" data-i18n="world.serviceBack">Back</button>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- ===================== Spelbordet: krogspelen (steg 7) ===================== -->
+  <dialog id="tg-dialog" class="dialog tg" aria-labelledby="tg-title" aria-describedby="tg-line">
+    <div class="dialog__inner">
+      <header class="tg__head">
+        <div class="tg__titles">
+          <p class="event__kicker" id="tg-kicker"></p>
+          <h2 class="tg__title" id="tg-title"></h2>
+        </div>
+        <ul class="tg__info" id="tg-info" role="list"></ul>
+      </header>
+      <div class="tg__table" id="tg-table"></div>
+      <div class="tg__panel">
+        <p class="tg__line" id="tg-line"></p>
+        <p class="tg__status" id="tg-status"></p>
+        <div class="tg__controls" id="tg-controls"></div>
+      </div>
+      <footer class="dialog__footer tg__footer">
+        <details class="tg__rules" id="tg-rules">
+          <summary data-i18n="tavernGames.rulesTitle">Regler</summary>
+          <p id="tg-rules-text"></p>
+          <p class="tg__fair" id="tg-fair"></p>
+        </details>
+        <button type="button" class="btn" id="tg-leave">Lämna bordet</button>
       </footer>
     </div>
   </dialog>

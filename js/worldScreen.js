@@ -292,20 +292,33 @@
     const list = $('#world-party');
     list.textContent = '';
     const heroes = W.activeHeroes(g);
+    const hpOf = (u) => ({ hp: u.hp, max: FOE.game.getStats(u).hp });
     for (const u of heroes) {
       const c = document.createElement('canvas');
       c.className = 'world-party__face';
       c.width = 32;
       c.height = 32;
       c.setAttribute('aria-hidden', 'true');
-      list.appendChild(c);
+      // HP-stapeln under ansiktet: skadorna följer med mellan striderna
+      const { hp, max } = hpOf(u);
+      const pct = Math.round((hp / max) * 100);
+      const bar = document.createElement('span');
+      bar.className = 'world-party__hp';
+      bar.dataset.level = pct <= 25 ? 'low' : pct <= 60 ? 'mid' : 'ok';
+      bar.style.setProperty('--pct', `${pct}%`);
+      const hero = document.createElement('span');
+      hero.className = 'world-party__hero';
+      hero.setAttribute('aria-hidden', 'true');
+      hero.title = `${heroName(u.id)}: ${t('battle.hpOf', { hp, max })}`;
+      hero.append(c, bar);
+      list.appendChild(hero);
       FOE.renderer.drawPortrait(c, D.ROSTER_BY_ID[u.id], { crop: 'face' });
     }
     const lv = document.createElement('span');
     lv.className = 'world-party__lv';
     lv.textContent = t('world.partyLevel', { level: W.partyLevel(g) });
     list.appendChild(lv);
-    list.setAttribute('aria-label', `${t('world.openParty')}: ${heroes.map((u) => `${heroName(u.id)} (${t('battle.result.lv', { level: u.level })})`).join(', ')}`);
+    list.setAttribute('aria-label', `${t('world.openParty')}: ${heroes.map((u) => `${heroName(u.id)} (${t('battle.result.lv', { level: u.level })}, ${t('battle.hpOf', hpOf(u))})`).join(', ')}`);
   }
 
   /* ---------- Val av plats ---------- */
@@ -395,8 +408,15 @@
     const r = W.rest(g);
     ctx.persist();
     render();
-    sayKey(r.newDay ? 'world.gm.restNewDay' : 'world.gm.rest', { day: g.day, time: t(`times.${g.timeOfDay}`).toLocaleLowerCase(), weather: t(`weather.${g.currentWeather}`).toLocaleLowerCase() });
+    const params = { day: g.day, time: t(`times.${g.timeOfDay}`).toLocaleLowerCase(), weather: t(`weather.${g.currentWeather}`).toLocaleLowerCase() };
+    say(() => `${t(r.newDay ? 'world.gm.restNewDay' : 'world.gm.rest', params)}${restNote(r)}`);
     ctx.announce(`${t('world.clock', { day: g.day, time: t(`times.${g.timeOfDay}`), weather: t(`weather.${g.currentWeather}`) })}. ${gmText()}`);
+  }
+
+  /** Vad vilan gjorde med såren (läkning vid lägerelden, CAMP.RECOVERY). */
+  function restNote(r) {
+    if (r.healed?.length) return ` ${t('world.gm.restHealed', { cap: D.CAMP.RECOVERY.restCap })}`;
+    return r.hurt ? ` ${t('world.gm.restCapped', { cap: D.CAMP.RECOVERY.restCap })}` : '';
   }
 
   /* ---------- Resan ---------- */

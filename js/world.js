@@ -175,15 +175,16 @@
   }
 
   /** Vila vid en lägereld: tiden går ett steg. */
+  /** Vila vid lägerelden: ett tidssteg, och truppen läker lite (CAMP.RECOVERY). */
   function rest(game) {
-    return passTime(game, game.location);
+    const time = passTime(game, game.location);
+    return { ...time, healed: G.restHeal(game), hurt: G.hurtHeroes(game).length };
   }
 
   /* ---------- Belöningar ---------- */
   function grantXp(game, amount) {
     return activeHeroes(game).map((u) => {
       const res = G.gainXp(u, amount, Math.random, { scale: true }); // amount i XP-enheter (battle.js)
-      u.hp = G.getStats(u).hp;
       return { id: u.id, gained: res.gained, levels: res.levels.map((l) => l.level) };
     });
   }

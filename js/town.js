@@ -287,15 +287,26 @@
    * Övernatta i gillet: tiden går fram till nästa gryning (nytt dygn, nytt
    * urval i tavernan och nytt väder) och alla hjältar vilar upp sig.
    */
-  function stayNight(game) {
+  /**
+   * Övernatta i gillet till gryningen (TOWN.INN). care = false: en natt i säng ger
+   * upp till 75 % HP (lägerelden når samma tak, men 25 % per vila). care = true:
+   * full HP för alla hjältar. Returnerar { ok, day, weather, price, healed } eller { ok: false, reason, need }.
+   */
+  function stayNight(game, { care = false } = {}) {
+    const price = care ? TOWN.INN.care : TOWN.INN.sleep;
+    if (game.gold < price) return { ok: false, reason: 'gold', need: price - game.gold };
+    game.gold -= price;
+    const before = new Map(Object.values(game.roster).map((u) => [u.id, u.hp]));
     let steps = 0;
     do {
       G.advanceTime(game);
       steps++;
     } while (game.timeOfDay !== 'dawn' && steps < 4);
+    if (care) G.healAll(game);
+    else G.restHeal(game, { pct: 100 });
     FOE.world?.rollWeather(game, game.location);
-    for (const u of Object.values(game.roster)) u.hp = G.getStats(u).hp;
-    return { ok: true, day: game.day, weather: game.currentWeather };
+    const healed = Object.values(game.roster).filter((u) => u.hp > (before.get(u.id) ?? u.hp)).length;
+    return { ok: true, day: game.day, weather: game.currentWeather, price, healed, hurt: G.hurtHeroes(game).length };
   }
 
   FOE.town = {

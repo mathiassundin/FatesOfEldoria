@@ -32,6 +32,7 @@ dev.win()                    // vinn striden direkt (dev.lose() förlorar)
 dev.skipPrologue()           // prologen klar, världskartan öppnas
 dev.goto('irondeep')         // res direkt (id eller namn), dev.town() = Oakhaven
 dev.camp()                   // öppna lägret
+dev.tavernGame('liars')      // krogspel här och nu: 'hilo', 'liars', 'fey', 'cups'
 dev.level(10)                // aktiva truppen till nivå 10 ('all' eller ett id som andra argument)
 dev.recruit()                // rekrytera alla hjältar, eller dev.recruit('lyra')
 dev.gold(5000)               // guld
@@ -53,6 +54,7 @@ css/battle.css          Stridsskärmen, stridsprognos, dialogscener
 css/world.css           Världskartan, resetärningen och händelsedialogen
 css/town.css            Oakhaven: torget, byggnaderna, butiksrader, apoteket och tavernan
 css/camp.css            Lägret: reserven, träningsmätaren, grytan och samtalen (bygger på town.css)
+css/tavern.css          Spelbordet: kort, tärningar och bägare på krogbordet
 js/main.js              Uppstart, skärmar, inställningar, sparfil, PWA-registrering
 js/dev.js               Utvecklarverktyg i konsolen (F12): dev.help()
 js/i18n.js              en/sv: engelska som standard, svenska under Inställningar
@@ -75,6 +77,8 @@ js/town.js              Oakhavens regler: köp, sälj, smide, uppgradering, lagn
 js/townScreen.js        Oakhaven: torget, smedjan, marknaden med apoteket, tavernan och gillet
 js/camp.js              Lägrets regler: trupprotation, träning, ärenden, visor, matlagning, Support Lite och samtal
 js/campScreen.js        Lägret: truppen och reserven, visor, mat, bryggning och samtal vid elden
+js/tavernGames.js       Krogspelens regler: insatser och tak, Hi-Lo, Liar's Dice, Fey Dice och Bägarspelet
+js/tavernGameScreen.js  Spelbordet: dialogen med bordet, korten, tärningarna och bägarna
 js/data/classes.js      Klasser i Tier 1/2, stat-tak, nivåer
 js/data/items.js        Vapen, sköldar, rustningar, nio utrustningsplatser, smycken, förbrukningsvaror, material, recept, bryggningar
 js/data/skills.js       Signatur-skills och utbytbara skills
@@ -85,6 +89,7 @@ js/data/battles.js      Kartor och upplägg för striderna (prologen) och kontro
 js/data/world.js        Världskartans platser, regioner och vägar
 js/data/town.js         Oakhavens byggnader, sortiment, tavernans drycker, rykten och dryckernas effekter
 js/data/camp.js         Lägret: visor, måltider, ärenden, träning, Support Lite och samtalens mallar
+js/data/tavernGames.js  Krogspelen: städer, motspelare, insatser, tak och odds
 js/data/assetsBundle.js Valfritt: bilder som data-URI (window.ASSET_BUNDLE)
 assets/                 Pixel-art-bilder (PNG) – se assets/README.md
 locales/sv.js, en.js    Gränssnittstexter ("Fates of Eldoria" översätts aldrig)
@@ -104,6 +109,7 @@ icons/*.svg             Pixel-art-ikoner som SVG-rektanglar
 - [x] **Steg 4 – Världskarta & Pen-and-Paper-läge:** den målade kartan över Eldoria med 29 platser i fyra regioner. Truppen reser etapp för etapp, och varje etapp slår resetärningen (D20): bakhåll, händelser med DC-slag, lugna resor och lyckokast. Bakhåll blir strider på slumpade terrängkartor. Dag/natt-cykel (natten ger −2 på tärningen), väder per region, vila vid lägereldar och spelledarens kommentarer. Fungerar i alla fönsterstorlekar (kartan panoreras på smala skärmar)
 - [x] **Steg 5 – Oakhaven:** en målad stadsvy med fyra byggnader. **Smedjan** smider, uppgraderar till +5 och lagar vapen. **Marknaden** köper och säljer, och dess **apotek** brygger drycker av bär och örter med en receptbok. **Tavernan** har drycker inför nästa strid, rykten och fyra nya hjältar att hyra varje dygn. **Gillet** har uppdragstavlan, rykten och övernattning. Nio utrustningsplatser (hjälm, byxor, handskar och skor har tillkommit) och en bild per föremålstyp, färgad efter material och med +N-glöd för uppgraderade vapen
 - [x] **Steg 6 – Lägret:** slå läger vid lägereldarna (eller i gillet i Oakhaven). **Trupprotation** mellan aktiva truppen och reserven, och reserven **tränar** (XP och lägerskills), **vilar** (band) eller går på **ärenden** (örter, jakt, fiske, malm, handel). **Visor** ger hela truppen en förstärkning i tre strider, **matlagning** av kött eller fisk inför nästa strid och **enkel bryggning** utan avgift. **Support Lite:** hjältar som slåss nära varandra knyter band (rank C, B och A) med bonusar i strid och delad Ödets Tärning på A, och de pratar vid elden när de når en ny rank
-- [ ] Steg 7 – Krogspel
+- [x] **Steg 7 – Krogspel:** ett spelbord i tavernan med rättvisa odds (ingen husfördel), en maxinsats som växer med truppens nivå och 10 rundor per spel och dygn. **Hi-Lo** i Oakhaven: gissa högre eller lägre och ta hem potten i tid. **Liar's Dice** (Dravkhar, Irondeep): tärningsbluff mot dvärgen Borgrim om guld eller järnmalm. **Fey Dice** (Sylvanor): tärningspoker med två omslag om guld eller örter, och femtal ger en runsten. **Bägarspelet** (Vael-Zar, Sunscorch): hitta tärningen, och Ödets Tärning kan avslöja fusket en gång per dygn (Pip ger +3). De tre sista öppnar när städerna låses upp, och kan provas med `dev.tavernGame()`
+- [x] **Skador och vila:** skadorna följer med mellan striderna. Vila vid lägerelden är gratis och läker 25 % per vila, upp till 75 %. I gillet kostar en natt 25 G (upp till 75 %) eller 150 G med fältskärens vård (full HP). HP syns som staplar i truppraden på kartan och i Battle Prep
 - [ ] Steg 8 – Dungeons, raids & endgame (sektion 7)
 - [ ] Steg 9 – Story efter prologen, sidouppdrag & spelguide (sektion 8.2)
