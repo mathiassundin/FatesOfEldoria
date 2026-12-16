@@ -493,6 +493,40 @@ main { position: relative; min-height: 0; outline: none; }
 }
 .d20[data-state="crit"] svg, .d20[data-state="fumble"] svg { filter: drop-shadow(0 0 6px var(--dglow)); }
 
+/* En naturlig 20:a (data-nat20, js/dice.js): tärningen glöder och ett gyllene sken
+   med strålar pulserar bakom den. Gäller alla tärningar: bordet, Ödets Tärning,
+   resan och händelserna. */
+.d20[data-nat20]:not([data-state="idle"]) { position: relative; isolation: isolate; }
+.d20[data-nat20]:not([data-state="idle"]) svg { filter: drop-shadow(0 0 3px #fff6c8) drop-shadow(0 0 10px rgb(255 205 70 / 0.95)); }
+.d20[data-nat20]:not([data-state="idle"])::before,
+.d20[data-nat20]:not([data-state="idle"])::after { content: ""; position: absolute; border-radius: 50%; pointer-events: none; z-index: -1; }
+.d20[data-nat20]:not([data-state="idle"])::before {
+  inset: -30%;
+  background: radial-gradient(closest-side, rgb(255 246 200 / 0.9), rgb(255 205 70 / 0.55) 45%, rgb(255 170 40 / 0.18) 75%, transparent);
+  animation: d20-aura calc(1.4s * var(--speed, 1)) ease-in-out infinite;
+}
+.d20[data-nat20]:not([data-state="idle"])::after {
+  inset: -55%;
+  background: repeating-conic-gradient(rgb(255 224 120 / 0.5) 0deg 7deg, transparent 7deg 30deg);
+  -webkit-mask: radial-gradient(closest-side, #000 35%, transparent 100%);
+  mask: radial-gradient(closest-side, #000 35%, transparent 100%);
+  z-index: -2;
+  animation: d20-rays 9s linear infinite, d20-rays-in calc(500ms * var(--speed, 1)) ease-out;
+}
+@keyframes d20-aura {
+  0%, 100% { opacity: 0.7; transform: scale(0.9); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+@keyframes d20-rays { to { rotate: 360deg; } }
+@keyframes d20-rays-in { from { opacity: 0; transform: scale(0.4); } }
+:root[data-reduce-motion="true"] .d20[data-nat20]:not([data-state="idle"])::before,
+:root[data-reduce-motion="true"] .d20[data-nat20]:not([data-state="idle"])::after { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  :root[data-reduce-motion="system"] .d20[data-nat20]:not([data-state="idle"])::before,
+  :root[data-reduce-motion="system"] .d20[data-nat20]:not([data-state="idle"])::after { animation: none; }
+}
+:root[data-contrast="high"] .d20[data-nat20]:not([data-state="idle"])::after { display: none; }
+
 /* ---------- Truppen / karaktärsvy (konceptbild 7 och 12) ---------- */
 .screen--party {
   top: calc(63px + env(safe-area-inset-top));

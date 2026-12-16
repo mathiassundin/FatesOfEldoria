@@ -39,6 +39,9 @@
       const land = () => {
         valueEl.textContent = String(finalValue);
         dieEl.dataset.state = finalValue === 20 ? 'crit' : finalValue === 1 ? 'fumble' : 'landed';
+        // en naturlig 20:a får ett gyllene sken runt tärningen (main.css), även om
+        // skärmen sedan sätter ett eget läge (bordets kritiska område, Ödets Tärning)
+        dieEl.toggleAttribute('data-nat20', finalValue === 20);
         resolve(finalValue);
       };
 
@@ -48,6 +51,7 @@
       }
 
       dieEl.dataset.state = 'rolling';
+      dieEl.removeAttribute('data-nat20');
       const start = performance.now();
       let last = 0;
       const tick = (now) => {
