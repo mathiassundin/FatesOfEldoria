@@ -483,3 +483,36 @@ body[data-screen="town"] .topbar {
 .service .bounty-board .town-note { color: var(--text-muted); }
 .service .bounty-board__head { color: var(--gold); }
 :root[data-contrast="high"] .service .bounty-board .town-note, :root[data-contrast="high"] .service .bounty-board__head { color: #fff; }
+
+/* ---------- Byarnas tjänster (steg 10, js/serviceScreen.js) ----------
+   Panelen står på pergament i tjänstedialogen (mörkt trä), så att butikernas rader
+   ser ut som i städerna. Guldet och senaste beskedet står ovanför på träet. */
+.service__panel { display: grid; gap: 8px; }
+.service__gold { margin: 0; font-weight: 800; color: var(--gold-bright); }
+.service__msg {
+  margin: 0;
+  padding: 6px 10px;
+  font-weight: 700;
+  color: var(--text);
+  background: var(--wood-900);
+  border-left: 4px solid var(--gold);
+}
+.service-panel { padding: 10px 12px; container-type: inline-size; }
+.service .bounty-board .service-panel .town-note { color: var(--card-muted); }
+.service__status { margin: 0 0 8px; font-weight: 700; color: #8e2a22; }
+.service .service-panel .bounty-board__head { color: var(--card-muted); }
+.arena-ranks { margin-top: 4px; }
+.arena-rank.is-cleared { border-color: #2f5a27; }
+.arena-rank.is-cleared .bounty__kind { color: #2f5a27; }
+.arena-rank.is-locked { opacity: 0.72; border-style: dashed; }
+:root[data-contrast="high"] .service__gold, :root[data-contrast="high"] .service__msg { color: #fff; }
+:root[data-contrast="high"] .service__msg { background: #000; border-color: #fff; }
+:root[data-contrast="high"] .service .bounty-board .service-panel .town-note, :root[data-contrast="high"] .service__status { color: #fff; }
+:root[data-contrast="high"] .arena-rank.is-locked { opacity: 1; }
+/* med en panel är bilden mindre (fortfarande hel), så att panelen syns utan att skrolla långt */
+.service--panel .service__pic { width: min(100%, max(240px, calc(30dvh * 16 / 9))); }
+@media (max-height: 560px) and (min-width: 600px) {
+  /* låga, breda fönster: bilden till vänster är smalare och panelen får mer plats */
+  .service.service--panel .dialog__inner { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); }
+  .service--panel .service__pic { width: 100%; }
+}

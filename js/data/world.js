@@ -25,7 +25,8 @@
  *            väljs bilden efter sorten och regionen (placeScene i js/worldScreen.js).
  *            En lista = reservkedja: den första bilden som finns används
  *   services byns tjänster: id:n, bilden är scenes/<nod>_<tjänst> och texterna
- *            world.services.<nod>.<tjänst> i locales (tjänstedialogen i js/worldScreen.js)
+ *            world.services.<nod>.<tjänst> i locales (tjänstedialogen i js/worldScreen.js,
+ *            panelen i js/serviceScreen.js och reglerna i js/services.js, steg 10)
  *
  * ROUTES binder ihop noderna längs de målade, streckade vägarna. Varje etapp
  * tar ett tidssteg och slår resetärningen (GDD 4.2).

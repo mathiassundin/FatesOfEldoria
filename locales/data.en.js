@@ -311,6 +311,11 @@ Object.assign(window.FOE.locales.en, {
     "wet": "Wet", "burning": "Burning (smoke screen)", "lit": "Hallowed ground", "shadow": "Shadow", "stone": "Stone barrier"
   },
   "enemies": {
+    "arena_mage": "Arena Fire Mage",
+    "arena_archer": "Arena Archer",
+    "arena_lancer": "Arena Lancer",
+    "pit_fighter": "Pit Fighter",
+    "gladiator": "Gladiator",
     "merchant": "Merchant",
     "deserter_knight": "Deserter Knight",
     "sand_raider": "Sand Raider",

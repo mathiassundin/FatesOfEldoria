@@ -29,7 +29,7 @@
     { id: 'elements', articles: ['resonance', 'terrain', 'weather', 'daynight'] },
     { id: 'dice', articles: [OLD('fate'), OLD('travel'), 'checks', 'gm'] },
     { id: 'progress', articles: [OLD('level'), 'promotion', 'durability', 'convoy', 'camp', 'support', OLD('rest'), OLD('paragon')] },
-    { id: 'world', articles: ['story', 'regions', 'towns', 'bounties', OLD('dungeon'), OLD('tavern')] },
+    { id: 'world', articles: ['story', 'regions', 'towns', 'services', 'bounties', OLD('dungeon'), OLD('tavern')] },
     { id: 'tips', articles: ['tips'] },
   ]);
 
@@ -114,7 +114,7 @@
     const out = $('#codex-body');
     out.setAttribute('aria-labelledby', query ? 'codex-search-label' : `codex-tab-${tab}`);
     out.replaceChildren(
-      ...(query ? [el('p', { class: 'codex__hits', text: list.length ? t('guide.codex.hits', { n: list.length, q: query }) : t('guide.codex.noHits', { q: query }) })] : []),
+      ...(query ? [el('p', { class: 'codex__hits', text: list.length ? t(list.length === 1 ? 'guide.codex.hitsOne' : 'guide.codex.hits', { n: list.length, q: query }) : t('guide.codex.noHits', { q: query }) })] : []),
       ...list.map(([tabId, a]) => {
         const k = keysOf(a);
         return el('article', { class: 'codex-article', 'data-article': k.id }, [

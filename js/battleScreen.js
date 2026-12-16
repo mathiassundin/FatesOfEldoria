@@ -1695,7 +1695,7 @@
         case 'death':
           await view.fadeOut(bu, ms(450));
           say.push(t(bu.side === 'enemy' ? 'battle.say.defeated' : 'battle.say.fallen', { name: unitName(bu) }));
-          if (bu.side === 'player') gmSay(ctx.getGame().mode === 'classic' ? 'battle.gm.heroFallenClassic' : 'battle.gm.heroFallen', { name: unitName(bu) });
+          if (bu.side === 'player') gmSay(B.defOf(b).nonLethal ? 'battle.gm.heroYields' : ctx.getGame().mode === 'classic' ? 'battle.gm.heroFallenClassic' : 'battle.gm.heroFallen', { name: unitName(bu) });
           else if (bu.boss) gmSay('battle.gm.bossDown', { name: unitName(bu) });
           break;
         case 'xp':
@@ -2077,7 +2077,7 @@
       if (summary.gold > 0) lines.push(t('battle.result.gold', { gold: summary.gold }));
       for (const id of summary.items) lines.push(t('battle.result.item', { item: itemName(id) }));
       for (const id of summary.recruits) lines.push(t('battle.result.recruit', { name: D.ROSTER_BY_ID[id].name, epithet: D.ROSTER_BY_ID[id].epithet }));
-      for (const id of summary.returned) lines.push(t('battle.result.returned', { name: D.ROSTER_BY_ID[id].name }));
+      for (const id of summary.returned) lines.push(t(def.nonLethal ? 'battle.result.yielded' : 'battle.result.returned', { name: D.ROSTER_BY_ID[id].name }));
       for (const id of summary.fallen) lines.push(t('battle.result.fallen', { name: D.ROSTER_BY_ID[id].name }));
       lines.push(...campLines(summary.camp));
       if (summary.banked) lines.push(t('battle.result.banked'));
@@ -2088,11 +2088,14 @@
       for (const reg of st?.regions || []) lines.push(t('battle.result.regionOpened', { region: D.WORLD.REGIONS[reg].name }));
       if (st?.chapterDone) lines.push(t('battle.result.chapterDone', { n: st.chapter, name: t(`story.chapters.${st.chapter}.name`) }));
       if (summary.bounty) lines.push(t('battle.result.bountyDone', { name: summary.bounty.name }));
+      // arenan (steg 10): en ny rank är klarad
+      if (summary.arena?.first) lines.push(t('battle.result.arenaRank', { rank: t(`services.arena.ranks.${summary.arena.rank}`) }));
       const kind = def.next ? 'next' : def.kind === 'ambush' ? 'ambush' : def.kind === 'dungeon' ? (def.dungeon?.boss ? 'boss' : 'dungeon')
-        : def.kind === 'story' ? (st?.done ? 'storyDone' : def.seal ? 'seal' : 'story') : def.kind === 'bounty' ? 'bounty' : 'done';
+        : def.kind === 'story' ? (st?.done ? 'storyDone' : def.seal ? 'seal' : 'story') : def.kind === 'bounty' ? 'bounty'
+          : def.kind === 'arena' ? (summary.arena?.champion ? 'arenaChampion' : 'arena') : 'done';
       $('#result-text').textContent = t(`battle.result.text.${kind}`);
     } else {
-      $('#result-text').textContent = t(`battle.defeat.${res.reason === 'protect' ? res.ref : res.reason === 'escort' ? 'escort' : 'wiped'}`, { name: res.ref ? D.ROSTER_BY_ID[res.ref]?.name : '' });
+      $('#result-text').textContent = t(`battle.defeat.${def.kind === 'arena' ? 'arena' : res.reason === 'protect' ? res.ref : res.reason === 'escort' ? 'escort' : 'wiped'}`, { name: res.ref ? D.ROSTER_BY_ID[res.ref]?.name : '' });
     }
     // XP-korten (bara vid seger)
     const xpEntries = res.type === 'victory' ? summary.xp || [] : [];
@@ -2124,7 +2127,11 @@
       if (def.next) first = add(t('battle.result.nextBattle'), () => ctx.startBattle(def.next), true);
       else if (def.kind === 'dungeon') first = add(t('battle.result.toDungeon'), () => ctx.exit('dungeon', 'won'), true);
       else if (def.kind === 'story' || def.kind === 'bounty') first = add(t('battle.result.toMap'), () => ctx.exit('world', def.kind === 'story' ? 'storyWon' : 'bountyWon'), true);
+      else if (def.kind === 'arena') first = add(t('battle.result.toMap'), () => ctx.exit('world', summary.arena?.champion ? 'arenaChampion' : 'arenaWon'), true);
       else first = add(t(def.kind === 'ambush' ? 'battle.result.travelOn' : 'battle.result.toMap'), () => ctx.exit('world', def.kind === 'ambush' ? 'ambushWon' : 'prologueDone'), true);
+    } else if (def.kind === 'arena') {
+      // arenan: ett försök per dygn, så ingen omstart här (designbeslut 3.13)
+      first = add(t('battle.result.backToMap'), () => ctx.exit('world', 'arenaLost'), true);
     } else {
       first = add(t('battle.result.retry'), () => ctx.startBattle(b.id, b.def), true);
       if (def.kind === 'ambush') add(t('battle.result.retreat'), () => ctx.exit('world', 'retreat'));

@@ -1554,7 +1554,8 @@
     const avgLevel = heroes.length ? heroes.reduce((s, bu) => s + bu.u.level, 0) / heroes.length : 1;
     for (const bu of heroes) {
       const u = bu.u;
-      if (!bu.alive && game.mode === 'classic') {
+      // arenan (steg 10) slåss tills någon ger upp: ingen dör där, inte ens i Classic
+      if (!bu.alive && game.mode === 'classic' && !def.nonLethal) {
         delete game.roster[bu.ref];
         game.party = game.party.filter((id) => id !== bu.ref);
         game.fallen.push({ id: bu.ref, battle: b.id, day: game.day });
@@ -1603,6 +1604,8 @@
     // huvudstoryn (js/story.js) och sidouppdragen (js/bounty.js)
     if (def.kind === 'story') summary.story = FOE.story?.afterVictory(game, b.id) || null;
     if (def.kind === 'bounty') summary.bounty = FOE.bounty?.afterVictory(game, def) || null;
+    // arenan i Sunscorch (steg 10, js/services.js)
+    if (def.kind === 'arena') summary.arena = FOE.services?.afterArena(game, def) || null;
     // Support Lite och lägret: poängen från striden, reservens träning och ärenden (js/camp.js)
     summary.camp = FOE.camp ? FOE.camp.afterBattle(game, b, summary) : null;
     // bakhåll på världskartan: truppen tar sig fram till resmålet (js/world.js)

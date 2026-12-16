@@ -131,10 +131,13 @@
 
   /* ---------- Resetärningen ---------- */
   function travelRoll(game, roll = rollDie(20)) {
-    const mod = game.timeOfDay === 'night' ? -NIGHT_PENALTY : 0;
+    const night = game.timeOfDay === 'night' ? -NIGHT_PENALTY : 0;
+    // resproviant från kajen i Alderford (steg 10, js/services.js): +1 de närmaste etapperna
+    const food = FOE.services?.provisionBonus(game) || 0;
+    const mod = night + food;
     // en naturlig 20 eller 1 står sig alltid
     const total = roll === 20 || roll === 1 ? roll : Math.max(1, Math.min(20, roll + mod));
-    return { roll, mod, total, outcome: travelOutcome(total) };
+    return { roll, mod, night, food, total, outcome: travelOutcome(total) };
   }
 
   /* ---------- Etapper ---------- */
@@ -147,6 +150,7 @@
     if (!isNeighbor(from, to)) throw new Error(`Ingen väg ${from} → ${to}`);
     game.world.travel = { from, to };
     const r = travelRoll(game, roll);
+    FOE.services?.useProvisions(game);
     const lucky = r.outcome === 'lucky' ? (r.roll === 20 ? 'jackpot' : ['chest', 'materials', 'shortcut'][Math.floor(rng() * 3)]) : null;
     const shortcut = lucky === 'shortcut' || lucky === 'jackpot';
     const time = shortcut ? null : passTime(game, to, rng);

@@ -311,6 +311,11 @@ Object.assign(window.FOE.locales.sv, {
     "wet": "Blöt", "burning": "Brinner (rökridå)", "lit": "Helgad mark", "shadow": "Skugga", "stone": "Stenbarriär"
   },
   "enemies": {
+    "arena_mage": "Arenans eldmagiker",
+    "arena_archer": "Arenans bågskytt",
+    "arena_lancer": "Arenans lansbärare",
+    "pit_fighter": "Gropkämpe",
+    "gladiator": "Gladiator",
     "merchant": "Handelsman",
     "deserter_knight": "Desertör",
     "sand_raider": "Sandplundrare",

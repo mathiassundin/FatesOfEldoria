@@ -82,7 +82,7 @@
     wind_bow:      W('bow', 'C', 9, 85, 10, 30, 1200, { element: 'wind', craftOnly: true }),
     silver_bow:    W('bow', 'A', 13, 75, 0, 20, 1600),
     // Longbow: skjuter 2–7 rutor (6 på natt eller i regn). Svagare och mindre
-    // träffsäker än vanliga bågar. För senare steg: ännu ingen säljer eller tappar den.
+    // träffsäker än vanliga bågar. Ligger i kistan efter bossen i Duskvault (data/dungeons.js).
     longbow:       W('bow', 'B', 7, 65, 0, 20, 2000, { range: [2, 7], icon: 'longbow', tint: null }),
 
     /* ----- Magiska böcker: Anima (eld/vind/åska) ----- */
@@ -92,7 +92,8 @@
     flame_storm:   W('anima', 'B', 11, 80, 0, 25, 1300, { element: 'fire' }),
     bolt_storm:    W('anima', 'A', 14, 75, 5, 20, 1800, { element: 'wind' }),
     // Fjärrbesvärjelser (farCast): når 1–5 rutor, men svaga, ovissa och dyra.
-    // För senare steg: ännu ingen säljer eller tappar dem.
+    // Starfall ligger i kistan efter bossen i Obsidian Spire; Sun Spear och Shadow Reach
+    // säljs på basaren i Sunscorch (steg 10, data/services.js).
     starfall:      W('anima', 'B', 7, 65, 0, 8, 2400, { element: 'fire', range: [1, 5], farCast: true }),
     /* Monstervapen: bara fiender bär dem (säljs, smids och tappas aldrig) */
     dragon_breath: W('anima', 'A', 14, 85, 5, 99, 0, { element: 'fire', monsterOnly: true }),
@@ -156,7 +157,8 @@
     steel_gauntlets: GEAR('gloves', 500, {}, { derived: { hit: 10 }, heavy: true, tint: 'steel' }),
     soft_boots:    GEAR('boots', 200, {}, { derived: { avoid: 5 }, tint: 'cloth' }),
     leather_boots: GEAR('boots', 350, { spd: 1 }),
-    // Sällsynta skor med +1 förflyttning: högst ett par i spelet, säljs aldrig (belöning i senare steg)
+    // Sällsynta skor med +1 förflyttning: högst ett par i spelet, säljs aldrig. Priset för att
+    // besegra arenans mästare i Sunscorch (steg 10, data/services.js)
     winged_boots:  GEAR('boots', 3000, { mov: 1 }, { unique: true, tint: 'gold' }),
 
     /* ----- Ringar ----- */

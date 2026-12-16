@@ -2,6 +2,78 @@
    Namn på klasser, föremål, skills och karaktärernas bakgrund ligger i data.sv.js. */
 (window.FOE = window.FOE || {}).locales = window.FOE.locales || {};
 window.FOE.locales.sv = {
+  "services": {
+    "goldLine": "Truppens guld: {gold}",
+    "bought": "Köpt: {item} för {gold}.",
+    "soldOut": "Slutsåld",
+    "reasons": {
+      "soldOut": "Varan är slutsåld för i dag.",
+      "provisionsFull": "Truppen har redan fullt med proviant.",
+      "cannotTrain": "Hjälten kan inte använda den vapentypen.",
+      "maxRank": "Rank {rank} är redan den högsta.",
+      "trainedToday": "Hjälten har redan tränat i dag. Kom tillbaka i morgon.",
+      "rankLocked": "Vinn den förra ranken först.",
+      "foughtToday": "Truppen har redan stridit i arenan i dag. Kom tillbaka i morgon.",
+      "noParty": "Det finns ingen i aktiva truppen."
+    },
+    "wharf": {
+      "help": "Kött, fisk och bär till lägrets matlagning, billigare än marknaden i Oakhaven.",
+      "provisionsTitle": "Resproviant",
+      "provisions": "Resproviant",
+      "provisionsText": "+{bonus} på resetärningen de närmaste {hops} etapperna",
+      "provisionsLeft": "{n} etapper kvar",
+      "provisionsNone": "Truppen har inget proviant",
+      "provisionsBought": "Proviantet är packat: +{bonus} på resetärningen de närmaste {hops} etapperna.",
+      "catchTitle": "Dagens fångst: {item}",
+      "goodsTitle": "Kajens varor",
+      "marketPrice": "Marknaden: {gold}"
+    },
+    "training": {
+      "help": "Ett pass ger {exp} vapen-EXP i en vapentyp. Varje hjälte kan träna en gång per dygn, och priset växer med ranken.",
+      "reserve": "reserven",
+      "rankLine": "{type} {rank} ({pct} %)",
+      "rankMax": "{type} {rank} (högst)",
+      "train": "Träna {type} ({gold})",
+      "trainMax": "{type}: högsta rank",
+      "doneToday": "har tränat i dag",
+      "trained": "{name} tränar {type} och får {exp} vapen-EXP ({gold}).",
+      "rankUp": "{name} tränar {type} och når rank {rank}! ({gold})"
+    },
+    "apothecary": {
+      "help": "Mirellas färdiga brygder och de sällsynta bären. Det som brukar ta en eftermiddag vid kitteln står här på hyllan.",
+      "helpApprentice": "Mirella reser med truppen, så hennes lärling sköter disken. Brygderna luktar lika illa som förut."
+    },
+    "bazaar": {
+      "help": "{n} varor ligger framme på dag {day}. Varje vara finns en gång, och i morgon är urvalet ett annat."
+    },
+    "arena": {
+      "help": "Fem ranker i följd. Högst {n} hjältar går in, och gladiatorerna följer de tre starkastes nivå i truppen (nu {level}). En strid per dygn. Ingen dör i arenan, inte ens i Classic.",
+      "restDay": "Truppen har redan stridit i dag. Arenan öppnar igen i morgon.",
+      "rankN": "Rank {n} · {state}",
+      "open": "öppen",
+      "cleared": "klarad",
+      "locked": "låst",
+      "foes": "{n} gladiatorer",
+      "fee": "Avgift {gold}",
+      "rewardFirst": "Pris: {gold} och {item}",
+      "rewardRepeat": "Pris: {gold}",
+      "enter": "Gå in ({gold})",
+      "ranks": {
+        "sand": "Sandranken",
+        "bronze": "Bronsranken",
+        "silver": "Silverranken",
+        "gold": "Guldranken",
+        "champion": "Mästarens strid"
+      },
+      "rankText": {
+        "sand": "Nya gladiatorer som vill visa sig för publiken.",
+        "bronze": "En svärdskämpe, en lansbärare och en eldmagiker som har lärt sig samarbeta.",
+        "silver": "Fyra rutinerade kämpar. Publiken börjar känna igen truppen.",
+        "gold": "Arenans bästa lag, med två svärdskämpar i täten.",
+        "champion": "Kassim, arenans mästare sedan Zara gav sig av, och mästarens egna gladiatorer. Fall Kassim, så är segern er."
+      }
+    }
+  },
   "bounty": {
     "boardTitle": "Anslagstavlan",
     "help": "Nya uppdrag varje dygn, efter truppens nivå. Ett uppdrag i taget – res dit och slåss. Klarade: {done}.",
@@ -505,6 +577,7 @@ window.FOE.locales.sv = {
       "searchPlaceholder": "Sök, t.ex. regn eller sköld",
       "tabsLabel": "Guidens kapitel",
       "hits": "{n} träffar på ”{q}”.",
+      "hitsOne": "1 träff på ”{q}”.",
       "noHits": "Inga träffar på ”{q}”. Pröva ett annat ord.",
       "intro": "Spelguiden samlar reglerna: strid, triangeln, elementen, tärningarna, utvecklingen, världen och spelledarens tips. Du når den också från huvudmenyn, från knappen i toppraden och från stridsmenyn.",
       "open": "Öppna spelguiden",
@@ -524,6 +597,10 @@ window.FOE.locales.sv = {
         "losesTo": "Förlorar mot"
       },
       "articles": {
+        "services": {
+          "title": "Byarnas tjänster",
+          "text": "Varje by har en tjänst som öppnas från platskortet när truppen står där. Flodkajen i Alderford säljer kött, fisk och bär billigare än marknaden, med dagens fångst till halva priset, och resproviant som ger +1 på resetärningen de närmaste fem etapperna. Övningsplatsen i Hammerfall ger 20 vapen-EXP per pass, ett pass per hjälte och dygn. Mirellas apotek i Whisperfen säljer färdiga brygder och de sällsynta bären. Basaren i Sunscorch lägger fram sex nya varor varje dygn: smycken, silvervapen och fjärrbesvärjelser. I arenan i Sunscorch går högst tre hjältar in mot gladiatorerna, en strid per dygn, i fem ranker. Ingen dör i arenan, inte ens i Classic, och mästaren Kassim vaktar de bevingade stövlarna."
+        },
         "prep": {
           "title": "Förberedelser",
           "text": "Före en strid väljer du vilka hjältar som är med (högst så många som det finns blå startrutor). Byt plats genom att välja en hjälte och sedan en blå ruta. Dela ut föremål ur förrådskistan och starta striden när du är redo."
@@ -959,6 +1036,9 @@ window.FOE.locales.sv = {
       "defeat": "Nederlag…"
     },
     "gm": {
+      "heroYields": [
+        "{name} ger upp och lämnar sanden. Ingen dör i arenan."
+      ],
       "escortSafe": "Handelsmannen är i säkerhet! Uppdraget är klart.",
       "runeShieldOff": "Runskölden kring {name} är bruten. Nu tar vapnen fäste.",
       "regenOff": "Magi och eld stoppar regenerationen. Nu biter det på {name}!",
@@ -1032,6 +1112,8 @@ window.FOE.locales.sv = {
       "progress": "{n} / {total}"
     },
     "result": {
+      "yielded": "{name} gav upp i tid och är tillbaka efter striden.",
+      "arenaRank": "Rank klarad: {rank}.",
       "bountyDone": "Uppdraget utfört: {name}.",
       "chapterDone": "Kapitel {n} klart: {name}.",
       "regionOpened": "Vägen in i {region} är öppen!",
@@ -1062,6 +1144,8 @@ window.FOE.locales.sv = {
       "returned": "{name} föll men återvänder (Casual).",
       "fallen": "{name} föll och är borta för alltid (Classic).",
       "text": {
+        "arenaChampion": "Truppen har besegrat arenans mästare. De bevingade stövlarna är era!",
+        "arena": "Segern är er! Arenans pris hamnar i förrådskistan.",
         "bounty": "Uppdraget är utfört. Belöningen är er.",
         "storyDone": "De fem sigillen är räddade!",
         "seal": "Sigillet håller! Ett steg närmare the Master.",
@@ -1088,6 +1172,7 @@ window.FOE.locales.sv = {
       "toTitle": "Till huvudmenyn"
     },
     "defeat": {
+      "arena": "Gladiatorerna vann. Ingen dog i sanden, men dagens försök är förbrukat.",
       "escort": "Handelsmannen föll, och karavanen är förlorad. Vi försöker igen.",
       "aldric": "Sir Aldric faller till marken med ett klonk. Kampanjen kan inte fortsätta utan honom – vi slår om tärningarna och försöker igen.",
       "elowen": "Prästinnan föll, och stjärnkartan går förlorad. Vi spolar tillbaka och försöker igen.",
@@ -1105,6 +1190,10 @@ window.FOE.locales.sv = {
     }
   },
   "world": {
+    "provisionsLeft": "Proviant {n}",
+    "modFood": "{mod} (proviant)",
+    "modNight": "{mod} (natt)",
+    "rollMods": "Resetärningen: {roll} {mods} = {total}.",
     "quest": {
       "title": "Kapitel {n}: {name}",
       "goTo": "Mål: res till {place}",
@@ -1162,7 +1251,6 @@ window.FOE.locales.sv = {
     "serviceBack": "Tillbaka",
     "rolling": "Tärningen rullar…",
     "rollPlain": "Resetärningen: {roll}.",
-    "rollNight": "Resetärningen: {roll} {mod} (natt) = {total}.",
     "newDay": "Dag {day} gryr.",
     "calmSay": "En lugn resa. Erfarenhet: {list}.",
     "levelUp": "{name} når nivå {level}!",
@@ -1205,20 +1293,20 @@ window.FOE.locales.sv = {
     },
     "services": {
       "alderford": {
-        "wharf": { "name": "Flodkajen", "text": "Pråmar lägger till vid de gamla bryggorna med säd, äpplen och saltad fisk. Härifrån får byarna längs floden sin proviant.", "soon": "Kajfogden räknar fortfarande lasten. Längre fram kan truppen köpa proviant och fisk här." }
+        "wharf": { "name": "Flodkajen", "text": "Pråmar lägger till vid de gamla bryggorna med säd, äpplen och saltad fisk. Härifrån får byarna längs floden sin proviant.", "greet": "Kajfogden slår upp luckan till kylboden. Dagens fångst går till halva priset, och resproviant gör vägarna snällare." }
       },
       "highwatch": {
-        "garrison": { "name": "Garnisonen", "text": "I den höga stenhallen planerar vakten sina patruller mot bergspassen. Anslagstavlan fylls med förseglade uppdrag.", "soon": "Kommendanten har inga uppdrag åt främlingar ännu. Kom tillbaka när truppen har gjort sig ett namn." }
+        "garrison": { "name": "Garnisonen", "text": "I den höga stenhallen planerar vakten sina patruller mot bergspassen. Anslagstavlan fylls med förseglade uppdrag.", "greet": "Garnisonens anslagstavla. Kommendantens uppdrag betalar bra – och ingen frågar om ni är adliga." }
       },
       "hammerfall": {
-        "training": { "name": "Övningsplatsen", "text": "I den snötrampade ringen tränar bärsärkar och dvärgar sida vid sida, från gryning till skymning.", "soon": "Kämparna mäter truppen med blicken. Längre fram får hjältarna träna här mot betalning." }
+        "training": { "name": "Övningsplatsen", "text": "I den snötrampade ringen tränar bärsärkar och dvärgar sida vid sida, från gryning till skymning.", "greet": "Kämparna kliver åt sidan i ringen. Ett pass per hjälte och dygn, och betalningen tar de i förskott." }
       },
       "whisperfen": {
-        "apothecary": { "name": "Mirellas apotek", "text": "Hyllorna är fulla av glödande brygder, torkade svampar och sådant som helst inte ska nämnas. Det luktar sjöbotten.", "soon": "Mirella rör i kitteln och fnissar åt något som bara hon förstår. Disken är stängd tills vidare." }
+        "apothecary": { "name": "Mirellas apotek", "text": "Hyllorna är fulla av glödande brygder, torkade svampar och sådant som helst inte ska nämnas. Det luktar sjöbotten.", "greet": "Mirella fnissar och skjuter fram en flaska som bubblar åt fel håll. Allt här är färdigbryggt, lova att inte lukta." }
       },
       "sunscorch": {
-        "bazaar": { "name": "Basaren", "text": "Under de randiga markiserna glittrar guldsmycken, ädelstenar och krökta klingor i solen.", "soon": "Handlarna pratar pris med varandra, men inte med främlingar. Än." },
-        "arena": { "name": "Arenan", "text": "Gladiatorernas arena, där publiken en gång jublade för den obesegrade Zara. Sanden bär spår av tusen dueller.", "soon": "Arenan vilar mellan spelen. När nästa turnering utlyses kan truppen ställa upp." }
+        "bazaar": { "name": "Basaren", "text": "Under de randiga markiserna glittrar guldsmycken, ädelstenar och krökta klingor i solen.", "greet": "Handlarna vinkar in er under markiserna. Det som ligger framme i dag kan vara borta i morgon." },
+        "arena": { "name": "Arenan", "text": "Gladiatorernas arena, där publiken en gång jublade för den obesegrade Zara. Sanden bär spår av tusen dueller.", "greet": "Publiken trängs på läktarna. Högst tre hjältar per strid, och ingen dör i sanden – här ger man upp i tid." }
       }
     },
     "nodes": {
@@ -1403,7 +1491,9 @@ window.FOE.locales.sv = {
       }
     },
     "gm": {
-      "garrisonBoard": "Garnisonens anslagstavla. Kommendantens uppdrag betalar bra – och ingen frågar om ni är adliga.",
+      "arenaLost": "Gladiatorerna vann den här gången. Alla lever, och arenan öppnar igen i morgon.",
+      "arenaChampion": "Kassim lägger ned sitt svärd. Truppen är arenans nya mästare, och hela Sunscorch talar om er!",
+      "arenaWon": "Publiken jublar! Truppen lämnar arenan med priset. Nästa strid väntar i morgon.",
       "nextGoal": "Nästa mål: {place}.",
       "regionOpened": {
         "peaks": "Passet till The Wild Peaks är öppet!",
@@ -1425,7 +1515,7 @@ window.FOE.locales.sv = {
       "leftCamp": "Truppen släcker elden och packar ihop. Vart bär det av?",
       "leftTown": "Truppen lämnar {town}. Vart bär det av?",
       "town": "{name} hälsar er välkomna, men stadens dörrar öppnar sig längre fram i äventyret.",
-      "village": "{name} hälsar er välkomna. Byborna har inget att erbjuda truppen ännu, men kom gärna tillbaka längre fram i äventyret.",
+      "village": "{name} hälsar er välkomna. Byns tjänst finns i platskortet.",
       "trade": "Handlarna packar fortfarande upp. Kom tillbaka när marknaderna öppnat.",
       "sealed": "Ingången till {name} är förseglad med runor som inte vill släppa in er. Än.",
       "cleared": "{name} står tom. Banditerna har inte vågat komma tillbaka.",

@@ -54,6 +54,10 @@ Object.assign(window.FOE.locales.sv, {
       }
     ],
     "battles": {
+      "arena": {
+        "name": "Arenan: {rank}",
+        "gm": "Publiken jublar när truppen kliver ut i sanden. Ingen dör här – den som faller ger upp och bärs ut."
+      },
       "bounty": {
         "name": "Uppdrag: {name}",
         "gm": "Ett uppdrag från anslagstavlan. Belöningen väntar efter segern."

@@ -2,6 +2,78 @@
    Names of classes, items, skills and character backgrounds live in data.en.js. */
 (window.FOE = window.FOE || {}).locales = window.FOE.locales || {};
 window.FOE.locales.en = {
+  "services": {
+    "goldLine": "Party gold: {gold}",
+    "bought": "Bought: {item} for {gold}.",
+    "soldOut": "Sold out",
+    "reasons": {
+      "soldOut": "Sold out for today.",
+      "provisionsFull": "The party already has full provisions.",
+      "cannotTrain": "The hero can't use that weapon type.",
+      "maxRank": "Rank {rank} is already the highest.",
+      "trainedToday": "The hero has already trained today. Come back tomorrow.",
+      "rankLocked": "Win the previous rank first.",
+      "foughtToday": "The party has already fought in the arena today. Come back tomorrow.",
+      "noParty": "There is nobody in the active party."
+    },
+    "wharf": {
+      "help": "Meat, fish and berries for camp cooking, cheaper than the market in Oakhaven.",
+      "provisionsTitle": "Travel provisions",
+      "provisions": "Travel provisions",
+      "provisionsText": "+{bonus} on the travel die for the next {hops} legs",
+      "provisionsLeft": "{n} legs left",
+      "provisionsNone": "The party has no provisions",
+      "provisionsBought": "Provisions packed: +{bonus} on the travel die for the next {hops} legs.",
+      "catchTitle": "Today's catch: {item}",
+      "goodsTitle": "Wharf goods",
+      "marketPrice": "Market: {gold}"
+    },
+    "training": {
+      "help": "A session gives {exp} weapon EXP in one weapon type. Each hero can train once per day, and the price grows with the rank.",
+      "reserve": "reserve",
+      "rankLine": "{type} {rank} ({pct}%)",
+      "rankMax": "{type} {rank} (max)",
+      "train": "Train {type} ({gold})",
+      "trainMax": "{type}: highest rank",
+      "doneToday": "trained today",
+      "trained": "{name} trains {type} and gains {exp} weapon EXP ({gold}).",
+      "rankUp": "{name} trains {type} and reaches rank {rank}! ({gold})"
+    },
+    "apothecary": {
+      "help": "Mirella's ready-made brews and the rare berries. What usually takes an afternoon at the cauldron sits here on the shelf.",
+      "helpApprentice": "Mirella travels with the party, so her apprentice minds the counter. The brews smell just as bad as before."
+    },
+    "bazaar": {
+      "help": "{n} wares are on display on day {day}. Each one is available once, and tomorrow the selection changes."
+    },
+    "arena": {
+      "help": "Five ranks in order. At most {n} heroes enter, and the gladiators match the level of the party's three strongest (now {level}). One bout per day. Nobody dies in the arena, not even in Classic.",
+      "restDay": "The party has already fought today. The arena opens again tomorrow.",
+      "rankN": "Rank {n} · {state}",
+      "open": "open",
+      "cleared": "cleared",
+      "locked": "locked",
+      "foes": "{n} gladiators",
+      "fee": "Fee {gold}",
+      "rewardFirst": "Prize: {gold} and {item}",
+      "rewardRepeat": "Prize: {gold}",
+      "enter": "Enter ({gold})",
+      "ranks": {
+        "sand": "Sand Rank",
+        "bronze": "Bronze Rank",
+        "silver": "Silver Rank",
+        "gold": "Gold Rank",
+        "champion": "The Champion's Bout"
+      },
+      "rankText": {
+        "sand": "New gladiators eager to impress the crowd.",
+        "bronze": "A swordfighter, a lancer and a fire mage who have learned to work together.",
+        "silver": "Four seasoned fighters. The crowd starts to recognise the party.",
+        "gold": "The arena's best team, with two swordfighters in front.",
+        "champion": "Kassim, the arena's champion since Zara left, and the champion's own gladiators. Defeat Kassim and the victory is yours."
+      }
+    }
+  },
   "bounty": {
     "boardTitle": "Notice board",
     "help": "New jobs every day, matched to the party's level. One job at a time – travel there and fight. Completed: {done}.",
@@ -505,6 +577,7 @@ window.FOE.locales.en = {
       "searchPlaceholder": "Search, e.g. rain or shield",
       "tabsLabel": "Guide chapters",
       "hits": "{n} results for “{q}”.",
+      "hitsOne": "1 result for “{q}”.",
       "noHits": "No results for “{q}”. Try another word.",
       "intro": "The game guide collects the rules: combat, the triangle, elements, dice, progression, the world and the game master's tips. You can also open it from the main menu, the button in the top bar and the battle menu.",
       "open": "Open the game guide",
@@ -524,6 +597,10 @@ window.FOE.locales.en = {
         "losesTo": "Loses to"
       },
       "articles": {
+        "services": {
+          "title": "Village services",
+          "text": "Each village has a service you open from the place card while the party is there. The River Wharf in Alderford sells meat, fish and berries cheaper than the market, with today's catch at half price, plus travel provisions that give +1 on the travel die for the next five legs. The Training Grounds in Hammerfall give 20 weapon EXP per session, one session per hero per day. Mirella's Apothecary in Whisperfen sells ready-made brews and the rare berries. The Bazaar in Sunscorch lays out six new wares each day: jewellery, silver weapons and long-range spells. In the arena in Sunscorch, at most three heroes face the gladiators, one bout per day, across five ranks. Nobody dies in the arena, not even in Classic, and the champion Kassim guards the Winged Boots."
+        },
         "prep": {
           "title": "Preparations",
           "text": "Before a battle you pick which heroes take part (at most as many as there are blue start tiles). Swap places by selecting a hero and then a blue tile. Hand out items from the convoy and start the battle when you are ready."
@@ -959,6 +1036,9 @@ window.FOE.locales.en = {
       "defeat": "Defeat…"
     },
     "gm": {
+      "heroYields": [
+        "{name} yields and leaves the sand. Nobody dies in the arena."
+      ],
       "escortSafe": "The merchant is safe! Job done.",
       "runeShieldOff": "The rune shield around {name} is broken. Now the weapons bite.",
       "regenOff": "Magic and fire stop the regeneration. Now {name} feels it!",
@@ -1032,6 +1112,8 @@ window.FOE.locales.en = {
       "progress": "{n} / {total}"
     },
     "result": {
+      "yielded": "{name} yielded in time and is back after the bout.",
+      "arenaRank": "Rank cleared: {rank}.",
       "bountyDone": "Bounty complete: {name}.",
       "chapterDone": "Chapter {n} complete: {name}.",
       "regionOpened": "The road into {region} is open!",
@@ -1062,6 +1144,8 @@ window.FOE.locales.en = {
       "returned": "{name} fell but returns (Casual).",
       "fallen": "{name} fell and is gone forever (Classic).",
       "text": {
+        "arenaChampion": "The party has defeated the arena's champion. The Winged Boots are yours!",
+        "arena": "Victory is yours! The arena's prize goes into the convoy.",
         "bounty": "The bounty is complete. The reward is yours.",
         "storyDone": "The five Seals are saved!",
         "seal": "The Seal holds! One step closer to the Master.",
@@ -1088,6 +1172,7 @@ window.FOE.locales.en = {
       "toTitle": "To the main menu"
     },
     "defeat": {
+      "arena": "The gladiators won. Nobody died in the sand, but today's attempt is spent.",
       "escort": "The merchant fell, and the caravan is lost. Let's try again.",
       "aldric": "Sir Aldric hits the ground with a clonk. The campaign can't go on without him – we'll reroll and try again.",
       "elowen": "The priestess has fallen, and the star chart is lost. We rewind and try again.",
@@ -1105,6 +1190,10 @@ window.FOE.locales.en = {
     }
   },
   "world": {
+    "provisionsLeft": "Provisions {n}",
+    "modFood": "{mod} (provisions)",
+    "modNight": "{mod} (night)",
+    "rollMods": "Travel die: {roll} {mods} = {total}.",
     "quest": {
       "title": "Chapter {n}: {name}",
       "goTo": "Goal: travel to {place}",
@@ -1162,7 +1251,6 @@ window.FOE.locales.en = {
     "serviceBack": "Back",
     "rolling": "The die is rolling…",
     "rollPlain": "Travel die: {roll}.",
-    "rollNight": "Travel die: {roll} {mod} (night) = {total}.",
     "newDay": "Day {day} dawns.",
     "calmSay": "A calm journey. Experience: {list}.",
     "levelUp": "{name} reaches level {level}!",
@@ -1205,20 +1293,20 @@ window.FOE.locales.en = {
     },
     "services": {
       "alderford": {
-        "wharf": { "name": "The River Wharf", "text": "Barges tie up at the old jetties with grain, apples and salted fish. This is where the villages along the river get their provisions.", "soon": "The wharf master is still counting the cargo. Later on, the party can buy provisions and fish here." }
+        "wharf": { "name": "The River Wharf", "text": "Barges tie up at the old jetties with grain, apples and salted fish. This is where the villages along the river get their provisions.", "greet": "The wharf master opens the cold store. Today's catch is half price, and travel provisions make the roads kinder." }
       },
       "highwatch": {
-        "garrison": { "name": "The Garrison", "text": "In the high stone hall the watch plans its patrols toward the mountain passes. The notice board fills up with sealed contracts.", "soon": "The commander has no work for strangers yet. Come back once the party has made a name for itself." }
+        "garrison": { "name": "The Garrison", "text": "In the high stone hall the watch plans its patrols toward the mountain passes. The notice board fills up with sealed contracts.", "greet": "The garrison's notice board. The commander's jobs pay well – and nobody asks whether you are noble." }
       },
       "hammerfall": {
-        "training": { "name": "The Training Grounds", "text": "In the trampled snowy ring, berserkers and dwarves train side by side from dawn to dusk.", "soon": "The fighters size up the party. Later on, the heroes can train here for a fee." }
+        "training": { "name": "The Training Grounds", "text": "In the trampled snowy ring, berserkers and dwarves train side by side from dawn to dusk.", "greet": "The fighters step aside in the ring. One session per hero per day, and they take payment up front." }
       },
       "whisperfen": {
-        "apothecary": { "name": "Mirella's Apothecary", "text": "The shelves are crowded with glowing brews, dried mushrooms and things best left unnamed. It smells like the bottom of a lake.", "soon": "Mirella stirs the cauldron and giggles at something only she understands. The counter is closed for now." }
+        "apothecary": { "name": "Mirella's Apothecary", "text": "The shelves are crowded with glowing brews, dried mushrooms and things best left unnamed. It smells like the bottom of a lake.", "greet": "Mirella giggles and pushes forward a bottle that bubbles the wrong way. Everything here is ready-brewed – promise not to sniff." }
       },
       "sunscorch": {
-        "bazaar": { "name": "The Bazaar", "text": "Under the striped awnings, gold jewellery, gemstones and curved blades glitter in the sun.", "soon": "The traders haggle with each other, but not with strangers. Yet." },
-        "arena": { "name": "The Arena", "text": "The gladiators' arena, where the crowd once cheered for the undefeated Zara. The sand bears the marks of a thousand duels.", "soon": "The arena rests between the games. When the next tournament is announced, the party can enter." }
+        "bazaar": { "name": "The Bazaar", "text": "Under the striped awnings, gold jewellery, gemstones and curved blades glitter in the sun.", "greet": "The traders wave you in under the awnings. What's on display today may be gone tomorrow." },
+        "arena": { "name": "The Arena", "text": "The gladiators' arena, where the crowd once cheered for the undefeated Zara. The sand bears the marks of a thousand duels.", "greet": "The crowd packs the stands. At most three heroes per bout, and nobody dies in the sand – here you yield in time." }
       }
     },
     "nodes": {
@@ -1403,7 +1491,9 @@ window.FOE.locales.en = {
       }
     },
     "gm": {
-      "garrisonBoard": "The garrison's notice board. The commander's jobs pay well – and nobody asks whether you are noble.",
+      "arenaLost": "The gladiators won this time. Everyone lives, and the arena opens again tomorrow.",
+      "arenaChampion": "Kassim lays down their sword. The party is the arena's new champion, and all of Sunscorch is talking about you!",
+      "arenaWon": "The crowd roars! The party leaves the arena with the prize. The next bout waits until tomorrow.",
       "nextGoal": "Next goal: {place}.",
       "regionOpened": {
         "peaks": "The pass to The Wild Peaks is open!",
@@ -1425,7 +1515,7 @@ window.FOE.locales.en = {
       "leftCamp": "The party puts out the fire and packs up. Where to?",
       "leftTown": "The party leaves {town}. Where to next?",
       "town": "{name} welcomes you, but the town's doors open later in the adventure.",
-      "village": "{name} welcomes you. The villagers have nothing to offer the party yet, but come back later in the adventure.",
+      "village": "{name} welcomes you. The village's service is listed on the place card.",
       "trade": "The traders are still unpacking. Come back once the markets are open.",
       "sealed": "The entrance to {name} is sealed with runes that will not let you in. Yet.",
       "cleared": "{name} stands empty. The bandits have not dared to come back.",

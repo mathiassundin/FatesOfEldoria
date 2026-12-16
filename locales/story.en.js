@@ -54,6 +54,10 @@ Object.assign(window.FOE.locales.en, {
       }
     ],
     "battles": {
+      "arena": {
+        "name": "Arena: {rank}",
+        "gm": "The crowd roars as the party steps onto the sand. Nobody dies here – whoever falls yields and is carried out."
+      },
       "bounty": {
         "name": "Bounty: {name}",
         "gm": "A job from the notice board. The reward is waiting after the victory."

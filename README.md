@@ -85,6 +85,8 @@ js/dungeonScreen.js     Dungeonskärmen: rummen över platsens bild, panelen, di
 js/story.js             Storyns regler: nästa storystrid, kapitel, spärrade regioner och öppnade städer
 js/bounty.js            Sidouppdragens regler: dagens uppdrag på tavlorna, ta och överge, uppdragsstriderna
 js/bountyBoard.js       Anslagstavlan: uppdragskorten i gillet och i garnisonen i Highwatch
+js/services.js          Byarnas tjänster: kajen, träningen, apoteket, basaren, arenan och resproviantet
+js/serviceScreen.js     Panelen i byarnas tjänstedialog (butiker, träning och arenans ranker)
 js/codex.js             Spelguiden: dialog med flikar, sök och triangeltabeller
 js/data/classes.js      Klasser i Tier 1/2, stat-tak, nivåer
 js/data/items.js        Vapen, sköldar, rustningar, nio utrustningsplatser, smycken, förbrukningsvaror, material, recept, bryggningar
@@ -95,6 +97,7 @@ js/data/enemies.js      Fiendemallar (bl.a. Varn), dungeonernas monster och boss
 js/data/battles.js      Kartor och upplägg för striderna (prologen) och kontrollen av en strid
 js/data/story.js        De fem sigillen: storystriderna, storyns fiender och bossar, regionspärrarna
 js/data/bounties.js     Sidouppdragen: tavlorna, sorterna, belöningarna och de efterlystas namn
+js/data/services.js     Byarnas tjänster: sortiment, priser, arenans ranker och gladiatorerna
 js/data/world.js        Världskartans platser, regioner och vägar
 js/data/dungeons.js     Dungeons och raiden: våningar, monster, bossar, belöningar, rummens regler och Paragon
 js/data/town.js         Städernas byggnader och torg, sortiment, tavernans drycker, rykten och dryckernas effekter
@@ -123,3 +126,4 @@ icons/*.svg             Pixel-art-ikoner som SVG-rektanglar
 - [x] **Skador och vila:** skadorna följer med mellan striderna. Vila vid lägerelden är gratis och läker 25 % per vila, upp till 75 %. Reserven läker 25 % per vunnen strid (vilande ända till full HP). I gillet kostar en natt 25 G (upp till 75 %) eller 150 G med fältskärens vård (full HP). HP syns som staplar i truppraden på kartan och i Battle Prep
 - [x] **Steg 8 – Dungeons, raid & Paragon:** fem dungeons rum för rum (Irondeep Caves, Mirewood Deep, Frostfall Ruins, Duskvault och Obsidian Spire) och raiden mot draken **Ignis**. Varje våning är en karta med strider, kistor, fällor, låsta dörrar (dyrka eller bryt upp med DC-slag) och altare, och vid trappan kan truppen slå läger. Bytet blir ert när ni går ut, och flyr ni förlorar ni det. Modifierare (Rik, Elit, Mörk, Lugn), monster med förmågor (regeneration, svaghet, runsköld, åkallan, gift, eldandedräkt) och sex bossar som ger en **unik skill** första gången. Efter storyn skalar dungeonerna med truppen. **Paragon** på nivå 40: varje full mätare ger +1 i en stat, och den första öppnar **Slot C**. Testa med `dev.dungeon()`, `dev.boss()` och `dev.paragon()`
 - [x] **Steg 9 – Story, sidouppdrag & spelguide:** **De fem sigillen** i fem kapitel med 15 handgjorda strider, scener och fem bossar, och Lyra, Brynja, Isolde, Vespera och Morwen ansluter längs vägen. Nya mål: **håll stånd** och **eskort**. Regionerna öppnas i takt med storyn (The Wild Peaks i kapitel 2, The Ashen Wastes i kapitel 4), och **Sylvanor, Dravkhar, Irondeep och Vael-Zar** öppnar som städer med egna torg och krogspel. En uppdragsruta på kartan visar nästa mål. **Sidouppdrag** på anslagstavlorna i Oakhavens gille och Highwatchs garnison: tre nya varje dygn (rensa läger, efterlyst, håll stånd, eskort), efter truppens nivå. **Spelguiden** är en egen dialog med flikar och sök, och den nås från huvudmenyn, toppraden, stridsmenyn och inställningarna. Testa med `dev.story()` och `dev.bounty()`
+- [x] **Steg 10 – Byarnas tjänster:** **Flodkajen** i Alderford säljer kött, fisk och bär billigare, har dagens fångst till halva priset och resproviant som ger +1 på resetärningen i fem etapper. **Övningsplatsen** i Hammerfall ger vapen-EXP mot guld, ett pass per hjälte och dygn. **Mirellas apotek** i Whisperfen säljer färdiga brygder och sällsynta bär. **Basaren** i Sunscorch har sex nya varor varje dygn, bland annat Sun Spear och Shadow Reach. **Arenan** i Sunscorch har fem ranker med högst tre hjältar, en strid per dygn och mästaren Kassim, som vaktar de bevingade stövlarna. Ingen dör i arenan, inte ens i Classic. Testa med `dev.service('arena')`

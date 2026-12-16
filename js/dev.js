@@ -358,6 +358,27 @@
     if (FOE.app.state.screen === 'world') FOE.app.openWorld('continue');
     return say(`Uppdrag: ${offer.kind} vid ${offer.at}, nivå ${offer.level}. Tryck "Utför uppdraget" på kartan.`);
   }
+  /**
+   * Byarnas tjänster (steg 10): ställ truppen i byn och öppna tjänsten.
+   * dev.service('arena', { rank: 4, reset: true }): rank = så många ranker klarade,
+   * reset = dygnets träning, basarens köp och arenans försök nollställs.
+   */
+  function service(id = 'wharf', { rank = null, reset = false } = {}) {
+    const g = game();
+    const node = Object.keys(D.WORLD.NODES).find((n) => (D.WORLD.NODES[n].services || []).includes(id));
+    if (!node) throw new Error(`Okänd tjänst. Välj: ${Object.values(D.WORLD.NODES).flatMap((n) => n.services || []).join(', ')}`);
+    const st = FOE.services.state(g);
+    if (reset) { st.trained = []; st.sold = []; st.arena.day = 0; }
+    if (rank != null) st.arena.cleared = Math.max(0, Math.min(D.SERVICES.ARENA.ranks.length, Number(rank)));
+    g.location = node;
+    g.world.travel = null;
+    g.dungeon = null;
+    if (g.flags.prologueStep < D.PROLOGUE.length) g.flags.prologueStep = D.PROLOGUE.length;
+    commit();
+    FOE.app.openWorld('continue');
+    FOE.worldScreen.openService(node, id);
+    return say(`${D.WORLD.NODES[node].name}: ${id}.`);
+  }
   /** Paragon-nivåer: dev.paragon(3, who). Hjälten måste vara nivå 40 i en Tier 2-klass. */
   function paragon(n = 1, who = 'party') {
     const out = [];
@@ -397,6 +418,7 @@
     ['dev.boss()', 'Ned till sista våningen, bredvid bossens sal'],
     ["dev.story(3) / dev.story('c3_2') / dev.story('done')", 'Hoppa i huvudstoryn (antal klara strider eller nästa strid) och res dit'],
     ["dev.bounty('escort')", 'Ta ett sidouppdrag (camp, wanted, survive, escort) och ställ truppen där'],
+    ["dev.service('arena', { rank: 4, reset: true })", 'Öppna en tjänst i en by (wharf, garrison, training, apothecary, bazaar, arena). rank = klarade ranker i arenan'],
     ['dev.endgame() / dev.endgame(false)', 'Storyn klar: dungeonerna skalar efter truppens nivå'],
     ['dev.paragon(1, who)', 'Paragon-nivåer för hjältar på nivå 40 (Tier 2). Första ger Slot C'],
     ['dev.game()', 'Spelstatus (objektet som sparas)'],
@@ -413,7 +435,7 @@
   const api = {
     help, win, lose, battle, skipPrologue, goto, town, camp, places,
     level, xp, heal, recruit, skill, support, list, roster,
-    gold, item, mats, items, time, pass, weather, save, tavernGame, dungeon, boss, endgame, paragon, story, bounty,
+    gold, item, mats, items, time, pass, weather, save, tavernGame, dungeon, boss, endgame, paragon, story, bounty, service,
     game: () => FOE.app?.state.game || null,
   };
   for (const k of Object.keys(api)) if (k !== 'game') api[k] = safe(api[k]);

@@ -727,6 +727,8 @@
     // huvudstoryn (steg 9, js/story.js) och sidouppdragen (js/bounty.js)
     FOE.story?.validate(g, err);
     FOE.bounty?.validate(g, err);
+    // byarnas tjänster (steg 10, js/services.js)
+    FOE.services?.validate(g, err);
     if (g.dungeon != null) {
       if (FOE.dungeon) FOE.dungeon.validate(g.dungeon, err);
       if (g.dungeon && g.location !== g.dungeon.id) err('dungeon: party is elsewhere');
@@ -807,6 +809,7 @@
     // Storyn och sidouppdragen (steg 9)
     FOE.story?.migrate(g);
     FOE.bounty?.migrate(g);
+    FOE.services?.migrate(g);
     return g;
   }
 

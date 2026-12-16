@@ -214,7 +214,10 @@
     $('#world-region').textContent = REGIONS[NODES[at].region].name;
     $('#world-sky').dataset.time = g.timeOfDay;
     $('#world-clock').dataset.weather = g.currentWeather;
-    $('#world-clock-text').textContent = t('world.clock', { day: g.day, time: t(`times.${g.timeOfDay}`), weather: t(`weather.${g.currentWeather}`) });
+    // resproviantet från kajen i Alderford (steg 10) står efter klockan så länge det räcker
+    const food = FOE.services?.provisions(g) || 0;
+    $('#world-clock-text').textContent = t('world.clock', { day: g.day, time: t(`times.${g.timeOfDay}`), weather: t(`weather.${g.currentWeather}`) })
+      + (food ? ` · ${t('world.provisionsLeft', { n: food })}` : '');
     $('#world-gold').textContent = t('party.gold', { gold: g.gold });
   }
 
@@ -454,16 +457,17 @@
   }
 
   /**
-   * En tjänst i en by (services i data/world.js): bilden hel, namn och beskrivning.
-   * Garnisonen i Highwatch har anslagstavlan (js/bountyBoard.js). Övriga tjänster har bara sin text.
+   * En tjänst i en by (services i data/world.js): bilden hel, namn och beskrivning, och
+   * under dem tjänstens panel (steg 10, js/serviceScreen.js). Garnisonen i Highwatch har
+   * anslagstavlan (js/bountyBoard.js).
    */
   let service = null; // [nod, tjänst] i den öppna tjänstedialogen
 
   function openService(id, s) {
     service = [id, s];
-    fillService();
+    fillService(true);
     audio.play('confirm');
-    sayKey(D.BOUNTIES.BOARDS[id] && s === 'garrison' ? 'world.gm.garrisonBoard' : `world.services.${id}.${s}.soon`);
+    sayKey(`world.services.${id}.${s}.greet`);
     const d = $('#service-dialog');
     if (!d.open) d.showModal();
     d.querySelector('.dialog__inner').scrollTop = 0;
@@ -471,7 +475,7 @@
   }
 
   /** Tjänstedialogens bild och texter (igen vid språkbyte och när bilden laddats). */
-  function fillService() {
+  function fillService(fresh = false) {
     const [id, s] = service;
     const base = `world.services.${id}.${s}`;
     const img = FOE.assets?.scene(`${id}_${s}`);
@@ -480,13 +484,21 @@
     $('#service-kicker').textContent = nodeName(id);
     $('#service-title').textContent = t(`${base}.name`);
     $('#service-text').textContent = t(`${base}.text`);
-    // garnisonen i Highwatch har en anslagstavla med sidouppdrag (js/bountyBoard.js)
-    const board = D.BOUNTIES.BOARDS[id] && s === 'garrison';
-    $('#service-soon').hidden = !!board;
-    $('#service-soon').textContent = board ? '' : t(`${base}.soon`);
-    $('#service-board').hidden = !board;
-    if (board) FOE.bountyBoard.render($('#service-board'), id, { getGame: game, persist: ctx.persist, announce: ctx.announce, onChange: render });
-    else $('#service-board').textContent = '';
+    $('#service-panel').hidden = !FOE.serviceScreen.has(id, s);
+    $('#service-dialog').classList.toggle('service--panel', FOE.serviceScreen.has(id, s));
+    if (FOE.serviceScreen.has(id, s)) {
+      FOE.serviceScreen.render($('#service-panel'), id, s, { getGame: game, persist: ctx.persist, announce: ctx.announce, onChange: render, startArena }, { fresh });
+    } else $('#service-panel').textContent = '';
+  }
+
+  /** Arenan i Sunscorch (steg 10): avgiften betalas och striden börjar (högst tre hjältar). */
+  function startArena(rank) {
+    if (busy) return;
+    const r = FOE.services.arenaBattle(game(), rank);
+    if (!r.ok) return;
+    $('#service-dialog').close();
+    ctx.persist();
+    ctx.startBattle('arena', r.def);
   }
 
   function restHere() {
@@ -607,7 +619,9 @@
     await animateD20($('#world-die'), $('#world-die-value'), r.roll, { durationMs: ms, reducedMotion: still(), onTick: () => audio.play('diceTick') });
     audio.play('diceLand');
     const outcome = t(`dice.outcomes.${r.outcome}`);
-    const sum = r.mod ? t('world.rollNight', { roll: r.roll, mod: `\u2212${Math.abs(r.mod)}`, total: r.total }) : t('world.rollPlain', { roll: r.roll });
+    // natten (−2) och resproviantet från kajen i Alderford (+1, steg 10)
+    const mods = [r.night ? t('world.modNight', { mod: `\u2212${Math.abs(r.night)}` }) : '', r.food ? t('world.modFood', { mod: `+${r.food}` }) : ''].filter(Boolean).join(' ');
+    const sum = mods ? t('world.rollMods', { roll: r.roll, mods, total: r.total }) : t('world.rollPlain', { roll: r.roll });
     label.textContent = `${sum} ${outcome}`;
     setTimeout(() => audio.play(r.roll === 20 ? 'crit' : r.roll === 1 ? 'fumble' : r.outcome === 'lucky' ? 'levelUp' : 'click'), 150);
     const gmKey = r.roll === 20 ? 'crit' : r.roll === 1 ? 'fumble' : r.outcome;
@@ -841,6 +855,9 @@
       say(() => storyNews(FOE.story.last), { speak: false });
     } else if (reason === 'bountyWon') {
       say(() => t('world.gm.bountyWon', { place: placeName(g.location) }), { speak: false });
+    } else if (['arenaWon', 'arenaChampion', 'arenaLost'].includes(reason)) {
+      // arenan i Sunscorch (steg 10): spelledaren berättar hur det gick
+      say(() => t(`world.gm.${reason}`), { speak: false });
     } else if (reason === 'storyRetreat') {
       say(() => t('world.gm.storyRetreat', { place: placeName(g.location) }), { speak: false });
     } else if (reason === 'prologueDone' || !g.world.seen.includes('intro')) {
@@ -898,5 +915,5 @@
     if (service && $('#service-dialog').open) fillService();
   }
 
-  FOE.worldScreen = { init, open, close, render: refresh, layout };
+  FOE.worldScreen = { init, open, close, render: refresh, layout, openService };
 })(window.FOE = window.FOE || {});
