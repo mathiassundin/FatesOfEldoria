@@ -1140,5 +1140,16 @@
     return true;
   }
 
-  FOE.tableScreen = { init, open, close, render, layout, refreshFromRoster, devFinish };
+  /** Utvecklarverktyget har ändrat striden (foe.kill, foe.fate): rita om, avsluta eller gå vidare. */
+  function devRefresh() {
+    if (!b || $('#screen-table').hidden) return false;
+    if (busy) return true; // bordet spelar fiendernas turer: ändringen tas med där
+    if (b.result) { b.phase = b.result.type; session += 1; finish(); return true; }
+    render();
+    const actor = cur();
+    if (!actor || !TB.canAct(b, actor)) next();
+    return true;
+  }
+
+  FOE.tableScreen = { init, open, close, render, layout, refreshFromRoster, devFinish, devRefresh };
 })(window.FOE = window.FOE || {});

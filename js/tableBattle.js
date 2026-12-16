@@ -43,6 +43,8 @@
   const playerControlled = (u) => u.side === 'player' && u.kind === 'hero';
   const rowOf = (u) => (u.side === 'enemy' ? ENEMY_ROW : PLAYER_ROW);
   const roll = (b) => C.rollD20(b);
+  /** Ett synligt slag (anfall, flykt): utvecklarverktyget kan bestämma det (foe.roll). */
+  const visibleRoll = (b) => FOE.dice?.takeForced?.() ?? roll(b);
 
   /* ---------- Platser vid bordet ---------- */
   /**
@@ -352,9 +354,9 @@
       if (!onMap(A) || !onMap(target) || !B.weaponOf(A)) break;
       // målet kan ha blivit bedövat eller fått Försvar emellan: räkna om AC för varje slag
       const o = odds(fc.calc, target);
-      let die = roll(b);
+      let die = visibleRoll(b);
       let die2 = null;
-      if (fate) { die2 = roll(b); die = Math.max(die, die2); }
+      if (fate) { die2 = visibleRoll(b); die = Math.max(die, die2); }
       let rerolled = false;
       if (die === 1 && C.hasEffect(A, 'rerollFumble') && !A.rerollUsed) { A.rerollUsed = true; rerolled = true; die = roll(b); }
       const total = die + o.bonus;
@@ -493,7 +495,7 @@
     if (!canAct(b, bu) || !playerControlled(bu) || !canFlee(b)) return events;
     const arena = B.defOf(b).kind === 'arena';
     // i arenan ger man upp utan tärning
-    const die = arena ? null : roll(b);
+    const die = arena ? null : visibleRoll(b);
     const ok = arena || die >= T.flee.need;
     events.push({ type: 'flee', bid: bu.bid, die, need: T.flee.need, ok, arena });
     bu.acted = true;

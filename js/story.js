@@ -13,6 +13,10 @@
  *
  * Städerna: Oakhaven är alltid öppen. Dravkhar, Irondeep, Sylvanor och Vael-Zar
  * öppnar sina portar när storystriden där är vunnen (opens i data/story.js).
+ *
+ * Utvecklarverktyget (foe.unlock i js/dev.js) kan öppna regioner och städer i
+ * förväg utan att röra storyn: flags.devOpen = true (allt) eller
+ * { regions: [...], towns: [...] }.
  */
 (function (FOE) {
   'use strict';
@@ -25,6 +29,8 @@
   const prologueDone = (game) => !FOE.game.nextStoryBattle(game);
   const step = (game) => Math.min(ORDER.length, Math.max(0, game.flags?.storyStep ?? 0));
   const isDone = (game) => !!game.flags?.storyDone || step(game) >= ORDER.length;
+  /** Öppnad i förväg med utvecklarverktyget (foe.unlock)? */
+  const devOpen = (game, kind, id) => game.flags?.devOpen === true || !!game.flags?.devOpen?.[kind]?.includes(id);
 
   /** Nästa storystrid (id) efter prologen, eller null (prologen pågår eller storyn är klar). */
   function next(game) {
@@ -52,7 +58,7 @@
 
   /** Är regionen öppen? */
   function regionOpen(game, region) {
-    if (isDone(game) || !GATES[region]) return true;
+    if (isDone(game) || !GATES[region] || devOpen(game, 'regions', region)) return true;
     return step(game) >= ORDER.indexOf(GATES[region]);
   }
 
@@ -71,7 +77,7 @@
   function townOpen(game, nodeId) {
     if (nodeId === 'oakhaven' || NODES[nodeId]?.home) return true;
     if (NODES[nodeId]?.kind !== 'town' || !D.TOWN?.SQUARES[nodeId]) return false;
-    if (isDone(game)) return true;
+    if (isDone(game) || devOpen(game, 'towns', nodeId)) return true;
     const id = ORDER.find((x) => BATTLES[x].opens === nodeId);
     return !!id && ORDER.indexOf(id) < step(game);
   }
@@ -111,6 +117,11 @@
   function validate(g, err) {
     const fl = g.flags || {};
     if (fl.storyStep != null && !(Number.isInteger(fl.storyStep) && fl.storyStep >= 0 && fl.storyStep <= ORDER.length)) err('invalid storyStep');
+    const dv = fl.devOpen;
+    if (dv != null && dv !== true) {
+      const okList = (a, ok) => a == null || (Array.isArray(a) && a.every(ok));
+      if (typeof dv !== 'object' || !okList(dv.regions, (r) => !!D.WORLD.REGIONS[r]) || !okList(dv.towns, (n) => NODES[n]?.kind === 'town')) err('invalid devOpen');
+    }
   }
 
   /** Äldre sparfiler (före steg 9): storyn börjar på kapitel 1 när prologen är klar. */

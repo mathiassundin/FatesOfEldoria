@@ -25,24 +25,30 @@ Webbläsare tillåter bara PWA-installation för sidor som ligger på en webbadr
 
 ### Utvecklarverktyg
 
-Öppna konsolen (F12) och skriv `dev.help()`. Verktyget ändrar äventyret som är laddat, sparar och ritar om skärmen. Exempel:
+Öppna konsolen (F12) och skriv `foe.help()`. `foe.help('goto')` visar ett kommando med exempel och alla giltiga värden. Alla kommandon tar både id och namn (svenska eller engelska), och stora bokstäver, mellanslag och bindestreck spelar ingen roll: `foe.goto('Irondeep Caves')`, `foe.recruit('Lyra')`, `foe.time('natt')`. Början av ett namn räcker om den bara passar en sak; annars listas träffarna, och vid stavfel föreslås närmaste namn. Verktyget ändrar äventyret som är laddat, sparar och ritar om skärmen. Exempel:
 
 ```js
-dev.win()                    // vinn striden direkt (dev.lose() förlorar)
-dev.combat('table')          // byt stridsläge i ett testäventyr: 'tactical' eller 'table'
-dev.skipPrologue()           // prologen klar, världskartan öppnas
-dev.goto('irondeep')         // res direkt (id eller namn), dev.town() = Oakhaven
-dev.camp()                   // öppna lägret
-dev.tavernGame('liars')      // krogspel här och nu: 'hilo', 'liars', 'fey', 'cups'
-dev.level(10)                // aktiva truppen till nivå 10 ('all' eller ett id som andra argument)
-dev.recruit()                // rekrytera alla hjältar, eller dev.recruit('lyra')
-dev.gold(5000)               // guld
-dev.item('steel_sword', 2)   // föremål eller material, dev.mats(20) ger alla material
-dev.support('aldric', 'rowan', 45)  // band och samtal vid elden
-dev.time('night'); dev.weather('rain'); dev.pass(4)
+foe.win()                    // vinn striden direkt (foe.lose() förlorar)
+foe.combat()                 // växla stridsläge (Tactical ⇄ Table), även mitt i en strid
+foe.unlock()                 // öppna alla regioner och städer (foe.unlock('peaks') / 'dravkhar'), foe.lock() stänger
+foe.roll(20)                 // nästa d20 visar 20 (foe.roll(20, 1) köar flera, foe.roll(null) tömmer)
+foe.kill('rowan')            // fäll en hjälte eller fiende i striden, foe.kill('enemies') alla fiender
+foe.fate(3)                  // Ödets Tärning-laddningar i striden
+foe.mode()                   // växla Casual ⇄ Classic, foe.revive() väcker dem som dött i Classic
+foe.repair()                 // laga alla vapen
+foe.skipPrologue()           // prologen klar, världskartan öppnas
+foe.goto('irondeep')         // res direkt (id eller namn), foe.town() = Oakhaven
+foe.camp()                   // öppna lägret
+foe.tavernGame('liars')      // krogspel här och nu: 'hilo', 'liars', 'fey', 'cups'
+foe.level(10)                // aktiva truppen till nivå 10 ('all' eller ett id som andra argument)
+foe.recruit()                // rekrytera alla hjältar, eller foe.recruit('lyra')
+foe.gold(5000)               // guld
+foe.item('steel_sword', 2)   // föremål eller material, foe.mats(20) ger alla material
+foe.support('aldric', 'rowan', 45)  // band och samtal vid elden
+foe.time('night'); foe.weather('rain'); foe.pass(4)
 ```
 
-Skriver man fel id föreslår verktyget det närmaste (`dev.goto('oakhavn')` → *Menade du: oakhaven?*).
+Skriver man fel id föreslår verktyget det närmaste (`foe.goto('oakhavn')` → *Menade du: oakhaven?*).
 
 ## Struktur
 
@@ -59,7 +65,7 @@ css/tavern.css          Spelbordet: kort, tärningar och bägare på krogbordet
 css/dungeon.css         Dungeonskärmen: rummen, gångarna och bytet (bygger på world.css)
 css/table.css           Table Mode: scenen, bordet, spelledaren, fienderna, truppens kort och handlingsraden
 js/main.js              Uppstart, skärmar, inställningar, sparfil, PWA-registrering
-js/dev.js               Utvecklarverktyg i konsolen (F12): dev.help()
+js/dev.js               Utvecklarverktyg i konsolen (F12): foe.help()
 js/i18n.js              en/sv: engelska som standard, svenska under Inställningar
 js/storage.js           localStorage: inställningar, fyra sparplatser med autosave + backup, export/import
 js/audio.js             Syntade ljudeffekter, röst-bleeps, chiptune-sequencer
@@ -127,9 +133,9 @@ icons/*.svg             Pixel-art-ikoner som SVG-rektanglar
 - [x] **Steg 4 – Världskarta & Pen-and-Paper-läge:** den målade kartan över Eldoria med 29 platser (32 sedan steg 8) i fyra regioner. Truppen reser etapp för etapp, och varje etapp slår resetärningen (D20): bakhåll, händelser med DC-slag, lugna resor och lyckokast. Bakhåll blir strider på slumpade terrängkartor. Dag/natt-cykel (natten ger −2 på tärningen), väder per region, vila vid lägereldar och spelledarens kommentarer. Fungerar i alla fönsterstorlekar (kartan panoreras på smala skärmar)
 - [x] **Steg 5 – Oakhaven:** en målad stadsvy med fyra byggnader. **Smedjan** smider, uppgraderar till +5 och lagar vapen. **Marknaden** köper och säljer, och dess **apotek** brygger drycker av bär och örter med en receptbok. **Tavernan** har drycker inför nästa strid, rykten och fyra nya hjältar att hyra varje dygn. **Gillet** har uppdragstavlan, rykten och övernattning. Nio utrustningsplatser (hjälm, byxor, handskar och skor har tillkommit) och en bild per föremålstyp, färgad efter material och med +N-glöd för uppgraderade vapen
 - [x] **Steg 6 – Lägret:** slå läger vid lägereldarna (eller i gillet i Oakhaven). **Trupprotation** mellan aktiva truppen och reserven, och reserven **tränar** (XP och lägerskills), **vilar** (band) eller går på **ärenden** (örter, jakt, fiske, malm, handel). **Visor** ger hela truppen en förstärkning i tre strider, **matlagning** av kött eller fisk inför nästa strid och **enkel bryggning** utan avgift. **Support Lite:** hjältar som slåss nära varandra knyter band (rank C, B och A) med bonusar i strid och delad Ödets Tärning på A, och de pratar vid elden när de når en ny rank
-- [x] **Steg 7 – Krogspel:** ett spelbord i tavernan med rättvisa odds (ingen husfördel), en maxinsats som växer med truppens nivå och 10 rundor per spel och dygn. **Hi-Lo** i Oakhaven: gissa högre eller lägre och ta hem potten i tid. **Liar's Dice** (Dravkhar, Irondeep): tärningsbluff mot dvärgen Borgrim om guld eller järnmalm. **Fey Dice** (Sylvanor): tärningspoker med två omslag om guld eller örter, och femtal ger en runsten. **Bägarspelet** (Vael-Zar, Sunscorch): hitta tärningen, och Ödets Tärning kan avslöja fusket en gång per dygn (Pip ger +3). De tre sista öppnar när städerna låses upp, och kan provas med `dev.tavernGame()`
+- [x] **Steg 7 – Krogspel:** ett spelbord i tavernan med rättvisa odds (ingen husfördel), en maxinsats som växer med truppens nivå och 10 rundor per spel och dygn. **Hi-Lo** i Oakhaven: gissa högre eller lägre och ta hem potten i tid. **Liar's Dice** (Dravkhar, Irondeep): tärningsbluff mot dvärgen Borgrim om guld eller järnmalm. **Fey Dice** (Sylvanor): tärningspoker med två omslag om guld eller örter, och femtal ger en runsten. **Bägarspelet** (Vael-Zar, Sunscorch): hitta tärningen, och Ödets Tärning kan avslöja fusket en gång per dygn (Pip ger +3). De tre sista öppnar när städerna låses upp, och kan provas med `foe.tavernGame()`
 - [x] **Skador och vila:** skadorna följer med mellan striderna. Vila vid lägerelden är gratis och läker 25 % per vila, upp till 75 %. Reserven läker 25 % per vunnen strid (vilande ända till full HP). I gillet kostar en natt 25 G (upp till 75 %) eller 150 G med fältskärens vård (full HP). HP syns som staplar i truppraden på kartan och i Battle Prep
-- [x] **Steg 8 – Dungeons, raid & Paragon:** fem dungeons rum för rum (Irondeep Caves, Mirewood Deep, Frostfall Ruins, Duskvault och Obsidian Spire) och raiden mot draken **Ignis**. Varje våning är en karta med strider, kistor, fällor, låsta dörrar (dyrka eller bryt upp med DC-slag) och altare, och vid trappan kan truppen slå läger. Bytet blir ert när ni går ut, och flyr ni förlorar ni det. Modifierare (Rik, Elit, Mörk, Lugn), monster med förmågor (regeneration, svaghet, runsköld, åkallan, gift, eldandedräkt) och sex bossar som ger en **unik skill** första gången. Efter storyn skalar dungeonerna med truppen. **Paragon** på nivå 40: varje full mätare ger +1 i en stat, och den första öppnar **Slot C**. Testa med `dev.dungeon()`, `dev.boss()` och `dev.paragon()`
-- [x] **Steg 9 – Story, sidouppdrag & spelguide:** **De fem sigillen** i fem kapitel med 15 handgjorda strider, scener och fem bossar, och Lyra, Brynja, Isolde, Vespera och Morwen ansluter längs vägen. Nya mål: **håll stånd** och **eskort**. Regionerna öppnas i takt med storyn (The Wild Peaks i kapitel 2, The Ashen Wastes i kapitel 4), och **Sylvanor, Dravkhar, Irondeep och Vael-Zar** öppnar som städer med egna torg och krogspel. En uppdragsruta på kartan visar nästa mål. **Sidouppdrag** på anslagstavlorna i Oakhavens gille och Highwatchs garnison: tre nya varje dygn (rensa läger, efterlyst, håll stånd, eskort), efter truppens nivå. **Spelguiden** är en egen dialog med flikar och sök, och den nås från huvudmenyn, toppraden, stridsmenyn och inställningarna. Testa med `dev.story()` och `dev.bounty()`
-- [x] **Steg 10 – Byarnas tjänster:** **Flodkajen** i Alderford säljer kött, fisk och bär billigare, har dagens fångst till halva priset och resproviant som ger +1 på resetärningen i fem etapper. **Övningsplatsen** i Hammerfall ger vapen-EXP mot guld, ett pass per hjälte och dygn. **Mirellas apotek** i Whisperfen säljer färdiga brygder och sällsynta bär. **Basaren** i Sunscorch har sex nya varor varje dygn, bland annat Sun Spear och Shadow Reach. **Arenan** i Sunscorch har fem ranker med högst tre hjältar, en strid per dygn och mästaren Kassim, som vaktar de bevingade stövlarna. Ingen dör i arenan, inte ens i Classic. Testa med `dev.service('arena')`
-- [x] **Steg 11 – Table Mode:** **fyra sparplatser** och ett nytt äventyr i två steg: stridsläge (**Tactical** eller **Table**) och sedan Casual eller Classic, låsta per äventyr. Vid bordet sitter truppen som porträttkort framför spelledaren och fienderna står i platsens scen. Varje runda slår alla initiativ, och anfall avgörs med **D20 mot AC**: en 1:a missar alltid, en 20:a (eller vapnets kritiska område) ger dubbel skada, och slaget avgör snuddträff, träff eller stark träff. Handlingarna är Anfall, Färdigheter, Föremål, Försvar, **Skydda** (ställ dig framför en kamrat) och Fly (i Classic dör redan fallna hjältar om truppen flyr). Elowen gömmer sig första rundan i prologen, bossar väntar tills någon anfaller dem och i prologen gör fienderna halv skada. Världen utanför striderna är densamma. Testa med `dev.combat('table')`
+- [x] **Steg 8 – Dungeons, raid & Paragon:** fem dungeons rum för rum (Irondeep Caves, Mirewood Deep, Frostfall Ruins, Duskvault och Obsidian Spire) och raiden mot draken **Ignis**. Varje våning är en karta med strider, kistor, fällor, låsta dörrar (dyrka eller bryt upp med DC-slag) och altare, och vid trappan kan truppen slå läger. Bytet blir ert när ni går ut, och flyr ni förlorar ni det. Modifierare (Rik, Elit, Mörk, Lugn), monster med förmågor (regeneration, svaghet, runsköld, åkallan, gift, eldandedräkt) och sex bossar som ger en **unik skill** första gången. Efter storyn skalar dungeonerna med truppen. **Paragon** på nivå 40: varje full mätare ger +1 i en stat, och den första öppnar **Slot C**. Testa med `foe.dungeon()`, `foe.boss()` och `foe.paragon()`
+- [x] **Steg 9 – Story, sidouppdrag & spelguide:** **De fem sigillen** i fem kapitel med 15 handgjorda strider, scener och fem bossar, och Lyra, Brynja, Isolde, Vespera och Morwen ansluter längs vägen. Nya mål: **håll stånd** och **eskort**. Regionerna öppnas i takt med storyn (The Wild Peaks i kapitel 2, The Ashen Wastes i kapitel 4), och **Sylvanor, Dravkhar, Irondeep och Vael-Zar** öppnar som städer med egna torg och krogspel. En uppdragsruta på kartan visar nästa mål. **Sidouppdrag** på anslagstavlorna i Oakhavens gille och Highwatchs garnison: tre nya varje dygn (rensa läger, efterlyst, håll stånd, eskort), efter truppens nivå. **Spelguiden** är en egen dialog med flikar och sök, och den nås från huvudmenyn, toppraden, stridsmenyn och inställningarna. Testa med `foe.story()` och `foe.bounty()`
+- [x] **Steg 10 – Byarnas tjänster:** **Flodkajen** i Alderford säljer kött, fisk och bär billigare, har dagens fångst till halva priset och resproviant som ger +1 på resetärningen i fem etapper. **Övningsplatsen** i Hammerfall ger vapen-EXP mot guld, ett pass per hjälte och dygn. **Mirellas apotek** i Whisperfen säljer färdiga brygder och sällsynta bär. **Basaren** i Sunscorch har sex nya varor varje dygn, bland annat Sun Spear och Shadow Reach. **Arenan** i Sunscorch har fem ranker med högst tre hjältar, en strid per dygn och mästaren Kassim, som vaktar de bevingade stövlarna. Ingen dör i arenan, inte ens i Classic. Testa med `foe.service('arena')`
+- [x] **Steg 11 – Table Mode:** **fyra sparplatser** och ett nytt äventyr i två steg: stridsläge (**Tactical** eller **Table**) och sedan Casual eller Classic, låsta per äventyr. Vid bordet sitter truppen som porträttkort framför spelledaren och fienderna står i platsens scen. Varje runda slår alla initiativ, och anfall avgörs med **D20 mot AC**: en 1:a missar alltid, en 20:a (eller vapnets kritiska område) ger dubbel skada, och slaget avgör snuddträff, träff eller stark träff. Handlingarna är Anfall, Färdigheter, Föremål, Försvar, **Skydda** (ställ dig framför en kamrat) och Fly (i Classic dör redan fallna hjältar om truppen flyr). Elowen gömmer sig första rundan i prologen, bossar väntar tills någon anfaller dem och i prologen gör fienderna halv skada. Världen utanför striderna är densamma. Testa med `foe.combat('table')`

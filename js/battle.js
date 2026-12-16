@@ -1112,7 +1112,8 @@
     for (const s of shared) events.push({ type: 'fateShared', bid: A.bid, from: s.bid, amount: s.amount });
     let fateRes = null;
     if (fate) {
-      let roll = rollD20(b);
+      // utvecklarverktyget kan bestämma slaget (foe.roll)
+      let roll = FOE.dice?.takeForced?.() ?? rollD20(b);
       let rerolled = false;
       if (roll === 1 && hasEffect(A, 'rerollFumble') && !A.rerollUsed) {
         A.rerollUsed = true;

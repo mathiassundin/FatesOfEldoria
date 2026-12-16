@@ -7,8 +7,17 @@
 (function (FOE) {
   'use strict';
 
+  /**
+   * Bestämda slag (utvecklarverktyget foe.roll): nästa synliga d20 visar de här
+   * värdena i tur och ordning. Gäller anfall och flykt vid bordet, Ödets Tärning i
+   * Tactical, resan och händelserna, inte initiativet eller dolda slumptal.
+   */
+  const forced = [];
+  const takeForced = () => (forced.length ? forced.shift() : null);
+
   /** Kryptografiskt jämnt fördelat heltal 1..sides (faller tillbaka på Math.random). */
   function rollDie(sides = 20) {
+    if (sides === 20 && forced.length) return forced.shift();
     if (globalThis.crypto?.getRandomValues) {
       const limit = Math.floor(0x100000000 / sides) * sides; // undvik modulo-bias
       const buf = new Uint32Array(1);
@@ -73,5 +82,5 @@
     });
   }
 
-  FOE.dice = { rollDie, TRAVEL_TABLE, travelOutcome, animateD20 };
+  FOE.dice = { rollDie, TRAVEL_TABLE, travelOutcome, animateD20, forced, takeForced };
 })(window.FOE = window.FOE || {});

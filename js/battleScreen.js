@@ -2434,5 +2434,14 @@
     return true;
   }
 
-  FOE.battleScreen = { devFinish, init, open, close, playScene, showResult, speakerName, render: () => { if (b && !$('#screen-battle').hidden) { applyView(); layoutStage(); render(); } }, applyView, refreshFromRoster };
+  /** Utvecklarverktyget har ändrat striden (foe.kill, foe.fate): rita om eller avsluta. */
+  function devRefresh() {
+    if (!b || $('#screen-battle').hidden) return false;
+    if (busy) return true;
+    if (b.result) { b.phase = b.result.type; finish(); return true; }
+    render();
+    return true;
+  }
+
+  FOE.battleScreen = { devFinish, devRefresh, init, open, close, playScene, showResult, speakerName, render: () => { if (b && !$('#screen-battle').hidden) { applyView(); layoutStage(); render(); } }, applyView, refreshFromRoster };
 })(window.FOE = window.FOE || {});
