@@ -20,7 +20,7 @@
  *   Gömd      den som ska skyddas men inte styrs av spelaren (Elowen i prologen)
  *             gömmer sig de första hide rundorna, och en befriad fånge resten av
  *             rundan och hide rundor till: ingen kan anfalla den då.
- *   Bossen    en boss (ai boss) väntar tills någon anfallit den eller den är ensam.
+ *   Bossen    en boss (ai boss) väntar tills någon anfallit den.
  *   Prologen  fiendernas skada × prologueDamage (spelledaren tar det lugnt i
  *             introduktionen, där truppen bara är nivå 1).
  *   Fly       d20 ≥ flee.need. I Classic dör de som redan har fallit.

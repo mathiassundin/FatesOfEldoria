@@ -545,12 +545,12 @@
   /**
    * Väntar fienden fortfarande? En väktare vaknar i rundan wake (högst T.guardWake).
    * En boss som står still på rutnätet låter sina hantlangare sköta striden: den
-   * väntar tills någon anfallit den eller tills den är ensam kvar.
+   * väntar tills någon i truppen anfallit den, även om den blir ensam kvar.
    */
   function sleeping(b, u) {
     if (u.side !== 'enemy') return false;
     if (u.ai === 'guard') return b.turn < Math.min(T.guardWake, u.wake || T.guardWake);
-    if (u.ai === 'boss') return !u.troused && b.units.some((o) => o !== u && o.side === 'enemy' && onMap(o) && o.ai !== 'boss');
+    if (u.ai === 'boss') return !u.troused;
     return false;
   }
 
