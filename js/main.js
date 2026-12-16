@@ -60,6 +60,7 @@ function applySettings() {
   root.dataset.reduceMotion = s.reduceMotion === 'system' ? 'system' : String(s.reduceMotion === 'on');
 
   audio.applySettings(s);
+  updateMusic();
 
   const mute = $('#btn-mute');
   mute.setAttribute('aria-pressed', String(s.muted));
@@ -527,6 +528,36 @@ async function rollTravelDie() {
 const isTable = () => state.game?.combat === 'table';
 const battleView = () => (isTable() ? FOE.tableScreen : FOE.battleScreen);
 
+/* ---------- Musik ----------
+ * Huvudtemat (campfire) går överallt utom i striderna, som har egna spår:
+ * boss (en boss bland fienderna), dungeonBattle (strid i en dungeon), ambush
+ * (bakhåll och sidouppdrag) och battle (storyn, prologen och arenan). Seger och
+ * nederlag får en kort jingel, och sedan tar huvudtemat vid. Med inställningen
+ * Musik: Bara huvudtemat går campfire överallt som förut, utan jinglar.
+ */
+const variedMusic = () => state.settings.musicMode !== 'theme';
+function battleTrack(b) {
+  const def = FOE.battle.defOf(b);
+  if (b.units.some((u) => u.side === 'enemy' && u.boss)) return 'boss';
+  if (def.kind === 'dungeon') return 'dungeonBattle';
+  if (def.kind === 'ambush' || def.kind === 'bounty') return 'ambush';
+  return 'battle';
+}
+function updateMusic() {
+  const b = state.screen === 'battle' && state.game?.battle;
+  // en avgjord strid (resultatrutan) behåller jingeln och huvudtemat efter den
+  audio.playMusic(variedMusic() && b && !b.result ? battleTrack(b) : 'campfire');
+}
+/**
+ * Strid avgjord (b.result): spela jingeln. Vid flykt tonar huvudtemat in utan jingel.
+ * false = ingen jingel (musiken är av eller bara huvudtemat), spela effekten som förut.
+ */
+function battleJingle(res) {
+  if (!variedMusic()) return false;
+  if (res.reason === 'fled') { audio.playMusic('campfire'); return false; }
+  return audio.playJingle(res.type === 'victory' ? 'victory' : 'defeat', 'campfire');
+}
+
 function showScreen(name, opts = {}) {
   const leaving = state.screen;
   state.screen = name;
@@ -566,6 +597,7 @@ function showScreen(name, opts = {}) {
   if (name === 'dungeon') FOE.dungeonScreen.open(opts);
   $('#main').scrollTop = 0;
   $('#screen-party').scrollTop = 0;
+  updateMusic();
 }
 
 /* ---------- Strid och story (steg 3) ---------- */
@@ -1372,11 +1404,11 @@ function boot() {
   showScreen('title');
   greet();
   if (!loaded.ok && loaded.reason !== 'noSave') say(() => t('gm.loadFailed'));
-  audio.playMusic('campfire'); // startar när ljudet låsts upp av en användargest
+  updateMusic(); // startar när ljudet låsts upp av en användargest
   enablePwa();
 }
 
-FOE.app = { APP_VERSION, announce, state, persist, showScreen, openWorld, openTown, openCamp, openDungeon, startBattle };
+FOE.app = { APP_VERSION, announce, state, persist, showScreen, openWorld, openTown, openCamp, openDungeon, startBattle, battleJingle };
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
 else boot();

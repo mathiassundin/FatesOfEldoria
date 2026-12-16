@@ -948,18 +948,19 @@
     await sleep(ms(500));
     let summary = null;
     if (res.type === 'victory') {
-      audio.play('levelUp');
+      if (!FOE.app.battleJingle?.(res)) audio.play('levelUp');
       announce(t('battle.say.victory'), { assertive: true });
       gmSay('table.gm.victory');
       if (d.scenes?.victory) await FOE.battleScreen.playScene(d.scenes.victory, b);
       TB.collectChests(b);
       summary = B.applyVictory(g, b);
     } else if (res.reason === 'fled') {
+      FOE.app.battleJingle?.(res);
       audio.play('cancel');
       announce(t(d.kind === 'arena' ? 'table.say.giveUp' : 'table.say.fled'), { assertive: true });
       summary = TB.applyFlee(g, b);
     } else {
-      audio.play('fumble');
+      if (!FOE.app.battleJingle?.(res)) audio.play('fumble');
       announce(t('battle.say.defeat'), { assertive: true });
       B.applyDefeat(g);
     }

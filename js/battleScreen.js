@@ -1866,12 +1866,12 @@
     await sleep(ms(500));
     let summary = null;
     if (res.type === 'victory') {
-      audio.play('levelUp');
+      if (!FOE.app.battleJingle?.(res)) audio.play('levelUp');
       announce(t('battle.say.victory'), { assertive: true });
       if (def.scenes?.victory) await playScene(def.scenes.victory);
       summary = B.applyVictory(game, b);
     } else {
-      audio.play('fumble');
+      if (!FOE.app.battleJingle?.(res)) audio.play('fumble');
       announce(t('battle.say.defeat'), { assertive: true });
       B.applyDefeat(game);
     }

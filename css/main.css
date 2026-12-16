@@ -1294,6 +1294,7 @@ canvas[data-art="img"] { image-rendering: auto; }
 .setting-row--stack { display: grid; justify-content: stretch; }
 .setting-row__name { display: grid; font-weight: 800; color: var(--text); padding: 0; }
 .setting-row__name small { font-weight: 400; color: var(--text-muted); font-size: 0.82rem; }
+.setting-row__hint { color: var(--text-muted); font-size: 0.82rem; }
 .setting-row__controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px 14px; flex: 1 1 auto; }
 :root[data-contrast="high"] .setting-row { background: #000; border-color: #fff; box-shadow: none; }
 

@@ -729,6 +729,14 @@
                 <label class="onoff"><input type="checkbox" role="switch" name="bgmEnabled" aria-labelledby="lbl-music"><span class="onoff__on" aria-hidden="true" data-i18n="settings.on">PÅ</span><span class="onoff__off" aria-hidden="true" data-i18n="settings.off">AV</span></label>
               </div>
             </div>
+            <fieldset class="setting-row setting-row--stack" aria-describedby="music-mode-desc">
+              <legend class="setting-row__name" data-i18n="settings.musicMode">Musikval</legend>
+              <div class="segmented">
+                <label><input type="radio" name="musicMode" value="varied"><span data-i18n="settings.musicVaried">Varierad</span></label>
+                <label><input type="radio" name="musicMode" value="theme"><span data-i18n="settings.musicTheme">Bara huvudtemat</span></label>
+              </div>
+              <small id="music-mode-desc" class="setting-row__hint" data-i18n="settings.musicModeDesc">Varierad: egna spår i striderna och en jingel vid seger och nederlag.</small>
+            </fieldset>
             <div class="setting-row setting-row--range">
               <span class="setting-row__name" id="lbl-sfx" data-i18n="settings.sfx">Ljudeffekter</span>
               <div class="setting-row__controls">

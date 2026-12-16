@@ -108,7 +108,7 @@ Detaljer som finns i bilderna men inte i texten. De gäller som spec.
 | Tavernan | Rekryteringspanel med stats och personlig skill. Pris efter sällsynthet, t.ex. 150 G. | 10, 13 |
 | Lägret | Aktiv trupp (max 6), bänkade hjältar med förloppsmätare för träning, expeditioner med "X strider kvar" och lägerreaktioner (t.ex. "+10 Support med Lyra"). | 11, 18 |
 | Krogspel | **Hi-Lo** med kortlek (ess = 1, kung = 13), vinstsvit och möjlighet att ta hem vinsten. **Liar's Dice:** insats i guld + malm. **Fey Dice:** 5 tärningar där man väljer vilka man behåller, med begränsat antal omslag. **Bägarspelet:** 3 bägare, och Ödets Tärning kan slås för att avslöja fusk. | 19–22 |
-| Inställningar | Flikar: Ljud & Musik, Grafik, Spelguide, Språk och Spara. Reglage för **röst-bleeps** och **tärningsljud**. Knappar för Spara & Stäng, Exportera, Importera och Tillbaka. | 9 |
+| Inställningar | Flikar: Ljud & Musik, Grafik, Spelguide, Språk och Spara. Reglage för **röst-bleeps** och **tärningsljud**, och **Musikval** (Varierad / Bara huvudtemat, se 3.15). Knappar för Spara & Stäng, Exportera, Importera och Tillbaka. | 9 |
 
 ## 3.1 Beslut tagna i steg 2 (speldata)
 
@@ -401,6 +401,20 @@ Table Mode är ett andra sätt att spela striderna, som vid ett riktigt spelbord
 | Spelguiden | Fliken Tärningar har en ny artikel, *Table Mode*, och stridsmenyn vid bordet öppnar den direkt (*Bordets regler*). |
 | Sparfilen | `combat` (`tactical` eller `table`) kontrolleras när en sparfil laddas. En strid vid bordet sparas mitt i rundan (`battle.table`: runda, ordning, initiativ och eskortens rundor) och fortsätter efter omladdning. |
 | Utvecklarverktyg | Konsolens kommandon heter `foe.` (tidigare `dev.`). `foe.combat()` växlar stridsläge i ett äventyr (låst i vanligt spel); pågår en strid börjar den om i det nya läget. `foe.unlock()` öppnar alla regioner och städer (eller en: `foe.unlock('peaks')`, `foe.unlock('dravkhar')`) utan att röra storyn, genom `flags.devOpen` i sparfilen; `foe.lock()` stänger igen. `foe.win()` och `foe.lose()` fungerar vid bordet. Fler testkommandon: `foe.roll(20)` bestämmer nästa synliga d20 (anfall och flykt vid bordet, Ödets Tärning, resan och händelserna, inte initiativet), `foe.kill(...)` fäller enheter, `foe.fate(n)` sätter Ödets Tärning i striden, `foe.mode()` växlar Casual ⇄ Classic, `foe.revive()` tar tillbaka hjältar som dött i Classic (som nyrekryterade) och `foe.repair()` lagar alla vapen. Alla kommandon tar id eller visningsnamn (båda språken, utan hänsyn till stora bokstäver, mellanslag och bindestreck); en unik början av namnet räcker, flera träffar listas och stavfel ger förslag. `foe.help('goto')` visar ett kommandos användning, exempel och giltiga värden med namn. Ingen tab-komplettering: det kräver getters per värde och är inte värt det. |
+
+## 3.15 Musik
+
+All musik skrivs i koden som noter och spelas av chiptune-sequencern i `js/audio.js` (inga ljudfiler, fungerar via file://). Vilket spår som går bestäms i `js/main.js` (`updateMusic`, `battleTrack`).
+
+| Område | Beslut |
+|---|---|
+| Huvudtemat | `campfire` behålls och går på titelskärmen, världskartan, i byarna, lägret och dungeonerna (utforskningen). |
+| Stridsspår | **battle** (storystrider, prologen och arenan): heroisk e-moll, 148 bpm, galopperande bas. **ambush** (bakhåll och sidouppdrag): a-moll, 168 bpm, tät hi-hat och jämn bas. **dungeonBattle** (strider i en dungeon): mörk d-moll med frygisk ton (Ess-dur), 132 bpm, glesare arpeggio och pukor. **boss**: c-moll, 172 bpm, galopp och tätare trummor. Boss går före de andra: en boss bland fienderna (Varn, kapitlens bossar, dungeonbossarna och raiden) ger alltid bossmusiken. Samma spår i Tactical och Table Mode; att byta stridsläge med `foe.combat()` startar inte om musiken. |
+| Jinglar | **victory** (fanfar i C-dur, ca 3,5 s) och **defeat** (fallande a-moll, ca 6 s) spelas en gång när striden avgörs, i stället för effektljuden. Sedan tonar huvudtemat in under resultatrutan. Flykt ger ingen jingel; huvudtemat tonar in direkt. Är musiken av spelas effektljuden som förut. |
+| Övergångar | Varje spår har en egen gain-nod: det gamla tonar ut (0,4 s) medan det nya tonar in. Samma spår startas inte om när man byter skärm inom striden. |
+| Inställningen | **Musikval: Varierad** (standard) eller **Bara huvudtemat**, där `campfire` går överallt som tidigare och jinglarna inte spelas. Musik på/av och volymen gäller alla spår. Sparas som `musicMode` i inställningarna. |
+| Spårformatet | Melodin anges i 8-delar (0,5 = 16-del). Basen är grundtoner per takt med `bassStyle` (`octave`, `gallop`, `drive`) eller en egen lista. Arpeggiot har eget mönster och kan gå i 8-delar (`arpRate: 2`). Trummor per takt med `fill` i loopens sista takt; `tom` och `crash` är nya trumljud. Spår med fel längd stoppas vid uppstart. |
+| Senare | Egna spår för dungeonernas utforskning, byarna, krogen och världskartan är ett möjligt nästa steg. |
 
 ## 4. Avgränsningar i genomförandet
 

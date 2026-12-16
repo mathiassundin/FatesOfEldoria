@@ -25,8 +25,15 @@
   const hz = (name) => midiToFreq(noteToMidi(name));
 
   /* ---------- Musikspår ----------
-   * Kompakt notation: lead/bass anges som [not | null, längd i 8-delar].
-   * Ackord används för arpeggio (16-delar). Trummor som 16-stegsmönster per takt.
+   * Kompakt notation: lead anges som [not | null, längd i 8-delar] (0.5 = en 16-del).
+   * Basen är antingen bassRoots (en grundton per takt, spelad enligt bassStyle) eller
+   * bass, en egen lista som lead. Ackorden spelas som arpeggio (mönstret arp, i 16-delar
+   * eller 8-delar med arpRate 2). Trummor som 16-stegsmönster per takt; fill ersätter
+   * mönstret i loopens sista takt, och en lista ger ett mönster per takt.
+   * loop: false = en jingel som spelas en gång (segern och nederlaget).
+   *
+   * campfire är huvudtemat: titelskärmen, kartan, byarna, lägret och dungeonerna.
+   * Striderna har egna spår (inställningen Musik: Varierad), se js/main.js.
    */
   const TRACKS = {
     campfire: {
@@ -54,46 +61,226 @@
       },
       mix: { lead: 0.16, bass: 0.2, arp: 0.05, kick: 0.35, hat: 0.04, snare: 0.07 },
     },
+
+    // Storystrid: heroisk och drivande, e-moll med galopperande bas
+    battle: {
+      bpm: 148,
+      bars: 8,
+      chords: [
+        ['E4', 'G4', 'B4'], ['E4', 'G4', 'C5'], ['D4', 'F#4', 'A4'], ['E4', 'G4', 'B4'],
+        ['E4', 'G4', 'B4'], ['E4', 'G4', 'C5'], ['D4', 'F#4', 'A4'], ['D#4', 'F#4', 'B4'],
+      ],
+      bassRoots: ['E2', 'C2', 'D2', 'E2', 'E2', 'C2', 'D2', 'B1'],
+      bassStyle: 'gallop',
+      lead: [
+        ['E5', 2], ['B4', 1], ['E5', 1], ['G5', 2], ['F#5', 1], ['G5', 1],
+        ['E5', 2], ['D5', 1], ['C5', 1], ['D5', 2], ['E5', 2],
+        ['F#5', 2], ['A5', 2], ['G5', 1], ['F#5', 1], ['D5', 2],
+        ['E5', 6], [null, 2],
+        ['G5', 2], ['A5', 1], ['B5', 1], ['B5', 2], ['A5', 1], ['G5', 1],
+        ['C6', 2], ['B5', 1], ['A5', 1], ['G5', 2], ['E5', 2],
+        ['F#5', 2], ['G5', 1], ['A5', 1], ['D6', 2], ['C6', 1], ['A5', 1],
+        ['B5', 4], ['D#5', 2], ['F#5', 2],
+      ],
+      drums: {
+        kick: 'x.....x.x.......',
+        hat: 'x.x.x.x.x.x.x.x.',
+        snare: '....x.......x...',
+      },
+      fill: {
+        kick: 'x.....x.x.x.....',
+        hat: 'x.x.x.x.x.x.....',
+        snare: '....x.......x.xx',
+      },
+      mix: { lead: 0.15, bass: 0.2, arp: 0.045, kick: 0.36, hat: 0.035, snare: 0.09 },
+    },
+
+    // Bakhåll och sidouppdrag: snabbt och nervigt, a-moll, kort och tätt
+    ambush: {
+      bpm: 168,
+      bars: 8,
+      chords: [
+        ['A3', 'C4', 'E4'], ['A3', 'C4', 'E4'], ['F3', 'A3', 'C4'], ['E3', 'G#3', 'B3'],
+        ['A3', 'C4', 'E4'], ['D4', 'F4', 'A4'], ['F3', 'A3', 'C4'], ['E3', 'G#3', 'B3'],
+      ],
+      bassRoots: ['A2', 'A2', 'F2', 'E2', 'A2', 'D2', 'F2', 'E2'],
+      bassStyle: 'drive',
+      arp: [0, 2, 1, 2],
+      lead: [
+        ['A4', 1], ['C5', 1], ['E5', 1], ['A4', 1], ['D#5', 1], ['E5', 1], [null, 2],
+        ['A4', 1], ['C5', 1], ['E5', 1], ['A5', 1], ['G#5', 1], ['E5', 1], [null, 2],
+        ['F5', 1], ['E5', 1], ['D5', 1], ['C5', 1], ['D5', 1], ['E5', 1], ['F5', 1], ['A5', 1],
+        ['G#5', 2], ['E5', 1], ['B4', 1], ['G#4', 2], [null, 2],
+        ['C6', 1], ['B5', 1], ['A5', 1], ['E5', 1], ['C6', 1], ['B5', 1], ['A5', 1], ['E5', 1],
+        ['D6', 1], ['C6', 1], ['A5', 1], ['F5', 1], ['D6', 1], ['C6', 1], ['A5', 1], ['F5', 1],
+        ['F5', 2], ['E5', 1], ['D5', 1], ['E5', 2], ['F5', 1], ['G#5', 1],
+        ['B5', 2], ['G#5', 2], ['E5', 2], [null, 2],
+      ],
+      drums: {
+        kick: 'x...x...x...x...',
+        hat: 'xxxxxxxxxxxxxxxx',
+        snare: '....x.......x..x',
+      },
+      mix: { lead: 0.13, bass: 0.18, arp: 0.05, kick: 0.32, hat: 0.025, snare: 0.08 },
+    },
+
+    // Strid i en dungeon: mörk d-moll med frygisk ton, glesare arpeggio och pukor
+    dungeonBattle: {
+      bpm: 132,
+      bars: 8,
+      chords: [
+        ['D4', 'F4', 'A4'], ['D4', 'F4', 'Bb4'], ['D4', 'F4', 'A4'], ['C#4', 'E4', 'A4'],
+        ['D4', 'F4', 'A4'], ['D4', 'G4', 'Bb4'], ['Eb4', 'G4', 'Bb4'], ['C#4', 'E4', 'A4'],
+      ],
+      bassRoots: ['D2', 'Bb1', 'D2', 'A1', 'D2', 'G1', 'Eb2', 'A1'],
+      arpRate: 2,
+      lead: [
+        ['D5', 3], ['F5', 1], ['E5', 2], ['D5', 2],
+        ['A4', 4], ['Bb4', 2], ['A4', 2],
+        ['D5', 3], ['F5', 1], ['A5', 2], ['G5', 1], ['F5', 1],
+        ['E5', 4], ['C#5', 2], ['E5', 2],
+        ['F5', 2], ['E5', 1], ['D5', 1], ['A5', 2], ['G5', 1], ['F5', 1],
+        ['G5', 3], ['Bb5', 1], ['A5', 2], ['G5', 2],
+        ['G5', 2], ['F5', 2], ['Eb5', 2], ['D5', 2],
+        ['C#5', 4], ['E5', 2], ['A4', 2],
+      ],
+      drums: {
+        kick: 'x.......x.x.....',
+        hat: '..x...x...x...x.',
+        snare: '....x.......x...',
+        tom: '..............x.',
+      },
+      fill: {
+        kick: 'x.......x.x.....',
+        snare: '....x...........',
+        tom: '........x.x.x.xx',
+      },
+      mix: { lead: 0.14, bass: 0.24, arp: 0.05, kick: 0.38, hat: 0.03, snare: 0.08, tom: 0.22 },
+    },
+
+    // Boss: högst tempo, c-moll, galopp och täta trummor
+    boss: {
+      bpm: 172,
+      bars: 8,
+      chords: [
+        ['C4', 'Eb4', 'G4'], ['C4', 'Eb4', 'Ab4'], ['D4', 'F4', 'Bb4'], ['C4', 'Eb4', 'G4'],
+        ['C4', 'Eb4', 'G4'], ['C4', 'Eb4', 'Ab4'], ['C4', 'F4', 'Ab4'], ['B3', 'D4', 'G4'],
+      ],
+      bassRoots: ['C2', 'Ab1', 'Bb1', 'C2', 'C2', 'Ab1', 'F1', 'G1'],
+      bassStyle: 'gallop',
+      leadWave: 'pulse50',
+      lead: [
+        ['C5', 1], ['C5', 1], ['G5', 2], ['Eb5', 1], ['F5', 1], ['G5', 2],
+        ['Ab5', 2], ['G5', 1], ['F5', 1], ['Eb5', 2], ['C5', 2],
+        ['D5', 1], ['F5', 1], ['Bb5', 2], ['Ab5', 1], ['G5', 1], ['F5', 2],
+        ['G5', 6], [null, 2],
+        ['C6', 2], ['B5', 1], ['C6', 1], ['G5', 2], ['Eb5', 2],
+        ['Ab5', 2], ['C6', 2], ['Eb6', 2], ['C6', 2],
+        ['F5', 2], ['Ab5', 1], ['C6', 1], ['Ab5', 2], ['F5', 2],
+        ['G5', 2], ['B5', 2], ['D6', 2], ['B5', 1], ['G5', 1],
+      ],
+      drums: {
+        kick: 'x.x...x.x.x...x.',
+        hat: 'x.x.x.x.x.x.x.x.',
+        snare: '....x.......x...',
+      },
+      fill: {
+        kick: 'x.x...x.x.x.....',
+        hat: 'x.x.x.x.x.......',
+        snare: '....x.......xxxx',
+        tom: '........x.x.....',
+      },
+      mix: { lead: 0.12, bass: 0.22, arp: 0.045, kick: 0.38, hat: 0.035, snare: 0.1, tom: 0.2 },
+    },
+
+    // Segerjingel: en kort fanfar i C-dur
+    victory: {
+      bpm: 140,
+      bars: 2,
+      loop: false,
+      chords: [['E4', 'G4', 'C5'], ['E4', 'G4', 'C5']],
+      bass: [['C3', 2], ['G2', 2], ['C3', 2], ['E3', 2], ['C3', 6], [null, 2]],
+      lead: [['G4', 1], ['C5', 1], ['E5', 1], ['G5', 2], ['E5', 1], ['G5', 2], ['C6', 6], [null, 2]],
+      drums: [
+        { kick: 'x.......x.......', snare: '......x.....x.x.' },
+        { kick: 'x...............', crash: 'x...............' },
+      ],
+      mix: { lead: 0.17, bass: 0.22, arp: 0.045, kick: 0.35, snare: 0.09, crash: 0.07 },
+    },
+
+    // Nederlagsjingel: långsamt fallande i a-moll
+    defeat: {
+      bpm: 80,
+      bars: 2,
+      loop: false,
+      chords: null,
+      bass: [['A2', 4], ['F2', 4], ['E2', 2], ['A1', 6]],
+      lead: [['E5', 2], ['D5', 2], ['C5', 2], ['B4', 2], ['A4', 6], [null, 2]],
+      leadWave: 'triangle',
+      drums: [{}, { kick: 'x...............' }],
+      mix: { lead: 0.2, bass: 0.22, kick: 0.3 },
+    },
+  };
+
+  const BASS_STYLES = {
+    // grundton och oktav i 8-delar (huvudtemat)
+    octave: [[0, 0, 2], [2, 12, 2], [4, 0, 2], [6, 12, 2], [8, 0, 2], [10, 12, 2], [12, 0, 2], [14, 12, 2]],
+    // 8-del och två 16-delar per slag
+    gallop: [0, 4, 8, 12].flatMap((b) => [[b, 0, 2], [b + 2, 0, 1], [b + 3, 12, 1]]),
+    // grundtonen i jämna 8-delar
+    drive: [0, 2, 4, 6, 8, 10, 12, 14].map((s) => [s, 0, 2]),
   };
 
   function compileTrack(def) {
     const stepsPerBar = 16;
     const length = def.bars * stepsPerBar;
     const steps = Array.from({ length }, () => []);
-    const push = (step, ev) => steps[step % length].push(ev);
+    const push = (step, ev) => { if (step < length) steps[step].push(ev); };
+    const line = (list, voice) => {
+      let pos = 0;
+      for (const [note, len8] of list) {
+        const len = len8 * 2;
+        if (note) push(pos, { voice, freq: hz(note), len });
+        pos += len;
+      }
+      return pos;
+    };
 
-    // Lead
-    let pos = 0;
-    for (const [note, len8] of def.lead) {
-      const len = len8 * 2;
-      if (note) push(pos, { voice: 'lead', freq: hz(note), len });
-      pos += len;
+    const leadLen = line(def.lead, 'lead');
+    if (def.loop !== false && leadLen !== length) throw new Error(`Musikspåret har ${leadLen} steg i melodin, ska vara ${length}`);
+
+    // Bas: en egen lista, eller grundtonerna spelade enligt bassStyle
+    if (def.bass) line(def.bass, 'bass');
+    else {
+      const style = BASS_STYLES[def.bassStyle || 'octave'];
+      def.bassRoots.forEach((root, bar) => {
+        const base = noteToMidi(root);
+        for (const [s, up, len] of style) push(bar * stepsPerBar + s, { voice: 'bass', freq: midiToFreq(base + up), len });
+      });
     }
 
-    // Bas: växlar grundton och oktav i 8-delar
-    def.bassRoots.forEach((root, bar) => {
-      const base = noteToMidi(root);
-      for (let i = 0; i < 8; i++) {
-        push(bar * stepsPerBar + i * 2, { voice: 'bass', freq: midiToFreq(base + (i % 2 ? 12 : 0)), len: 2 });
-      }
-    });
-
-    // Arpeggio: 0-1-2-1 över ackordtonerna i 16-delar
-    const pattern = [0, 1, 2, 1];
-    def.chords.forEach((chord, bar) => {
-      for (let i = 0; i < stepsPerBar; i++) {
-        push(bar * stepsPerBar + i, { voice: 'arp', freq: hz(chord[pattern[i % 4]]), len: 1 });
+    // Arpeggio över ackordtonerna (standard 0-1-2-1) i 16-delar, eller 8-delar med arpRate 2
+    const pattern = def.arp || [0, 1, 2, 1];
+    const rate = def.arpRate || 1;
+    (def.chords || []).forEach((chord, bar) => {
+      for (let i = 0; i < stepsPerBar; i += rate) {
+        push(bar * stepsPerBar + i, { voice: 'arp', freq: hz(chord[pattern[(i / rate) % pattern.length]]), len: rate });
       }
     });
 
     // Trummor
     for (let bar = 0; bar < def.bars; bar++) {
-      for (const [voice, pat] of Object.entries(def.drums)) {
+      const kit = Array.isArray(def.drums) ? def.drums[bar] || {} : bar === def.bars - 1 && def.fill ? def.fill : def.drums;
+      for (const [voice, pat] of Object.entries(kit)) {
         [...pat].forEach((c, i) => { if (c === 'x') push(bar * stepsPerBar + i, { voice, len: 1 }); });
       }
     }
 
-    return { length, steps, stepDur: 60 / def.bpm / 4, mix: def.mix };
+    return { length, steps, stepDur: 60 / def.bpm / 4, mix: def.mix, loop: def.loop !== false, leadWave: def.leadWave || 'pulse25' };
+  }
+  // Kontroll vid uppstart: ett spår med fel längd syns direkt
+  for (const [name, def] of Object.entries(TRACKS)) {
+    try { compileTrack(def); } catch (e) { throw new Error(`Musikspår ${name}: ${e.message}`); }
   }
 
   /* ---------- Motor ---------- */
@@ -111,6 +298,7 @@
       this.wantedTrack = null;
       this.playing = null;
       this.timer = null;
+      this.jingleTimer = null;
     }
 
     get ready() {
@@ -293,14 +481,32 @@
       }
     }
 
-    /* ----- Musik ----- */
+    /* ----- Musik -----
+     * Varje spår spelas genom en egen gain-nod, så att byten tonar: det gamla spåret
+     * tonar ut medan det nya tonar in. En jingel (loop: false) spelas en gång, och
+     * sedan tar spåret i then vid.
+     */
     playMusic(name) {
       if (!TRACKS[name]) throw new Error(`Okänt musikspår: ${name}`);
       this.wantedTrack = name;
       if (!this.ctx) return; // startar vid unlock()
       if (this.playing?.name === name) return;
+      if (this.playing?.then === name) return; // jingeln går färdigt, sedan börjar spåret
       this._stopSequencer();
       if (this.settings.bgmEnabled && !this.settings.muted) this._startSequencer(name);
+    }
+
+    /**
+     * Spela en jingel (seger eller nederlag) och sedan spåret then. Returnerar false om
+     * musiken är av eller ljudet inte är upplåst, så att anroparen kan spela en effekt i stället.
+     */
+    playJingle(name, then = null) {
+      if (!TRACKS[name] || TRACKS[name].loop !== false) throw new Error(`Okänd jingel: ${name}`);
+      if (!this.ctx || !this.settings.bgmEnabled || this.settings.muted || this.settings.bgmVolume === 0) return false;
+      this.wantedTrack = then;
+      this._stopSequencer(0.15);
+      this._startSequencer(name, { then, fadeIn: 0.01 });
+      return true;
     }
 
     stopMusic() {
@@ -308,15 +514,30 @@
       this._stopSequencer();
     }
 
-    _startSequencer(name) {
-      this.playing = { name, ...compileTrack(TRACKS[name]), step: 0, nextTime: this.ctx.currentTime + 0.1 };
+    _startSequencer(name, { then = null, fadeIn = 0.25 } = {}) {
+      const out = this.ctx.createGain();
+      const now = this.ctx.currentTime;
+      out.gain.setValueAtTime(0.0001, now);
+      out.gain.linearRampToValueAtTime(1, now + fadeIn);
+      out.connect(this.bgmBus);
+      this.playing = { name, then, out, ...compileTrack(TRACKS[name]), step: 0, nextTime: now + 0.1 };
+      clearInterval(this.timer);
       this.timer = setInterval(() => this._schedule(), 25);
     }
 
-    _stopSequencer() {
+    /** Stoppa spåret som spelas och tona ut det som redan är schemalagt. */
+    _stopSequencer(fade = 0.4) {
       clearInterval(this.timer);
+      clearTimeout(this.jingleTimer);
       this.timer = null;
+      const p = this.playing;
       this.playing = null;
+      if (!p?.out) return;
+      const now = this.ctx.currentTime;
+      p.out.gain.cancelScheduledValues(now);
+      p.out.gain.setValueAtTime(p.out.gain.value, now);
+      p.out.gain.linearRampToValueAtTime(0.0001, now + fade);
+      setTimeout(() => p.out.disconnect(), (fade + 0.3) * 1000);
     }
 
     _schedule() {
@@ -327,18 +548,33 @@
       if (p.nextTime < now - 0.05) p.nextTime = now + 0.05;
 
       while (p.nextTime < now + 0.12) {
-        for (const ev of p.steps[p.step]) this._playEvent(ev, p.nextTime, p.stepDur, p.mix);
+        if (p.step >= p.length) { this._endJingle(p, now); return; }
+        for (const ev of p.steps[p.step]) this._playEvent(ev, p.nextTime, p.stepDur, p.mix, p);
         p.nextTime += p.stepDur;
-        p.step = (p.step + 1) % p.length;
+        p.step += 1;
+        if (p.loop) p.step %= p.length;
       }
     }
 
-    _playEvent(ev, start, stepDur, mix) {
-      const bus = this.bgmBus;
+    /** Jingeln är slut: låt sista tonen klinga ut och börja sedan spåret i then. */
+    _endJingle(p, now) {
+      clearInterval(this.timer);
+      this.timer = null;
+      const wait = Math.max(0, p.nextTime - now) + 0.8;
+      this.jingleTimer = setTimeout(() => {
+        if (this.playing !== p) return;
+        this._stopSequencer(0.2);
+        const next = p.then && this.wantedTrack === p.then ? p.then : null;
+        if (next && this.settings.bgmEnabled && !this.settings.muted) this._startSequencer(next, { fadeIn: 2 });
+      }, wait * 1000);
+    }
+
+    _playEvent(ev, start, stepDur, mix, p) {
+      const bus = p.out;
       const dur = ev.len * stepDur;
       switch (ev.voice) {
         case 'lead':
-          this._tone(bus, { wave: 'pulse25', freq: ev.freq, start, dur: dur * 0.92, vol: mix.lead, release: 0.06 });
+          this._tone(bus, { wave: p.leadWave, freq: ev.freq, start, dur: dur * 0.92, vol: mix.lead, release: 0.06 });
           break;
         case 'bass':
           this._tone(bus, { wave: 'triangle', freq: ev.freq, start, dur: dur * 0.85, vol: mix.bass });
@@ -354,6 +590,12 @@
           break;
         case 'snare':
           this._noise(bus, { start, dur: 0.12, vol: mix.snare, type: 'bandpass', cutoff: 1800 });
+          break;
+        case 'tom':
+          this._tone(bus, { wave: 'triangle', freq: 210, freqEnd: 90, start, dur: 0.2, vol: mix.tom });
+          break;
+        case 'crash':
+          this._noise(bus, { start, dur: 0.9, vol: mix.crash, cutoff: 5000, cutoffEnd: 2500 });
           break;
       }
     }

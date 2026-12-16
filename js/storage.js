@@ -32,6 +32,7 @@
     sfxVolume: 70,             // 0–100
     bgmEnabled: true,
     bgmVolume: 45,             // 0–100
+    musicMode: 'varied',       // 'varied' (egna spår i striderna) | 'theme' (bara huvudtemat)
     voiceEnabled: true,        // röst-bleeps i dialoger
     diceSoundEnabled: true,    // tärningsljud
     muted: false,              // snabb-mute i toppfältet
@@ -100,6 +101,7 @@
     }
     ['sfxVolume', 'bgmVolume'].forEach(vol);
     oneOf('animationSpeed', ['normal', 'fast', 'skip']);
+    oneOf('musicMode', ['varied', 'theme']);
     oneOf('reduceMotion', ['system', 'on', 'off']);
     oneOf('language', ['sv', 'en', null]);
     return out;
