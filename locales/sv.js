@@ -682,7 +682,7 @@ window.FOE.locales.sv = {
     "musicMode": "Musikval",
     "musicVaried": "Varierad",
     "musicTheme": "Bara huvudtemat",
-    "musicModeDesc": "Varierad: egna spår i striderna och en jingel vid seger och nederlag.",
+    "musicModeDesc": "Varierad: egna spår på kartan, i byarna, krogen, dungeonerna och striderna, och en jingel vid seger och nederlag.",
     "sfx": "Ljudeffekter",
     "sfxVolume": "Volym ljudeffekter",
     "voice": "Röst",

@@ -529,11 +529,14 @@ const isTable = () => state.game?.combat === 'table';
 const battleView = () => (isTable() ? FOE.tableScreen : FOE.battleScreen);
 
 /* ---------- Musik ----------
- * Huvudtemat (campfire) går överallt utom i striderna, som har egna spår:
- * boss (en boss bland fienderna), dungeonBattle (strid i en dungeon), ambush
- * (bakhåll och sidouppdrag) och battle (storyn, prologen och arenan). Seger och
- * nederlag får en kort jingel, och sedan tar huvudtemat vid. Med inställningen
- * Musik: Bara huvudtemat går campfire överallt som förut, utan jinglar.
+ * Huvudtemat (campfire) går på titelskärmen och i lägret. Platserna har egna spår:
+ * world (världskartan), town (byarna och städerna), tavern (krogen och krogspelen)
+ * och dungeon (utforskningen). Striderna har boss (en boss bland fienderna),
+ * dungeonBattle (strid i en dungeon), ambush (bakhåll och sidouppdrag) och battle
+ * (storyn, prologen och arenan). Seger och nederlag får en kort jingel, och sedan
+ * tar huvudtemat vid tills truppen lämnar striden. Truppskärmen behåller spåret
+ * som går. Med inställningen Musikval: Bara huvudtemat går campfire överallt som
+ * förut, utan jinglar.
  */
 const variedMusic = () => state.settings.musicMode !== 'theme';
 function battleTrack(b) {
@@ -543,10 +546,21 @@ function battleTrack(b) {
   if (def.kind === 'ambush' || def.kind === 'bounty') return 'ambush';
   return 'battle';
 }
-function updateMusic() {
+function placeTrack() {
   const b = state.screen === 'battle' && state.game?.battle;
   // en avgjord strid (resultatrutan) behåller jingeln och huvudtemat efter den
-  audio.playMusic(variedMusic() && b && !b.result ? battleTrack(b) : 'campfire');
+  if (b) return b.result ? 'campfire' : battleTrack(b);
+  if ($('#tg-dialog')?.open) return 'tavern';
+  switch (state.screen) {
+    case 'world': return 'world';
+    case 'town': return FOE.townScreen.view === 'tavern' ? 'tavern' : 'town';
+    case 'dungeon': return 'dungeon';
+    case 'party': return audio.wantedTrack || 'campfire'; // truppen: spåret som redan går
+    default: return 'campfire';
+  }
+}
+function updateMusic() {
+  audio.playMusic(variedMusic() ? placeTrack() : 'campfire');
 }
 /**
  * Strid avgjord (b.result): spela jingeln. Vid flykt tonar huvudtemat in utan jingel.
@@ -1408,7 +1422,7 @@ function boot() {
   enablePwa();
 }
 
-FOE.app = { APP_VERSION, announce, state, persist, showScreen, openWorld, openTown, openCamp, openDungeon, startBattle, battleJingle };
+FOE.app = { APP_VERSION, announce, state, persist, showScreen, openWorld, openTown, openCamp, openDungeon, startBattle, battleJingle, updateMusic };
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
 else boot();

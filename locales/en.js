@@ -682,7 +682,7 @@ window.FOE.locales.en = {
     "musicMode": "Music choice",
     "musicVaried": "Varied",
     "musicTheme": "Main theme only",
-    "musicModeDesc": "Varied: own tracks in battle and a jingle on victory and defeat.",
+    "musicModeDesc": "Varied: own tracks on the map, in villages, the tavern, dungeons and battles, and a jingle on victory and defeat.",
     "sfx": "Sound effects",
     "sfxVolume": "Sound effects volume",
     "voice": "Voice",

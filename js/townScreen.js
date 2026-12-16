@@ -830,6 +830,7 @@
     brewSlots = [];
     $('#town-body').scrollTop = 0;
     render();
+    FOE.app.updateMusic?.(); // krogen har en egen visa
     if (next === 'square') sayKey('town.gm.square', {}, { speak: false });
     else sayKey(`town.gm.enter.${next}`, {}, { speak: false });
     ctx.announce(view === 'square' ? t('town.squareLabel', { town: townName() }) : t(`town.buildings.${view}`));
@@ -895,5 +896,5 @@
     if (gmText) $('#town-gm-text').textContent = gmText();
   }
 
-  FOE.townScreen = { init, open, close, render: refresh };
+  FOE.townScreen = { init, open, close, render: refresh, get view() { return view; } };
 })(window.FOE = window.FOE || {});

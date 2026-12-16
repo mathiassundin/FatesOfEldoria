@@ -629,6 +629,7 @@
     opening = false;
     audio.play('confirm');
     if (!d.open) d.showModal();
+    FOE.app.updateMusic?.(); // krogvisan, även när spelet öppnas utanför krogen
     d.querySelector('.dialog__inner').scrollTop = 0;
     focusMain();
     ctx.announce(`${t(`tavernGames.games.${id}.name`)}. ${opponent()}: ${line()}`);
@@ -659,6 +660,7 @@
     const cb = onClose;
     onClose = null;
     gameId = null;
+    FOE.app.updateMusic?.();
     cb?.();
   }
 
