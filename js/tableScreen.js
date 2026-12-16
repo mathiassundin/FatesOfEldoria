@@ -211,6 +211,10 @@
   function statusTags(bu) {
     const out = [];
     if (bu.tdefend) out.push(['defend', t('table.tag.defend')]);
+    if (bu.tguarding != null && bu.alive) { const w = B.byBid(b, bu.tguarding); if (w) out.push(['guard', t('table.tag.guarding', { name: unitName(w) })]); }
+    if (b.phase !== 'prep' && TB.guardOf(b, bu)) out.push(['guarded', t('table.tag.guarded')]);
+    if (TB.hidden(b, bu)) out.push(['hidden', t('table.tag.hidden')]);
+    if (b.phase !== 'prep' && TB.sleeping(b, bu)) out.push(['wait', t('table.tag.waiting')]);
     if (bu.stun) out.push(['stun', t('table.tag.stun')]);
     if (bu.poison) out.push(['poison', t('table.tag.poison')]);
     if (bu.side === 'player' && bu.fate > 0) out.push(['fate', `◆${bu.fate}`]);
@@ -288,6 +292,7 @@
     const actor = cur();
     const healable = new Set(ui.mode === 'heal' && actor ? TB.healTargets(b, actor).map((u) => u.bid) : []);
     const freeable = new Set(ui.mode === 'free' ? TB.captives(b).map((u) => u.bid) : []);
+    const guardable = new Set(ui.mode === 'guard' && actor ? TB.guardTargets(b, actor).map((u) => u.bid) : []);
     for (const bu of row) {
       const li = el('li', 'tseat');
       li.dataset.bid = String(bu.bid);
@@ -296,12 +301,13 @@
       else if (isTurn(bu)) li.dataset.state = 'turn';
       else if (b.phase !== 'prep' && bu.acted) li.dataset.state = 'done';
       if (ui.prepPick === bu.bid) li.dataset.pick = 'true';
-      if (healable.has(bu.bid) || freeable.has(bu.bid)) li.dataset.targetable = 'true';
+      if (healable.has(bu.bid) || freeable.has(bu.bid) || guardable.has(bu.bid)) li.dataset.targetable = 'true';
+      if (TB.hidden(b, bu)) li.dataset.hidden = 'true';
       const btn = el('button', 'tseat__btn');
       btn.type = 'button';
       btn.dataset.bid = String(bu.bid);
       btn.setAttribute('aria-label', unitLabel(bu) + (bu.side === 'captive' ? `, ${t('table.captive')}` : bu.escort ? `, ${t('table.escort')}` : bu.side === 'ally' ? `, ${t('table.ally')}` : ''));
-      if (ui.mode === 'heal' || ui.mode === 'free') btn.disabled = !(healable.has(bu.bid) || freeable.has(bu.bid));
+      if (ui.mode === 'heal' || ui.mode === 'free' || ui.mode === 'guard') btn.disabled = !(healable.has(bu.bid) || freeable.has(bu.bid) || guardable.has(bu.bid));
       const face = el('canvas', 'tseat__face');
       face.setAttribute('aria-hidden', 'true');
       R.drawPortrait(face, portraitDef(bu), { crop: 'face' });
@@ -324,13 +330,13 @@
   }
 
   /* ---------- Handlingsraden ---------- */
-  const ACTIONS = ['attack', 'skills', 'items', 'defend', 'flee'];
+  const ACTIONS = ['attack', 'skills', 'items', 'defend', 'guard', 'flee'];
 
   /** Ikonen för en handling: hjältens vapen, stav eller bok, dryck, sköld och stövlar. */
   function actionIcon(id, bu) {
     if (id === 'attack') return bu?.u.equipment.weapon?.id || 'iron_sword';
     if (id === 'skills') { const w = bu?.u.equipment.weapon; return w && D.ITEMS[w.id]?.type === 'staff' ? w.id : 'fire_tome'; }
-    return { items: 'potion', defend: 'kite_shield', flee: 'leather_boots' }[id];
+    return { items: 'potion', defend: 'kite_shield', guard: 'steel_shield', flee: 'leather_boots' }[id];
   }
 
   /** Vilka färdigheter hjälten har vid bordet (stav, sköldstöt, elementhugg, befria). */
@@ -352,6 +358,7 @@
       case 'skills': { const list = skillList(bu); return { ok: list.some((s) => s.ok), reason: list.length ? 'none' : 'noSkills' }; }
       case 'items': return { ok: TB.usableItems(bu).some((e) => e.ok), reason: 'noItems' };
       case 'defend': return { ok: true };
+      case 'guard': return TB.guardTargets(b, bu).length ? { ok: true } : { ok: false, reason: 'noGuard' };
       case 'flee': return TB.canFlee(b) ? { ok: true } : { ok: false, reason: 'noFlee' };
       default: return { ok: false };
     }
@@ -425,6 +432,7 @@
     if (ui.mode === 'forecast') { renderForecast(sub, actions, actor); actions.appendChild(back); return; }
     if (ui.mode === 'heal') { setPrompt(t('table.prompt.heal', { name: unitName(actor) })); actions.appendChild(back); return; }
     if (ui.mode === 'free') { setPrompt(t('table.prompt.free')); actions.appendChild(back); return; }
+    if (ui.mode === 'guard') { setPrompt(t('table.prompt.guard', { name: unitName(actor) })); actions.appendChild(back); return; }
     if (ui.mode === 'skills') {
       setPrompt(t('table.prompt.skills', { name: unitName(actor) }));
       const list = el('div', 'tlist');
@@ -566,6 +574,7 @@
       case 'skills': ui.mode = 'skills'; break;
       case 'items': ui.mode = 'items'; break;
       case 'defend': act(() => TB.defend(b, actor)); return;
+      case 'guard': ui.mode = 'guard'; break;
       case 'flee': confirmFlee(); return;
       default:
     }
@@ -612,7 +621,7 @@
     if (busy) return;
     if (ui.mode === 'forecast') { ui.mode = 'target'; ui.target = null; }
     else if (ui.mode === 'target' && ui.choice !== 'standard') { ui.mode = 'skills'; ui.choice = 'standard'; }
-    else if (['target', 'skills', 'items', 'heal', 'free'].includes(ui.mode)) ui.mode = 'choose';
+    else if (['target', 'skills', 'items', 'heal', 'free', 'guard'].includes(ui.mode)) ui.mode = 'choose';
     else return;
     audio.play('cancel');
     render();
@@ -621,7 +630,7 @@
 
   function focusFirst() {
     const target = $('#table-foes li[data-targetable="true"] button') || $('#table-seats li[data-targetable="true"] button');
-    if ((ui.mode === 'target' || ui.mode === 'heal' || ui.mode === 'free') && target) { target.focus({ preventScroll: true }); return; }
+    if ((ui.mode === 'target' || ui.mode === 'heal' || ui.mode === 'free' || ui.mode === 'guard') && target) { target.focus({ preventScroll: true }); return; }
     ($('#table-sub button:not([aria-disabled="true"])') || $('#table-actions button:not([aria-disabled="true"])'))?.focus({ preventScroll: true });
   }
 
@@ -889,6 +898,25 @@
         case 'spawn': render(); floater(bu, t('table.float.spawn'), 'miss'); say.push(t('table.say.spawn', { name: unitName(bu) })); break;
         case 'defend': floater(bu, t('table.tag.defend'), 'info'); say.push(t('table.say.defend', { name: unitName(bu), n: ev.ac })); render(); break;
         case 'hold': say.push(t('table.say.hold', { name: unitName(bu) })); break;
+        case 'guard': {
+          const w = B.byBid(b, ev.target);
+          audio.play('confirm');
+          floater(bu, t('table.float.guard'), 'info');
+          say.push(t('table.say.guard', { name: unitName(bu), target: unitName(w), n: ev.ac }));
+          render();
+          break;
+        }
+        case 'guardEnd': render(); break;
+        case 'intercept': {
+          const w = B.byBid(b, ev.target);
+          floater(bu, t('table.float.intercept'), 'info');
+          say.push(t('table.say.intercept', { name: unitName(bu), target: unitName(w) }));
+          gmSay('table.gm.intercept', { name: unitName(bu), target: unitName(w) });
+          await sleep(ms(350));
+          break;
+        }
+        case 'hidden': floater(bu, t('table.tag.hidden'), 'info'); say.push(t(ev.until > b.turn ? 'table.say.hiddenNext' : 'table.say.hidden', { name: unitName(bu) })); render(); break;
+        case 'unhide': say.push(t('table.say.unhide', { name: unitName(bu) })); render(); break;
         case 'hide': say.push(t('table.say.hide', { name: unitName(bu) })); break;
         case 'flee': {
           if (ev.arena) { say.push(t('table.say.giveUp')); break; }
@@ -1000,7 +1028,8 @@
       return;
     }
     if (ui.mode === 'heal' && actor) { if (TB.healTargets(b, actor).includes(bu)) act(() => TB.heal(b, actor, bu)); else audio.play('cancel'); return; }
-    if (ui.mode === 'free' && actor) { if (bu.side === 'captive') act(() => TB.free(b, actor, bu)); else audio.play('cancel'); }
+    if (ui.mode === 'free' && actor) { if (bu.side === 'captive') act(() => TB.free(b, actor, bu)); else audio.play('cancel'); return; }
+    if (ui.mode === 'guard' && actor) { if (TB.guardTargets(b, actor).includes(bu)) act(() => TB.guard(b, actor, bu)); else audio.play('cancel'); }
   }
 
   function onKey(e) {

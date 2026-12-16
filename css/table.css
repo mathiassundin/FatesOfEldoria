@@ -370,10 +370,16 @@ img.ttable__board { height: auto; display: block; }
 .ttags { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; min-height: 0; }
 .ttags:empty { display: none; }
 .tseat .ttags { justify-content: flex-start; }
-.ttag { padding: 0 4px; font: 700 0.66rem/1.35 var(--font-body); color: #fff; background: #3d5f8a; border-radius: 3px; white-space: nowrap; }
+.ttag { max-width: 100%; padding: 0 4px; overflow: hidden; text-overflow: ellipsis; font: 700 0.66rem/1.35 var(--font-body); color: #fff; background: #3d5f8a; border-radius: 3px; white-space: nowrap; }
 .ttag--stun { background: #7a471c; }
 .ttag--poison { background: #4f6b1f; }
 .ttag--fate { background: #6a3a8a; }
+.ttag--guard { background: #2c5480; }
+.ttag--guarded { background: #1f6a63; }
+.ttag--hidden { background: #4a4a5a; }
+.ttag--wait { background: #5b5040; }
+/* gömd (en befriad fånge, Elowen i prologen): kortet står lite i skuggan */
+.tseat[data-hidden="true"] .tseat__face { filter: brightness(0.7) saturate(0.6); }
 
 /* ---------- Flytande tal och träffblink ---------- */
 .tfloat {
@@ -427,6 +433,12 @@ img.ttable__board { height: auto; display: block; }
 .tact { min-height: 46px; padding: 6px 14px; gap: 6px; }
 .tact__icon { width: 28px; height: 28px; image-rendering: pixelated; flex: 0 0 auto; }
 .tact[aria-disabled="true"] { opacity: 0.5; filter: grayscale(0.7); cursor: not-allowed; }
+/* sex handlingar på en rad även i mellanstora fönster: tangenthjälpen göms och knapparna tätas */
+@media (min-width: 601px) and (max-width: 1100px) {
+  .ttable__actions { flex-wrap: nowrap; gap: 4px; }
+  .ttable__actions .tact { padding: 6px 8px; gap: 4px; }
+  .ttable__actions .kbd-hint { display: none; }
+}
 
 .tlist { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .tlist .tact { min-height: 44px; font-size: 0.9rem; }
@@ -487,15 +499,16 @@ img.ttable__board { height: auto; display: block; }
 
 /* ---------- Smala skärmar ---------- */
 @media (max-width: 600px) {
+  .ttable__actions .tact__label { font-size: 0.64rem; letter-spacing: -0.02em; }
   .ttable__bar { flex-wrap: wrap; row-gap: 2px; padding: 4px 8px; }
   .ttable__head { flex-basis: calc(100% - 90px); }
   .ttable__round { order: 3; flex-basis: 100%; text-align: left; font-size: 0.78rem; }
   .ttable__seats { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 4px; }
   .tseat__btn { --face: 34px; padding: 3px 5px; }
-  /* handlingsraden i fem lika breda rutor med ikonen ovanför */
+  /* handlingsraden i sex lika breda rutor med ikonen ovanför */
   .ttable[data-mode="choose"] .ttable__actions,
   .ttable[data-mode="idle"] .ttable__actions,
-  .ttable[data-mode="busy"] .ttable__actions { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+  .ttable[data-mode="busy"] .ttable__actions { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
   .ttable[data-mode="choose"] .tact,
   .ttable[data-mode="idle"] .tact,
   .ttable[data-mode="busy"] .tact { flex-direction: column; gap: 2px; padding: 4px 2px; min-height: 58px; font-size: 0.72rem; letter-spacing: 0; }

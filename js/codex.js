@@ -43,7 +43,7 @@
     return {
       spd: FOE.battle?.FOLLOW_UP_SPEED ?? 6,
       // Table Mode (data/table.js)
-      ac: T?.ac.base ?? 10, defend: T?.defend ?? 4, flee: T?.flee.need ?? 10,
+      ac: T?.ac.base ?? 10, defend: T?.defend ?? 4, guard: T?.guard.ac ?? 2, flee: T?.flee.need ?? 10,
       glance: T?.glancing.upTo ?? 2, strong: T?.strong.from ?? 10,
     };
   };

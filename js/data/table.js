@@ -15,6 +15,14 @@
  *   Skada     marginalen (slaget − AC) avgör: snuddträff (≤ glancing.upTo) ×0,5,
  *             stark träff (≥ strong.from) ×1,25, annars full skada.
  *   Ödets Tärning: slå två d20 och ta det bästa (kostar en laddning).
+ *   Skydda    en hjälte ställer sig framför en kamrat till sin nästa tur: anfall
+ *             mot kamraten träffar hjälten i stället, som får +guard.ac AC.
+ *   Gömd      den som ska skyddas men inte styrs av spelaren (Elowen i prologen)
+ *             gömmer sig de första hide rundorna, och en befriad fånge resten av
+ *             rundan och hide rundor till: ingen kan anfalla den då.
+ *   Bossen    en boss (ai boss) väntar tills någon anfallit den eller den är ensam.
+ *   Prologen  fiendernas skada × prologueDamage (spelledaren tar det lugnt i
+ *             introduktionen, där truppen bara är nivå 1).
  *   Fly       d20 ≥ flee.need. I Classic dör de som redan har fallit.
  *   Eskort    handelsmannen ska överleva escort.min–max rundor (efter kartans längd).
  *
@@ -29,6 +37,9 @@
     hit: Object.freeze({ div: 5, base: -11 }),
     ac: Object.freeze({ base: 10, div: 5 }),
     defend: 4,
+    guard: Object.freeze({ ac: 2 }),
+    hide: 1,
+    prologueDamage: 0.5,
     crit: Object.freeze({ per: 10, max: 5 }),
     critMult: 2,
     glancing: Object.freeze({ upTo: 2, mult: 0.5 }),
@@ -60,6 +71,8 @@
     if (!(T.hit.div > 0) || !(T.ac.div > 0)) bad('div måste vara > 0');
     if (!(T.critMult >= 1)) bad('critMult');
     if (!(T.glancing.upTo < T.strong.from)) bad('glancing/strong');
+    if (!(T.guard.ac >= 0) || !(Number.isInteger(T.hide) && T.hide >= 0)) bad('guard/hide');
+    if (!(T.prologueDamage > 0 && T.prologueDamage <= 1)) bad('prologueDamage');
     if (!(T.flee.need >= 2 && T.flee.need <= 20)) bad('flee.need');
     if (!(T.escort.min >= 1 && T.escort.max >= T.escort.min)) bad('escort');
   })();

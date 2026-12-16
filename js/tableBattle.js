@@ -15,7 +15,9 @@
  *   - Anfall: d20 + träffbonus mot AC (data/table.js). Inga motanfall och inga
  *     räckvidder; dubbelattack finns kvar (ett slag till).
  *   - Handlingar: anfall (standard, sköldstöt, elementhugg), stav, föremål,
- *     försvar, befria en fånge och fly.
+ *     försvar, skydda en kamrat, befria en fånge och fly.
+ *   - Skydda ersätter att ställa sig emellan på rutnätet: anfall mot den som
+ *     skyddas träffar beskyddaren. En befriad fånge gömmer sig först en stund.
  *
  * Alla funktioner som ändrar något returnerar händelser som bordet spelar upp.
  * Tillståndet ligger i b.table och sparas med striden (gameState.battle).
@@ -123,7 +125,17 @@
     if (b.phase !== 'prep') return [];
     b.phase = 'player';
     b.turn = 1;
-    return newRound(b);
+    const events = newRound(b);
+    // den som ska skyddas men som bordet styr (Elowen i prologen) gömmer sig de
+    // första T.hide rundorna, så att truppen hinner ställa sig framför
+    if (T.hide > 0) {
+      for (const u of B.units(b)) {
+        if (u.side === 'player' || u.side === 'enemy' || !(B.defOf(b).protect || []).includes(u.ref)) continue;
+        u.thideUntil = T.hide;
+        events.push({ type: 'hidden', bid: u.bid, until: u.thideUntil });
+      }
+    }
+    return events;
   }
 
   /**
@@ -133,6 +145,9 @@
   function newRound(b) {
     const events = [];
     b.table.round = b.turn;
+    for (const u of b.units) {
+      if (u.thideUntil != null && b.turn > u.thideUntil) { delete u.thideUntil; if (onMap(u)) events.push({ type: 'unhide', bid: u.bid }); }
+    }
     for (const side of SIDES) {
       b.phase = side;
       // fasrubriken behövs inte vid bordet: rundan visas i stället
@@ -200,6 +215,8 @@
       if (canAct(b, u)) {
         // Försvar gäller till enhetens nästa tur
         if (u.tdefend) { delete u.tdefend; events.push({ type: 'defendEnd', bid: u.bid }); }
+        // Skydda likaså: beskyddaren kan välja om
+        if (u.tguarding != null) { events.push({ type: 'guardEnd', bid: u.bid, target: u.tguarding }); delete u.tguarding; }
         events.push({ type: 'turn', bid: u.bid });
         return events;
       }
@@ -236,7 +253,7 @@
   /** Träffbonus, AC och crit-intervall för ett anfall (calc från strikeCalc). */
   function odds(calc, target) {
     const bonus = floorDiv(calc.atk, T.hit.div) + T.hit.base;
-    const ac = T.ac.base + floorDiv(calc.avo, T.ac.div) + (target.tdefend ? T.defend : 0);
+    const ac = T.ac.base + floorDiv(calc.avo, T.ac.div) + (target.tdefend ? T.defend : 0) + (target.tguarding != null ? T.guard.ac : 0);
     const critMin = 20 - Math.min(T.crit.max, floorDiv(Math.max(0, calc.crit), T.crit.per));
     // lägsta slag som träffar (2–20): en 1:a missar alltid, crit-intervallet träffar alltid
     const need = Math.max(2, Math.min(critMin, ac - bonus));
@@ -271,8 +288,17 @@
 
   /** Kan enheten anfalla (har ett vapen som inte är en stav)? */
   const canAttack = (b, A) => !!B.attackRange(b, A);
-  /** Mål enheten kan anfalla: alla fiender vid bordet. */
-  const attackTargets = (b, A) => (canAttack(b, A) ? B.units(b).filter((t) => B.isFoe(t, A)) : []);
+  /** Gömd (en befriad fånge första rundan): går inte att anfalla. */
+  const hidden = (b, u) => u.thideUntil != null && b.turn <= u.thideUntil;
+  /** Mål enheten kan anfalla: alla fiender vid bordet utom de som är gömda. */
+  const attackTargets = (b, A) => (canAttack(b, A) ? B.units(b).filter((t) => B.isFoe(t, A) && !hidden(b, t)) : []);
+  /** Den som skyddar enheten just nu (lever och är kvar), annars null. */
+  const guardOf = (b, u) => B.units(b).find((g) => g !== u && g.tguarding === u.bid && onMap(g)) || null;
+  /** Vem ett anfall mot target träffar: beskyddaren om någon skyddar target. */
+  function struckBy(b, A, target) {
+    const g = guardOf(b, target);
+    return g && B.isFoe(A, g) ? g : target;
+  }
 
   /** Attackvalen vid bordet: standard, sköldstöt (med sköld) och elementhugg (Ödets Tärning). */
   function attackChoices(b, A) {
@@ -302,13 +328,22 @@
    */
   function attack(b, A, target, { choice = 'standard', fate = false } = {}) {
     const events = [];
-    if (!canAct(b, A) || !onMap(target) || !B.isFoe(A, target) || !canAttack(b, A)) return events;
+    if (!canAct(b, A) || !onMap(target) || !B.isFoe(A, target) || !canAttack(b, A) || hidden(b, target)) return events;
     const pick = attackChoices(b, A).find((c) => c.id === choice);
     if (!pick || !pick.ok) return events;
     const cost = (choice === 'element' ? B.ATTACKS.element.fateCost : 0) + (fate ? 1 : 0);
     if (cost > B.fatePool(b, A)) return events;
     for (const s of C.spendFate(b, A, cost)) events.push({ type: 'fateShared', bid: A.bid, from: s.bid, amount: s.amount });
     if (fate) events.push({ type: 'fate', bid: A.bid, table: true });
+    // Skydda: beskyddaren kliver emellan och tar anfallet
+    const guardian = struckBy(b, A, target);
+    if (guardian !== target) {
+      events.push({ type: 'intercept', bid: guardian.bid, target: target.bid, from: A.bid });
+      target = guardian;
+    }
+
+    // en väntande boss vaknar när någon anfaller den, träff eller inte
+    if (target.side === 'enemy' && A.side !== 'enemy') target.troused = true;
 
     const fc = forecast(b, A, target, { choice });
     const specials = new Set();
@@ -325,7 +360,9 @@
       const total = die + o.bonus;
       const tier = tierOf(die, total, o);
       const hit = TIER_MULT[tier] > 0;
-      const amount = tierDamage(fc.calc.dmg, tier);
+      let amount = tierDamage(fc.calc.dmg, tier);
+      // prologen är spelets introduktion: där tar spelledaren i lite lättare
+      if (A.side === 'enemy' && B.defOf(b).chapter === 'prologue' && amount > 0) amount = Math.max(1, Math.floor(amount * T.prologueDamage));
       swung = true;
       const before = target.u.hp;
       target.u.hp = Math.max(0, before - amount);
@@ -404,6 +441,21 @@
     return [{ type: 'defend', bid: bu.bid, ac: T.defend }];
   }
 
+  /** Kamrater hjälten kan skydda: levande på truppens sida, inte sig själv och inte fångar. */
+  function guardTargets(b, bu) {
+    if (!bu || !playerControlled(bu)) return [];
+    return B.units(b).filter((t) => t !== bu && t.side !== 'captive' && t.side !== 'enemy' && !t.escaped && !B.isFoe(t, bu));
+  }
+
+  /** Skydda: hjälten ställer sig framför target till sin nästa tur (+T.guard.ac AC). */
+  function guard(b, bu, target) {
+    if (!canAct(b, bu) || !guardTargets(b, bu).includes(target)) return [];
+    bu.tguarding = target.bid;
+    bu.acted = true;
+    bu.moved = true;
+    return [{ type: 'guard', bid: bu.bid, target: target.bid, ac: T.guard.ac }];
+  }
+
   /** Fångar som går att befria (vid rutnätet: stå bredvid; vid bordet: en handling). */
   const captives = (b) => b.units.filter((u) => u.side === 'captive' && onMap(u));
 
@@ -416,8 +468,11 @@
     if (scene) events.push({ type: 'scene', id: scene });
     bu.acted = true;
     bu.moved = true;
-    // den befriade ansluter i nästa runda
+    // den befriade ansluter i nästa runda och kryper undan så länge: ingen kan anfalla
+    // den resten av rundan och T.hide rundor till (då hinner truppen skydda den)
     captive.acted = true;
+    captive.thideUntil = b.turn + T.hide;
+    events.push({ type: 'hidden', bid: captive.bid, until: captive.thideUntil });
     return events;
   }
 
@@ -485,8 +540,17 @@
   }
 
   /* ---------- Bordets AI (fiender, allierade) ---------- */
-  /** Väntar en väktare fortfarande (wake = rundan den vaknar, högst T.guardWake)? */
-  const sleeping = (b, u) => u.side === 'enemy' && u.ai === 'guard' && b.turn < Math.min(T.guardWake, u.wake || T.guardWake);
+  /**
+   * Väntar fienden fortfarande? En väktare vaknar i rundan wake (högst T.guardWake).
+   * En boss som står still på rutnätet låter sina hantlangare sköta striden: den
+   * väntar tills någon anfallit den eller tills den är ensam kvar.
+   */
+  function sleeping(b, u) {
+    if (u.side !== 'enemy') return false;
+    if (u.ai === 'guard') return b.turn < Math.min(T.guardWake, u.wake || T.guardWake);
+    if (u.ai === 'boss') return !u.troused && b.units.some((o) => o !== u && o.side === 'enemy' && onMap(o) && o.ai !== 'boss');
+    return false;
+  }
 
   /**
    * Välj och gör en handling för en enhet som bordet styr. Helare läker den
@@ -502,14 +566,17 @@
     const targets = attackTargets(b, bu);
     if (!targets.length) { bu.acted = true; return [{ type: 'hold', bid: bu.bid }]; }
     let best = null;
-    for (const t of targets) {
+    for (const t0 of targets) {
+      // anfall mot den som skyddas träffar beskyddaren: värdera det verkliga målet
+      const t = struckBy(b, bu, t0);
       const fc = forecast(b, bu, t);
       const dmg = fc.dmg * fc.count;
       const kills = fc.dmg > 0 && fc.dmg * fc.count >= t.u.hp;
       let score = fc.chance * Math.min(dmg, t.u.hp) + (kills ? 40 * fc.chance : 0) + (1 - t.u.hp / B.maxHp(t)) * 6;
       if (t.escort) score += 8; // fienderna går gärna på handelsmannen
+      if (sleeping(b, t0)) score -= 30; // truppens AI väcker inte en väktare i onödan
       score += B.rand(b) * 4;
-      if (!best || score > best.score) best = { t, score };
+      if (!best || score > best.score) best = { t: t0, score };
     }
     return attack(b, bu, best.t);
   }
@@ -517,6 +584,11 @@
   /** Simulering och utvecklarverktyg: låt bordets AI spela även spelarens hjältar. */
   function autoTurn(b, bu) {
     if (playerControlled(bu)) {
+      // skydda en kamrat som måste överleva (Elowen i prologen) om ingen annan gör det
+      const ward = guardTargets(b, bu).find((t) => t.side !== 'player' && (B.defOf(b).protect || []).includes(t.ref) && !guardOf(b, t));
+      const heroes = B.units(b).filter((u) => playerControlled(u));
+      const sturdiest = heroes.slice().sort((a, c) => c.u.hp - a.u.hp)[0];
+      if (ward && heroes.length > 1 && bu === sturdiest && bu.u.hp >= B.maxHp(bu) * 0.5) return guard(b, bu, ward);
       const hurt = healTargets(b, bu).filter((t) => t.u.hp / B.maxHp(t) < 0.6);
       if (hurt.length) return heal(b, bu, hurt.sort((a, c) => a.u.hp / B.maxHp(a) - c.u.hp / B.maxHp(c))[0]);
       if (!attackTargets(b, bu).length) {
@@ -532,7 +604,7 @@
     setup, start, newRound, advance, firstTurn, current, orderNo, canAct, playerControlled,
     seatAll, layoutPlayerRow, swapSeats, setDeployed, refreshDeployed,
     odds, tierOf, forecast, attackChoices, attackTargets, canAttack, attack,
-    healTargets, heal, usableItems, useItem, defend, captives, free, canFlee, flee, applyFlee, collectChests,
+    healTargets, heal, usableItems, useItem, defend, guardTargets, guard, guardOf, hidden, sleeping, captives, free, canFlee, flee, applyFlee, collectChests,
     aiTurn, autoTurn, sleeping, escortRounds,
   };
 })(window.FOE = window.FOE || {});

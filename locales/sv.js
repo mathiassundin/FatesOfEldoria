@@ -27,13 +27,18 @@ window.FOE.locales.sv = {
     "tag": {
       "defend": "Försvar",
       "stun": "Bedövad",
-      "poison": "Gift"
+      "poison": "Gift",
+      "guarding": "Skyddar {name}",
+      "guarded": "Skyddad",
+      "hidden": "Gömd",
+      "waiting": "Väntar"
     },
     "actions": {
       "attack": "Anfall",
       "skills": "Färdighet",
       "items": "Föremål",
       "defend": "Försvar",
+      "guard": "Skydda",
       "flee": "Fly",
       "fleeArena": "Ge upp"
     },
@@ -51,6 +56,7 @@ window.FOE.locales.sv = {
       "noItems": "Inga föremål som går att använda nu.",
       "itemNotNow": "Det föremålet behövs inte just nu.",
       "noFlee": "Här går det inte att fly.",
+      "noGuard": "Det finns ingen kamrat att skydda.",
       "fate": "Ingen Ödets Tärning kvar.",
       "noHeroes": "Minst en hjälte måste sitta vid bordet."
     },
@@ -62,6 +68,7 @@ window.FOE.locales.sv = {
       "forecast": "{a} mot {b}",
       "heal": "Välj vem {name} ska läka.",
       "free": "Välj fången som ska befrias.",
+      "guard": "Välj vem {name} ska skydda.",
       "skills": "Välj en färdighet för {name}.",
       "items": "Välj ett föremål för {name}."
     },
@@ -101,7 +108,9 @@ window.FOE.locales.sv = {
     },
     "float": {
       "fumble": "Fummel",
-      "spawn": "Ny!"
+      "spawn": "Ny!",
+      "guard": "Skyddar",
+      "intercept": "Tar slaget!"
     },
     "fleeConfirm": "Försöka fly? Tärningen måste visa {n} eller mer, annars går turen förlorad.",
     "fleeConfirmClassic": "Försöka fly? Tärningen måste visa {n} eller mer. Classic: de hjältar som redan har fallit dör om truppen flyr.",
@@ -119,6 +128,11 @@ window.FOE.locales.sv = {
       "defend": "{name} försvarar sig: +{n} AC till nästa tur.",
       "hold": "{name} väntar.",
       "hide": "{name} håller sig i skydd.",
+      "guard": "{name} ställer sig framför {target} till nästa tur: anfall mot {target} träffar {name}, som får +{n} AC.",
+      "intercept": "{name} kliver emellan och tar slaget för {target}.",
+      "hidden": "{name} kryper undan: ingen kan anfalla {name} förrän rundan är slut.",
+      "hiddenNext": "{name} kryper undan: ingen kan anfalla {name} förrän nästa runda är slut.",
+      "unhide": "{name} kommer fram ur skyddet.",
       "escortStep": "{name} tar sig närmare målet ({done} av {need}).",
       "join": "{name} sätter sig vid bordet.",
       "spawn": "{name} kliver in i striden.",
@@ -142,6 +156,10 @@ window.FOE.locales.sv = {
         "Tärningen går till {name}."
       ],
       "fate": "Två tärningar! Ödet lutar sig fram över bordet.",
+      "intercept": [
+        "{name} kastar sig framför {target}. Modigt!",
+        "Slaget var menat för {target}, men {name} står i vägen."
+      ],
       "fumble": [
         "En etta … {name} snubblar på sin egen mantel.",
         "Fummel! {name} tittar bort, som om ingen såg det."
@@ -840,7 +858,7 @@ window.FOE.locales.sv = {
         },
         "table": {
           "title": "Table Mode",
-          "text": "Table Mode väljs när ett nytt äventyr skapas och kan inte bytas. Världen, byarna och storyn är desamma; bara striderna skiljer sig. Truppen sitter vid spelledarens bord och fienderna står i scenen. Det finns inga rutor eller rader: vem som helst kan anfalla vem som helst. Varje runda slår alla initiativ (D20 + SPD) och agerar i den ordningen, som numren på korten visar. Ett anfall träffar om D20 + träffbonus når målets AC ({ac} + undvikande / 5). En naturlig 1 missar alltid. En naturlig 20, eller ett slag inom vapnets kritiska område, är kritiskt och ger dubbel skada. Når slaget högst {glance} över AC blir det en snuddträff med halv skada; {strong} eller mer över ger en stark träff med +25 %. Försvar ger +{defend} AC till hjältens nästa tur. Att fly kräver {flee} eller mer på D20. I Classic dör de hjältar som redan har fallit om truppen flyr. Ödets Tärning låter hjälten slå två tärningar och behålla den bästa."
+          "text": "Table Mode väljs när ett nytt äventyr skapas och kan inte bytas. Världen, byarna och storyn är desamma; bara striderna skiljer sig. Truppen sitter vid spelledarens bord och fienderna står i scenen. Det finns inga rutor eller rader: vem som helst kan anfalla vem som helst. Varje runda slår alla initiativ (D20 + SPD) och agerar i den ordningen, som numren på korten visar. Ett anfall träffar om D20 + träffbonus når målets AC ({ac} + undvikande / 5). En naturlig 1 missar alltid. En naturlig 20, eller ett slag inom vapnets kritiska område, är kritiskt och ger dubbel skada. Når slaget högst {glance} över AC blir det en snuddträff med halv skada; {strong} eller mer över ger en stark träff med +25 %. Försvar ger +{defend} AC till hjältens nästa tur. Skydda ställer hjälten framför en kamrat till hjältens nästa tur: anfall mot kamraten träffar hjälten i stället, som får +{guard} AC. Det ersätter att ställa sig emellan på rutnätet. Den som ska skyddas men inte styrs av dig, som Elowen i prologen, gömmer sig första rundan, och en befriad fånge gömmer sig rundan efter. En boss väntar tills någon anfaller den eller den är ensam kvar, och väktare (Väntar) vaknar efter en stund. I prologen tar spelledaren det lugnt: fienderna gör halv skada. Att fly kräver {flee} eller mer på D20. I Classic dör de hjältar som redan har fallit om truppen flyr. Ödets Tärning låter hjälten slå två tärningar och behålla den bästa."
         },
         "promotion": {
           "title": "Klassbyte",

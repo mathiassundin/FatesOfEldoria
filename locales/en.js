@@ -27,13 +27,18 @@ window.FOE.locales.en = {
     "tag": {
       "defend": "Defend",
       "stun": "Stunned",
-      "poison": "Poison"
+      "poison": "Poison",
+      "guarding": "Guarding {name}",
+      "guarded": "Guarded",
+      "hidden": "Hidden",
+      "waiting": "Waiting"
     },
     "actions": {
       "attack": "Attack",
       "skills": "Skill",
       "items": "Items",
       "defend": "Defend",
+      "guard": "Guard",
       "flee": "Flee",
       "fleeArena": "Give up"
     },
@@ -51,6 +56,7 @@ window.FOE.locales.en = {
       "noItems": "No items that can be used now.",
       "itemNotNow": "That item is not needed right now.",
       "noFlee": "There is no fleeing from this battle.",
+      "noGuard": "There is no ally to guard.",
       "fate": "No Fate Die left.",
       "noHeroes": "At least one hero must sit at the table."
     },
@@ -62,6 +68,7 @@ window.FOE.locales.en = {
       "forecast": "{a} against {b}",
       "heal": "Choose whom {name} heals.",
       "free": "Choose the captive to free.",
+      "guard": "Choose whom {name} guards.",
       "skills": "Choose a skill for {name}.",
       "items": "Choose an item for {name}."
     },
@@ -101,7 +108,9 @@ window.FOE.locales.en = {
     },
     "float": {
       "fumble": "Fumble",
-      "spawn": "New!"
+      "spawn": "New!",
+      "guard": "Guarding",
+      "intercept": "Takes the blow!"
     },
     "fleeConfirm": "Try to flee? The die must show {n} or higher, otherwise the turn is lost.",
     "fleeConfirmClassic": "Try to flee? The die must show {n} or higher. Classic: heroes who have already fallen die if the party flees.",
@@ -119,6 +128,11 @@ window.FOE.locales.en = {
       "defend": "{name} defends: +{n} AC until their next turn.",
       "hold": "{name} waits.",
       "hide": "{name} stays in cover.",
+      "guard": "{name} stands in front of {target} until their next turn: attacks on {target} hit {name}, who gets +{n} AC.",
+      "intercept": "{name} steps in and takes the blow for {target}.",
+      "hidden": "{name} slips into cover: no one can attack {name} until the round ends.",
+      "hiddenNext": "{name} slips into cover: no one can attack {name} until the end of next round.",
+      "unhide": "{name} comes out of cover.",
       "escortStep": "{name} gets closer to safety ({done} of {need}).",
       "join": "{name} sits down at the table.",
       "spawn": "{name} enters the battle.",
@@ -142,6 +156,10 @@ window.FOE.locales.en = {
         "The die passes to {name}."
       ],
       "fate": "Two dice! Fate leans in over the table.",
+      "intercept": [
+        "{name} leaps in front of {target}. Brave!",
+        "That blow was meant for {target}, but {name} is in the way."
+      ],
       "fumble": [
         "A one … {name} trips over their own cloak.",
         "Fumble! {name} looks away as if nobody saw."
@@ -840,7 +858,7 @@ window.FOE.locales.en = {
         },
         "table": {
           "title": "Table Mode",
-          "text": "Table Mode is chosen when a new adventure is created and cannot be changed. The world, villages and story are the same; only the battles differ. The party sits at the game master's table and the enemies stand in the scene. There are no tiles or rows: anyone can attack anyone. Each round everyone rolls initiative (D20 + SPD) and acts in that order, as the numbers on the cards show. An attack hits if D20 + hit bonus reaches the target's AC ({ac} + avoid / 5). A natural 1 always misses. A natural 20, or a roll within the weapon's critical range, is critical and deals double damage. A roll at most {glance} above the AC is a glancing hit for half damage; {strong} or more above is a strong hit for +25%. Defend gives +{defend} AC until the hero's next turn. Fleeing needs {flee} or more on the D20. In Classic, heroes who have already fallen die if the party flees. The Fate Die lets the hero roll two dice and keep the best."
+          "text": "Table Mode is chosen when a new adventure is created and cannot be changed. The world, villages and story are the same; only the battles differ. The party sits at the game master's table and the enemies stand in the scene. There are no tiles or rows: anyone can attack anyone. Each round everyone rolls initiative (D20 + SPD) and acts in that order, as the numbers on the cards show. An attack hits if D20 + hit bonus reaches the target's AC ({ac} + avoid / 5). A natural 1 always misses. A natural 20, or a roll within the weapon's critical range, is critical and deals double damage. A roll at most {glance} above the AC is a glancing hit for half damage; {strong} or more above is a strong hit for +25%. Defend gives +{defend} AC until the hero's next turn. Guard puts the hero in front of an ally until the hero's next turn: attacks on the ally hit the hero instead, who gets +{guard} AC. It replaces stepping in between on the grid. Someone who must be protected but is not controlled by you, like Elowen in the prologue, hides during the first round, and a freed captive hides for the round after. A boss waits until someone attacks it or it is alone, and guards (Waiting) wake after a while. In the prologue the game master goes easy: enemies deal half damage. Fleeing needs {flee} or more on the D20. In Classic, heroes who have already fallen die if the party flees. The Fate Die lets the hero roll two dice and keep the best."
         },
         "promotion": {
           "title": "Class change",

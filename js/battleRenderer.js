@@ -1142,19 +1142,23 @@
 
   /* ---------- Ikoner (svärd, båge, magi, läkning) ---------- */
   function iconSword(g, cx, cy, s, color = '#f2f4f8') {
+    const tri = (x1, y1, x2, y2, x3, y3) => { g.beginPath(); g.moveTo(x1 * s, y1 * s); g.lineTo(x2 * s, y2 * s); g.lineTo(x3 * s, y3 * s); g.closePath(); g.fill(); };
     g.save();
     g.translate(cx, cy);
     g.rotate(-Math.PI / 4);
-    // hela svärdet (spets −6,5 till knapp +8) centrerat i märket
-    g.translate(0, -0.75 * s);
+    // hela svärdet (spets −7,3 till knapp +8,4) centrerat i märket, med luft till ringen
+    g.translate(0, -0.55 * s);
     g.fillStyle = PAL.outline;
-    g.fillRect(-1.6 * s, -6.5 * s, 3.2 * s, 10 * s);
+    g.fillRect(-1.6 * s, -4.6 * s, 3.2 * s, 7.2 * s);
+    tri(-1.6, -4.5, 1.6, -4.5, 0, -7.3);
     g.fillRect(-4 * s, 2.4 * s, 8 * s, 2.4 * s);
-    g.fillRect(-1.4 * s, 4 * s, 2.8 * s, 4.6 * s);
+    g.fillRect(-1.4 * s, 4 * s, 2.8 * s, 4.4 * s);
+    // klingan med spets
     g.fillStyle = color;
-    g.fillRect(-0.9 * s, -6 * s, 1.8 * s, 8.6 * s);
+    g.fillRect(-0.9 * s, -4.6 * s, 1.8 * s, 7.2 * s);
+    tri(-0.9, -4.55, 0.9, -4.55, 0, -6.4);
     g.fillStyle = '#9aa4b4';
-    g.fillRect(0.1 * s, -5.5 * s, 0.8 * s, 8 * s);
+    g.fillRect(0.1 * s, -4.4 * s, 0.8 * s, 6.8 * s);
     g.fillStyle = '#e0b040';
     g.fillRect(-3.4 * s, 2.9 * s, 6.8 * s, 1.4 * s);
     // handtaget i ljust läder och en knapp i guld: syns mot märkets mörka botten
@@ -1794,7 +1798,9 @@
         // liten pil nedåt mot enheten
         g.fillStyle = ring;
         g.beginPath(); g.moveTo(cx - 3.5, cy + r - 0.5); g.lineTo(cx + 3.5, cy + r - 0.5); g.lineTo(cx, cy + r + 4); g.closePath(); g.fill();
-        (ICONS[info.kind] || iconSword)(g, cx, cy, big ? 1.05 : 0.8);
+        // svärdet är längst av ikonerna: något mindre så att spetsen och knappen får luft
+        const sword = !ICONS[info.kind] || info.kind === 'sword';
+        (ICONS[info.kind] || iconSword)(g, cx, cy, sword ? (big ? 0.95 : 0.72) : (big ? 1.05 : 0.8));
         g.restore();
       }
     }
