@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="css/camp.css">
   <link rel="stylesheet" href="css/tavern.css">
   <link rel="stylesheet" href="css/dungeon.css">
+  <link rel="stylesheet" href="css/table.css">
   <!-- Vanliga skript (inga moduler/fetch): spelet startar direkt från index.html utan server.
        Ordningen spelar roll. manifest.json + sw.js kopplas in av main.js endast när spelet ligger på en webbadress. -->
   <script defer src="locales/sv.js"></script>
@@ -40,6 +41,7 @@
   <script defer src="js/data/story.js"></script>
   <script defer src="js/data/bounties.js"></script>
   <script defer src="js/data/services.js"></script>
+  <script defer src="js/data/table.js"></script>
   <script defer src="js/data/assetsBundle.js"></script>
   <script defer src="js/assetLoader.js"></script>
   <script defer src="js/game.js"></script>
@@ -51,8 +53,10 @@
   <script defer src="js/partyScreen.js"></script>
   <script defer src="js/battle.js"></script>
   <script defer src="js/battleAI.js"></script>
+  <script defer src="js/tableBattle.js"></script>
   <script defer src="js/battleRenderer.js"></script>
   <script defer src="js/battleScreen.js"></script>
+  <script defer src="js/tableScreen.js"></script>
   <script defer src="js/storyIntro.js"></script>
   <script defer src="js/world.js"></script>
   <script defer src="js/dungeon.js"></script>
@@ -599,6 +603,78 @@
         </footer>
       </div>
     </section>
+    <!-- Table Mode (designbeslut 3.14): striden vid spelbordet. Samma strid och
+         samma regler för XP och byte som rutnätet, men turordning och d20-slag. -->
+    <section id="screen-table" class="screen screen--table" aria-labelledby="table-title" hidden>
+      <div class="ttable" id="table-root">
+        <header class="ttable__bar">
+          <div class="ttable__head">
+            <h2 id="table-title" class="ttable__title" tabindex="-1"></h2>
+            <p class="ttable__goal" id="table-goal"></p>
+          </div>
+          <p class="ttable__round" id="table-round"></p>
+          <button type="button" class="btn btn--small" id="table-menu-btn" data-i18n="battle.menu.open">Meny</button>
+        </header>
+        <div class="ttable__area" id="table-area">
+          <div class="ttable__stage" id="table-stage">
+            <img class="ttable__scene" id="table-scene" alt="" hidden>
+            <ol class="ttable__foes" id="table-foes" aria-label="Fiender" data-i18n-aria-label="table.foesLabel"></ol>
+            <div class="ttable__gm" aria-hidden="true">
+              <img class="ttable__gm-img" id="table-gm-img" alt="" hidden>
+              <canvas class="ttable__gm-face" id="table-gm-face" hidden></canvas>
+            </div>
+            <img class="ttable__board" id="table-board" alt="" hidden>
+            <div class="ttable__board ttable__board--css" id="table-board-css" aria-hidden="true" hidden></div>
+            <p class="ttable__speech" id="table-gm-text"></p>
+            <div class="ttable__dice" id="table-dice" aria-hidden="true" hidden>
+              <div class="d20 d20--big" id="table-die" data-state="idle">
+              <svg viewBox="0 0 64 64">
+                <ellipse class="d20__shadow" cx="32" cy="62" rx="17" ry="1.8"/>
+                <polygon class="d20__f1" points="32,3 6,17.5 32,16"/>
+                <polygon class="d20__f2" points="32,3 58,17.5 32,16"/>
+                <polygon class="d20__f2" points="6,17.5 32,16 17,42"/>
+                <polygon class="d20__f3" points="58,17.5 32,16 47,42"/>
+                <polygon class="d20__f3" points="6,17.5 6,46.5 17,42"/>
+                <polygon class="d20__f4" points="58,17.5 58,46.5 47,42"/>
+                <polygon class="d20__f4" points="6,46.5 32,61 17,42"/>
+                <polygon class="d20__f4" points="32,61 47,42 17,42"/>
+                <polygon class="d20__f5" points="58,46.5 32,61 47,42"/>
+                <polygon class="d20__face" points="32,16 47,42 17,42"/>
+                <polygon class="d20__rim" points="32,3 58,17.5 58,46.5 32,61 6,46.5 6,17.5"/>
+                <polygon class="d20__glint" points="12,17 30,7 31,9 14,18.5"/>
+                <text class="d20__value" x="32" y="36.5" text-anchor="middle">20</text>
+              </svg>
+              </div>
+              <div class="d20 d20--big" id="table-die-2" data-state="idle" hidden>
+              <svg viewBox="0 0 64 64">
+                <ellipse class="d20__shadow" cx="32" cy="62" rx="17" ry="1.8"/>
+                <polygon class="d20__f1" points="32,3 6,17.5 32,16"/>
+                <polygon class="d20__f2" points="32,3 58,17.5 32,16"/>
+                <polygon class="d20__f2" points="6,17.5 32,16 17,42"/>
+                <polygon class="d20__f3" points="58,17.5 32,16 47,42"/>
+                <polygon class="d20__f3" points="6,17.5 6,46.5 17,42"/>
+                <polygon class="d20__f4" points="58,17.5 58,46.5 47,42"/>
+                <polygon class="d20__f4" points="6,46.5 32,61 17,42"/>
+                <polygon class="d20__f4" points="32,61 47,42 17,42"/>
+                <polygon class="d20__f5" points="58,46.5 32,61 47,42"/>
+                <polygon class="d20__face" points="32,16 47,42 17,42"/>
+                <polygon class="d20__rim" points="32,3 58,17.5 58,46.5 32,61 6,46.5 6,17.5"/>
+                <polygon class="d20__glint" points="12,17 30,7 31,9 14,18.5"/>
+                <text class="d20__value" x="32" y="36.5" text-anchor="middle">20</text>
+              </svg>
+              </div>
+              <p class="ttable__roll" id="table-roll"></p>
+            </div>
+          </div>
+          <ol class="ttable__seats" id="table-seats" aria-label="Truppen vid bordet" data-i18n-aria-label="table.seatsLabel"></ol>
+          <div class="ttable__sub" id="table-sub"></div>
+        </div>
+        <section class="ttable__panel" id="table-panel" aria-labelledby="table-prompt">
+          <p class="ttable__prompt" id="table-prompt" aria-live="polite"></p>
+          <div class="ttable__actions" id="table-actions" role="toolbar" aria-labelledby="table-prompt"></div>
+        </section>
+      </div>
+    </section>
   </main>
 
   <footer class="footer">
@@ -780,9 +856,25 @@
     <form method="dialog" class="dialog__inner" id="newgame-form">
       <header class="dialog__header">
         <h2 id="newgame-title" data-i18n="newGame.title">Nytt äventyr</h2>
+        <p class="newgame__step" id="newgame-step-label" aria-live="polite"></p>
       </header>
-      <fieldset class="mode-picker">
-        <legend data-i18n="newGame.intro">Välj spelläge. Det går inte att byta senare.</legend>
+      <!-- Steg 1: stridsläge (låst per äventyr) -->
+      <fieldset class="mode-picker combat-picker" id="newgame-step-1" data-step="1">
+        <legend data-i18n="newGame.combatIntro">Välj stridsläge. Det går inte att byta senare.</legend>
+        <label class="mode-card">
+          <input type="radio" name="combat" value="tactical" checked>
+          <span class="mode-card__title"><svg class="mode-card__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="2" width="20" height="20" rx="2.5" fill="#6f9a4c"/><path d="M8.7 2h6.6v20H8.7zM2 8.7h20v6.6H2z" fill="#8fbf62"/><path d="M8.7 8.7h6.6v6.6H8.7z" fill="#7fb3e0"/><path d="M8.7 2.5v19M15.3 2.5v19M2.5 8.7h19M2.5 15.3h19" stroke="#2a1d12" stroke-opacity=".45" stroke-width="1"/><rect x="2" y="2" width="20" height="20" rx="2.5" fill="none" stroke="#2a1d12" stroke-width="1.6"/><circle cx="12" cy="12" r="2.4" fill="#f3cf7a" stroke="#2a1d12" stroke-width="1.2"/><circle cx="18.6" cy="18.6" r="1.9" fill="#c0392b" stroke="#2a1d12" stroke-width="1.1"/></svg><span data-i18n="newGame.tactical">Tactical</span></span>
+          <span class="mode-card__desc" data-i18n="newGame.tacticalDesc">Taktiska strider på ett rutnät: förflyttning, terräng och räckvidd.</span>
+        </label>
+        <label class="mode-card">
+          <input type="radio" name="combat" value="table">
+          <span class="mode-card__title"><svg class="mode-card__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 1.5l9.5 5.25v10.5L12 22.5l-9.5-5.25V6.75z" fill="#c98a2b"/><path d="M12 1.5l9.5 5.25L17.6 15.6 12 6.4 6.4 15.6 2.5 6.75z" fill="#e3ad4a"/><path d="M12 6.4l5.6 9.2H6.4z" fill="#f6d98c"/><path d="M12 1.5v4.9M2.5 6.75L12 6.4l9.5.35M2.5 6.75l3.9 8.85M21.5 6.75l-3.9 8.85M2.5 17.25l3.9-1.65M21.5 17.25l-3.9-1.65M12 22.5l-5.6-6.9M12 22.5l5.6-6.9M12 6.4l5.6 9.2H6.4z" fill="none" stroke="#2a1d12" stroke-opacity=".7" stroke-width="1" stroke-linejoin="round"/><path d="M12 1.5l9.5 5.25v10.5L12 22.5l-9.5-5.25V6.75z" fill="none" stroke="#2a1d12" stroke-width="1.6" stroke-linejoin="round"/></svg><span data-i18n="newGame.table">Table</span></span>
+          <span class="mode-card__desc" data-i18n="newGame.tableDesc">Strider vid spelbordet: turordning och ett d20-slag för varje handling.</span>
+        </label>
+      </fieldset>
+      <!-- Steg 2: spelstil och sparplats -->
+      <fieldset class="mode-picker" id="newgame-step-2" data-step="2" hidden>
+        <legend data-i18n="newGame.intro">Välj spelstil. Det går inte att byta senare.</legend>
         <label class="mode-card">
           <input type="radio" name="mode" value="casual" checked>
           <span class="mode-card__title" data-i18n="newGame.casual">Casual</span>
@@ -794,15 +886,17 @@
           <span class="mode-card__desc" data-i18n="newGame.classicDesc">Permadeath: fallna hjältar dör och försvinner ur rostern.</span>
         </label>
       </fieldset>
-      <fieldset class="slot-picker">
+      <fieldset class="slot-picker" id="newgame-slot-picker" data-step="2" hidden>
         <legend data-i18n="newGame.slotLegend">Save slot</legend>
         <div class="slot-list" id="newgame-slots" role="radiogroup" aria-labelledby="newgame-slots-label"></div>
         <span id="newgame-slots-label" class="visually-hidden" data-i18n="newGame.slotLegend">Save slot</span>
       </fieldset>
       <p class="warning" id="newgame-overwrite" hidden></p>
       <footer class="dialog__footer">
-        <button type="submit" class="btn" value="cancel" data-i18n="common.cancel">Avbryt</button>
-        <button type="submit" class="btn btn--primary" value="start" data-i18n="newGame.start">Starta äventyret</button>
+        <button type="submit" class="btn" value="cancel" id="newgame-cancel" data-i18n="common.cancel">Avbryt</button>
+        <button type="button" class="btn" id="newgame-back" data-i18n="newGame.back" hidden>Tillbaka</button>
+        <button type="button" class="btn btn--primary" id="newgame-next" data-i18n="newGame.next">Nästa</button>
+        <button type="submit" class="btn btn--primary" value="start" id="newgame-start" data-i18n="newGame.start" hidden>Starta äventyret</button>
       </footer>
     </form>
   </dialog>
@@ -992,6 +1086,21 @@
         <li><button type="button" class="btn" data-bmenu="restart" data-i18n="battle.menu.restart">Börja om striden</button></li>
         <li hidden><button type="button" class="btn btn--danger" data-bmenu="flee" data-i18n="battle.menu.flee">Fly ur dungeonen</button></li>
         <li><button type="button" class="btn btn--danger" data-bmenu="title" data-i18n="battle.menu.toTitle">Spara och gå till huvudmenyn</button></li>
+      </ul>
+    </div>
+  </dialog>
+
+
+  <dialog id="table-menu" class="dialog dialog--small" aria-labelledby="table-menu-title">
+    <div class="dialog__inner">
+      <h2 id="table-menu-title" data-i18n="battle.menu.title">Stridsmeny</h2>
+      <ul class="battle-menu__list" role="list">
+        <li><button type="button" class="btn btn--primary" data-tmenu="resume" data-i18n="battle.menu.resume">Fortsätt striden</button></li>
+        <li><button type="button" class="btn" data-tmenu="rules" data-i18n="table.menu.rules">Bordets regler</button></li>
+        <li><button type="button" class="btn" data-tmenu="guide" data-i18n="menu.codex">Spelguide</button></li>
+        <li><button type="button" class="btn" data-tmenu="settings" data-i18n="menu.settings">Inställningar</button></li>
+        <li><button type="button" class="btn" data-tmenu="restart" data-i18n="battle.menu.restart">Börja om striden</button></li>
+        <li><button type="button" class="btn btn--danger" data-tmenu="title" data-i18n="battle.menu.toTitle">Spara och gå till huvudmenyn</button></li>
       </ul>
     </div>
   </dialog>

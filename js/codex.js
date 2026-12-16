@@ -27,7 +27,7 @@
     { id: 'basics', articles: ['prep', 'phases', 'combat', 'attacks', 'forecast', 'danger', 'objectives'] },
     { id: 'triangle', articles: [OLD('triangle'), OLD('magic'), OLD('bow'), 'tomes'] },
     { id: 'elements', articles: ['resonance', 'terrain', 'weather', 'daynight'] },
-    { id: 'dice', articles: [OLD('fate'), OLD('travel'), 'checks', 'gm'] },
+    { id: 'dice', articles: [OLD('fate'), OLD('travel'), 'checks', 'gm', 'table'] },
     { id: 'progress', articles: [OLD('level'), 'promotion', 'durability', 'convoy', 'camp', 'support', OLD('rest'), OLD('paragon')] },
     { id: 'world', articles: ['story', 'regions', 'towns', 'services', 'bounties', OLD('dungeon'), OLD('tavern')] },
     { id: 'tips', articles: ['tips'] },
@@ -38,7 +38,15 @@
 
   const keysOf = (a) => (Array.isArray(a) ? { id: a[0], title: a[1], text: a[2] } : { id: a, title: `guide.codex.articles.${a}.title`, text: `guide.codex.articles.${a}.text` });
   const TABLES = Object.freeze({ triangle: 'weapon', magic: 'magic' });
-  const PARAMS = () => ({ spd: FOE.battle?.FOLLOW_UP_SPEED ?? 6 });
+  const PARAMS = () => {
+    const T = FOE.data?.TABLE;
+    return {
+      spd: FOE.battle?.FOLLOW_UP_SPEED ?? 6,
+      // Table Mode (data/table.js)
+      ac: T?.ac.base ?? 10, defend: T?.defend ?? 4, flee: T?.flee.need ?? 10,
+      glance: T?.glancing.upTo ?? 2, strong: T?.strong.from ?? 10,
+    };
+  };
 
   function el(tag, attrs = {}, children = []) {
     const node = document.createElement(tag);

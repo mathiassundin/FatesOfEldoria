@@ -17,7 +17,7 @@ Därför används inga ES-moduler och ingen `fetch()`, som webbläsare blockerar
 
 ### Sparfil
 
-Spelet sparas automatiskt i webbläsarens `localStorage` efter varje händelse, med en backup av förra sparningen. Det finns **tre sparplatser**, så man kan ha tre äventyr igång samtidigt. Ett nytt äventyr skrivs aldrig över ett befintligt utan att man själv väljer den platsen och bekräftar. **Ladda äventyr** i huvudmenyn visar platserna. Under **Inställningar → Spara** kan äventyret exporteras som en `.json`-fil och importeras igen, t.ex. på en annan enhet. Det fungerar även när spelet öppnas som lokal fil.
+Spelet sparas automatiskt i webbläsarens `localStorage` efter varje händelse, med en backup av förra sparningen. Det finns **fyra sparplatser**, så man kan ha fyra äventyr igång samtidigt. Varje äventyr har ett låst stridsläge (**Tactical** på rutnätet eller **Table** vid spelledarens bord) och en låst spelstil (Casual eller Classic), som visas som märken på platsen. Ett nytt äventyr skrivs aldrig över ett befintligt utan att man själv väljer den platsen och bekräftar. **Ladda äventyr** i huvudmenyn visar platserna. Under **Inställningar → Spara** kan äventyret exporteras som en `.json`-fil och importeras igen, t.ex. på en annan enhet. Det fungerar även när spelet öppnas som lokal fil.
 
 ### Installera som app (valfritt)
 
@@ -29,6 +29,7 @@ Webbläsare tillåter bara PWA-installation för sidor som ligger på en webbadr
 
 ```js
 dev.win()                    // vinn striden direkt (dev.lose() förlorar)
+dev.combat('table')          // byt stridsläge i ett testäventyr: 'tactical' eller 'table'
 dev.skipPrologue()           // prologen klar, världskartan öppnas
 dev.goto('irondeep')         // res direkt (id eller namn), dev.town() = Oakhaven
 dev.camp()                   // öppna lägret
@@ -56,10 +57,11 @@ css/town.css            Oakhaven: torget, byggnaderna, butiksrader, apoteket och
 css/camp.css            Lägret: reserven, träningsmätaren, grytan och samtalen (bygger på town.css)
 css/tavern.css          Spelbordet: kort, tärningar och bägare på krogbordet
 css/dungeon.css         Dungeonskärmen: rummen, gångarna och bytet (bygger på world.css)
+css/table.css           Table Mode: scenen, bordet, spelledaren, fienderna, truppens kort och handlingsraden
 js/main.js              Uppstart, skärmar, inställningar, sparfil, PWA-registrering
 js/dev.js               Utvecklarverktyg i konsolen (F12): dev.help()
 js/i18n.js              en/sv: engelska som standard, svenska under Inställningar
-js/storage.js           localStorage: inställningar, tre sparplatser med autosave + backup, export/import
+js/storage.js           localStorage: inställningar, fyra sparplatser med autosave + backup, export/import
 js/audio.js             Syntade ljudeffekter, röst-bleeps, chiptune-sequencer
 js/assetLoader.js       Laddar PNG-bilder ur assets/ med tyst reserv till kodgrafiken
 js/renderer.js          Pixel-art-motor: sprites, titelscen, ikoner, scenbakgrunder (SceneStage)
@@ -71,6 +73,8 @@ js/battle.js            Stridsmotorn: rutnät, rörelse, prognos, anfall, Ödets
 js/battleAI.js          Fiendens och de allierades AI (aggressiv, vakt, boss, helare, tjuv)
 js/battleRenderer.js    Ritar kartan, enheterna och markeringarna på canvas
 js/battleScreen.js      Stridsskärmen: markör, menyer, prognos, scener, tillgängligt rutnät
+js/tableBattle.js       Table Mode: platser, initiativ, D20 mot AC, utfall, försvar, flykt och fiendernas val
+js/tableScreen.js       Table Mode: bordet, korten, handlingsraden, prognosen och tärningsslagen
 js/storyIntro.js        Inledningen före prologen: scenbild, rubrik och text per sida
 js/world.js             Världskartans regler: resor, resetärning, tid och väder, händelser, bakhåll
 js/worldScreen.js       Världskartan: platser, panel, resa, tärning och händelsedialog
@@ -98,6 +102,7 @@ js/data/battles.js      Kartor och upplägg för striderna (prologen) och kontro
 js/data/story.js        De fem sigillen: storystriderna, storyns fiender och bossar, regionspärrarna
 js/data/bounties.js     Sidouppdragen: tavlorna, sorterna, belöningarna och de efterlystas namn
 js/data/services.js     Byarnas tjänster: sortiment, priser, arenans ranker och gladiatorerna
+js/data/table.js        Table Mode: träffbonus, AC, kritiska slag, snudd- och starka träffar, flykt och scenbilderna
 js/data/world.js        Världskartans platser, regioner och vägar
 js/data/dungeons.js     Dungeons och raiden: våningar, monster, bossar, belöningar, rummens regler och Paragon
 js/data/town.js         Städernas byggnader och torg, sortiment, tavernans drycker, rykten och dryckernas effekter
@@ -127,3 +132,4 @@ icons/*.svg             Pixel-art-ikoner som SVG-rektanglar
 - [x] **Steg 8 – Dungeons, raid & Paragon:** fem dungeons rum för rum (Irondeep Caves, Mirewood Deep, Frostfall Ruins, Duskvault och Obsidian Spire) och raiden mot draken **Ignis**. Varje våning är en karta med strider, kistor, fällor, låsta dörrar (dyrka eller bryt upp med DC-slag) och altare, och vid trappan kan truppen slå läger. Bytet blir ert när ni går ut, och flyr ni förlorar ni det. Modifierare (Rik, Elit, Mörk, Lugn), monster med förmågor (regeneration, svaghet, runsköld, åkallan, gift, eldandedräkt) och sex bossar som ger en **unik skill** första gången. Efter storyn skalar dungeonerna med truppen. **Paragon** på nivå 40: varje full mätare ger +1 i en stat, och den första öppnar **Slot C**. Testa med `dev.dungeon()`, `dev.boss()` och `dev.paragon()`
 - [x] **Steg 9 – Story, sidouppdrag & spelguide:** **De fem sigillen** i fem kapitel med 15 handgjorda strider, scener och fem bossar, och Lyra, Brynja, Isolde, Vespera och Morwen ansluter längs vägen. Nya mål: **håll stånd** och **eskort**. Regionerna öppnas i takt med storyn (The Wild Peaks i kapitel 2, The Ashen Wastes i kapitel 4), och **Sylvanor, Dravkhar, Irondeep och Vael-Zar** öppnar som städer med egna torg och krogspel. En uppdragsruta på kartan visar nästa mål. **Sidouppdrag** på anslagstavlorna i Oakhavens gille och Highwatchs garnison: tre nya varje dygn (rensa läger, efterlyst, håll stånd, eskort), efter truppens nivå. **Spelguiden** är en egen dialog med flikar och sök, och den nås från huvudmenyn, toppraden, stridsmenyn och inställningarna. Testa med `dev.story()` och `dev.bounty()`
 - [x] **Steg 10 – Byarnas tjänster:** **Flodkajen** i Alderford säljer kött, fisk och bär billigare, har dagens fångst till halva priset och resproviant som ger +1 på resetärningen i fem etapper. **Övningsplatsen** i Hammerfall ger vapen-EXP mot guld, ett pass per hjälte och dygn. **Mirellas apotek** i Whisperfen säljer färdiga brygder och sällsynta bär. **Basaren** i Sunscorch har sex nya varor varje dygn, bland annat Sun Spear och Shadow Reach. **Arenan** i Sunscorch har fem ranker med högst tre hjältar, en strid per dygn och mästaren Kassim, som vaktar de bevingade stövlarna. Ingen dör i arenan, inte ens i Classic. Testa med `dev.service('arena')`
+- [x] **Steg 11 – Table Mode:** **fyra sparplatser** och ett nytt äventyr i två steg: stridsläge (**Tactical** eller **Table**) och sedan Casual eller Classic, låsta per äventyr. Vid bordet sitter truppen som porträttkort framför spelledaren och fienderna står i platsens scen. Varje runda slår alla initiativ, och anfall avgörs med **D20 mot AC**: en 1:a missar alltid, en 20:a (eller vapnets kritiska område) ger dubbel skada, och slaget avgör snuddträff, träff eller stark träff. Handlingarna är Anfall, Färdigheter, Föremål, Försvar och Fly (i Classic dör redan fallna hjältar om truppen flyr). Världen utanför striderna är densamma. Testa med `dev.combat('table')`

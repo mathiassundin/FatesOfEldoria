@@ -39,7 +39,8 @@
   /** Filer som inte hör till en hjälte eller fiende (enligt mappstrukturen). */
   const CATALOG = Object.freeze({
     tiles: ['grass', 'grass_flowers', 'road', 'sand', 'snow', 'swamp', 'ash', 'water', 'dungeon_floor', 'dungeon_wall'],
-    props: ['tree_oak', 'tree_pine', 'tree_dead', 'forest_cluster', 'bush_rock', 'pillar_broken', 'statue_moss',
+    // game_table: spelbordet i Table Mode (js/tableScreen.js)
+    props: ['game_table', 'tree_oak', 'tree_pine', 'tree_dead', 'forest_cluster', 'bush_rock', 'pillar_broken', 'statue_moss',
       'mountain_rock', 'chest_closed', 'chest_open', 'campfire', 'altar', 'brazier', 'cactus', 'crates_sacks',
       'crystal_cluster', 'ice_rock', 'obsidian_spire', 'palm_tree', 'reeds', 'rune_stone', 'snowy_pine',
       'spike_trap', 'stairs_down', 'throne', 'torch_stand', 'weapon_rack', 'door_locked'],
@@ -62,7 +63,8 @@
       'title_menu'],
     // kartikoner för platser som står på omålad mark (icons i data/world.js)
     map: ['highwatch', 'hammerfall', 'whisperfen', 'sunscorch', 'mirewood_deep', 'obsidian_spire'],
-    npc: ['game_master_portrait'],
+    // spelledaren: porträttet och (Table Mode) sittande bakom spelbordet
+    npc: ['game_master_portrait', 'game_master_seated'],
     // föremålsbilder per grundtyp (steg 5, designbeslut 3.4): färg och +N läggs på i kod
     items: ['sword', 'longsword', 'axe', 'double_axe', 'hand_axe', 'lance', 'javelin', 'bow', 'longbow', 'tome', 'staff',
       'shield', 'focus', 'helmet', 'light_armor', 'heavy_armor', 'robe', 'pants', 'gloves', 'boots', 'ring', 'necklace',

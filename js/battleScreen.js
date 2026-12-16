@@ -1804,10 +1804,13 @@
     R.drawPortrait(canvas, def);
   }
 
-  /** Spela upp en dialog (locales → story.scenes.<id>). Löses när spelaren klickat igenom. */
-  function playScene(id) {
+  /**
+   * Spela upp en dialog (locales → story.scenes.<id>). Löses när spelaren klickat igenom.
+   * bb = striden (spelbordet i Table Mode, js/tableScreen.js, skickar sin egen).
+   */
+  function playScene(id, bb = b) {
     // en replik med "opt" hörs bara om talaren är med i striden (t.ex. Bram i Irondeep Caves)
-    const keep = (l) => !l.opt || b?.units.some((u) => u.kind === 'hero' && u.side === 'player' && u.ref === l.who);
+    const keep = (l) => !l.opt || bb?.units.some((u) => u.kind === 'hero' && u.side === 'player' && u.ref === l.who);
     const linesNow = () => (Array.isArray(tRaw(`story.scenes.${id}`)) ? tRaw(`story.scenes.${id}`).filter(keep) : []);
     const lines = linesNow();
     if (!lines.length) return Promise.resolve();
@@ -2077,7 +2080,12 @@
     return out;
   }
 
-  function showResult(res, summary, def) {
+  /**
+   * Resultatdialogen. bb = striden (spelbordet skickar sin egen). En flykt vid
+   * spelbordet (reason 'fled') har ingen omstart: truppen lämnar striden.
+   */
+  function showResult(res, summary, def, bb = b) {
+    const fled = res.reason === 'fled';
     const dialog = $('#result-dialog');
     dialog.dataset.result = res.type;
     $('#result-title').textContent = t(`battle.result.${res.type}`);
@@ -2104,7 +2112,8 @@
           : def.kind === 'arena' ? (summary.arena?.champion ? 'arenaChampion' : 'arena') : 'done';
       $('#result-text').textContent = t(`battle.result.text.${kind}`);
     } else {
-      $('#result-text').textContent = t(`battle.defeat.${def.kind === 'arena' ? 'arena' : res.reason === 'protect' ? res.ref : res.reason === 'escort' ? 'escort' : 'wiped'}`, { name: res.ref ? D.ROSTER_BY_ID[res.ref]?.name : '' });
+      $('#result-text').textContent = t(`battle.defeat.${def.kind === 'arena' ? 'arena' : fled ? 'fled' : res.reason === 'protect' ? res.ref : res.reason === 'escort' ? 'escort' : 'wiped'}`, { name: res.ref ? D.ROSTER_BY_ID[res.ref]?.name : '' });
+      for (const id of summary?.fallen || []) lines.push(t('battle.result.fallen', { name: D.ROSTER_BY_ID[id].name }));
     }
     // XP-korten (bara vid seger)
     const xpEntries = res.type === 'victory' ? summary.xp || [] : [];
@@ -2141,8 +2150,14 @@
     } else if (def.kind === 'arena') {
       // arenan: ett försök per dygn, så ingen omstart här (designbeslut 3.13)
       first = add(t('battle.result.backToMap'), () => ctx.exit('world', 'arenaLost'), true);
+    } else if (fled) {
+      // flykt vid spelbordet: bakhållet lämnas, dungeonen flys, storyn försöks igen senare
+      if (def.kind === 'ambush') first = add(t('battle.result.retreat'), () => ctx.exit('world', 'retreat'), true);
+      else if (def.kind === 'dungeon') first = add(t('battle.result.flee', fleeParams()), () => ctx.fleeDungeon(), true);
+      else if (def.kind === 'story' || def.kind === 'bounty') first = add(t('battle.result.backToMap'), () => ctx.exit('world', 'storyRetreat'), true);
+      else first = add(t('battle.result.toTitle'), () => ctx.exit('title'), true);
     } else {
-      first = add(t('battle.result.retry'), () => ctx.startBattle(b.id, b.def), true);
+      first = add(t('battle.result.retry'), () => ctx.startBattle(bb.id, bb.def), true);
       if (def.kind === 'ambush') add(t('battle.result.retreat'), () => ctx.exit('world', 'retreat'));
       else if (def.kind === 'dungeon') add(t('battle.result.flee', fleeParams()), () => ctx.fleeDungeon());
       // storyn och sidouppdragen: tillbaka till kartan och försök igen när truppen är redo
@@ -2419,5 +2434,5 @@
     return true;
   }
 
-  FOE.battleScreen = { devFinish, init, open, close, render: () => { if (b && !$('#screen-battle').hidden) { applyView(); layoutStage(); render(); } }, applyView, refreshFromRoster };
+  FOE.battleScreen = { devFinish, init, open, close, playScene, showResult, speakerName, render: () => { if (b && !$('#screen-battle').hidden) { applyView(); layoutStage(); render(); } }, applyView, refreshFromRoster };
 })(window.FOE = window.FOE || {});

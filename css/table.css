@@ -1,0 +1,557 @@
+/* =========================================================================
+   Fates of Eldoria – table.css
+   Table Mode (designbeslut 3.14): platsens scenbild i 16:9, ett träbord med
+   spelledaren bakom, fienderna i scenen ovanför och truppen som porträttkort
+   längs bordskanten. Handlingsraden ligger under (eller till höger på låga
+   liggande skärmar).
+
+   Måtten i scenen räknas i --u = 1 % av scenens höjd. js/tableScreen.js
+   (layout) sätter --stage-w och --stage-h så att scenen alltid syns hel.
+   ========================================================================= */
+
+.screen--table {
+  --t-navy: #17233a;
+  --t-line: #c9a25a;
+  --t-text: #eef3fa;
+  --t-muted: #b9c6d8;
+  --t-gold: #f2cd78;
+  --t-green: #74e07a;
+  --t-red: #ff6a52;
+  --t-blue: #5fb4ff;
+  top: calc(63px + env(safe-area-inset-top));
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 30%, #2a1c12, #0d0805 75%);
+  color: var(--t-text);
+}
+body[data-screen="battle"][data-combat="table"] .topbar {
+  background: linear-gradient(180deg, var(--wood-700), var(--wood-900));
+  border-bottom: 3px solid var(--outline);
+  box-shadow: inset 0 -2px 0 var(--gold-deep), 0 4px 10px rgb(0 0 0 / 0.4);
+}
+:root[data-contrast="high"] body[data-screen="battle"][data-combat="table"] .topbar { background: #000; border-bottom-color: #fff; box-shadow: none; }
+
+.ttable {
+  height: 100%;
+  display: grid;
+  grid-template: "bar" auto "area" minmax(0, 1fr) "panel" auto / minmax(0, 1fr);
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+/* ---------- Rubrikraden ---------- */
+.ttable__bar {
+  grid-area: bar;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  background: linear-gradient(180deg, rgb(32 47 74 / 0.95), rgb(15 23 39 / 0.95));
+  border-bottom: 2px solid var(--t-line);
+  min-width: 0;
+}
+.ttable__head { flex: 1 1 auto; min-width: 0; }
+.ttable__title { margin: 0; font: 700 1.05rem/1.2 var(--font-display); color: var(--t-gold); letter-spacing: 0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ttable__title:focus { outline: none; }
+.ttable__title:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.ttable__goal { margin: 1px 0 0; font-size: 0.85rem; color: var(--t-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ttable__round { margin: 0; flex: 0 1 auto; font: 700 0.85rem var(--font-body); color: var(--t-text); text-align: right; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ttable__bar .btn { flex: 0 0 auto; }
+
+/* ---------- Bordsytan och scenen ---------- */
+.ttable__area {
+  grid-area: area;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 0;
+  overflow: hidden;
+  padding: 6px;
+}
+.ttable__stage {
+  --u: calc(var(--stage-h, 270px) / 100);
+  position: relative;
+  flex: 0 0 auto;
+  width: var(--stage-w, 480px);
+  height: var(--stage-h, 270px);
+  background: #000;
+  border: 3px solid var(--outline);
+  box-shadow: 0 0 0 2px var(--gold-deep), 0 10px 30px rgb(0 0 0 / 0.6);
+  overflow: hidden;
+  isolation: isolate;
+}
+.ttable__scene { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; z-index: 0; }
+/* Scenbilderna är målade i dagsljus: kväll, natt och dimma tonas fram */
+.ttable__stage[data-time="dusk"] .ttable__scene { filter: sepia(0.35) saturate(1.2) brightness(0.85) hue-rotate(-12deg); }
+.ttable__stage[data-time="dawn"] .ttable__scene { filter: sepia(0.2) brightness(0.95) hue-rotate(-6deg); }
+.ttable__stage[data-time="night"] .ttable__scene { filter: brightness(0.5) saturate(0.6) hue-rotate(195deg) sepia(0.15); }
+.ttable__stage[data-weather="fog"] .ttable__scene { filter: contrast(0.75) brightness(1.05) saturate(0.7); }
+.ttable__stage[data-time="night"][data-weather="fog"] .ttable__scene { filter: brightness(0.5) saturate(0.4) contrast(0.8) hue-rotate(195deg); }
+.ttable__stage[data-time="night"] .ttable__gm-img,
+.ttable__stage[data-time="night"] img.ttable__board { filter: brightness(0.85) sepia(0.15); }
+
+/* Spelledaren sitter bakom bordet: bokens nederkant vid bordsskivans bakkant */
+.ttable__gm {
+  position: absolute;
+  left: 50%;
+  top: 30%;
+  height: 36%;
+  aspect-ratio: 1;
+  transform: translateX(-50%);
+  z-index: 1;
+  pointer-events: none;
+}
+.ttable__gm-img, .ttable__gm-face { width: 100%; height: 100%; object-fit: contain; display: block; }
+.ttable__gm-face { image-rendering: pixelated; object-position: 50% 30%; transform: scale(0.8); transform-origin: 50% 20%; }
+.ttable__gm img[hidden], .ttable__gm canvas[hidden] { display: none; }
+
+.ttable__board { position: absolute; left: 50%; bottom: 0; width: 58%; transform: translateX(-50%); z-index: 3; pointer-events: none; }
+img.ttable__board { height: auto; display: block; }
+.ttable__board[hidden] { display: none; }
+/* Kodritat bord om bilden saknas: en träskiva i perspektiv */
+.ttable__board--css {
+  top: 61%;
+  height: auto;
+  clip-path: polygon(8% 0, 92% 0, 100% 62%, 100% 100%, 0 100%, 0 62%);
+  background:
+    repeating-linear-gradient(180deg, rgb(0 0 0 / 0.18) 0 2px, transparent 2px calc(var(--u) * 4)),
+    linear-gradient(180deg, #8a5a2c, #6b4220 60%, #3f2611 62%, #2a170a);
+}
+
+/* Fienderna står på marken på var sin sida om spelledaren, fötterna i höjd med
+   bordsskivans bakkant. tableScreen sätter --x (mitten) och --w (bredd) per fiende. */
+.ttable__foes {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 17%;
+  height: 45%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  z-index: 2;
+}
+.tfoe { position: absolute; top: 0; left: var(--x, 50%); width: var(--w, 11%); height: 100%; min-width: 0; transform: translateX(-50%); }
+.tfoe__btn {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--u) * 0.5);
+  padding: 0;
+  font: inherit;
+  color: var(--t-text);
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: default;
+  justify-content: flex-end;
+}
+.tfoe__btn:disabled { opacity: 1; }
+/* skugga på marken under fötterna */
+.tfoe__btn::after {
+  content: "";
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: calc(var(--u) * -1);
+  height: calc(var(--u) * 2.4);
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.5), rgb(0 0 0 / 0.25) 60%, transparent);
+  z-index: -1;
+  pointer-events: none;
+}
+.tfoe__top { display: flex; align-items: center; justify-content: center; gap: 3px; width: 100%; }
+.tfoe__top .tbar { flex: 0 1 70%; }
+.tfoe__fig {
+  flex: 0 1 auto;
+  height: calc(var(--u) * 25);
+  min-height: 0;
+  width: 100%;
+  object-fit: contain;
+  object-position: 50% 100%;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 calc(var(--u) * 0.6) 0 rgb(0 0 0 / 0.35));
+  transition: filter var(--dur-fast);
+}
+.tfoe[data-boss="true"] .tfoe__fig, .tfoe[data-size="2"] .tfoe__fig { height: calc(var(--u) * 29); }
+.tfoe[data-flip="true"] .tfoe__fig { transform: scaleX(-1); }
+.tfoe__name {
+  max-width: 100%;
+  padding: 0 4px;
+  font: 700 clamp(9px, calc(var(--u) * 2.5), 15px)/1.25 var(--font-body);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: rgb(10 14 24 / 0.72);
+  border-radius: 3px;
+}
+.tfoe[data-boss="true"] .tfoe__name { color: var(--t-gold); }
+.tfoe[data-targetable="true"] .tfoe__btn { cursor: pointer; }
+.tfoe[data-targetable="true"] .tfoe__fig { filter: drop-shadow(0 0 calc(var(--u) * 0.8) #ffe14d) drop-shadow(0 0 1px #ffe14d); }
+.tfoe[data-targetable="true"] .tfoe__btn:hover .tfoe__fig,
+.tfoe[data-target="true"] .tfoe__fig { filter: drop-shadow(0 0 calc(var(--u) * 1.2) #ff6a52) drop-shadow(0 0 2px #fff); }
+.tfoe[data-target="true"] .tfoe__name { background: #8e2a22; }
+.tfoe[data-state="turn"] .tfoe__name { background: #8e2a22; color: #fff; }
+.tfoe[data-state="fallen"] { opacity: 0.35; filter: grayscale(1); }
+.tfoe__btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* Spelledarens pratbubbla: ovanför huvudet, mellan fiendernas två grupper */
+.ttable__speech {
+  position: absolute;
+  left: 50%;
+  bottom: 71%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 26%;
+  text-align: center;
+  margin: 0;
+  padding: calc(var(--u) * 1) calc(var(--u) * 1.6);
+  font: 600 clamp(10px, calc(var(--u) * 2.5), 16px)/1.3 var(--font-body);
+  color: var(--card-text);
+  background: var(--card-bg);
+  border: 2px solid var(--card-border);
+  border-radius: 6px;
+  box-shadow: 0 3px 0 rgb(0 0 0 / 0.35);
+  z-index: 4;
+}
+.ttable__speech::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  margin-left: -8px;
+  border: 8px solid transparent;
+  border-bottom: 0;
+  border-top-color: var(--card-border);
+}
+.ttable__speech:empty { display: none; }
+
+/* Tärningsslaget rullar ut på bordsskivan */
+.ttable__dice {
+  position: absolute;
+  left: 50%;
+  top: 63%;
+  width: 52%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: center;
+  align-items: center;
+  gap: calc(var(--u) * 1);
+  z-index: 6;
+  pointer-events: none;
+}
+.ttable__dice[hidden] { display: none; }
+.ttable__dice .d20--big { flex: none; width: clamp(40px, calc(var(--u) * 16), 150px); height: clamp(40px, calc(var(--u) * 16), 150px); }
+.ttable__dice .d20[hidden] { display: none; }
+.ttable__roll {
+  flex: 0 1 auto;
+  margin: 0;
+  padding: calc(var(--u) * 0.8) calc(var(--u) * 1.4);
+  font: 700 clamp(10px, calc(var(--u) * 2.6), 17px)/1.3 var(--font-body);
+  text-align: center;
+  color: #fff;
+  background: rgb(10 14 24 / 0.85);
+  border: 2px solid var(--t-line);
+  border-radius: 4px;
+}
+.ttable__roll:empty { display: none; }
+.ttable__dice[data-result="crit"] .ttable__roll { border-color: #ffd65a; color: #ffe9a0; }
+.ttable__dice[data-result="fumble"] .ttable__roll,
+.ttable__dice[data-result="miss"] .ttable__roll { border-color: #c8443a; }
+
+/* ---------- Truppens kort längs bordskanten ---------- */
+.ttable__seats {
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 980px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 210px));
+  justify-content: center;
+  gap: 6px;
+}
+.ttable__area.is-overlay .ttable__seats {
+  position: absolute;
+  left: 50%;
+  bottom: calc((100% - var(--stage-h)) / 2 + var(--stage-h) * 0.025);
+  width: calc(var(--stage-w) * 0.94);
+  max-width: none;
+  transform: translateX(-50%);
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: calc(var(--stage-h) * 0.012);
+  z-index: 5;
+  --u: calc(var(--stage-h) / 100);
+}
+.ttable__area.is-overlay .tseat { flex: 0 1 17%; min-width: 0; }
+
+.tseat { position: relative; min-width: 0; }
+.tseat__btn {
+  --face: 40px;
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  font: inherit;
+  text-align: left;
+  color: var(--card-text);
+  background: var(--card-bg);
+  border: 2px solid var(--card-border);
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1px var(--card-inset), 0 3px 0 rgb(0 0 0 / 0.4);
+  cursor: default;
+  transition: transform var(--dur-fast), box-shadow var(--dur-fast);
+}
+.is-overlay .tseat__btn { --face: clamp(28px, calc(var(--u) * 8), 64px); padding: calc(var(--u) * 0.6) calc(var(--u) * 0.9); gap: calc(var(--u) * 0.8); }
+.tseat__btn:disabled { opacity: 1; }
+.tseat__btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.tseat__head { position: relative; width: var(--face); height: var(--face); }
+.tseat__face { width: 100%; height: 100%; display: block; image-rendering: pixelated; background: #3a2a1c; border: 2px solid var(--outline); border-radius: 3px; }
+.tseat__head .tbadge { position: absolute; left: -6px; top: -6px; }
+.tseat__body { display: flex; flex-wrap: wrap; align-items: center; gap: 1px 5px; min-width: 0; }
+.tseat__name, .tseat__lv, .tseat .tbar { flex: 1 0 100%; }
+.tseat__hp { flex: 0 1 auto; }
+.tseat__name { font: 700 0.85rem/1.15 var(--font-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tseat__lv, .tseat__hp { font: 600 0.72rem/1.15 var(--font-body); color: var(--card-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.is-overlay .tseat__name { font-size: clamp(10px, calc(var(--u) * 2.3), 16px); }
+.is-overlay .tseat__lv, .is-overlay .tseat__hp { font-size: clamp(9px, calc(var(--u) * 1.9), 13px); }
+.tseat[data-side="ally"] .tseat__btn { border-color: #2c5480; box-shadow: inset 0 0 0 1px #8fb4e0, 0 3px 0 rgb(0 0 0 / 0.4); }
+.tseat[data-side="escort"] .tseat__btn { border-color: #2f6b5a; box-shadow: inset 0 0 0 1px #8fd0b8, 0 3px 0 rgb(0 0 0 / 0.4); }
+.tseat[data-side="captive"] .tseat__btn { border-style: dashed; filter: saturate(0.5); }
+.tseat[data-state="turn"] .tseat__btn { transform: translateY(-4px); border-color: #ffd65a; box-shadow: 0 0 0 2px #ffd65a, 0 0 14px rgb(255 214 90 / 0.7), 0 5px 0 rgb(0 0 0 / 0.4); }
+.tseat[data-state="done"] .tseat__btn { filter: saturate(0.6) brightness(0.92); }
+.tseat[data-state="fallen"] .tseat__btn { filter: grayscale(1); opacity: 0.6; }
+.tseat[data-pick="true"] .tseat__btn { outline: 3px dashed var(--focus); outline-offset: 2px; }
+.tseat[data-targetable="true"] .tseat__btn { cursor: pointer; box-shadow: 0 0 0 2px #74e07a, 0 0 12px rgb(116 224 122 / 0.7); }
+.ttable[data-phase="prep"] .tseat__btn { cursor: pointer; }
+
+/* ---------- Gemensamma delar: turordning, HP, märken ---------- */
+.tbadge {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  min-width: 1.6em;
+  height: 1.6em;
+  padding: 0 3px;
+  font: 800 clamp(10px, calc(var(--u, 3px) * 2.2), 15px)/1 var(--font-body);
+  color: var(--t-gold);
+  background: var(--t-navy);
+  border: 2px solid var(--t-line);
+  border-radius: 999px;
+  box-shadow: 0 2px 0 rgb(0 0 0 / 0.45);
+  z-index: 1;
+}
+.tbadge[hidden] { display: none; }
+[data-state="turn"] .tbadge { color: var(--t-navy); background: #ffd65a; border-color: #fff3c4; }
+.tseat .tbadge { font-size: 0.72rem; }
+
+.tbar {
+  display: block;
+  width: 100%;
+  height: clamp(4px, calc(var(--u, 3px) * 1.1), 8px);
+  background: #1a0f0a;
+  border: 1px solid #000;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.tbar__fill { display: block; height: 100%; background: #4cc45a; transition: width var(--dur-med); }
+.tbar[data-level="mid"] .tbar__fill { background: #e0b43a; }
+.tbar[data-level="low"] .tbar__fill { background: #e0503a; }
+
+.ttags { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; min-height: 0; }
+.ttags:empty { display: none; }
+.tseat .ttags { justify-content: flex-start; }
+.ttag { padding: 0 4px; font: 700 0.66rem/1.35 var(--font-body); color: #fff; background: #3d5f8a; border-radius: 3px; white-space: nowrap; }
+.ttag--stun { background: #7a471c; }
+.ttag--poison { background: #4f6b1f; }
+.ttag--fate { background: #6a3a8a; }
+
+/* ---------- Flytande tal och träffblink ---------- */
+.tfloat {
+  position: absolute;
+  z-index: 20;
+  transform: translate(-50%, calc(-100% - var(--n, 0) * 1.3em));
+  font: 900 clamp(14px, 2.4vmin, 26px)/1 var(--font-display);
+  color: #fff;
+  text-shadow: 2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: tfloat-up 1100ms ease-out;
+}
+.tfloat--damage { color: #ffd0c4; }
+.tfloat--crit { color: #ffe14d; font-size: clamp(18px, 3.2vmin, 34px); }
+.tfloat--heal { color: #8ff59a; }
+.tfloat--miss { color: #c9d3e0; font-size: clamp(12px, 2vmin, 20px); }
+.tfloat--info { color: #bfe0ff; font-size: clamp(12px, 2vmin, 20px); }
+@keyframes tfloat-up {
+  0% { opacity: 0; translate: 0 8px; }
+  15% { opacity: 1; translate: 0 0; }
+  75% { opacity: 1; }
+  100% { opacity: 0; translate: 0 -28px; }
+}
+.is-hit { animation: thit 450ms ease-out; }
+@keyframes thit {
+  0%, 100% { translate: 0 0; filter: none; }
+  20% { translate: -4px 0; filter: brightness(1.9) saturate(0.4); }
+  40% { translate: 4px 0; }
+  60% { translate: -2px 0; }
+}
+
+/* ---------- Panelen: frågan, underpanelen och handlingsraden ---------- */
+.ttable__panel {
+  grid-area: panel;
+  display: grid;
+  gap: 6px;
+  max-height: 46vh;
+  overflow: auto;
+  padding: 8px 12px 10px;
+  background-color: var(--wood-800);
+  background-image: repeating-linear-gradient(0deg, rgb(0 0 0 / 0.10) 0 2px, transparent 2px 9px), linear-gradient(180deg, var(--wood-700), var(--wood-900));
+  border-top: 3px solid var(--outline);
+  box-shadow: inset 0 2px 0 var(--gold-deep);
+}
+.ttable__prompt { margin: 0; font: 700 0.95rem/1.3 var(--font-body); color: var(--text); text-align: center; }
+.ttable__prompt:empty { display: none; }
+.ttable__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.ttable__actions:empty { display: none; }
+
+.tact { min-height: 46px; padding: 6px 14px; gap: 6px; }
+.tact__icon { width: 28px; height: 28px; image-rendering: pixelated; flex: 0 0 auto; }
+.tact[aria-disabled="true"] { opacity: 0.5; filter: grayscale(0.7); cursor: not-allowed; }
+
+.tlist { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.tlist .tact { min-height: 44px; font-size: 0.9rem; }
+.tnote { margin: 4px 0 0; font-size: 0.85rem; color: var(--text-muted); text-align: center; }
+.tprep { gap: 6px; padding: 4px 10px 4px 4px; }
+.tprep__face { width: 30px; height: 30px; image-rendering: pixelated; border: 2px solid var(--outline); background: #3a2a1c; }
+.tprep[aria-pressed="false"] { opacity: 0.65; filter: saturate(0.4); }
+.tprep[aria-pressed="true"] { box-shadow: inset 0 0 0 2px #ffd65a, 0 4px 0 rgb(0 0 0 / 0.4); }
+.tprep[data-required="true"] { border-color: #ffd65a; }
+
+/*
+ * Underpanelen (prognos, färdigheter, föremål, förberedelser) ligger som ett
+ * kort ovanpå bordsytan så att scenen behåller sin storlek. Förberedelserna
+ * ligger överst: truppens kort längst ner används för att byta platser.
+ */
+.ttable__sub {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  width: min(94%, 720px);
+  max-height: calc(100% - 16px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  gap: 6px;
+  padding: 8px 12px;
+  color: var(--card-text);
+  background: var(--card-bg);
+  border: 3px solid var(--outline);
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 2px var(--card-border), 0 8px 24px rgb(0 0 0 / 0.55);
+  z-index: 8;
+}
+.ttable__sub:empty { display: none; }
+.ttable[data-mode="prep"] .ttable__sub { top: 8px; bottom: auto; max-height: calc(100% - 120px); }
+.ttable__sub .tnote { color: var(--card-muted); }
+
+/* Prognosen före slaget */
+.tfc {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  text-align: center;
+}
+.tfc p { margin: 0; }
+.tfc__need { font-size: 1rem; }
+.tfc__need strong { font: 900 1.15rem var(--font-display); }
+.tfc__math, .tfc__extra { font-size: 0.82rem; color: var(--card-muted); }
+.tfc__dmg { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.tfc__tier { display: inline-flex; gap: 5px; align-items: baseline; padding: 2px 8px; font-size: 0.82rem; background: rgb(0 0 0 / 0.08); border: 1px solid var(--card-border); border-radius: 3px; }
+.tfc__tier b { font: 900 0.95rem var(--font-display); }
+.tfc__tier--crit { background: #ffe9a0; }
+.tfc__tier--glancing { opacity: 0.85; }
+.tfc__choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+.tfc__choice[aria-checked="true"], .tfc__fate[aria-pressed="true"] { color: var(--accent-text); background: linear-gradient(180deg, #ffe3a3, #e8c170); text-shadow: none; }
+.tfc__choice[aria-disabled="true"], .tfc__fate[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
+
+/* ---------- Smala skärmar ---------- */
+@media (max-width: 600px) {
+  .ttable__bar { flex-wrap: wrap; row-gap: 2px; padding: 4px 8px; }
+  .ttable__head { flex-basis: calc(100% - 90px); }
+  .ttable__round { order: 3; flex-basis: 100%; text-align: left; font-size: 0.78rem; }
+  .ttable__seats { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 4px; }
+  .tseat__btn { --face: 34px; padding: 3px 5px; }
+  /* handlingsraden i fem lika breda rutor med ikonen ovanför */
+  .ttable[data-mode="choose"] .ttable__actions,
+  .ttable[data-mode="idle"] .ttable__actions,
+  .ttable[data-mode="busy"] .ttable__actions { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+  .ttable[data-mode="choose"] .tact,
+  .ttable[data-mode="idle"] .tact,
+  .ttable[data-mode="busy"] .tact { flex-direction: column; gap: 2px; padding: 4px 2px; min-height: 58px; font-size: 0.72rem; letter-spacing: 0; }
+  .tact__label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ttable__panel { padding: 6px 8px 8px; max-height: 44vh; }
+  .ttable__prompt { font-size: 0.88rem; }
+  .ttable__speech { max-width: 40%; }
+}
+
+/* ---------- Låga liggande skärmar: panelen till höger ---------- */
+@media (orientation: landscape) and (max-height: 520px) {
+  .ttable { grid-template: "bar bar" auto "area panel" minmax(0, 1fr) / minmax(0, 1fr) clamp(210px, 32%, 320px); }
+  .ttable__bar { padding: 3px 10px; gap: 8px; }
+  .ttable__title { font-size: 0.92rem; }
+  .ttable__goal { font-size: 0.75rem; }
+  .ttable__round { font-size: 0.75rem; }
+  .ttable__bar .btn { min-height: 36px; padding: 4px 10px; }
+  .ttable__area { padding: 4px; gap: 4px; }
+  .ttable__panel { max-height: none; align-content: start; border-top: 0; border-left: 3px solid var(--outline); box-shadow: inset 2px 0 0 var(--gold-deep); padding: 6px 8px; }
+  .ttable__prompt { font-size: 0.85rem; }
+  .ttable__actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+  .tact { min-height: 44px; padding: 4px 6px; gap: 4px; font-size: 0.8rem; justify-content: flex-start; letter-spacing: 0; }
+  .ttable__panel .kbd-hint { display: none; }
+  .tact__icon { width: 24px; height: 24px; }
+  .tlist { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .ttable__sub { padding: 6px 8px; bottom: 4px; max-height: calc(100% - 8px); }
+  .tfc { gap: 4px; }
+  .tfc__need { font-size: 0.9rem; }
+  /* korten i en rad under scenen, rullbar om truppen är stor */
+  .ttable__area:not(.is-overlay) .ttable__seats { display: flex; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; padding-top: 6px; }
+  .ttable__area:not(.is-overlay) .tseat { flex: 0 0 clamp(118px, 22%, 170px); }
+  .tseat__btn { --face: 30px; padding: 2px 4px; gap: 4px; }
+  .tseat__name { font-size: 0.78rem; }
+  .tseat__lv, .tseat__hp { font-size: 0.66rem; }
+  .ttable__area:not(.is-overlay) .tseat__lv { display: none; }
+}
+
+/* ---------- Högkontrast ---------- */
+:root[data-contrast="high"] .screen--table { background: #000; }
+:root[data-contrast="high"] .ttable__bar,
+:root[data-contrast="high"] .ttable__panel { background: #000; border-color: #fff; box-shadow: none; }
+:root[data-contrast="high"] .ttable__stage { border-color: #fff; box-shadow: none; }
+:root[data-contrast="high"] .tseat__btn,
+:root[data-contrast="high"] .ttable__sub,
+:root[data-contrast="high"] .ttable__speech { color: #fff; background: #000; border-color: #fff; box-shadow: none; }
+:root[data-contrast="high"] .tseat__lv,
+:root[data-contrast="high"] .tseat__hp,
+:root[data-contrast="high"] .tfc__math,
+:root[data-contrast="high"] .tfc__extra,
+:root[data-contrast="high"] .ttable__sub .tnote { color: #fff; }
+:root[data-contrast="high"] .tfc__tier { background: #000; border-color: #fff; }
+:root[data-contrast="high"] .tfc__tier--crit { color: #000; background: #ffe14d; }
+:root[data-contrast="high"] .tfoe__name,
+:root[data-contrast="high"] .ttable__roll { background: #000; border: 1px solid #fff; }
+:root[data-contrast="high"] .tseat[data-state="turn"] .tseat__btn { border-color: #ffe14d; box-shadow: 0 0 0 3px #ffe14d; }
+:root[data-contrast="high"] .tseat[data-targetable="true"] .tseat__btn { box-shadow: 0 0 0 3px #00ffff; }
+:root[data-contrast="high"] .tbadge { color: #ffe14d; background: #000; border-color: #fff; }
+:root[data-contrast="high"] .tbar__fill { background: #fff; }
+:root[data-contrast="high"] .ttag { background: #000; border: 1px solid #fff; }

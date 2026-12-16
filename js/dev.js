@@ -82,13 +82,15 @@
   const itemName = (id) => t(`items.${id}.name`);
 
   /* ---------- Strid ---------- */
+  // Striden visas av Tactical-skärmen eller bordet (Table Mode) beroende på äventyrets stridsläge
+  const view = () => (game().combat === 'table' ? FOE.tableScreen : FOE.battleScreen);
   function win() {
     if (FOE.app.state.screen !== 'battle') return say('Ingen strid pågår.');
-    return FOE.battleScreen.devFinish('victory') ? say('Seger! Segerskärmen visas.') : say('Striden är redan avgjord.');
+    return view().devFinish('victory') ? say('Seger! Segerskärmen visas.') : say('Striden är redan avgjord.');
   }
   function lose() {
     if (FOE.app.state.screen !== 'battle') return say('Ingen strid pågår.');
-    return FOE.battleScreen.devFinish('defeat') ? say('Nederlag.') : say('Striden är redan avgjord.');
+    return view().devFinish('defeat') ? say('Nederlag.') : say('Striden är redan avgjord.');
   }
   /** Starta en strid: ett id ur BATTLES (t.ex. 'prologue_2') eller 'ambush' (bakhåll här). */
   function battle(id = 'ambush') {
@@ -100,6 +102,16 @@
     if (!D.BATTLES[id]) unknown('striden', id, Object.keys(D.BATTLES));
     FOE.app.startBattle(id);
     return say(`Strid: ${id}`);
+  }
+  /** Byt stridsläge i äventyret ('tactical' eller 'table'). Låst i vanligt spel; bara för test. */
+  function combat(mode) {
+    const g = game();
+    if (mode === undefined) return say(`Stridsläge: ${g.combat}`);
+    if (!G.COMBATS.includes(mode)) unknown('stridsläget', mode, G.COMBATS);
+    if (FOE.app.state.screen === 'battle') return say('Avsluta striden först.');
+    g.combat = mode;
+    FOE.app.persist();
+    return say(`Stridsläge: ${mode}. Gäller från nästa strid.`);
   }
   /** Hoppa över prologen: Rowan och Elowen ansluter och världskartan öppnas. */
   function skipPrologue() {
@@ -397,6 +409,7 @@
 
   const HELP = [
     ['dev.win() / dev.lose()', 'Avgör striden direkt (segerskärmen visas som vanligt)'],
+    ["dev.combat('table')", "Byt stridsläge i äventyret: 'tactical' eller 'table' (låst i vanligt spel)"],
     ["dev.battle('ambush')", "Starta ett bakhåll här, eller en strid ur BATTLES (t.ex. 'prologue_2')"],
     ['dev.skipPrologue()', 'Prologen klar: Rowan och Elowen ansluter, kartan öppnas'],
     ["dev.goto('irondeep')", 'Res direkt (id eller namn). dev.town() = Oakhaven'],
@@ -433,7 +446,7 @@
     try { return fn(...args); } catch (e) { console.warn(`[dev] ${e.message}`); return undefined; }
   };
   const api = {
-    help, win, lose, battle, skipPrologue, goto, town, camp, places,
+    help, win, lose, battle, combat, skipPrologue, goto, town, camp, places,
     level, xp, heal, recruit, skill, support, list, roster,
     gold, item, mats, items, time, pass, weather, save, tavernGame, dungeon, boss, endgame, paragon, story, bounty, service,
     game: () => FOE.app?.state.game || null,

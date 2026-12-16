@@ -14,7 +14,7 @@ const { audio } = FOE;
 const { TitleScene, GameMasterPortrait, drawItemIcon } = FOE.renderer;
 const { rollDie, travelOutcome, animateD20 } = FOE.dice;
 
-const APP_VERSION = '0.9.0';
+const APP_VERSION = '0.10.0';
 const isHosted = location.protocol === 'http:' || location.protocol === 'https:';
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -85,7 +85,7 @@ function changeLanguage(lang) {
   renderMenu();
   renderSavePanel();
   if (state.screen === 'party') { FOE.partyScreen.render(); renderBattleButton(); }
-  if (state.screen === 'battle') FOE.battleScreen.render();
+  if (state.screen === 'battle') battleView().render();
   if (state.screen === 'world') FOE.worldScreen.render();
   if (state.screen === 'town') FOE.townScreen.render();
   if (state.screen === 'camp') FOE.campScreen.render();
@@ -203,7 +203,7 @@ function renderSavePanel() {
   const g = state.game;
   $('#save-current').textContent = g && state.slot ? t('save.currentSlot', { n: state.slot }) : t('save.current');
   $('#save-summary').textContent = g
-    ? t('save.summary', { mode: t(`modes.${g.mode}`), day: g.day, heroes: Object.keys(g.roster).length, gold: g.gold })
+    ? t('save.summary', { combat: t(`combats.${g.combat || 'tactical'}`), mode: t(`modes.${g.mode}`), day: g.day, heroes: Object.keys(g.roster).length, gold: g.gold })
     : t('save.noSave');
   const when = storage.lastSavedAt(state.slot);
   $('#save-time').textContent = g && when ? t('save.lastSaved', { time: formatTime(when) }) : '';
@@ -520,17 +520,26 @@ async function rollTravelDie() {
 }
 
 /* ---------- Skärmar ---------- */
+/**
+ * Stridsskärmen för äventyrets stridsläge: rutnätet (Tactical) eller spelbordet
+ * (Table Mode, js/tableScreen.js). Allt annat är gemensamt.
+ */
+const isTable = () => state.game?.combat === 'table';
+const battleView = () => (isTable() ? FOE.tableScreen : FOE.battleScreen);
+
 function showScreen(name, opts = {}) {
   const leaving = state.screen;
   state.screen = name;
   document.body.dataset.screen = name;
+  document.body.dataset.combat = state.game?.combat || 'tactical';
   $('#screen-title').hidden = name !== 'title';
   $('#screen-party').hidden = name !== 'party';
   $('#screen-world').hidden = name !== 'world';
   $('#screen-town').hidden = name !== 'town';
   $('#screen-camp').hidden = name !== 'camp';
   $('#screen-dungeon').hidden = name !== 'dungeon';
-  $('#screen-battle').hidden = name !== 'battle';
+  $('#screen-battle').hidden = name !== 'battle' || isTable();
+  $('#screen-table').hidden = name !== 'battle' || !isTable();
   $('#btn-to-title').hidden = name === 'title';
 
   if (name === 'title') {
@@ -540,7 +549,7 @@ function showScreen(name, opts = {}) {
   } else {
     scene.stop();
   }
-  if (leaving === 'battle' && name !== 'battle') FOE.battleScreen.close();
+  if (leaving === 'battle' && name !== 'battle') { FOE.battleScreen.close(); FOE.tableScreen.close(); }
   if (leaving === 'world' && name !== 'world') FOE.worldScreen.close();
   if (leaving === 'town' && name !== 'town') FOE.townScreen.close();
   if (leaving === 'camp' && name !== 'camp') FOE.campScreen.close();
@@ -550,7 +559,7 @@ function showScreen(name, opts = {}) {
     FOE.partyScreen.open();
     renderBattleButton();
   }
-  if (name === 'battle') FOE.battleScreen.open();
+  if (name === 'battle') battleView().open();
   if (name === 'world') FOE.worldScreen.open(opts);
   if (name === 'town') FOE.townScreen.open(opts);
   if (name === 'camp') FOE.campScreen.open(opts);
@@ -567,6 +576,8 @@ function showScreen(name, opts = {}) {
 function startBattle(battleId, def = null) {
   if (!state.game || !battleId) return;
   state.game.battle = FOE.battle.createBattle(state.game, battleId, { def });
+  // Table Mode: samma strid, men vid spelbordet (platser, turordning, d20)
+  if (isTable()) FOE.tableBattle.setup(state.game.battle);
   persist();
   showScreen('battle');
 }
@@ -615,7 +626,7 @@ function onBattleButton() {
   if (!g) return;
   audio.play('confirm');
   if (g.battle) {
-    if (state.returnToBattle) FOE.battleScreen.refreshFromRoster();
+    if (state.returnToBattle) battleView().refreshFromRoster();
     showScreen('battle');
   } else if (FOE.game.nextStoryBattle(g)) {
     startBattle(FOE.game.nextStoryBattle(g));
@@ -801,7 +812,7 @@ function layoutScene() {
   scene.setGroundY(top + (bottom - top) * 0.7);
 }
 
-/* ---------- Sparplatser (tre äventyr samtidigt) ---------- */
+/* ---------- Sparplatser (fyra äventyr samtidigt) ---------- */
 /** Kortets innehåll för en sparplats: porträtt, rubrik och sammanfattning. */
 function slotCardContent(entry) {
   const frag = document.createDocumentFragment();
@@ -831,7 +842,18 @@ function slotCardContent(entry) {
     line('slot-card__line slot-card__line--warn', t('saveSlots.damaged'));
   } else {
     const g = playing ? state.game : entry.game;
-    line('slot-card__line', t('saveSlots.summary', { mode: t(`modes.${g.mode}`), day: g.day, heroes: Object.keys(g.roster).length, gold: g.gold }));
+    // stridsläge och spelstil är låsta per äventyr: två märken under rubriken
+    const tags = document.createElement('span');
+    tags.className = 'slot-card__tags';
+    for (const [kind, key] of [['combat', `combats.${g.combat || 'tactical'}`], ['mode', `modes.${g.mode}`]]) {
+      const tag = document.createElement('span');
+      tag.className = `slot-tag slot-tag--${kind}`;
+      tag.dataset.value = kind === 'combat' ? g.combat || 'tactical' : g.mode;
+      tag.textContent = t(key);
+      tags.appendChild(tag);
+    }
+    body.appendChild(tags);
+    line('slot-card__line', t('saveSlots.summary', { day: g.day, heroes: Object.keys(g.roster).length, gold: g.gold }));
     const next = FOE.game.nextStoryBattle(g);
     const place = FOE.data.WORLD.NODES[g.location];
     line('slot-card__line', next ? t('saveSlots.next', { battle: t(`story.battles.${next}.name`) }) : t('saveSlots.location', { place: place?.name || t(`world.kinds.${place?.kind || 'town'}`) }));
@@ -865,7 +887,7 @@ function loadSlot(n) {
   return true;
 }
 
-function bindSlotsDialog() {
+function bindSlotsDialog(openNewGame) {
   const dialog = $('#slots-dialog');
   const list = $('#slot-list');
 
@@ -889,6 +911,8 @@ function bindSlotsDialog() {
         actions.appendChild(b);
       };
       if (!entry.empty && entry.ok) button('load', t('saveSlots.load'), 'btn--primary');
+      // en tom plats: starta ett nytt äventyr just där (guiden för stridsläge och spelstil)
+      if (entry.empty) button('new', t('saveSlots.newHere'), 'btn--primary');
       if (!entry.empty) button('delete', t('saveSlots.delete'), 'btn--danger');
       li.appendChild(actions);
       list.appendChild(li);
@@ -903,6 +927,11 @@ function bindSlotsDialog() {
     if (btn.dataset.slotAction === 'load') {
       dialog.close();
       loadSlot(n);
+      return;
+    }
+    if (btn.dataset.slotAction === 'new') {
+      dialog.close();
+      openNewGame({ slot: n });
       return;
     }
     if (!(await confirmDialog(t('saveSlots.deleteConfirm', { n })))) return;
@@ -929,7 +958,35 @@ function bindNewGameDialog() {
   const dialog = $('#newgame-dialog');
   const picker = $('#newgame-slots');
   const warn = $('#newgame-overwrite');
-  const chosenSlot = () => Number(new FormData($('#newgame-form')).get('slot')) || 1;
+  const form = $('#newgame-form');
+  let step = 1;
+
+  /**
+   * Guiden i två steg: 1 = stridsläge (Tactical/Table), 2 = spelstil
+   * (Casual/Classic) och sparplats. Båda valen är låsta för äventyret.
+   */
+  const showStep = (n, { focus = true } = {}) => {
+    step = n;
+    form.dataset.step = String(n);
+    for (const el of form.querySelectorAll('[data-step]')) el.hidden = Number(el.dataset.step) !== n;
+    $('#newgame-back').hidden = n === 1;
+    $('#newgame-next').hidden = n !== 1;
+    $('#newgame-start').hidden = n !== 2;
+    if (n === 2) updateWarning();
+    else warn.hidden = true;
+    const combat = new FormData(form).get('combat') || 'tactical';
+    $('#newgame-step-label').textContent = t('newGame.step', { n, total: 2 }) + (n === 2 ? ` · ${t(`combats.${combat}`)}` : '');
+    if (focus) form.querySelector(`[data-step="${n}"] input:checked`)?.focus();
+    form.closest('.dialog__inner')?.scrollTo?.(0, 0);
+    form.scrollTop = 0;
+  };
+  $('#newgame-next').addEventListener('click', () => { audio.play('click'); showStep(2); });
+  $('#newgame-back').addEventListener('click', () => { audio.play('cancel'); showStep(1); });
+  // Enter i steg 1 går vidare i stället för att starta äventyret
+  form.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && step === 1 && e.target.matches('input')) { e.preventDefault(); $('#newgame-next').click(); }
+  });
+  const chosenSlot = () => Number(new FormData(form).get('slot')) || 1;
   const updateWarning = () => {
     const n = chosenSlot();
     warn.hidden = !storage.hasSave(n);
@@ -937,9 +994,9 @@ function bindNewGameDialog() {
   };
 
   /** Sparplatserna som radioknappar; förvald är första tomma platsen. */
-  const renderPicker = () => {
+  const renderPicker = (slot = null) => {
     picker.textContent = '';
-    const preferred = storage.firstFreeSlot() || state.slot || 1;
+    const preferred = slot || storage.firstFreeSlot() || state.slot || 1;
     for (const entry of storage.listSlots()) {
       const label = document.createElement('label');
       label.className = 'slot-card slot-card--pick';
@@ -958,19 +1015,20 @@ function bindNewGameDialog() {
 
   dialog.addEventListener('close', async () => {
     if (dialog.returnValue !== 'start') { audio.play('cancel'); return; }
-    const form = new FormData($('#newgame-form'));
-    const mode = form.get('mode') || 'casual';
-    const n = Number(form.get('slot')) || storage.firstFreeSlot() || 1;
+    const data = new FormData(form);
+    const mode = data.get('mode') || 'casual';
+    const combat = data.get('combat') || 'tactical';
+    const n = Number(data.get('slot')) || storage.firstFreeSlot() || 1;
     if (storage.hasSave(n) && !(await confirmDialog(t('newGame.overwriteConfirm', { n })))) { audio.play('cancel'); return; }
     if (state.game) persist(); // det pågående äventyret ligger kvar på sin plats
     storage.deleteSave(n);
-    state.game = FOE.game.createNewGame({ mode });
+    state.game = FOE.game.createNewGame({ mode, combat });
     state.slot = n;
     state.playClock = performance.now();
     persist();
     renderMenu();
     audio.play('levelUp');
-    announce(t('newGame.started', { mode: t(`modes.${mode}`) }));
+    announce(t('newGame.started', { mode: t(`modes.${mode}`), combat: t(`combats.${combat}`) }));
     sayParty(() => t('gm.newGame'));
     // Först inledningen (bakgrunden), sedan prologen: Aldric ensam på vägen
     // till Alderford (designbeslut fråga 16)
@@ -978,13 +1036,15 @@ function bindNewGameDialog() {
       if (state.game) startBattle(FOE.game.nextStoryBattle(state.game));
     });
   });
-  return () => {
+  /** slot = en vald sparplats (t.ex. en tom plats i listan), annars första tomma. */
+  return ({ slot = null } = {}) => {
     if (state.game) persist();
-    renderPicker();
+    renderPicker(slot);
     dialog.returnValue = '';
+    showStep(1, { focus: false });
     dialog.showModal();
-    // fokus på valt spelläge, inte på hela dialogen (som annars får en fokusram runt sig)
-    dialog.querySelector('input[name="mode"]:checked')?.focus();
+    // fokus på valt stridsläge, inte på hela dialogen (som annars får en fokusram runt sig)
+    dialog.querySelector('input[name="combat"]:checked')?.focus();
     audio.play('confirm');
   };
 }
@@ -1016,7 +1076,7 @@ function bindMainMenu() {
   const openSettings = bindSettingsDialog();
   openSettingsDialog = openSettings;
   const openNewGame = bindNewGameDialog();
-  const openSlots = bindSlotsDialog();
+  const openSlots = bindSlotsDialog(openNewGame);
 
   menu.addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-action]');
@@ -1186,7 +1246,7 @@ function boot() {
   if (FOE.assets) {
     FOE.assets.init();
     FOE.assets.onChange(() => {
-      if (state.screen === 'battle') FOE.battleScreen.render();
+      if (state.screen === 'battle') battleView().render();
       if (state.screen === 'world') FOE.worldScreen.render();
       if (state.screen === 'town') FOE.townScreen.render();
       if (state.screen === 'camp') FOE.campScreen.render();
@@ -1220,6 +1280,22 @@ function boot() {
   sayParty(() => t('gm.party'));
 
   FOE.battleScreen.init({
+    getGame: () => state.game,
+    persist,
+    announce,
+    settings: () => state.settings,
+    reducedMotion: prefersReducedMotion,
+    startBattle,
+    exit: exitBattle,
+    openConvoy: openConvoyFromBattle,
+    openSettings: (tab) => openSettingsDialog(tab),
+    confirm: confirmDialog,
+    updateSetting,
+    fleeDungeon,
+  });
+
+  // Table Mode (designbeslut 3.14): samma koppling som rutnätet
+  FOE.tableScreen.init({
     getGame: () => state.game,
     persist,
     announce,

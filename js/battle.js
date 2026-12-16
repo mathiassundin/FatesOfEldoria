@@ -95,8 +95,14 @@
   const sizeOf = (u) => (u && u.size) || 1;
   /** Position med storlek (för en enhet som tänks stå på en annan ruta). */
   const at = (bu, p) => ({ x: p.x, y: p.y, size: sizeOf(bu) });
-  /** Avstånd mellan två rutor eller fotavtryck (Manhattan mellan närmaste rutorna). */
+  /**
+   * Avstånd mellan två rutor eller fotavtryck (Manhattan mellan närmaste rutorna).
+   * Vid spelbordet (Table Mode, js/tableBattle.js) har enheterna en plats (seat:
+   * rad och kolumn) i stället: grannar vid bordet står på avstånd 1. Det styr
+   * supportbonusar, auror, grannläkning och stänk. På rutnätet finns ingen seat.
+   */
   function dist(a, c) {
+    if (a.seat && c.seat) return Math.abs(a.seat.col - c.seat.col) + Math.abs(a.seat.row - c.seat.row);
     const as = sizeOf(a);
     const cs = sizeOf(c);
     const dx = Math.max(0, a.x - (c.x + cs - 1), c.x - (a.x + as - 1));
@@ -603,6 +609,7 @@
   /* ---------- Bonusar ---------- */
   function terrainBonus(b, bu, pos = bu) {
     const out = { def: 0, avoid: 0 };
+    if (b.table) return out; // vid spelbordet finns ingen terräng
     const id = tileId(b, pos.x, pos.y);
     const t = TERRAIN[id];
     if (moveTypeOf(bu) !== 'flying') {
@@ -636,7 +643,11 @@
     return 0;
   }
 
+  /** Villkor som bygger på rutor: aldrig uppfyllda vid spelbordet (Table Mode). */
+  const GRID_ONLY = new Set(['onTerrain', 'attackFromHighTerrain', 'targetOnWetTile', 'onResonantTile', 'movedAtLeast']);
+
   function conditionHolds(b, e, self, other, ctx) {
+    if (b.table && GRID_ONLY.has(e.when)) return false;
     const pos = ctx.selfPos || self;
     switch (e.when) {
       case undefined: return true;
@@ -805,11 +816,13 @@
     dmg = Math.max(0, dmg + effectValue(B, 'damageTaken'));
 
     const fog = b.weather === 'fog' && ctx.dist >= 2 ? -15 : 0;
-    const hit = aD.hit + aBon.hit + aSup.hit + tri * TRIANGLE_BONUS.hit + aTime.hit + choice.hit + fog
-      - (bD.avoid + terrain.avoid + bBon.avoid + bSup.avoid + bTime.avoid + (B.buffs.avoid || 0));
+    // träff och undvikande var för sig (spelbordets d20: träffbonus mot AC), sedan skillnaden
+    const atk = aD.hit + aBon.hit + aSup.hit + tri * TRIANGLE_BONUS.hit + aTime.hit + choice.hit + fog;
+    const avo = bD.avoid + terrain.avoid + bBon.avoid + bSup.avoid + bTime.avoid + (B.buffs.avoid || 0);
+    const hit = atk - avo;
     const crit = aD.crit + aBon.crit + aSup.crit - bD.critAvoid;
     return {
-      dmg, hit: clamp(hit), crit: clamp(crit), triangle: tri, effective, magic, element, weak, shield,
+      dmg, hit: clamp(hit), crit: clamp(crit), atk, avo, triangle: tri, effective, magic, element, weak, shield,
       weaponType: w.type, spd: aS.spd, support: aSup.rank ? { rank: aSup.rank, partner: aSup.partner } : null,
     };
   }
@@ -1039,12 +1052,20 @@
     if (splash) {
       specials.add(X.bid);
       const touching = (i, j) => { const p = posOf(b, i); const q = posOf(b, j); return Math.abs(p.x - q.x) + Math.abs(p.y - q.y) === 1; };
-      const victims = units(b).filter((t) => t !== Y && t !== X && isFoe(t, X) && cellsOf(b, Y).some((i) => cellsOf(b, t).some((j) => touching(i, j))));
+      // vid spelbordet: Y:s grannar vid bordet
+      const victims = b.table ? units(b).filter((t) => t !== Y && t !== X && isFoe(t, X) && dist(t, Y) === 1)
+        : units(b).filter((t) => t !== Y && t !== X && isFoe(t, X) && cellsOf(b, Y).some((i) => cellsOf(b, t).some((j) => touching(i, j))));
       if (victims.length) events.push({ type: 'ability', bid: X.bid, ability: 'splash', tiles: victims.map((t) => idxOf(b, t.x, t.y)) });
       for (const t of victims) applyDamage(b, t, Math.max(1, Math.floor((done * splash.pct) / 100)), events, { source: 'splash', from: X });
     }
     const breath = abilityOf(X, 'breath');
-    if (breath) {
+    if (breath && b.table) {
+      // vid spelbordet sveper elden över målets grannar vid bordet
+      specials.add(X.bid);
+      const hitUnits = units(b).filter((t) => t !== Y && t !== X && isFoe(t, X) && dist(t, Y) === 1);
+      events.push({ type: 'ability', bid: X.bid, ability: 'breath', tiles: [] });
+      for (const t of hitUnits) applyDamage(b, t, Math.max(1, Math.floor((done * breath.pct) / 100)), events, { source: 'breath', from: X });
+    } else if (breath) {
       specials.add(X.bid);
       // linjen från drakens mitt genom målet och vidare (den dominerande riktningen)
       const s = sizeOf(X);
@@ -1322,6 +1343,8 @@
   }
 
   /* ---------- Faser och turer ---------- */
+  const NO_TILE = Object.freeze({});
+
   function beginPhase(b) {
     const events = [{ type: 'phase', phase: b.phase, turn: b.turn }];
     const side = b.phase;
@@ -1332,12 +1355,13 @@
       bu.movedTiles = 0;
       bu.traded = false;
       const max = maxHp(bu);
-      const t = terrainAt(b, bu.x, bu.y);
-      const fx = fxAt(b, bu.x, bu.y);
+      // vid spelbordet finns inga rutor: ingen fortläkning, inga rutverkningar
+      const t = b.table ? NO_TILE : terrainAt(b, bu.x, bu.y);
+      const fx = b.table ? null : fxAt(b, bu.x, bu.y);
       let heal = 0;
       if (t.heal) heal += Math.max(1, Math.floor((max * t.heal) / 100));
       if (fx?.type === 'lit' && !isFoe({ side: fx.side }, bu)) heal += TILE_FX.lit.heal;
-      if (isWet(b, bu.x, bu.y)) heal += effectValue(bu, 'wetTileHeal');
+      if (!b.table && isWet(b, bu.x, bu.y)) heal += effectValue(bu, 'wetTileHeal');
       if (fx?.type === 'burning') {
         if (effectsOf(bu).some((e) => e.immuneTo === 'burning')) heal += effectValue(bu, 'healOnBurning');
         else applyDamage(b, bu, TILE_FX.burning.damage, events, { source: 'burning', lethal: false });
@@ -1634,5 +1658,14 @@
     threatOf, dangerZone, terrainBonus, triangleOf, forecast, fateCritMin, fatePool, supportPartners, supportBonus,
     resolveAttack, resolveHeal, usableItems, useItem, tradeItem, chestAt, openChest, onEdge, escape, wait,
     beginPhase, nextPhase, readyUnits, checkEnd, applyVictory, applyDefeat,
+    /**
+     * Motorns byggstenar för spelbordet (Table Mode, js/tableBattle.js): samma
+     * skadeberäkning, XP, slitage, gift och förmågor som på rutnätet.
+     */
+    core: {
+      strikeCalc, applyDamage, kill, grantXp, wearWeapon, killXp, hitXp, onHit, spendFate,
+      followUpNeed, effectValue, hasEffect, itemEffect, gainSupport, supportNeighbours, collectLoot,
+      rollD20, onMap, XP, WEAPON_EXP,
+    },
   };
 })(window.FOE = window.FOE || {});

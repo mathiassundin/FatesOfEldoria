@@ -1145,18 +1145,23 @@
     g.save();
     g.translate(cx, cy);
     g.rotate(-Math.PI / 4);
+    // hela svärdet (spets −6,5 till knapp +8) centrerat i märket
+    g.translate(0, -0.75 * s);
     g.fillStyle = PAL.outline;
     g.fillRect(-1.6 * s, -6.5 * s, 3.2 * s, 10 * s);
     g.fillRect(-4 * s, 2.4 * s, 8 * s, 2.4 * s);
-    g.fillRect(-1.4 * s, 4 * s, 2.8 * s, 4 * s);
+    g.fillRect(-1.4 * s, 4 * s, 2.8 * s, 4.6 * s);
     g.fillStyle = color;
     g.fillRect(-0.9 * s, -6 * s, 1.8 * s, 8.6 * s);
     g.fillStyle = '#9aa4b4';
     g.fillRect(0.1 * s, -5.5 * s, 0.8 * s, 8 * s);
     g.fillStyle = '#e0b040';
     g.fillRect(-3.4 * s, 2.9 * s, 6.8 * s, 1.4 * s);
-    g.fillStyle = '#7a4a1e';
-    g.fillRect(-0.8 * s, 4.4 * s, 1.6 * s, 3.2 * s);
+    // handtaget i ljust läder och en knapp i guld: syns mot märkets mörka botten
+    g.fillStyle = '#c8935a';
+    g.fillRect(-0.8 * s, 4.4 * s, 1.6 * s, 2.4 * s);
+    g.fillStyle = '#e0b040';
+    g.fillRect(-1 * s, 6.6 * s, 2 * s, 1.5 * s);
     g.restore();
   }
 

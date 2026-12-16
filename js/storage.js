@@ -14,7 +14,7 @@
 
   const PREFIX = 'foe.';
   const SETTINGS_KEY = 'settings';
-  const SLOT_COUNT = 3;
+  const SLOT_COUNT = 4;
   const ACTIVE_KEY = 'save.active';
   const LEGACY_SAVE_KEY = 'save.auto';
   const LEGACY_BACKUP_KEY = 'save.backup';

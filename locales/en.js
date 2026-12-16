@@ -2,6 +2,170 @@
    Names of classes, items, skills and character backgrounds live in data.en.js. */
 (window.FOE = window.FOE || {}).locales = window.FOE.locales || {};
 window.FOE.locales.en = {
+  "table": {
+    "title": "At the game table",
+    "foesLabel": "Enemies",
+    "seatsLabel": "The party at the table",
+    "round": "Round {n}",
+    "prepShort": "Preparations",
+    "surviveLeft": "{n} rounds left",
+    "escortLeft": "Escort {done}/{need}",
+    "levelShort": "Lv {n}",
+    "hp": "HP {hp} of {max}",
+    "orderNo": "turn {n} this round",
+    "fallen": "fallen",
+    "boss": "boss",
+    "ally": "Ally",
+    "escort": "Escort",
+    "captive": "Captive",
+    "goal": {
+      "rout": "Goal: defeat all enemies.",
+      "boss": "Goal: defeat {name}.",
+      "survive": "Goal: hold out for {n} rounds.",
+      "escort": "Goal: keep the merchant alive for {n} rounds."
+    },
+    "tag": {
+      "defend": "Defend",
+      "stun": "Stunned",
+      "poison": "Poison"
+    },
+    "actions": {
+      "attack": "Attack",
+      "skills": "Skill",
+      "items": "Items",
+      "defend": "Defend",
+      "flee": "Flee",
+      "fleeArena": "Give up"
+    },
+    "skills": {
+      "heal": "Heal with the staff ({amount} HP)",
+      "free": "Free the captive",
+      "bashDesc": "0.7 × damage, −15 Hit, stuns on a hit",
+      "elementDesc": "1.4 × damage with the hero's element, costs a Fate Die"
+    },
+    "reason": {
+      "none": "That is not possible right now.",
+      "noWeapon": "The hero has no weapon to attack with.",
+      "noSkills": "The hero has no skills to use here.",
+      "noneHurt": "Nobody needs healing.",
+      "noItems": "No items that can be used now.",
+      "itemNotNow": "That item is not needed right now.",
+      "noFlee": "There is no fleeing from this battle.",
+      "fate": "No Fate Die left.",
+      "noHeroes": "At least one hero must sit at the table."
+    },
+    "prompt": {
+      "prep": "Choose who sits down at the table (up to {max}).",
+      "choose": "It is {name}'s turn. Choose an action.",
+      "acting": "{name} acts …",
+      "target": "Choose whom {name} attacks.",
+      "forecast": "{a} against {b}",
+      "heal": "Choose whom {name} heals.",
+      "free": "Choose the captive to free.",
+      "skills": "Choose a skill for {name}.",
+      "items": "Choose an item for {name}."
+    },
+    "prepSwap": "Neighbours at the table count as side by side (supports and auras). Swap seats by choosing two cards in the party.",
+    "fc": {
+      "need": "Roll {n} or higher.",
+      "chance": "({pct}% chance)",
+      "math": "d20 {bonus} against AC {ac}",
+      "critRange": "Critical on {min}–20",
+      "twice": "Strikes twice",
+      "triangleUp": "Weapon triangle: advantage",
+      "triangleDown": "Weapon triangle: disadvantage",
+      "effective": "Effective weapon",
+      "defending": "The target is defending (+{n} AC)",
+      "targetHp": "The target has {hp}/{max} HP",
+      "choices": "Attack options",
+      "fate": "Fate Die: roll two, keep the best (◆{n})",
+      "fateOn": "Fate Die: two dice, the best one counts.",
+      "fateOff": "Fate Die off.",
+      "dmgSay": "Damage {dmg}, critical {crit}."
+    },
+    "tier": {
+      "glancing": "Graze",
+      "hit": "Hit",
+      "strong": "Strong",
+      "crit": "Critical"
+    },
+    "roll": "Roll the die",
+    "rollMath": "{die} {bonus} = {total} against AC {ac}",
+    "outcome": {
+      "fumble": "Fumble!",
+      "miss": "Miss",
+      "glancing": "Graze, {dmg} damage",
+      "hit": "Hit, {dmg} damage",
+      "strong": "Strong hit, {dmg} damage",
+      "crit": "Critical hit! {dmg} damage"
+    },
+    "float": {
+      "fumble": "Fumble",
+      "spawn": "New!"
+    },
+    "fleeConfirm": "Try to flee? The die must show {n} or higher, otherwise the turn is lost.",
+    "fleeConfirmClassic": "Try to flee? The die must show {n} or higher. Classic: heroes who have already fallen die if the party flees.",
+    "fleeConfirmArena": "Give up the arena bout? Today's attempt is spent.",
+    "fleeOk": "{die} against {need}: the party gets away!",
+    "fleeFail": "{die} against {need}: the escape fails.",
+    "menu": {
+      "rules": "Table rules"
+    },
+    "say": {
+      "round": "Round {n}. Turn order: {order}.",
+      "turn": "It is {name}'s turn (number {n}).",
+      "strike": "{a} attacks {b}: {math}. {outcome}. {b} has {hp} of {max} HP.",
+      "fate": "{name} rolls with the Fate Die: two dice, the best one counts.",
+      "defend": "{name} defends: +{n} AC until their next turn.",
+      "hold": "{name} waits.",
+      "hide": "{name} stays in cover.",
+      "escortStep": "{name} gets closer to safety ({done} of {need}).",
+      "join": "{name} sits down at the table.",
+      "spawn": "{name} enters the battle.",
+      "fled": "The party flees the battle.",
+      "giveUp": "The party gives up the bout.",
+      "prepPick": "{name} is chosen. Choose another seat to swap with.",
+      "prepSwapped": "The seats are swapped."
+    },
+    "gm": {
+      "open": "Take a seat. The dice are warm and the enemies are waiting.",
+      "start": [
+        "Dice on the table! We roll for turn order.",
+        "Here we go. Highest roll goes first."
+      ],
+      "round": [
+        "Round {n}. New dice for the turn order.",
+        "Round {n}! Who is quickest this time?"
+      ],
+      "yourTurn": [
+        "{name}, it is your turn. What do you do?",
+        "The die passes to {name}."
+      ],
+      "fate": "Two dice! Fate leans in over the table.",
+      "fumble": [
+        "A one … {name} trips over their own cloak.",
+        "Fumble! {name} looks away as if nobody saw."
+      ],
+      "glancing": [
+        "That nearly missed. A scratch.",
+        "A graze! It still stings."
+      ],
+      "critFoe": [
+        "Ouch. That die did not like you.",
+        "Critical, I'm afraid. I only roll what I roll."
+      ],
+      "fled": "You're out! We'll call it a tactical retreat.",
+      "fleeFail": "The way is blocked. Keep fighting.",
+      "victory": [
+        "Victory! Write down the loot before someone spills mead on the list.",
+        "Well fought. There will be songs about this one."
+      ]
+    }
+  },
+  "combats": {
+    "tactical": "Tactical",
+    "table": "Table"
+  },
   "services": {
     "goldLine": "Party gold: {gold}",
     "bought": "Bought: {item} for {gold}.",
@@ -315,8 +479,16 @@ window.FOE.locales.en = {
     }
   },
   "newGame": {
+    "back": "Back",
+    "next": "Next",
+    "step": "Step {n} of {total}",
+    "tableDesc": "Battles at the game table: the Game Master narrates, turn order decides and every action is rolled with a d20.",
+    "table": "Table",
+    "tacticalDesc": "Tactical battles on a grid: movement, terrain and range.",
+    "tactical": "Tactical",
+    "combatIntro": "Choose a combat mode. It cannot be changed later.",
     "title": "New adventure",
-    "intro": "Choose a game mode. It cannot be changed later.",
+    "intro": "Choose a playstyle. It cannot be changed later.",
     "classic": "Classic",
     "classicDesc": "Permadeath: fallen heroes die and leave the roster.",
     "casual": "Casual",
@@ -325,7 +497,7 @@ window.FOE.locales.en = {
     "slotLegend": "Save slot",
     "overwriteConfirm": "Overwrite the adventure in slot {n}? This cannot be undone.",
     "start": "Start the adventure",
-    "started": "A new adventure has started in {mode} mode."
+    "started": "A new adventure has started: {combat} and {mode}."
   },
   "storyIntro": {
     "label": "Introduction",
@@ -524,12 +696,13 @@ window.FOE.locales.en = {
     "tipsResetDone": "All tips will show again the next time they apply."
   },
   "saveSlots": {
+    "newHere": "New adventure",
     "title": "Saved adventures",
-    "intro": "You can keep up to three adventures at once. The game saves automatically to the slot you are playing.",
+    "intro": "You can keep up to four adventures at once. The game saves automatically to the slot you are playing.",
     "slot": "Slot {n}",
     "empty": "Empty slot",
     "damaged": "Damaged save – it cannot be loaded.",
-    "summary": "{mode} · Day {day} · Heroes: {heroes} · {gold} G",
+    "summary": "Day {day} · Heroes: {heroes} · {gold} G",
     "next": "Next: {battle}",
     "prologueDone": "Prologue complete",
     "location": "Location: {place}",
@@ -547,7 +720,7 @@ window.FOE.locales.en = {
     "autosaveInfo": "The game saves automatically in the browser after every event. Export a .json file to move your adventure to another device or keep your own copy.",
     "current": "Current adventure",
     "currentSlot": "Current adventure – slot {n}",
-    "summary": "{mode} · Day {day} · Heroes: {heroes} · {gold} G",
+    "summary": "{combat} · {mode} · Day {day} · Heroes: {heroes} · {gold} G",
     "lastSaved": "Last saved: {time}",
     "noSave": "No saved adventure yet.",
     "delete": "Delete saved adventure",
@@ -664,6 +837,10 @@ window.FOE.locales.en = {
         "gm": {
           "title": "The game master",
           "text": "The game master narrates, comments on the dice and gives tips the first time something new happens in battle. Tips can be turned off, or shown again, under Settings → Game guide. All tips can be read under the Tips tab."
+        },
+        "table": {
+          "title": "Table Mode",
+          "text": "Table Mode is chosen when a new adventure is created and cannot be changed. The world, villages and story are the same; only the battles differ. The party sits at the game master's table and the enemies stand in the scene. There are no tiles or rows: anyone can attack anyone. Each round everyone rolls initiative (D20 + SPD) and acts in that order, as the numbers on the cards show. An attack hits if D20 + hit bonus reaches the target's AC ({ac} + avoid / 5). A natural 1 always misses. A natural 20, or a roll within the weapon's critical range, is critical and deals double damage. A roll at most {glance} above the AC is a glancing hit for half damage; {strong} or more above is a strong hit for +25%. Defend gives +{defend} AC until the hero's next turn. Fleeing needs {flee} or more on the D20. In Classic, heroes who have already fallen die if the party flees. The Fate Die lets the hero roll two dice and keep the best."
         },
         "promotion": {
           "title": "Class change",
@@ -1172,6 +1349,7 @@ window.FOE.locales.en = {
       "toTitle": "To the main menu"
     },
     "defeat": {
+      "fled": "The party fled the battle.",
       "arena": "The gladiators won. Nobody died in the sand, but today's attempt is spent.",
       "escort": "The merchant fell, and the caravan is lost. Let's try again.",
       "aldric": "Sir Aldric hits the ground with a clonk. The campaign can't go on without him – we'll reroll and try again.",

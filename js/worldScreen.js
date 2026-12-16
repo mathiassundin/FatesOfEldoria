@@ -915,5 +915,5 @@
     if (service && $('#service-dialog').open) fillService();
   }
 
-  FOE.worldScreen = { init, open, close, render: refresh, layout, openService };
+  FOE.worldScreen = { init, open, close, render: refresh, layout, openService, placeScene };
 })(window.FOE = window.FOE || {});

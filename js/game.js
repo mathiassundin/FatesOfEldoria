@@ -20,6 +20,8 @@
   /** Version 2 (steg 3): storyflaggan prologueStep och en pågående strid (battle). */
   const SAVE_VERSION = 2;
   const MODES = Object.freeze(['classic', 'casual']);
+  /** Stridsläge (låst per äventyr): rutnätet (js/battle.js) eller bordet (js/tableBattle.js). */
+  const COMBATS = Object.freeze(['tactical', 'table']);
   const TIMES = Object.freeze(['dawn', 'day', 'dusk', 'night']);
   const WEATHERS = Object.freeze(['clear', 'rain', 'fog', 'snow']);
   /** Element-skills låses upp när karaktären når den här nivån. */
@@ -532,8 +534,9 @@
   }
 
   /* ---------- Spelstatus ---------- */
-  function createNewGame({ mode = 'casual' } = {}) {
+  function createNewGame({ mode = 'casual', combat = 'tactical' } = {}) {
     if (!MODES.includes(mode)) throw new Error(`Okänt spelläge: ${mode}`);
+    if (!COMBATS.includes(combat)) throw new Error(`Okänt stridsläge: ${combat}`);
     const now = new Date().toISOString();
     const state = {
       version: SAVE_VERSION,
@@ -541,6 +544,7 @@
       updatedAt: now,
       playtimeSec: 0,
       mode,
+      combat,
       gold: 500,
       day: 1,
       timeOfDay: 'day',
@@ -656,6 +660,7 @@
     if (!isObj(g)) return { ok: false, errors: ['game is not an object'] };
     if (!isInt(g.version, 1, SAVE_VERSION)) err(`unsupported version ${g.version}`);
     if (!MODES.includes(g.mode)) err('invalid mode');
+    if (!COMBATS.includes(g.combat)) err('invalid combat');
     if (!isInt(g.gold, 0, 9999999)) err('invalid gold');
     if (!isInt(g.day, 1)) err('invalid day');
     if (!TIMES.includes(g.timeOfDay)) err('invalid timeOfDay');
@@ -786,6 +791,8 @@
     // Prologen fick en tredje strid (Elowen räddas i Prolog III). Sparfiler där
     // Elowen redan anslöt efter Prolog II har klarat prologen.
     if (g.flags?.prologueStep === 2 && g.roster?.elowen && !g.battle) g.flags.prologueStep = D.PROLOGUE.length;
+    // Stridsläget (Table Mode): äldre sparfiler spelas på rutnätet
+    if (!COMBATS.includes(g.combat)) g.combat = 'tactical';
     // Världskartan (steg 4): äldre sparfiler står i Oakhaven utan pågående resa
     if (typeof g.location !== 'string' || !D.WORLD.NODES[g.location]) g.location = 'oakhaven';
     if (!g.world || typeof g.world !== 'object') g.world = newWorld(g.location);
@@ -819,7 +826,7 @@
   }
 
   FOE.game = {
-    SAVE_FORMAT, SAVE_VERSION, MODES, TIMES, WEATHERS, ELEMENT_SKILL_LEVEL, ELEMENTS,
+    SAVE_FORMAT, SAVE_VERSION, MODES, COMBATS, TIMES, WEATHERS, ELEMENT_SKILL_LEVEL, ELEMENTS,
     makeItem, convoyAdd, convoyTake, addMaterial, weaponStats,
     rankOf, rankProgress, addWeaponExp,
     createUnit, classOf, tierOf, activeSkills, getStats, getDerived,

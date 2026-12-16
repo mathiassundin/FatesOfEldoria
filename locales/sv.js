@@ -2,6 +2,170 @@
    Namn på klasser, föremål, skills och karaktärernas bakgrund ligger i data.sv.js. */
 (window.FOE = window.FOE || {}).locales = window.FOE.locales || {};
 window.FOE.locales.sv = {
+  "table": {
+    "title": "Vid spelbordet",
+    "foesLabel": "Fiender",
+    "seatsLabel": "Truppen vid bordet",
+    "round": "Runda {n}",
+    "prepShort": "Förberedelser",
+    "surviveLeft": "{n} rundor kvar",
+    "escortLeft": "Eskort {done}/{need}",
+    "levelShort": "Nv {n}",
+    "hp": "HP {hp} av {max}",
+    "orderNo": "tur {n} i rundan",
+    "fallen": "fallen",
+    "boss": "boss",
+    "ally": "Allierad",
+    "escort": "Eskort",
+    "captive": "Fånge",
+    "goal": {
+      "rout": "Mål: besegra alla fiender.",
+      "boss": "Mål: besegra {name}.",
+      "survive": "Mål: håll ut i {n} rundor.",
+      "escort": "Mål: håll handelsmannen vid liv i {n} rundor."
+    },
+    "tag": {
+      "defend": "Försvar",
+      "stun": "Bedövad",
+      "poison": "Gift"
+    },
+    "actions": {
+      "attack": "Anfall",
+      "skills": "Färdighet",
+      "items": "Föremål",
+      "defend": "Försvar",
+      "flee": "Fly",
+      "fleeArena": "Ge upp"
+    },
+    "skills": {
+      "heal": "Läk med staven ({amount} HP)",
+      "free": "Befria fången",
+      "bashDesc": "0,7 × skada, −15 Hit, bedövar vid träff",
+      "elementDesc": "1,4 × skada med hjältens element, kostar en Ödets Tärning"
+    },
+    "reason": {
+      "none": "Det går inte just nu.",
+      "noWeapon": "Hjälten har inget vapen att anfalla med.",
+      "noSkills": "Hjälten har inga färdigheter att använda här.",
+      "noneHurt": "Ingen behöver läkas.",
+      "noItems": "Inga föremål som går att använda nu.",
+      "itemNotNow": "Det föremålet behövs inte just nu.",
+      "noFlee": "Här går det inte att fly.",
+      "fate": "Ingen Ödets Tärning kvar.",
+      "noHeroes": "Minst en hjälte måste sitta vid bordet."
+    },
+    "prompt": {
+      "prep": "Välj vilka som sätter sig vid bordet (högst {max}).",
+      "choose": "{name} står på tur. Välj en handling.",
+      "acting": "{name} agerar …",
+      "target": "Välj vem {name} ska anfalla.",
+      "forecast": "{a} mot {b}",
+      "heal": "Välj vem {name} ska läka.",
+      "free": "Välj fången som ska befrias.",
+      "skills": "Välj en färdighet för {name}.",
+      "items": "Välj ett föremål för {name}."
+    },
+    "prepSwap": "Grannar vid bordet räknas som bredvid varandra (support och auror). Byt plats genom att välja två kort i truppen.",
+    "fc": {
+      "need": "Slå {n} eller mer.",
+      "chance": "({pct} % chans)",
+      "math": "d20 {bonus} mot AC {ac}",
+      "critRange": "Kritisk på {min}–20",
+      "twice": "Slår två gånger",
+      "triangleUp": "Vapentriangeln: övertag",
+      "triangleDown": "Vapentriangeln: underläge",
+      "effective": "Effektivt vapen",
+      "defending": "Målet försvarar sig (+{n} AC)",
+      "targetHp": "Målet har {hp}/{max} HP",
+      "choices": "Attackval",
+      "fate": "Ödets Tärning: slå två, bästa gäller (◆{n})",
+      "fateOn": "Ödets Tärning: två tärningar, den bästa gäller.",
+      "fateOff": "Ödets Tärning avstängd.",
+      "dmgSay": "Skada {dmg}, kritisk {crit}."
+    },
+    "tier": {
+      "glancing": "Snudd",
+      "hit": "Träff",
+      "strong": "Stark",
+      "crit": "Kritisk"
+    },
+    "roll": "Slå tärningen",
+    "rollMath": "{die} {bonus} = {total} mot AC {ac}",
+    "outcome": {
+      "fumble": "Fummel!",
+      "miss": "Miss",
+      "glancing": "Snuddträff, {dmg} skada",
+      "hit": "Träff, {dmg} skada",
+      "strong": "Stark träff, {dmg} skada",
+      "crit": "Kritisk träff! {dmg} skada"
+    },
+    "float": {
+      "fumble": "Fummel",
+      "spawn": "Ny!"
+    },
+    "fleeConfirm": "Försöka fly? Tärningen måste visa {n} eller mer, annars går turen förlorad.",
+    "fleeConfirmClassic": "Försöka fly? Tärningen måste visa {n} eller mer. Classic: de hjältar som redan har fallit dör om truppen flyr.",
+    "fleeConfirmArena": "Ge upp striden i arenan? Dagens försök är förbrukat.",
+    "fleeOk": "{die} mot {need}: truppen kommer undan!",
+    "fleeFail": "{die} mot {need}: flykten misslyckas.",
+    "menu": {
+      "rules": "Bordets regler"
+    },
+    "say": {
+      "round": "Runda {n}. Turordning: {order}.",
+      "turn": "{name} står på tur (nummer {n}).",
+      "strike": "{a} anfaller {b}: {math}. {outcome}. {b} har {hp} av {max} HP.",
+      "fate": "{name} slår med Ödets Tärning: två tärningar, den bästa gäller.",
+      "defend": "{name} försvarar sig: +{n} AC till nästa tur.",
+      "hold": "{name} väntar.",
+      "hide": "{name} håller sig i skydd.",
+      "escortStep": "{name} tar sig närmare målet ({done} av {need}).",
+      "join": "{name} sätter sig vid bordet.",
+      "spawn": "{name} kliver in i striden.",
+      "fled": "Truppen flyr från striden.",
+      "giveUp": "Truppen ger upp striden.",
+      "prepPick": "{name} är vald. Välj en annan plats att byta med.",
+      "prepSwapped": "Platserna är bytta."
+    },
+    "gm": {
+      "open": "Sätt er. Tärningarna är varma och fienderna väntar.",
+      "start": [
+        "Tärningarna på bordet! Vi slår om turordningen.",
+        "Då kör vi. Den som slår högst börjar."
+      ],
+      "round": [
+        "Runda {n}. Nya tärningar för turordningen.",
+        "Runda {n}! Vem hinner först den här gången?"
+      ],
+      "yourTurn": [
+        "{name}, det är din tur. Vad gör du?",
+        "Tärningen går till {name}."
+      ],
+      "fate": "Två tärningar! Ödet lutar sig fram över bordet.",
+      "fumble": [
+        "En etta … {name} snubblar på sin egen mantel.",
+        "Fummel! {name} tittar bort, som om ingen såg det."
+      ],
+      "glancing": [
+        "Det där var nära att missa. En skråma.",
+        "Snudd! Det svider ändå."
+      ],
+      "critFoe": [
+        "Aj. Den tärningen ville inte er väl.",
+        "Kritiskt, tyvärr. Jag slår bara det jag slår."
+      ],
+      "fled": "Ni är ute! Vi skriver att det var ett taktiskt återtåg.",
+      "fleeFail": "Vägen är stängd. Ni får slåss vidare.",
+      "victory": [
+        "Seger! Skriv upp bytet innan någon spiller mjöd på listan.",
+        "Snyggt slaget. Den striden blir det visor om."
+      ]
+    }
+  },
+  "combats": {
+    "tactical": "Tactical",
+    "table": "Table"
+  },
   "services": {
     "goldLine": "Truppens guld: {gold}",
     "bought": "Köpt: {item} för {gold}.",
@@ -315,8 +479,16 @@ window.FOE.locales.sv = {
     }
   },
   "newGame": {
+    "back": "Tillbaka",
+    "next": "Nästa",
+    "step": "Steg {n} av {total}",
+    "tableDesc": "Strider vid spelbordet: spelledaren berättar, turordningen avgör och varje handling slås med en d20.",
+    "table": "Table",
+    "tacticalDesc": "Taktiska strider på ett rutnät: förflyttning, terräng och räckvidd.",
+    "tactical": "Tactical",
+    "combatIntro": "Välj stridsläge. Det går inte att byta senare.",
     "title": "Nytt äventyr",
-    "intro": "Välj spelläge. Det går inte att byta senare.",
+    "intro": "Välj spelstil. Det går inte att byta senare.",
     "classic": "Classic",
     "classicDesc": "Permadeath: fallna hjältar dör och försvinner ur rostern.",
     "casual": "Casual",
@@ -325,7 +497,7 @@ window.FOE.locales.sv = {
     "slotLegend": "Sparplats",
     "overwriteConfirm": "Skriva över äventyret på plats {n}? Det går inte att ångra.",
     "start": "Starta äventyret",
-    "started": "Ett nytt äventyr har startat i läget {mode}."
+    "started": "Ett nytt äventyr har startat: {combat} och {mode}."
   },
   "storyIntro": {
     "label": "Inledning",
@@ -524,12 +696,13 @@ window.FOE.locales.sv = {
     "tipsResetDone": "Alla tips visas igen nästa gång de blir aktuella."
   },
   "saveSlots": {
+    "newHere": "Nytt äventyr",
     "title": "Sparade äventyr",
-    "intro": "Du kan ha upp till tre äventyr samtidigt. Spelet sparar automatiskt på platsen du spelar.",
+    "intro": "Du kan ha upp till fyra äventyr samtidigt. Spelet sparar automatiskt på platsen du spelar.",
     "slot": "Plats {n}",
     "empty": "Tom plats",
     "damaged": "Trasig sparfil – den går inte att ladda.",
-    "summary": "{mode} · Dag {day} · Hjältar: {heroes} · {gold} G",
+    "summary": "Dag {day} · Hjältar: {heroes} · {gold} G",
     "next": "Nästa: {battle}",
     "prologueDone": "Prologen avklarad",
     "location": "Plats: {place}",
@@ -547,7 +720,7 @@ window.FOE.locales.sv = {
     "autosaveInfo": "Spelet sparas automatiskt i webbläsaren efter varje händelse. Exportera en .json-fil för att flytta äventyret till en annan enhet eller ha en egen kopia.",
     "current": "Nuvarande äventyr",
     "currentSlot": "Nuvarande äventyr – plats {n}",
-    "summary": "{mode} · Dag {day} · Hjältar: {heroes} · {gold} G",
+    "summary": "{combat} · {mode} · Dag {day} · Hjältar: {heroes} · {gold} G",
     "lastSaved": "Senast sparat: {time}",
     "noSave": "Inget sparat äventyr ännu.",
     "delete": "Radera sparat äventyr",
@@ -664,6 +837,10 @@ window.FOE.locales.sv = {
         "gm": {
           "title": "Spelledaren",
           "text": "Spelledaren berättar, kommenterar tärningarna och ger tips första gången något nytt händer i striden. Tipsen kan slås av, eller visas igen, under Inställningar → Spelguide. Alla tips finns att läsa under fliken Tips."
+        },
+        "table": {
+          "title": "Table Mode",
+          "text": "Table Mode väljs när ett nytt äventyr skapas och kan inte bytas. Världen, byarna och storyn är desamma; bara striderna skiljer sig. Truppen sitter vid spelledarens bord och fienderna står i scenen. Det finns inga rutor eller rader: vem som helst kan anfalla vem som helst. Varje runda slår alla initiativ (D20 + SPD) och agerar i den ordningen, som numren på korten visar. Ett anfall träffar om D20 + träffbonus når målets AC ({ac} + undvikande / 5). En naturlig 1 missar alltid. En naturlig 20, eller ett slag inom vapnets kritiska område, är kritiskt och ger dubbel skada. Når slaget högst {glance} över AC blir det en snuddträff med halv skada; {strong} eller mer över ger en stark träff med +25 %. Försvar ger +{defend} AC till hjältens nästa tur. Att fly kräver {flee} eller mer på D20. I Classic dör de hjältar som redan har fallit om truppen flyr. Ödets Tärning låter hjälten slå två tärningar och behålla den bästa."
         },
         "promotion": {
           "title": "Klassbyte",
@@ -1172,6 +1349,7 @@ window.FOE.locales.sv = {
       "toTitle": "Till huvudmenyn"
     },
     "defeat": {
+      "fled": "Truppen flydde från striden.",
       "arena": "Gladiatorerna vann. Ingen dog i sanden, men dagens försök är förbrukat.",
       "escort": "Handelsmannen föll, och karavanen är förlorad. Vi försöker igen.",
       "aldric": "Sir Aldric faller till marken med ett klonk. Kampanjen kan inte fortsätta utan honom – vi slår om tärningarna och försöker igen.",

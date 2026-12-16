@@ -1698,6 +1698,27 @@ canvas[data-art="image"].scene__portrait, canvas[data-art="image"].intro__gm { i
 .slot-card__actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
 .slot-card--pick { grid-template-columns: auto auto 1fr; cursor: pointer; }
 .slot-card--pick input { width: 20px; height: 20px; margin: 0; accent-color: var(--gold-deep); }
+/* Stridsläge och spelstil är låsta per äventyr: två märken på varje sparplats */
+.slot-card__tags { display: flex; flex-wrap: wrap; gap: 4px; margin: 1px 0 2px; }
+.slot-tag { padding: 0 6px; font: 800 0.72rem/1.5 var(--font-body); letter-spacing: 0.02em; color: #fff8e6; border: 1px solid var(--outline); }
+.slot-tag--combat[data-value="tactical"] { background: #2c5480; }
+.slot-tag--combat[data-value="table"] { background: #7a471c; }
+.slot-tag--mode[data-value="casual"] { background: #2f6b34; }
+.slot-tag--mode[data-value="classic"] { background: #8a1f14; }
+:root[data-contrast="high"] .slot-tag { color: #fff; background: #000; border-color: #fff; }
+/* Fyra platser: två kolumner när det finns plats; knapparna under texten */
+@media (min-width: 700px) {
+  #slot-list, #newgame-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #slot-list .slot-card { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
+  #slot-list .slot-card__actions { grid-column: 1 / -1; justify-content: flex-start; }
+}
+/* Guiden för nytt äventyr: steg 1 stridsläge, steg 2 spelstil och sparplats */
+.newgame__step { margin: 2px 0 0; font: 700 0.85rem var(--font-body); color: var(--text-muted); }
+/* steg 2 (spelstil och sparplats) får mer bredd så att sparplatsernas kort blir lägre */
+#newgame-dialog:has(#newgame-step-2:not([hidden])) { max-width: min(860px, calc(100vw - 16px)); }
+#newgame-form [data-step][hidden] { display: none; }
+.mode-card__title { display: flex; align-items: center; gap: 8px; }
+.mode-card__icon { flex: none; display: block; width: 28px; height: 28px; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.25)); }
 .slot-card--pick:has(input:checked) { box-shadow: inset 0 0 0 3px var(--gold); }
 .slot-card--pick:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 3px; }
 @media (max-width: 520px) {
