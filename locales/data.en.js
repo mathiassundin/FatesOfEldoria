@@ -2,6 +2,14 @@
    skills and character backgrounds. Character names and epithets are not
    translated (they live in js/data/roster.js). Loaded after en.js. */
 Object.assign(window.FOE.locales.en, {
+  "terrainBiome": {
+    "desert": "Sand",
+    "snow": "Snow",
+    "swamp": "Marsh",
+    "dungeon": "Stone floor",
+    "ash": "Stone floor",
+    "volcano": "Ash"
+  },
   "elements": {
     "fire": "Fire", "water": "Water", "wind": "Wind", "earth": "Earth", "light": "Light", "dark": "Dark"
   },

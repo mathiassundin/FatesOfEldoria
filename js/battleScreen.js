@@ -418,10 +418,19 @@
 
   const cellAt = (x, y) => cells[y * b.w + x];
 
+  /**
+   * Rutans namn. Öppen mark (gräs, och kistans ruta) heter efter stridens miljö:
+   * sand i öknen, snö, träskmark, aska och stengolv (terrainBiome.<miljö> i locales).
+   */
+  function terrainName(id) {
+    if ((id === 'grass' || id === 'chest') && b.biome && tRaw(`terrainBiome.${b.biome}`) != null) return t(`terrainBiome.${b.biome}`);
+    return t(`terrain.${id}`);
+  }
+
   function terrainLine(x, y) {
     const id = B.tileId(b, x, y);
     const ter = D.TERRAIN[id];
-    const parts = [t(`terrain.${id}`)];
+    const parts = [terrainName(id)];
     if (ter.def) parts.push(t('battle.terrainDef', { value: ter.def }));
     if (ter.avoid) parts.push(t('battle.terrainAvoid', { value: ter.avoid }));
     if (ter.heal) parts.push(t('battle.terrainHeal', { value: ter.heal }));
@@ -685,7 +694,7 @@
     view.drawTileThumb($('#terrain-thumb'), x, y);
     const id = B.tileId(b, x, y);
     const ter = D.TERRAIN[id];
-    $('#terrain-name').textContent = `${t(`terrain.${id}`)} · ${coord(x, y)}`;
+    $('#terrain-name').textContent = `${terrainName(id)} · ${coord(x, y)}`;
     const lines = [];
     if (ter.def || ter.avoid) lines.push(`${t('stats.def')} +${ter.def} · ${t('stats.avoid')} +${ter.avoid} %`);
     if (ter.heal) lines.push(t('battle.terrainHeal', { value: ter.heal }));

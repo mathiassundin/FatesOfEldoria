@@ -105,10 +105,12 @@
     desert:  { ground: ['sand'], wall: null, floor: null, trees: { pine: 'palm_tree', leaf: 'cactus' }, rock: 'mountain_rock', bush: 'bush_rock' },
     snow:    { ground: ['snow'], wall: null, floor: null, trees: { pine: 'snowy_pine', leaf: 'snowy_pine' }, rock: 'ice_rock', bush: 'bush_rock' },
     dungeon: { ground: ['dungeon_floor'], wall: 'dungeon_wall', floor: 'dungeon_floor', trees: { pine: 'tree_dead', leaf: 'tree_dead' }, rock: 'mountain_rock', bush: 'crystal_cluster' },
-    // träsket i Mirewood Deep (steg 8): döda träd och vass
-    swamp:   { ground: ['grass'], wall: null, floor: null, trees: { pine: 'tree_dead', leaf: 'tree_dead' }, rock: 'mountain_rock', bush: 'reeds' },
-    // obsidiantornet och vulkanen (steg 8): grottgolv med obsidianspiror som berg
+    // träsket (Mirewood Deep och storystriden i Whisperfen): träskmark med gyttjepölar, döda träd och vass
+    swamp:   { ground: ['swamp'], wall: null, floor: null, trees: { pine: 'tree_dead', leaf: 'tree_dead' }, rock: 'mountain_rock', bush: 'reeds' },
+    // obsidiantornet (steg 8, inomhus): grottgolv med obsidianspiror som berg
     ash:     { ground: ['dungeon_floor'], wall: 'dungeon_wall', floor: 'dungeon_floor', trees: { pine: 'tree_dead', leaf: 'tree_dead' }, rock: 'obsidian_spire', bush: 'crystal_cluster' },
+    // vulkanen utomhus (raiden mot Ignis och storyns sista strid): askmark med obsidianspiror
+    volcano: { ground: ['ash'], wall: 'dungeon_wall', floor: 'dungeon_floor', trees: { pine: 'tree_dead', leaf: 'tree_dead' }, rock: 'obsidian_spire', bush: 'crystal_cluster' },
   });
 
   FOE.data = FOE.data || {};

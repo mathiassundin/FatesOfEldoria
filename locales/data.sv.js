@@ -2,6 +2,14 @@
    skills och karaktärernas bakgrund. Karaktärsnamn och epitet översätts inte
    (de står i js/data/roster.js). Laddas efter sv.js och fyller på samma objekt. */
 Object.assign(window.FOE.locales.sv, {
+  "terrainBiome": {
+    "desert": "Sand",
+    "snow": "Snö",
+    "swamp": "Träskmark",
+    "dungeon": "Stengolv",
+    "ash": "Stengolv",
+    "volcano": "Aska"
+  },
   "elements": {
     "fire": "Eld", "water": "Vatten", "wind": "Vind", "earth": "Jord", "light": "Ljus", "dark": "Mörker"
   },

@@ -38,7 +38,7 @@
 
   /** Filer som inte hör till en hjälte eller fiende (enligt mappstrukturen). */
   const CATALOG = Object.freeze({
-    tiles: ['grass', 'grass_flowers', 'road', 'sand', 'snow', 'water', 'dungeon_floor', 'dungeon_wall'],
+    tiles: ['grass', 'grass_flowers', 'road', 'sand', 'snow', 'swamp', 'ash', 'water', 'dungeon_floor', 'dungeon_wall'],
     props: ['tree_oak', 'tree_pine', 'tree_dead', 'forest_cluster', 'bush_rock', 'pillar_broken', 'statue_moss',
       'mountain_rock', 'chest_closed', 'chest_open', 'campfire', 'altar', 'brazier', 'cactus', 'crates_sacks',
       'crystal_cluster', 'ice_rock', 'obsidian_spire', 'palm_tree', 'reeds', 'rune_stone', 'snowy_pine',
@@ -152,6 +152,18 @@
       'bosses/boss_stone_colossus_sprite': 0.971,
       'bosses/boss_troll_chieftain_sprite': 0.918,
       'bosses/boss_ignis_dragon_sprite': 0.98,
+      'bosses/hessa_sprite': 0.92,
+      'bosses/gorran_sprite': 0.943,
+      'bosses/merrick_sprite': 0.932,
+      'bosses/sabra_sprite': 0.869,
+      'bosses/osric_sprite': 0.912,
+      'bosses/kassim_sprite': 0.92,
+      'enemies/merchant_sprite': 0.914,
+      'enemies/gladiator_sprite': 0.926,
+      'enemies/pit_fighter_sprite': 0.949,
+      'enemies/arena_lancer_sprite': 0.928,
+      'enemies/arena_archer_sprite': 0.928,
+      'enemies/arena_mage_sprite': 0.916,
     },
     /**
      * Figurens höjd i rutor när den skiljer sig från standarden (sprite/boss).
@@ -420,12 +432,22 @@
   const mapKey = (id) => `map/${id}`;
   const itemKey = (icon) => `items/${icon}`;
 
+  /**
+   * Bildnamnen att prova för en fiende: en egen bild med mallens id först, sedan den
+   * lånade bilden (art), t.ex. storybossarna och gladiatorerna som lånar ökenfiendernas
+   * bilder tills egna finns. Dungeonbossarnas art är deras egen bild (boss_<namn>).
+   */
+  function artNames(ref) {
+    const tpl = FOE.data?.ENEMIES?.[ref];
+    const own = tpl?.art?.startsWith('boss_'); // dungeonbossens egen bild: inget att prova före
+    return { tpl, names: own ? [tpl.art] : [...new Set([ref, tpl?.art].filter(Boolean))] };
+  }
+
   /** Möjliga nycklar för en enhets strids-sprite (bossar: bosses/ före enemies/). */
   function unitSpriteKeys(kind, ref) {
     if (kind === 'hero') return [heroSpriteKey(ref)];
-    const tpl = FOE.data?.ENEMIES?.[ref];
-    const art = tpl?.art || ref; // bildnamn om det skiljer sig från mallens id
-    return tpl?.boss ? [bossSpriteKey(art), enemySpriteKey(art)] : [enemySpriteKey(art)];
+    const { tpl, names } = artNames(ref);
+    return names.flatMap((n) => (tpl?.boss ? [bossSpriteKey(n), enemySpriteKey(n)] : [enemySpriteKey(n)]));
   }
 
   /** Strids-sprite för en enhet: kind = hero | enemy, ref = roster-id eller fiendemall. */
@@ -437,9 +459,8 @@
   /** Möjliga nycklar för en enhets porträtt (bossar: bosses/ före enemies/). */
   function unitPortraitKeys(kind, ref) {
     if (kind === 'hero') return [heroPortraitKey(ref)];
-    const tpl = FOE.data?.ENEMIES?.[ref];
-    const art = tpl?.art || ref;
-    return tpl?.boss ? [bossPortraitKey(art), enemyPortraitKey(art)] : [enemyPortraitKey(art)];
+    const { tpl, names } = artNames(ref);
+    return names.flatMap((n) => (tpl?.boss ? [bossPortraitKey(n), enemyPortraitKey(n)] : [enemyPortraitKey(n)]));
   }
 
   /** Porträtt för en enhet (null om ingen bild finns – då ritas kodporträttet). */
@@ -461,7 +482,8 @@
     for (const h of FOE.data?.ROSTER || []) keys.push(heroSpriteKey(h.id), heroPortraitKey(h.id));
     for (const [id, e] of Object.entries(FOE.data?.ENEMIES || {})) {
       keys.push(...unitSpriteKeys('enemy', id));
-      if (e.boss) keys.push(bossPortraitKey(e.art || id));
+      if (e.boss) keys.push(...artNames(id).names.map(bossPortraitKey));
+      else if (e.portrait) keys.push(...artNames(id).names.map(enemyPortraitKey)); // egen porträttfil (portrait: true i mallen)
     }
     return keys;
   }

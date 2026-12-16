@@ -19,7 +19,7 @@
  *   triggers    händelser i början av en fas: scen, fiendeförstärkningar (spawn) och
  *               allierade som ansluter mitt i striden (allies: [{ ref, x, y, ai }])
  *   scenes      dialoger (locales/story.*.js → story.scenes.<id>)
- *   biome       basmarken som ritas: forest (standard) | desert | snow | dungeon
+ *   biome       basmarken som ritas: forest (standard) | desert | snow | dungeon | swamp | ash | volcano
  *   structures  byggnader över flera rutor: [{ id, x, y }] (data/terrain.js → STRUCTURES)
  *   props       dekor som inte ändrar terrängen: [{ id, x, y, flip? }] (assets/props/<id>.png,
  *               t.ex. campfire, altar, brazier, torch_stand, crates_sacks, weapon_rack)

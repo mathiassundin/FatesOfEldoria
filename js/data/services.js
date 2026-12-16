@@ -51,41 +51,41 @@
 
   /* ---------- Arenan (Sunscorch) ----------
    * Gladiatorerna: mallarna står på nivå 1 och växer med nivån (som dungeonernas monster).
-   * Bilderna lånas av ökenfienderna (art). */
+   * Bilderna har mallens id: enemies/<id>_sprite och _portrait (portrait: true laddar porträttet), Kassims i bosses/. */
   const GLADIATORS = {
     gladiator: {
-      classId: 'myrmidon', element: 'fire', level: 1, tags: ['proud'], art: 'sand_raider',
+      classId: 'myrmidon', element: 'fire', level: 1, tags: ['proud'], portrait: true,
       base: S(18, 6, 0, 7, 8, 3, 3, 1), growth: G(70, 45, 0, 45, 55, 20, 20, 10),
       equipment: { weapon: 'steel_sword' },
       look: { face: 'strong', skin: SKIN.tan, hair: '#1a1010', hairStyle: 'short', headgear: 'helmet', outfit: '#8a3a2a', outfitStyle: 'leather', accent: '#d0a040', eyes: '#3a2a1a' },
     },
     pit_fighter: {
-      classId: 'fighter', element: 'earth', level: 1, tags: ['fierce'], art: 'bandit',
+      classId: 'fighter', element: 'earth', level: 1, tags: ['fierce'], portrait: true,
       base: S(22, 8, 0, 4, 4, 1, 3, 0), growth: G(85, 55, 0, 30, 30, 10, 20, 5),
       equipment: { weapon: 'steel_axe' },
       look: { face: 'broad', skin: SKIN.ruddy, hair: '#2a1a12', hairStyle: 'short', beard: 'full', headgear: 'bandana', outfit: '#6a4a2a', outfitStyle: 'leather', accent: '#d0a040', eyes: '#3a2a1a' },
     },
     arena_lancer: {
-      classId: 'soldier', element: 'wind', level: 1, tags: ['stoic'], art: 'sellsword',
+      classId: 'soldier', element: 'wind', level: 1, tags: ['stoic'], portrait: true,
       base: S(20, 7, 0, 5, 4, 1, 5, 1), growth: G(75, 50, 0, 35, 30, 15, 35, 10),
       equipment: { weapon: 'steel_lance' },
       look: { face: 'strong', skin: SKIN.tan, hair: '#3a2a1a', hairStyle: 'short', headgear: 'helmet', outfit: '#a08050', outfitStyle: 'plate', accent: '#8a2a2a', eyes: '#3a2a1a' },
     },
     arena_archer: {
-      classId: 'archer', element: 'wind', level: 1, tags: ['sarcastic'], art: 'poacher',
+      classId: 'archer', element: 'wind', level: 1, tags: ['sarcastic'], portrait: true,
       base: S(17, 5, 0, 6, 5, 2, 2, 1), growth: G(60, 45, 0, 45, 40, 20, 15, 10),
       equipment: { weapon: 'steel_bow' },
       look: { face: 'young', skin: SKIN.tan, hair: '#1a1010', hairStyle: 'long', headgear: 'hood', outfit: '#c0a070', outfitStyle: 'leather', accent: '#8a4a2a', eyes: '#3a2a1a' },
     },
     arena_mage: {
-      classId: 'fire_mage', element: 'fire', level: 1, tags: ['arrogant'], art: 'hedge_mage',
+      classId: 'fire_mage', element: 'fire', level: 1, tags: ['arrogant'], portrait: true,
       base: S(16, 0, 6, 5, 4, 2, 1, 4), growth: G(55, 0, 55, 40, 35, 20, 10, 30),
       equipment: { weapon: 'flame_storm' },
       look: { face: 'soft', skin: SKIN.tan, hair: '#2a1a12', hairStyle: 'long', headgear: 'hood', outfit: '#8a2a2a', outfitStyle: 'robe', accent: '#d0a040', eyes: '#8a2a2a' },
     },
     // arenans mästare: den som tog över efter Zara (designbeslut 3.13). Mallens nivå = rank 5
     kassim: {
-      classId: 'swordmaster', element: 'fire', level: 25, tags: ['proud', 'fierce'], name: 'Kassim', boss: true, art: 'sand_raider',
+      classId: 'swordmaster', element: 'fire', level: 25, tags: ['proud', 'fierce'], name: 'Kassim', boss: true,
       base: S(50, 19, 0, 20, 21, 10, 11, 8), growth: G(80, 50, 0, 45, 50, 20, 25, 15),
       equipment: { weapon: 'silver_sword' },
       look: { face: 'strong', skin: SKIN.tan, hair: '#1a1010', hairStyle: 'long', scar: true, headgear: 'bandana', outfit: '#d0a040', outfitStyle: 'leather', accent: '#8a2a2a', eyes: '#d0a040' },

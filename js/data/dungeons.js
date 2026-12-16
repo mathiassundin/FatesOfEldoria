@@ -68,7 +68,7 @@
     }),
     // Raiden: en enda strid mot Ignis vid den målade vulkanen
     ignis_lair: f({
-      floors: 0, raid: true, terrain: 'ash', biome: 'ash', indoor: false,
+      floors: 0, raid: true, terrain: 'ash', biome: 'volcano', indoor: false,
       enemies: f(['ash_imp']),
       boss: f({ tpl: 'ignis', level: 30, ai: 'aggressive', wake: 0, guards: f(['ash_imp', 'ash_imp']), scenes: f({ intro: 'd_ignis_intro', victory: 'd_ignis_victory' }) }),
       finds: f({}),

@@ -23,7 +23,8 @@
  * The Green Realm och The Elderwoods är öppna efter prologen.
  *
  * Storyns egna fiender (kapitlens bossar och handelsmannen i sidouppdragen) läggs
- * till i ENEMIES här, med befintliga bilder (art) och egna kodporträtt (look).
+ * till i ENEMIES här. Bilderna har mallens id: bosses/<id>_sprite och _portrait för
+ * bossarna, enemies/merchant_sprite och _portrait (portrait: true) för handelsmannen. look är kodporträttet om en bild saknas.
  */
 (function (FOE) {
   'use strict';
@@ -36,35 +37,35 @@
   const STORY_ENEMIES = {
     // Kapitel 1: kultens predikant i träsket
     hessa: {
-      classId: 'shaman', element: 'dark', level: 7, tags: ['arrogant'], name: 'Hessa', boss: true, art: 'cultist',
+      classId: 'shaman', element: 'dark', level: 7, tags: ['arrogant'], name: 'Hessa', boss: true,
       base: S(30, 0, 10, 7, 6, 3, 4, 8), growth: G(70, 0, 50, 40, 35, 15, 20, 40),
       equipment: { weapon: 'shadow_tome' },
       look: { face: 'soft', skin: SKIN.pale, hair: '#c8c0d0', hairStyle: 'long', headgear: 'hood', outfit: '#3a1a2a', outfitStyle: 'robe', accent: '#a03a6a', eyes: '#c040a0' },
     },
     // Kapitel 2: desertörernas krigsherre i bergen
     gorran: {
-      classId: 'armor_knight', element: 'earth', level: 12, tags: ['stoic', 'fierce'], name: 'Gorran', boss: true, art: 'deserter_knight',
+      classId: 'armor_knight', element: 'earth', level: 12, tags: ['stoic', 'fierce'], name: 'Gorran', boss: true,
       base: S(44, 14, 0, 8, 4, 3, 15, 3), growth: G(90, 50, 0, 30, 15, 10, 50, 10),
       equipment: { weapon: 'steel_lance' },
       look: { face: 'broad', skin: SKIN.ruddy, hair: '#4a3a2a', hairStyle: 'short', beard: 'full', scar: true, headgear: 'helmet', outfit: '#5a5a62', outfitStyle: 'plate', accent: '#8a2a2a', eyes: '#3a2a1a' },
     },
     // Kapitel 3: förrädaren från Highwatch
     merrick: {
-      classId: 'paladin', element: 'light', level: 16, tags: ['proud', 'noble'], name: 'Merrick', boss: true, art: 'bandit_rider',
+      classId: 'paladin', element: 'light', level: 16, tags: ['proud', 'noble'], name: 'Merrick', boss: true,
       base: S(46, 16, 4, 12, 11, 6, 13, 8), growth: G(80, 50, 10, 40, 35, 20, 35, 20),
       equipment: { weapon: 'silver_lance' },
       look: { face: 'strong', skin: SKIN.light, hair: '#b0a080', hairStyle: 'short', headgear: 'helmet', outfit: '#3a4a6a', outfitStyle: 'plate', accent: '#d0b060', eyes: '#4a6a8a' },
     },
     // Kapitel 4: wyvernryttarnas drottning vid oasen
     sabra: {
-      classId: 'wyvern_rider', element: 'wind', level: 22, tags: ['fierce', 'proud'], name: 'Sabra', boss: true, art: 'wyvern_raider',
+      classId: 'wyvern_rider', element: 'wind', level: 22, tags: ['fierce', 'proud'], name: 'Sabra', boss: true,
       base: S(52, 20, 0, 14, 14, 6, 15, 6), growth: G(85, 55, 0, 40, 40, 15, 40, 10),
       equipment: { weapon: 'silver_lance' },
       look: { face: 'soft', skin: SKIN.tan, hair: '#1a1010', hairStyle: 'long', headgear: 'helmet', outfit: '#6a3a1a', outfitStyle: 'plate', accent: '#d08030', eyes: '#d0a040' },
     },
     // Kapitel 5: the Master, gillets försvunne gillesmästare
     osric: {
-      classId: 'lich', element: 'dark', level: 29, tags: ['arrogant', 'smart'], name: 'Osric Vane', boss: true, art: 'dark_mage',
+      classId: 'lich', element: 'dark', level: 29, tags: ['arrogant', 'smart'], name: 'Osric Vane', boss: true,
       base: S(60, 0, 22, 15, 12, 7, 11, 17), growth: G(85, 0, 55, 40, 35, 15, 30, 45),
       equipment: { weapon: 'abyss' },
       abilities: { summon: { every: 3, tpl: 'cultist', count: 2, levelDrop: 3 } },
@@ -73,7 +74,7 @@
     // Sidouppdragen: handelsmannen som ska eskorteras (en allierad som inte slåss)
     // HP-basen 36 och tillväxten 200 %: handelsmannen når kanten 70-100 % av gångerna även när hjältarna bara anfaller
     merchant: {
-      classId: 'thief', element: 'earth', level: 1, tags: ['greedy'], npc: true,
+      classId: 'thief', element: 'earth', level: 1, tags: ['greedy'], npc: true, portrait: true,
       base: S(36, 2, 0, 2, 3, 5, 3, 2), growth: G(200, 10, 0, 20, 20, 30, 25, 20),
       equipment: { weapon: 'rusty_sword' },
       look: { face: 'broad', skin: SKIN.tan, hair: '#5a3a2a', hairStyle: 'short', beard: 'full', headgear: 'cap', outfit: '#6a4a8a', outfitStyle: 'leather', accent: '#d0a040', eyes: '#3a2a1a' },
@@ -522,7 +523,7 @@
     },
 
     c5_3: {
-      chapter: 5, at: 'ignis_lair', level: 28, seal: true, biome: 'desert',
+      chapter: 5, at: 'ignis_lair', level: 28, seal: true, biome: 'volcano',
       map: [
         '^^^^^^..^^^^^^',
         '^^....r....^^^',
