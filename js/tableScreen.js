@@ -889,6 +889,7 @@
         case 'freed': audio.play('levelUp'); render(); floater(bu, t('battle.float.freed'), 'heal'); say.push(t('battle.say.freed', { name: unitName(bu) })); break;
         case 'poisoned': floater(bu, t('battle.float.poisoned'), 'miss'); say.push(t('battle.say.poisoned', { name: unitName(bu), dmg: ev.damage, turns: ev.turns })); break;
         case 'cured': floater(bu, t('battle.float.cured'), 'heal'); say.push(t('battle.say.cured', { name: unitName(bu) })); break;
+        case 'fateGain': audio.play('confirm'); floater(bu, t('battle.float.fateGain', { n: ev.amount }), 'heal'); say.push(t('battle.say.fateGain', { name: unitName(bu), n: ev.fate })); break;
         case 'abilityOff':
           audio.play('crit');
           floater(bu, t(`battle.float.${ev.ability}Off`), 'info');

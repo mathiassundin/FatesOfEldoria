@@ -6,7 +6,7 @@
  * klickbara byggnader. Varje byggnad öppnar en vy med bakgrundsbild och en
  * panel med flikar:
  *   Smedjan    Smida · Uppgradera · Laga
- *   Marknaden  Köp · Sälj · Apotek (bryggning) · Receptbok
+ *   Marknaden  Köp · Sälj · Apotek (bryggning med receptboken, js/recipeBook.js)
  *   Tavernan   Baren (drycker och rykten) · Spelbordet (Hi-Lo, steg 7) · Rekrytering
  *   Gillet     Uppdragstavlan, truppen och förrådskistan, övernattning
  * Reglerna finns i js/town.js, texterna under town.* i locales.
@@ -36,7 +36,7 @@
 
   const VIEW_TABS = {
     forge: ['craft', 'upgrade', 'repair'],
-    market: ['buy', 'sell', 'apothecary', 'recipes'],
+    market: ['buy', 'sell', 'apothecary'],
     tavern: ['bar', 'game', 'recruit'],
     guild: [],
   };
@@ -54,7 +54,7 @@
   const heroName = (id) => ROSTER_BY_ID[id]?.name || id;
   const itemInfo = (item) => FOE.partyScreen.itemInfo(item);
   const displayName = (item) => FOE.partyScreen.displayName(item);
-  const reasonText = (r, params = {}) => t(`town.reasons.${r.reason}`, { gold: goldText(r.need || r.goldShort || 0), ...params });
+  const reasonText = (r, params = {}) => t(`town.reasons.${r.reason}`, { gold: goldText(r.need || r.goldShort || 0), days: r.days ?? '', town: r.town ? D.WORLD.NODES[r.town]?.name || r.town : '', item: r.brew ? itemName(r.brew.result) : '', ...params });
 
   /** Litet DOM-hjälpverktyg (samma som i partyScreen). */
   function el(tag, attrs = {}, children = []) {
@@ -220,7 +220,7 @@
     switch (view) {
       case 'square': parts.push(...squarePanel()); break;
       case 'forge': parts.push(...(tabs.forge === 'craft' ? craftPanel() : tabs.forge === 'upgrade' ? upgradePanel() : repairPanel())); break;
-      case 'market': parts.push(...(tabs.market === 'buy' ? buyPanel() : tabs.market === 'sell' ? sellPanel() : tabs.market === 'apothecary' ? apothecaryPanel() : recipesPanel())); break;
+      case 'market': parts.push(...(tabs.market === 'buy' ? buyPanel() : tabs.market === 'sell' ? sellPanel() : apothecaryPanel())); break;
       case 'tavern': parts.push(...(tabs.tavern === 'bar' ? barPanel() : tabs.tavern === 'game' ? gamePanel() : recruitPanel())); break;
       case 'guild': parts.push(...guildPanel()); break;
       default: break;
@@ -461,8 +461,13 @@
       const owned = ownedCount(g, id);
       const short = def.price > g.gold;
       const fits = T.convoyFits(g, id, 1);
-      const reason = short ? reasonText({ reason: 'gold', need: def.price - g.gold }) : !fits ? reasonText({ reason: def.category === 'material' || def.stack ? 'stackFull' : 'convoyFull' }) : '';
-      const sub = [itemInfo(G.makeItem({ nextUid: 1 }, id)), usersLine(id), owned ? t('town.owned', { n: owned }) : ''].filter(Boolean).join(' · ');
+      // begränsat lager (Ödesdrycken): högst TOWN.LIMITED per stad och vecka
+      const max = TOWN.LIMITED[id];
+      const left = max != null ? T.stockLeft(g, town, id) : Infinity;
+      const soldOut = left <= 0 ? reasonText({ reason: 'soldOut', days: T.restockIn(g) }) : '';
+      const reason = soldOut || (short ? reasonText({ reason: 'gold', need: def.price - g.gold }) : !fits ? reasonText({ reason: def.category === 'material' || def.stack ? 'stackFull' : 'convoyFull' }) : '');
+      const stock = max != null ? (left > 0 ? t('town.stock.left', { n: left, max }) : soldOut) : '';
+      const sub = [itemInfo(G.makeItem({ nextUid: 1 }, id)), stock, usersLine(id), owned ? t('town.owned', { n: owned }) : ''].filter(Boolean).join(' · ');
       return row({
         item: { id }, key: id,
         title: itemName(id),
@@ -481,7 +486,7 @@
   }
 
   function doBuy(id) {
-    const r = T.buy(game(), id, 1);
+    const r = T.buy(game(), id, 1, { town });
     if (!r.ok) return failed(r);
     done(t('town.market.bought', { item: itemName(id), gold: goldText(r.cost) }), 'coin');
   }
@@ -564,8 +569,8 @@
     let reason = t('town.apothecary.pickTwo');
     if (brewSlots.length >= 2) {
       const key = brewKey(brewSlots);
-      const known = g.town.recipes.includes(key);
-      const st = T.brewStatus(g, brewSlots);
+      const known = !!BREWS[key];
+      const st = T.brewStatus(g, brewSlots, { town });
       preview = known ? t('town.apothecary.becomes', { item: itemName(BREWS[key].result), gold: goldText(BREWS[key].fee) }) : t('town.apothecary.unknownMix');
       canBrew = st.ok || st.reason === 'noRecipe';
       reason = st.ok || st.reason === 'noRecipe' ? '' : reasonText(st);
@@ -581,14 +586,30 @@
         ]),
         pick,
       ], { cls: 'town-section--brew' }),
+      recipeSection(),
       section(t('town.apothecary.shopTitle'), shopRows(TOWN.APOTHECARY)),
     ];
   }
 
-  function doBrew() {
+  /** Receptboken (js/recipeBook.js): alla recept, bären som behövs och en knapp som brygger direkt. */
+  function recipeSection() {
     const g = game();
-    const mix = brewSlots.slice();
-    const r = T.brew(g, mix);
+    const book = FOE.recipeBook.build(g, {
+      town,
+      h: { el, icon: (id, small) => iconFor({ id }, { small }), button },
+      status: (mix) => T.brewStatus(g, mix, { town }),
+      onBrew: (mix) => brewMix(mix),
+      goldText,
+    });
+    return section(t('recipes.title'), [el('p', { class: 'town-note', text: t('recipes.help') }), book.list],
+      { cls: 'town-section--recipes', count: t('recipes.readyCount', { n: book.ready, max: book.total }) });
+  }
+
+  function doBrew() { brewMix(brewSlots.slice()); }
+
+  function brewMix(mix) {
+    const g = game();
+    const r = T.brew(g, mix, { town });
     if (!r.ok) {
       if (r.reason === 'noRecipe') {
         audio.play('cancel');
@@ -601,26 +622,6 @@
     }
     brewSlots = [];
     done(t(r.isNew ? 'town.apothecary.brewedNew' : 'town.apothecary.brewed', { item: itemName(r.result) }), r.isNew ? 'levelUp' : 'confirm');
-  }
-
-  function recipesPanel() {
-    const g = game();
-    const all = Object.entries(BREWS);
-    const known = all.filter(([k]) => g.town.recipes.includes(k)).length;
-    return [
-      el('p', { class: 'town-note', text: t('town.recipes.help') }),
-      section(t('town.recipes.title'), el('ul', { class: 'shop-list recipe-list', role: 'list' }, all.map(([key, b]) => {
-        const isKnown = g.town.recipes.includes(key);
-        const mix = isKnown ? b.ingredients.map(itemName).join(' + ') : b.ingredients.map(() => '?').join(' + ');
-        return row({
-          item: isKnown ? { id: b.result } : null, key: `recipe:${key}`,
-          cls: isKnown ? '' : 'is-unknown',
-          title: isKnown ? itemName(b.result) : t('town.recipes.unknown'),
-          sub: isKnown ? `${mix} · ${tRaw(`items.${b.result}.desc`) || itemInfo({ id: b.result })}` : t('town.recipes.unknownSub', { mix, n: b.ingredients.length }),
-          price: isKnown ? goldText(b.fee) : null,
-        });
-      })), { count: t('town.recipes.count', { n: known, max: all.length }) }),
-    ];
   }
 
   /* ---------- Tavernan ---------- */

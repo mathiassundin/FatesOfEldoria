@@ -615,15 +615,20 @@
     let reason = preview;
     if (brewSlots.length === 2) {
       const key = brewKey(brewSlots);
-      const known = g.town.recipes.includes(key);
+      const known = !!BREWS[key];
       const st = C.brewStatus(g, brewSlots);
       preview = known ? t('camp.brew.becomes', { item: itemName(BREWS[key].result) }) : t('town.apothecary.unknownMix');
       canBrew = st.ok || st.reason === 'noRecipe';
-      reason = canBrew ? '' : t(`town.reasons.${st.reason}`, { gold: '' });
+      reason = canBrew ? '' : brewReason(st);
     }
-    // receptboken: bara drycker av två ingredienser kan bryggas här
-    const simple = Object.entries(BREWS).filter(([, b]) => b.ingredients.length === 2);
-    const known = simple.filter(([k]) => g.town.recipes.includes(k));
+    // receptboken (js/recipeBook.js): alla recept; här bara standarddrycker av två ingredienser
+    const book = FOE.recipeBook.build(g, {
+      camp: true,
+      h: { el, icon: (id, small) => iconFor(id, { small }), button },
+      status: (mix) => C.brewStatus(g, mix),
+      onBrew: (mix) => brewMix(mix),
+      goldText,
+    });
     return [
       section(t('camp.brew.title'), [
         note(t('camp.brew.help')),
@@ -635,20 +640,33 @@
         ]),
         pick,
       ], { cls: 'town-section--brew' }),
-      section(t('camp.brew.known'), known.length
-        ? el('ul', { class: 'town-rumors', role: 'list' }, known.map(([, b]) => el('li', { text: `${itemName(b.result)}: ${b.ingredients.map(itemName).join(' + ')}` })))
-        : emptyLine(t('camp.brew.noneKnown')), { count: t('town.recipes.count', { n: known.length, max: simple.length }) }),
+      section(t('recipes.title'), [note(t('recipes.helpCamp')), book.list],
+        { cls: 'town-section--recipes', count: t('recipes.readyCount', { n: book.ready, max: book.total }) }),
     ];
   }
 
-  function doBrew() {
+  /** Text för en blandning som inte går att brygga i lägret. */
+  function brewReason(st) {
+    if (st.reason === 'brewTown') return t('town.reasons.brewTown', { item: itemName(st.brew.result), town: D.WORLD.NODES[st.town]?.name || st.town });
+    return t(`town.reasons.${st.reason}`, { gold: '', days: '', item: '', town: '' });
+  }
+
+  function doBrew() { brewMix(brewSlots.slice()); }
+
+  function brewMix(mix) {
     const g = game();
-    const mix = brewSlots.slice();
     const r = C.brew(g, mix);
     if (!r.ok) {
       if (r.reason === 'noRecipe') {
         audio.play('cancel');
         const msg = t('town.apothecary.fizzle', { list: mix.map(itemName).join(' + ') });
+        say(() => msg);
+        ctx.announce(msg, { assertive: true });
+        return;
+      }
+      if (r.reason === 'brewTown') {
+        const msg = brewReason(r);
+        audio.play('cancel');
         say(() => msg);
         ctx.announce(msg, { assertive: true });
         return;

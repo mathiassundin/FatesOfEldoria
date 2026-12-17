@@ -1303,12 +1303,14 @@
       const heal = def.heal != null;
       const oil = def.effect === 'weaponOil';
       const cure = def.effect === 'cure';
+      const fate = !!def.fateRestore;
       const ok = (heal && bu.u.hp < maxHp(bu))
+        || (fate && (bu.fate || 0) < fateChargesFor(bu.u))
         || (cure && !!bu.poison)
         || (oil && !!bu.u.equipment.weapon && !bu.buffs.mt)
         || (!!def.regen && !(bu.buffs.regen?.turns > 0))
         || (!!def.boost && Object.keys(def.boost).some((k) => !bu.buffs[k]));
-      return { index, item, def, ok: !!ok, usable: heal || oil || cure || !!def.regen || !!def.boost };
+      return { index, item, def, ok: !!ok, usable: heal || oil || cure || fate || !!def.regen || !!def.boost };
     }).filter(Boolean);
   }
 
@@ -1337,6 +1339,11 @@
     if (def.boost) {
       for (const [k, v] of Object.entries(def.boost)) bu.buffs[k] = Math.max(bu.buffs[k] || 0, v);
       effect = true;
+    }
+    // Ödesdryck: laddar Ödets Tärning igen, aldrig över laddningarna vid start
+    if (def.fateRestore) {
+      const gain = Math.min(def.fateRestore, fateChargesFor(bu.u) - (bu.fate || 0));
+      if (gain > 0) { bu.fate = (bu.fate || 0) + gain; effect = true; events.push({ type: 'fateGain', bid: bu.bid, amount: gain, fate: bu.fate }); }
     }
     if (effect || !healed) events.push({ type: 'item', bid: bu.bid, item: item.id });
     item.qty = (item.qty || 1) - 1;

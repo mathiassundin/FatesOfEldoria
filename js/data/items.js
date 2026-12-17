@@ -193,6 +193,9 @@
     ember_draught: USE(200, { boost: { power: 2 }, tint: 'ember' }),
     shade_draught: USE(200, { boost: { avoid: 10 }, tint: 'shade' }),
     hero_draught:  USE(600, { heal: 10, boost: { power: 2, avoid: 10 }, tint: 'gold' }),
+    /* Ödesdryck: laddar 1 Ödets Tärning i striden, upp till hjältens laddningar vid start.
+       Säljs inte: den måste bryggas (stadens apotek) och bäras av hjälten som ska dricka den. */
+    fate_draught:  USE(250, { fateRestore: 1, tint: 'light' }),
 
     /* ----- Material (smedja & läger) ----- */
     iron_ore:      MAT(30),
@@ -312,7 +315,8 @@
 
   /**
    * Bryggning (designbeslut 3.4): 2–3 ingredienser (bär och örter) ger en
-   * bestämd dryck. Nyckeln är ingredienserna sorterade och hopfogade med '+'.
+   * bestämd dryck. town = stadens specialitet: bryggs bara i den stadens
+   * apotek. Utan town är det en standarddryck som alla städer kan brygga. Nyckeln är ingredienserna sorterade och hopfogade med '+'.
    * Två ingredienser = enkel dryck (även i Lägret, steg 6), tre = stark dryck
    * (bara apoteket i staden). fee = apotekets avgift i guld. Lägret brygger
    * utan avgift, så en dryck av två ingredienser får aldrig kosta mindre i
@@ -327,12 +331,14 @@
     [['heartberry', 'bitterberry'], 'cure_potion', 20],
     [['bitterberry', 'bitterberry'], 'antidote', 10],
     [['herbs', 'bitterberry'], 'antidote', 10],
-    [['emberberry', 'emberberry'], 'ember_draught', 20],
-    [['shadeberry', 'shadeberry'], 'shade_draught', 20],
     [['heartberry', 'heartberry', 'heartberry'], 'hi_potion', 40],
-    [['heartberry', 'dewberry', 'emberberry'], 'elixir', 200],
-    [['heartberry', 'emberberry', 'shadeberry'], 'hero_draught', 200],
-  ].map(([ids, result, fee]) => [brewKey(ids), Object.freeze({ ingredients: Object.freeze(ids.slice()), result, fee })])));
+    // Stadens specialiteter: bryggs bara i apoteket i den staden (inte i lägret)
+    [['emberberry', 'emberberry'], 'ember_draught', 20, 'dravkhar'],
+    [['shadeberry', 'shadeberry'], 'shade_draught', 20, 'vaelzar'],
+    [['heartberry', 'dewberry', 'emberberry'], 'elixir', 200, 'sylvanor'],
+    [['heartberry', 'emberberry', 'shadeberry'], 'hero_draught', 200, 'irondeep'],
+    [['dewberry', 'shadeberry', 'shadeberry'], 'fate_draught', 40, 'oakhaven'],
+  ].map(([ids, result, fee, town = null]) => [brewKey(ids), Object.freeze({ ingredients: Object.freeze(ids.slice()), result, fee, town })])));
 
   /** Försäljningspris: halva priset (vapen efter hållbarhet), ädelstenar fullt pris. */
   function sellPrice(item) {

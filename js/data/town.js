@@ -62,10 +62,17 @@
     gear: Object.freeze(['wooden_shield', 'kite_shield', 'apprentice_focus', 'crystal_focus', 'leather_cap', 'rune_helm', 'iron_helm',
       'leather_armor', 'chainmail', 'mage_robe', 'travel_trousers', 'leather_pants', 'leather_gloves', 'archer_gloves',
       'soft_boots', 'leather_boots', 'guard_ring', 'luck_charm', 'moonstone']),
-    consumables: Object.freeze(['potion', 'hi_potion', 'antidote', 'door_key', 'lockpick', 'weapon_oil']),
+    consumables: Object.freeze(['potion', 'hi_potion', 'fate_draught', 'antidote', 'door_key', 'lockpick', 'weapon_oil']),
     materials: Object.freeze(['iron_ore', 'iron_ingot', 'glowing_coal', 'crystal_fire', 'crystal_water', 'crystal_wind', 'crystal_earth', 'venison', 'boar', 'fowl', 'trout', 'salmon', 'eel']),
   });
   const MARKET_TABS = Object.freeze(['weapons', 'gear', 'consumables', 'materials']);
+
+  /**
+   * Varor med begränsat lager: högst så många per stad och vecka (STOCK_DAYS dygn,
+   * dygn 1–7, 8–14 …). Ödesdrycken går annars bara att brygga.
+   */
+  const LIMITED = Object.freeze({ fate_draught: 3 });
+  const STOCK_DAYS = 7;
 
   /** Apoteket i marknaden: ingredienser till bryggning och de enklaste dryckerna. */
   const APOTHECARY = Object.freeze(['herbs', 'heartberry', 'dewberry', 'bitterberry', 'emberberry', 'shadeberry', 'potion', 'antidote']);
@@ -126,6 +133,8 @@
     }
   }
   for (const d of DRINKS) if (d.buff && !BUFFS[d.buff]) throw new Error(`Okänd buff: ${d.buff}`);
+  for (const [key, b] of Object.entries(D.BREWS || {})) if (b.town && !SQUARES[b.town]) throw new Error(`Bryggd ${key}: okänd stad ${b.town}`);
+  for (const [id] of Object.entries(LIMITED)) if (!D.ITEMS[id]) throw new Error(`Begränsat lager: okänt föremål ${id}`);
   for (const [town, sq] of Object.entries(SQUARES)) {
     if (D.WORLD && D.WORLD.NODES[town]?.kind !== 'town') throw new Error(`Torg för okänd stad: ${town}`);
     if (D.WORLD && D.WORLD.REGIONS[D.WORLD.NODES[town].region].art !== sq.art) throw new Error(`Torget i ${town}: fel region (${sq.art})`);
@@ -137,7 +146,7 @@
   }
 
   Object.assign(D, {
-    TOWN: Object.freeze({ BUILDINGS, BUILDING_ORDER, SQUARES, MARKET, MARKET_TABS, APOTHECARY, DRINKS, RUMORS, TAVERN, REPAIR_RATE, INN }),
+    TOWN: Object.freeze({ BUILDINGS, BUILDING_ORDER, SQUARES, MARKET, MARKET_TABS, LIMITED, STOCK_DAYS, APOTHECARY, DRINKS, RUMORS, TAVERN, REPAIR_RATE, INN }),
     BUFFS,
   });
 })(window.FOE = window.FOE || {});

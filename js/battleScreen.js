@@ -1844,6 +1844,11 @@
           view.floater(midX(bu), bu.y, t('battle.float.cured'), 'heal');
           say.push(t('battle.say.cured', { name: unitName(bu) }));
           break;
+        case 'fateGain':
+          audio.play('confirm');
+          view.floater(midX(bu), bu.y - 0.3, t('battle.float.fateGain', { n: ev.amount }), 'heal');
+          say.push(t('battle.say.fateGain', { name: unitName(bu), n: ev.fate }));
+          break;
         case 'abilityOff':
           audio.play('crit');
           view.pulse(B.cellsOf(b, bu), 'rgb(120 200 255 / 0.6)', ms(700));

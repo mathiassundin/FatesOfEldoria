@@ -882,7 +882,7 @@ window.FOE.locales.en = {
         },
         "support": {
           "title": "Supports",
-          "text": "Heroes who fight side by side build bonds: at most 5 points per battle and pair. Rank C (10 points), B (25) and A (45) give a bonus when the partner stands within 2 tiles: C gives +5 hit and avoid, B also +1 damage and DEF, A also +10 crit, and the partner may share its charge of the Fate Die."
+          "text": "Heroes who fight side by side, heal each other, hit the same enemy in the same round or guard each other at the table build bonds: at most 5 points per battle and pair. Songs and resting in the reserve also give points. Rank C (10 points), B (25) and A (45) give a bonus when the partner stands within 2 tiles: C gives +5 hit and avoid, B also +1 damage and DEF, A also +10 crit, and the partner may share its charge of the Fate Die."
         },
         "story": {
           "title": "The Five Seals",
@@ -952,7 +952,7 @@ window.FOE.locales.en = {
         "command": "Choose what the hero does next. Wait ends the hero's move. When every hero has acted they turn grey and the enemies take over – or press End turn.",
         "forecast": "The forecast shows damage, hit chance and crit for both sides. If the enemy can reach back, it strikes back. Pick an attack in the menu and confirm with Attack.",
         "triangle": "The arrow is the weapon triangle: sword beats axe, axe beats lance and lance beats sword. Up gives +20% hit and +20% damage, down the same as a penalty.",
-        "fate": "Fate Die: roll a D20 before the attack. High rolls improve hit and crit, a 20 means a sure hit and a double attack, a 1 is a fumble. Each hero has 1 charge per battle.",
+        "fate": "Fate Die: roll a D20 before the attack. High rolls improve hit and crit, a 20 means a sure hit and a double attack, a 1 is a fumble. Each hero has 1 charge, and it recharges before every battle. A brewed Fate Draught carried by the hero recharges it mid-battle (uses the turn).",
         "danger": "The enemies have moved. Danger Zone (Z) shows every tile they can reach next turn – stay outside it to avoid being attacked.",
         "terrain": "Terrain matters: forests, mountains, ruins and forts give defence and avoid, and a fort heals whoever stands on it. The tile's values are shown in the terrain box.",
         "prep": "Preparations: choose which heroes take part, swap places by selecting a hero and then a blue tile, and hand out items from the convoy. Start the battle when you are ready."
@@ -1007,7 +1007,7 @@ window.FOE.locales.en = {
     "terrainHeal": "Heals {value}% HP per turn",
     "fateLeft": "Fate Dice: {count}",
     "fateReady": "Fate Dice left: {count}",
-    "fateUsed": "Fate Dice used this battle",
+    "fateUsed": "Fate Die used (a Fate Draught recharges it)",
     "phases": {
       "prep": "Preparations",
       "player": "Player Phase",
@@ -1140,6 +1140,7 @@ window.FOE.locales.en = {
       "runeShieldOff": "Rune shield broken!",
       "regenOff": "Regeneration broken!",
       "cured": "Cured",
+      "fateGain": "+{n} Fate Die",
       "poisoned": "Poisoned!",
       "fateShared": "Shared fate!",
       "miss": "Miss",
@@ -1164,6 +1165,7 @@ window.FOE.locales.en = {
       "runeShieldOff": "The rune shield around {name} cracks.",
       "regenOff": "{name} stops healing their wounds.",
       "cured": "{name} is cured of the poison.",
+      "fateGain": "{name} recharges the Fate Die ({n} ready).",
       "poisoned": "{name} is poisoned.",
       "selected": "{name} selected. {mov} movement.",
       "nextSelected": "Next hero: {name}, selected. {mov} movement. Esc deselects.",
@@ -1787,6 +1789,7 @@ window.FOE.locales.en = {
     "sell": "Sell",
     "sellAll": "Sell all",
     "owned": "Own {n}",
+    "stock": { "left": "{n} of {max} left this week" },
     "usableBy": "Fits {names}",
     "usableByNone": "No one in the party can use it",
     "matNeed": "{name} {have}/{need}",
@@ -1825,6 +1828,8 @@ window.FOE.locales.en = {
       "noRumors": "The barkeep has no new rumors right now.",
       "hired": "Already in the guild.",
       "notHere": "That hero is not in the tavern today.",
+      "soldOut": "Sold out for the week. New stock in {days} days.",
+      "brewTown": "{item} is only brewed in {town}.",
       "unknown": "That is not possible."
     },
     "forge": {
@@ -1858,7 +1863,7 @@ window.FOE.locales.en = {
     },
     "apothecary": {
       "brewTitle": "Brew",
-      "help": "Pick two or three ingredients. Known mixes are in the recipe book. An unknown mix costs nothing if it makes nothing.",
+      "help": "Pick two or three ingredients, or brew straight from the recipe book below. A mix that is not a recipe costs nothing.",
       "slotsLabel": "Ingredients in the pot",
       "emptySlot": "Empty slot {n}",
       "removeIngredient": "Remove {name}",
@@ -1873,7 +1878,7 @@ window.FOE.locales.en = {
       "clear": "Empty",
       "fizzle": "{list} … it bubbles, smells like a lake bottom and turns into nothing. The ingredients are still there.",
       "brewed": "{item} is ready and in the convoy.",
-      "brewedNew": "A new recipe! {item} goes into the recipe book and the convoy.",
+      "brewedNew": "First time! {item} is in the convoy.",
       "shopTitle": "The apothecary's shelves"
     },
     "recipes": {
@@ -2189,7 +2194,7 @@ window.FOE.locales.en = {
     },
     "brew": {
       "title": "Campfire brewing",
-      "help": "By the fire you can brew simple draughts from two ingredients, free of charge. Draughts with three ingredients need the apothecary in Oakhaven.",
+      "help": "By the fire you can brew standard draughts from two ingredients, free of charge. Strong draughts with three ingredients and the towns' specialities need an apothecary.",
       "pickTwo": "Pick two ingredients.",
       "full": "The pot is full. Remove an ingredient first.",
       "becomes": "Makes: {item}",
@@ -2672,6 +2677,20 @@ window.FOE.locales.en = {
   },
   "confirm": {
     "title": "Confirm"
+  },
+  "recipes": {
+    "title": "Recipe book",
+    "help": "Every recipe and how many berries you have of each. Standard draughts are brewed in every town; each town also has its own speciality. Berries are sold at the apothecary and found on errands from the camp.",
+    "helpCamp": "Every recipe and how many berries you have of each. By the fire you brew standard draughts from two ingredients; the rest need a town apothecary.",
+    "readyCount": "{n} of {max} can be brewed",
+    "enough": "Enough for {n}",
+    "missing": "Missing: {list}",
+    "needLabel": "Ingredients",
+    "brew": "Brew",
+    "cityOnly": "Needs a town apothecary",
+    "onlyIn": "Only brewed in {town}",
+    "specialty": "Town speciality",
+    "specialtyOf": "Speciality of {town}"
   },
   "soundPrompt": {
     "title": "Sound",

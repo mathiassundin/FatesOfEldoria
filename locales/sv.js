@@ -882,7 +882,7 @@ window.FOE.locales.sv = {
         },
         "support": {
           "title": "Support",
-          "text": "Hjältar som strider bredvid varandra bygger band: högst 5 poäng per strid och par. Ranken C (10 poäng), B (25) och A (45) ger bonus när partnern står inom 2 rutor: C ger +5 träff och undvikande, B dessutom +1 skada och DEF, A dessutom +10 crit, och partnern får dela sin laddning av Ödets Tärning."
+          "text": "Hjältar som strider bredvid varandra, helar varandra, träffar samma fiende under samma runda eller skyddar varandra vid bordet bygger band: högst 5 poäng per strid och par. Visor och vila i reserven ger också poäng. Ranken C (10 poäng), B (25) och A (45) ger bonus när partnern står inom 2 rutor: C ger +5 träff och undvikande, B dessutom +1 skada och DEF, A dessutom +10 crit, och partnern får dela sin laddning av Ödets Tärning."
         },
         "story": {
           "title": "De fem sigillen",
@@ -952,7 +952,7 @@ window.FOE.locales.sv = {
         "command": "Välj vad hjälten gör härnäst. Vänta avslutar hjältens drag. När alla hjältar har agerat blir de grå och fienderna tar över – eller tryck Avsluta turen.",
         "forecast": "Prognosen visar skada, träffchans och crit för båda sidor. Når fienden tillbaka slår den tillbaka. Välj anfall i menyn och bekräfta med Anfall.",
         "triangle": "Pilen är vapentriangeln: svärd slår yxa, yxa slår lans och lans slår svärd. Uppåt ger +20 % träff och +20 % skada, nedåt lika mycket minus.",
-        "fate": "Ödets Tärning: slå en D20 före anfallet. Höga slag ger bättre träff och crit, en 20:a ger säker träff och dubbelattack, en 1:a ett fummel. Varje hjälte har 1 laddning per strid.",
+        "fate": "Ödets Tärning: slå en D20 före anfallet. Höga slag ger bättre träff och crit, en 20:a ger säker träff och dubbelattack, en 1:a ett fummel. Varje hjälte har 1 laddning, och den laddas om inför varje strid. En bryggd Ödesdryck som hjälten bär laddar den igen mitt i striden (kostar turen).",
         "danger": "Fienderna har gjort sitt drag. Danger Zone (Z) visar alla rutor de når nästa tur – ställ dig utanför om du vill slippa anfall.",
         "terrain": "Terrängen spelar roll: skog, berg, ruiner och fort ger försvar och undanmanöver, och ett fort helar den som står där. Rutans värden står i terrängrutan.",
         "prep": "Förberedelser: välj vilka hjältar som är med, byt plats genom att välja en hjälte och sedan en blå ruta, och dela ut föremål ur förrådskistan. Starta striden när du är redo."
@@ -1007,7 +1007,7 @@ window.FOE.locales.sv = {
     "terrainHeal": "Helar {value} % HP per tur",
     "fateLeft": "Ödets Tärning: {count}",
     "fateReady": "Ödets Tärning kvar: {count}",
-    "fateUsed": "Ödets Tärning använd i den här striden",
+    "fateUsed": "Ödets Tärning använd (en Ödesdryck laddar den igen)",
     "phases": {
       "prep": "Förberedelser",
       "player": "Spelarens fas",
@@ -1140,6 +1140,7 @@ window.FOE.locales.sv = {
       "runeShieldOff": "Runsköld bruten!",
       "regenOff": "Regeneration bruten!",
       "cured": "Botad",
+      "fateGain": "+{n} Ödets Tärning",
       "poisoned": "Förgiftad!",
       "fateShared": "Delat öde!",
       "miss": "Miss",
@@ -1164,6 +1165,7 @@ window.FOE.locales.sv = {
       "runeShieldOff": "Runskölden kring {name} spricker.",
       "regenOff": "{name} slutar läka sina sår.",
       "cured": "{name} är botad från giftet.",
+      "fateGain": "{name} laddar Ödets Tärning igen ({n} redo).",
       "poisoned": "{name} är förgiftad.",
       "selected": "{name} vald. {mov} i förflyttning.",
       "nextSelected": "Nästa hjälte: {name}, vald. {mov} i förflyttning. Esc avmarkerar.",
@@ -1787,6 +1789,7 @@ window.FOE.locales.sv = {
     "sell": "Sälj",
     "sellAll": "Sälj alla",
     "owned": "Har {n}",
+    "stock": { "left": "{n} av {max} kvar den här veckan" },
     "usableBy": "Passar {names}",
     "usableByNone": "Ingen i truppen kan bära den",
     "matNeed": "{name} {have}/{need}",
@@ -1825,6 +1828,8 @@ window.FOE.locales.sv = {
       "noRumors": "Bartendern har inga nya rykten just nu.",
       "hired": "Redan med i gillet.",
       "notHere": "Hjälten finns inte i tavernan i dag.",
+      "soldOut": "Slut för veckan. Nytt lager om {days} dygn.",
+      "brewTown": "{item} bryggs bara i {town}.",
       "unknown": "Det går inte."
     },
     "forge": {
@@ -1858,7 +1863,7 @@ window.FOE.locales.sv = {
     },
     "apothecary": {
       "brewTitle": "Brygd",
-      "help": "Välj två eller tre ingredienser. Kända blandningar står i receptboken. En okänd blandning kostar ingenting om den inte blir något.",
+      "help": "Välj två eller tre ingredienser, eller brygg direkt ur receptboken nedan. En blandning som inte är ett recept kostar ingenting.",
       "slotsLabel": "Ingredienser i grytan",
       "emptySlot": "Tom plats {n}",
       "removeIngredient": "Ta bort {name}",
@@ -1873,7 +1878,7 @@ window.FOE.locales.sv = {
       "clear": "Töm",
       "fizzle": "{list} … det puttrar, luktar sjöbotten och blir ingenting. Ingredienserna är kvar.",
       "brewed": "{item} är klar och ligger i förrådskistan.",
-      "brewedNew": "Ett nytt recept! {item} skrivs in i receptboken och ligger i förrådskistan.",
+      "brewedNew": "Första gången! {item} ligger i förrådskistan.",
       "shopTitle": "Apotekets hyllor"
     },
     "recipes": {
@@ -2189,7 +2194,7 @@ window.FOE.locales.sv = {
     },
     "brew": {
       "title": "Lägerbryggning",
-      "help": "Vid elden går det att brygga enkla drycker av två ingredienser, utan avgift. Drycker med tre ingredienser kräver apoteket i Oakhaven.",
+      "help": "Vid elden går det att brygga standarddrycker av två ingredienser, utan avgift. Starka drycker med tre ingredienser och städernas specialiteter kräver ett apotek.",
       "pickTwo": "Välj två ingredienser.",
       "full": "Grytan är full. Ta bort en ingrediens först.",
       "becomes": "Blir: {item}",
@@ -2672,6 +2677,20 @@ window.FOE.locales.sv = {
   },
   "confirm": {
     "title": "Bekräfta"
+  },
+  "recipes": {
+    "title": "Receptbok",
+    "help": "Alla recept och hur många bär du har av varje. Standarddrycker bryggs i alla städer; varje stad har dessutom en egen specialitet. Bär köps i apoteket och hittas på ärenden från lägret.",
+    "helpCamp": "Alla recept och hur många bär du har av varje. Vid elden bryggs standarddrycker av två ingredienser; resten kräver ett apotek i staden.",
+    "readyCount": "{n} av {max} kan bryggas",
+    "enough": "Räcker till {n}",
+    "missing": "Saknas: {list}",
+    "needLabel": "Ingredienser",
+    "brew": "Brygg",
+    "cityOnly": "Kräver stadens apotek",
+    "onlyIn": "Bryggs bara i {town}",
+    "specialty": "Stadens specialitet",
+    "specialtyOf": "Specialitet i {town}"
   },
   "soundPrompt": {
     "title": "Ljud",

@@ -44,16 +44,37 @@
   }
 
   /* ---------- Marknaden ---------- */
-  function buy(game, id, qty = 1) {
+  /* ---------- Begränsat lager (TOWN.LIMITED): per stad och vecka ---------- */
+  const weekOf = (game) => Math.floor((Math.max(1, game.day || 1) - 1) / TOWN.STOCK_DAYS);
+  /** Dygn tills nytt lager kommer (1–7). */
+  const restockIn = (game) => TOWN.STOCK_DAYS - ((Math.max(1, game.day || 1) - 1) % TOWN.STOCK_DAYS);
+  /** Hur många som finns kvar i staden den här veckan (Infinity för vanliga varor). */
+  function stockLeft(game, town, id) {
+    const max = TOWN.LIMITED[id];
+    if (max == null) return Infinity;
+    const s = game.town.stock?.[town];
+    const sold = s && s.week === weekOf(game) ? (s.sold[id] || 0) : 0;
+    return Math.max(0, max - sold);
+  }
+
+  function buy(game, id, qty = 1, { town = null } = {}) {
     const def = ITEMS[id];
     if (!def) return fail('unknown');
     qty = Math.max(1, Math.floor(qty));
+    const limited = TOWN.LIMITED[id] != null;
+    if (limited && (!town || !TOWN.SQUARES[town])) return fail('unknown');
+    if (limited && stockLeft(game, town, id) < qty) return fail('soldOut', { days: restockIn(game) });
     const cost = def.price * qty;
     if (game.gold < cost) return fail('gold', { need: cost - game.gold });
     if (!def.stack && qty > 1 && game.convoy.length + qty > CONVOY_CAPACITY) return fail('convoyFull');
     if (!convoyFits(game, id, qty)) return fail(isMaterial(id) || def.stack ? 'stackFull' : 'convoyFull');
     game.gold -= cost;
     giveItem(game, id, qty);
+    if (limited) {
+      const stock = (game.town.stock ||= {});
+      if (!stock[town] || stock[town].week !== weekOf(game)) stock[town] = { week: weekOf(game), sold: {} };
+      stock[town].sold[id] = (stock[town].sold[id] || 0) + qty;
+    }
     return { ok: true, cost };
   }
 
@@ -183,7 +204,8 @@
    * receptboken. En blandning utan recept förbrukar ingenting.
    * simple = bara två ingredienser och ingen avgift (Lägret, steg 6).
    */
-  function brewStatus(game, ingredients, { simple = false } = {}) {
+  /** opts.simple = lägret (två ingredienser, ingen avgift, inga specialiteter); opts.town = stadens apotek. */
+  function brewStatus(game, ingredients, { simple = false, town = null } = {}) {
     if (ingredients.length < 2 || ingredients.length > (simple ? 2 : 3)) return fail('brewCount');
     const need = {};
     for (const id of ingredients) need[id] = (need[id] || 0) + 1;
@@ -193,6 +215,8 @@
     const key = brewKey(ingredients);
     const brew = BREWS[key];
     if (!brew) return fail('noRecipe', { key });
+    // stadens specialitet: bara i den stadens apotek
+    if (brew.town && (simple || brew.town !== town)) return fail('brewTown', { key, brew, town: brew.town });
     const fee = simple ? 0 : brew.fee;
     if (game.gold < fee) return fail('gold', { need: fee - game.gold, key, brew });
     if (!convoyFits(game, brew.result, 1)) return fail('convoyFull', { key, brew });
@@ -311,7 +335,7 @@
 
   FOE.town = {
     stayNight,
-    convoyFits, takeMaterials, buy, sellables, sell,
+    convoyFits, takeMaterials, buy, stockLeft, restockIn, sellables, sell,
     craftStatus, craft, weapons, upgradeStatus, upgrade, repairCost, repair,
     brewStatus, brew, activeBuff, order, rumor,
     lineup, recruitPrice, hire,

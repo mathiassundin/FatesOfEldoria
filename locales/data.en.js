@@ -191,6 +191,7 @@ Object.assign(window.FOE.locales.en, {
     "ember_draught": { "name": "Ember Draught", "desc": "+2 STR and MAG for the rest of the battle." },
     "shade_draught": { "name": "Shade Draught", "desc": "+10 Avoid for the rest of the battle." },
     "hero_draught": { "name": "Hero's Draught", "desc": "Heals 10 HP and gives +2 STR and MAG and +10 Avoid for the rest of the battle." },
+    "fate_draught": { "name": "Fate Draught", "desc": "The hero carrying it can recharge 1 Fate Die during battle, up to the charges at the start. Uses the turn. Brewed in Oakhaven; the towns sell 3 a week." },
     "heartberry": { "name": "Heartberry", "desc": "Heals. The base of healing potions." },
     "dewberry": { "name": "Dewberry", "desc": "Heals slowly, over time." },
     "bitterberry": { "name": "Bitterberry", "desc": "Cures poison." },

@@ -68,6 +68,7 @@ const PRECACHE = [
   'js/town.js',
   'js/camp.js',
   'js/tavernGames.js',
+  'js/recipeBook.js',
   'js/townScreen.js',
   'js/campScreen.js',
   'js/tavernGameScreen.js',

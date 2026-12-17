@@ -582,11 +582,12 @@
   }
 
   /**
-   * Oakhavens tillstånd: bryggder i receptboken (nycklar ur BREWS) och rykten
-   * man redan hört (id:n ur TOWN.RUMORS).
+   * Städernas tillstånd: bryggder man gjort (nycklar ur BREWS), rykten man
+   * redan hört (id:n ur TOWN.RUMORS) och sålt begränsat lager per stad och
+   * vecka (stock[stad] = { week, sold: { id: antal } }, TOWN.LIMITED).
    */
   function newTown() {
-    return { recipes: [], rumors: [] };
+    return { recipes: [], rumors: [], stock: {} };
   }
 
   /**
@@ -759,7 +760,8 @@
       || !isInt(c.songDay ?? 0, 0) || !Number.isInteger(c.cookedAt ?? -1)) err('invalid camp');
     const tw = g.town;
     if (!isObj(tw) || !Array.isArray(tw.recipes) || tw.recipes.some((k) => !D.BREWS[k])
-      || !Array.isArray(tw.rumors) || tw.rumors.some((r) => !D.TOWN.RUMORS.includes(r))) err('invalid town');
+      || !Array.isArray(tw.rumors) || tw.rumors.some((r) => !D.TOWN.RUMORS.includes(r))
+      || (tw.stock != null && !isObj(tw.stock))) err('invalid town');
     // Krogspelen (steg 7): dygnets rundor per spel och Ödets Tärning, saknas i äldre sparfiler
     const tg = g.tavernGames;
     if (tg != null && (!isObj(tg) || !isInt(tg.day, 1) || typeof tg.fateUsed !== 'boolean' || !isObj(tg.rounds)
@@ -813,6 +815,12 @@
     if (!g.town || typeof g.town !== 'object') g.town = newTown();
     if (!Array.isArray(g.town.recipes)) g.town.recipes = [];
     if (!Array.isArray(g.town.rumors)) g.town.rumors = [];
+    // begränsat lager (äldre sparfiler saknar det); okända städer och varor tas bort
+    if (!g.town.stock || typeof g.town.stock !== 'object' || Array.isArray(g.town.stock)) g.town.stock = {};
+    for (const [town, s] of Object.entries(g.town.stock)) {
+      if (!D.TOWN.SQUARES[town] || !s || !Number.isInteger(s.week) || s.week < 0 || !s.sold || typeof s.sold !== 'object') { delete g.town.stock[town]; continue; }
+      for (const [id, n] of Object.entries(s.sold)) if (D.TOWN.LIMITED[id] == null || !Number.isInteger(n) || n < 0) delete s.sold[id];
+    }
     // Storyn och sidouppdragen (steg 9)
     FOE.story?.migrate(g);
     FOE.bounty?.migrate(g);

@@ -191,6 +191,7 @@ Object.assign(window.FOE.locales.sv, {
     "ember_draught": { "name": "Glöddryck", "desc": "+2 STR och MAG resten av striden." },
     "shade_draught": { "name": "Skuggdryck", "desc": "+10 Avoid resten av striden." },
     "hero_draught": { "name": "Hjältedryck", "desc": "Helar 10 HP och ger +2 STR och MAG och +10 Avoid resten av striden." },
+    "fate_draught": { "name": "Ödesdryck", "desc": "Hjälten som bär den kan ladda 1 Ödets Tärning igen under striden, upp till laddningarna vid start. Kostar turen. Bryggs i Oakhaven; städerna säljer 3 i veckan." },
     "heartberry": { "name": "Hjärtbär", "desc": "Läker. Grunden i läkedrycker." },
     "dewberry": { "name": "Daggbär", "desc": "Läker långsamt, över tid." },
     "bitterberry": { "name": "Bitterbär", "desc": "Botar gift." },

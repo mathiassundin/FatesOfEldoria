@@ -195,7 +195,7 @@ body[data-screen="town"] .topbar {
   .shop-row { grid-template-columns: 40px minmax(0, 1fr); gap: 4px 8px; }
   .shop-row:not(:has(.item-icon)) { grid-template-columns: minmax(0, 1fr); }
   .shop-row__side { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
-  .shop-row .item-icon { width: 40px; height: 40px; }
+  .shop-row .item-icon:not(.item-icon--small) { width: 40px; height: 40px; }
 }
 
 .item-icon {
@@ -516,3 +516,23 @@ body[data-screen="town"] .topbar {
   .service.service--panel .dialog__inner { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); }
   .service--panel .service__pic { width: 100%; }
 }
+
+/* ---------- Receptboken (js/recipeBook.js): apoteket och lägret ---------- */
+.recipe-row.is-ready { border-color: #7fb070; background: rgb(236 248 226 / 0.7); }
+.recipe-row.is-elsewhere { background: rgb(120 80 30 / 0.08); border-style: dashed; }
+.recipe-row.is-elsewhere .item-icon { opacity: 0.6; }
+.recipe-row__tag {
+  display: inline-block; margin-left: 6px; padding: 0 6px; vertical-align: 1px;
+  font-size: 0.72rem; font-weight: 800; line-height: 1.5; letter-spacing: 0.02em;
+  color: #6a4410; background: #f3e2b8; border: 1px solid #c9a35a; border-radius: 3px;
+}
+.recipe-row__tag.is-here { color: #fff8e0; background: #8a5a14; border-color: #8a5a14; }
+.recipe-row__state { font-size: 0.8rem; font-weight: 700; color: #8e2a22; }
+.recipe-row__state.is-ok { color: #2c5a22; }
+.recipe-row.is-elsewhere .recipe-row__state { color: var(--card-muted); }
+:root[data-contrast="high"] .recipe-row.is-ready,
+:root[data-contrast="high"] .recipe-row.is-elsewhere { background: #000; }
+:root[data-contrast="high"] .recipe-row__tag { background: #000; color: #ffe14d; border-color: #ffe14d; }
+:root[data-contrast="high"] .recipe-row__state { color: #ff8a8a; }
+:root[data-contrast="high"] .recipe-row__state.is-ok { color: #8aff8a; }
+:root[data-contrast="high"] .recipe-row.is-elsewhere .recipe-row__state { color: #fff; }
