@@ -9,6 +9,9 @@
  *
  * Tangentbord: Enter/mellanslag på knappen = Nästa, pil vänster/höger bläddrar,
  * Esc hoppar över. Texten läses upp via audio.speak om uppläsning är på.
+ *
+ * Samma dialog spelar epilogen (story.epilogue) när storyn är klar och
+ * eftertexterna (story.credits), som också går att öppna från huvudmenyn (0.13).
  */
 (function (FOE) {
   'use strict';
@@ -18,9 +21,13 @@
 
   let stage = null;
 
-  /** Spela inledningen. Löftet blir klart när spelaren läst klart eller hoppat över. */
-  function play() {
-    const pages = tRaw('story.intro');
+  /**
+   * Spela sidorna under key (inledningen som standard). Löftet blir klart när
+   * spelaren läst klart eller hoppat över.
+   *   finish  texten på sista sidans knapp, skip texten på Hoppa över
+   */
+  function play({ key = 'story.intro', finish = 'storyIntro.begin', skip: skipKey = 'storyIntro.skip' } = {}) {
+    const pages = tRaw(key);
     const dialog = $('#intro-dialog');
     if (!dialog || !Array.isArray(pages) || !pages.length) return Promise.resolve();
     const audio = FOE.audio;
@@ -28,7 +35,7 @@
 
     let i = 0;
     const show = () => {
-      const page = tRaw('story.intro')[i];
+      const page = tRaw(key)[i];
       const last = i === pages.length - 1;
       dialog.classList.remove('is-shown');
       void dialog.offsetWidth; // starta om intoningen
@@ -40,7 +47,8 @@
       $('#intro-progress').textContent = t('storyIntro.progress', { n: i + 1, total: pages.length });
       $('#intro-back').hidden = i === 0;
       $('#intro-skip').hidden = last;
-      $('#intro-next-label').textContent = t(last ? 'storyIntro.begin' : 'storyIntro.next');
+      $('#intro-next-label').textContent = t(last ? finish : 'storyIntro.next');
+      $('#intro-skip').textContent = t(skipKey);
       const gm = $('#intro-gm');
       gm.hidden = !last;
       if (last) FOE.renderer.drawGameMaster(gm);
@@ -87,5 +95,14 @@
     });
   }
 
-  FOE.storyIntro = { play };
+  /** Epilogen och sedan eftertexterna (när den sista storystriden är vunnen). */
+  async function epilogue() {
+    await play({ key: 'story.epilogue', finish: 'storyIntro.toCredits', skip: 'storyIntro.skipEpilogue' });
+    await credits();
+  }
+
+  /** Eftertexterna (även från huvudmenyn). */
+  const credits = () => play({ key: 'story.credits', finish: 'storyIntro.close', skip: 'storyIntro.close' });
+
+  FOE.storyIntro = { play, epilogue, credits };
 })(window.FOE = window.FOE || {});

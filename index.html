@@ -75,6 +75,7 @@
   <script defer src="js/campScreen.js"></script>
   <script defer src="js/tavernGameScreen.js"></script>
   <script defer src="js/dungeonScreen.js"></script>
+  <script defer src="js/chronicle.js"></script>
   <script defer src="js/codex.js"></script>
   <script defer src="js/main.js"></script>
   <script defer src="js/dev.js"></script>
@@ -85,6 +86,11 @@
   <!-- Skärmläsarregioner: tärningsslag, stridsresultat och spelledarens repliker -->
   <div id="live-polite" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
   <div id="live-assertive" class="visually-hidden" aria-live="assertive" aria-atomic="true"></div>
+  <!-- Ödets krönika: notisen när en prestation låses upp (js/chronicle.js; uppläsningen går via live-polite) -->
+  <div id="chronicle-toast" class="toast" aria-hidden="true" popover="manual">
+    <span class="toast__mark">★</span>
+    <div class="toast__body"><p class="toast__kicker"></p><p class="toast__title"></p><p class="toast__text"></p></div>
+  </div>
 
   <header class="topbar">
     <div class="topbar__start">
@@ -164,6 +170,7 @@
             <li><button type="button" class="btn btn--primary" data-action="new-game" data-i18n="menu.newGame">Nytt äventyr</button></li>
             <li><button type="button" class="btn" data-action="codex" data-i18n="menu.codex">Spelguide</button></li>
             <li><button type="button" class="btn" data-action="settings" data-i18n="menu.settings">Inställningar</button></li>
+            <li><button type="button" class="btn" data-action="credits" data-i18n="menu.credits">Eftertexter</button></li>
           </ul>
         </nav>
       </div>

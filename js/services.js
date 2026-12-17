@@ -21,7 +21,7 @@
   const D = FOE.data;
   const G = FOE.game;
   const { ITEMS, SERVICES, RANK_EXP } = D;
-  const { WHARF, TRAINING, APOTHECARY, BAZAAR, ARENA } = SERVICES;
+  const { WHARF, TRAINING, APOTHECARY, BAZAAR, ARENA, MIRELLA } = SERVICES;
 
   const MAX_GOLD = 9999999;
   const fail = (reason, extra = {}) => ({ ok: false, reason, ...extra });
@@ -195,6 +195,8 @@
     const r = ARENA.ranks[i];
     game.gold -= r.fee;
     arena(game).day = game.day;
+    // Zara, Sunscorchs förra mästare, ansluter när truppen slår Kassim första gången (0.11)
+    const zara = st.first && r.id === 'champion' && !game.roster[ARENA.recruit];
     const def = {
       kind: 'arena', arena: { rank: i, first: st.first },
       map: ARENA.map.slice(), biome: 'desert', timeOfDay: 'day', weather: 'clear',
@@ -212,7 +214,8 @@
       props: ARENA.props.map((p) => ({ ...p })),
       triggers: [],
       nameParams: { rank: FOE.i18n.t(`services.arena.ranks.${r.id}`) },
-      rewards: { gold: st.reward.gold, items: st.reward.item ? [st.reward.item] : [] },
+      rewards: { gold: st.reward.gold, items: st.reward.item ? [st.reward.item] : [], ...(zara ? { recruit: [ARENA.recruit] } : {}) },
+      ...(zara ? { scenes: { intro: 'arena_zara_intro', victory: 'arena_zara' } } : {}),
     };
     D.checkBattle('arena', def);
     return { ok: true, def, fee: r.fee };
@@ -226,6 +229,26 @@
     if (first) a.cleared = Math.min(ARENA.ranks.length, i + 1);
     a.wins += 1;
     return { rank: ARENA.ranks[i].id, first, champion: first && i === ARENA.ranks.length - 1 };
+  }
+
+  /* ---------- Mirellas stora brygd (0.11) ---------- */
+  /** { ok } eller { reason: 'joined' | 'mirellaLater' | 'materials', missing: [[id, saknas]] }. */
+  function mirellaStatus(game) {
+    if (game.roster[MIRELLA.hero]) return fail('joined');
+    if ((FOE.story?.chapter(game) ?? 0) < MIRELLA.chapter) return fail('mirellaLater');
+    const missing = Object.entries(MIRELLA.needs).map(([id, n]) => [id, n - (game.materials[id] || 0)]).filter(([, n]) => n > 0);
+    return missing.length ? fail('materials', { missing }) : { ok: true };
+  }
+
+  function mirellaJoin(game) {
+    const st = mirellaStatus(game);
+    if (!st.ok) return st;
+    for (const [id, n] of Object.entries(MIRELLA.needs)) {
+      game.materials[id] -= n;
+      if (!game.materials[id]) delete game.materials[id];
+    }
+    G.recruit(game, MIRELLA.hero);
+    return { ok: true, hero: MIRELLA.hero };
   }
 
   /* ---------- Sparfilen ---------- */
@@ -243,6 +266,8 @@
   function migrate(g) {
     if (g.services != null && typeof g.services !== 'object') g.services = null;
     if (g.services && (!g.services.arena || typeof g.services.arena !== 'object')) g.services.arena = { cleared: 0, wins: 0, day: 0 };
+    // äldre sparfiler där mästaren redan är slagen får Zara i efterhand
+    if (g.services?.arena?.cleared >= ARENA.ranks.length && g.roster && !g.roster[ARENA.recruit] && Array.isArray(g.party)) G.recruit(g, ARENA.recruit);
   }
 
   FOE.services = {
@@ -250,6 +275,7 @@
     provisions, buyProvisions, provisionBonus, useProvisions,
     trainStatus, train,
     arenaLevel, rankInfo, arenaStatus, arenaBattle, afterArena,
+    mirellaStatus, mirellaJoin,
     validate, migrate,
   };
 })(window.FOE = window.FOE || {});

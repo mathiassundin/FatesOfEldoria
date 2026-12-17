@@ -467,7 +467,8 @@
       const soldOut = left <= 0 ? reasonText({ reason: 'soldOut', days: T.restockIn(g) }) : '';
       const reason = soldOut || (short ? reasonText({ reason: 'gold', need: def.price - g.gold }) : !fits ? reasonText({ reason: def.category === 'material' || def.stack ? 'stackFull' : 'convoyFull' }) : '');
       const stock = max != null ? (left > 0 ? t('town.stock.left', { n: left, max }) : soldOut) : '';
-      const sub = [itemInfo(G.makeItem({ nextUid: 1 }, id)), stock, usersLine(id), owned ? t('town.owned', { n: owned }) : ''].filter(Boolean).join(' · ');
+      const local = TOWN.LOCAL[town] && Object.values(TOWN.LOCAL[town]).some((l) => l.includes(id)) ? t('town.local') : '';
+      const sub = [local, itemInfo(G.makeItem({ nextUid: 1 }, id)), stock, usersLine(id), owned ? t('town.owned', { n: owned }) : ''].filter(Boolean).join(' · ');
       return row({
         item: { id }, key: id,
         title: itemName(id),
@@ -481,7 +482,7 @@
   function buyPanel() {
     return [
       filterBar('buy', TOWN.MARKET_TABS, filters.buy, (v) => { filters.buy = v; }),
-      shopRows(TOWN.MARKET[filters.buy]),
+      shopRows(TOWN.marketList(town, filters.buy)),
     ];
   }
 

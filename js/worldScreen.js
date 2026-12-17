@@ -690,6 +690,7 @@
     if (out.xp?.some((e) => e.gained > 0)) lines.push(t('world.reward.xp', { list: xpList(out.xp) }));
     for (const e of out.xp || []) if (e.levels.length) lines.push(t('world.levelUp', { name: heroName(e.id), level: e.levels[e.levels.length - 1] }));
     if (out.time?.length) lines.push(t('world.reward.time', { time: t(`times.${game().timeOfDay}`).toLocaleLowerCase() }));
+    if (out.recruit) lines.push(t('battle.result.recruit', { name: D.ROSTER_BY_ID[out.recruit].name, epithet: D.ROSTER_BY_ID[out.recruit].epithet }));
     return lines;
   }
 
@@ -754,6 +755,8 @@
           } else {
             if (out.outcome === 'success') audio.play('levelUp');
             await finishDialog({ result, rewards: rewardLines(out), button: t('world.continueJourney') });
+            // en hjälte som ansluter (Nyx i stjärnfallet) presenterar sig i en scen
+            if (out.recruit) await FOE.battleScreen.playScene(`event_${out.recruit}`, null);
           }
           resolve(out);
         });
@@ -875,6 +878,12 @@
       layout();
       panTo(g.location);
     });
+    // epilogen och eftertexterna en gång när storyn är klar (0.13), även för äldre sparfiler
+    if (FOE.story.isDone(g) && !g.flags.epilogueSeen && !g.battle) {
+      g.flags.epilogueSeen = true;
+      ctx.persist();
+      FOE.storyIntro.epilogue();
+    }
   }
 
   /** Spelledaren efter en vunnen storystrid: vad som öppnade och vart storyn går. */

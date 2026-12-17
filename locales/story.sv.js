@@ -4,6 +4,8 @@
    bakgrundsscen (assets/scenes/<scene>.png), en rubrik och en text. Laddas efter sv.js. */
 Object.assign(window.FOE.locales.sv, {
   "story": {
+    "epilogue": [{"scene": "ashen_wastes_scene", "title": "Det femte sigillet", "text": "När Osric Vane faller slocknar elden i sigillet, och stenen svalnar till en dov, trygg glöd. Askstormarna lägger sig en efter en. För första gången på månader syns stjärnorna över ödemarken."}, {"scene": "worldmap_eldoria", "title": "Eldoria andas", "text": "Fem sigill håller igen. Vägarna blir säkrare, odjuren drar sig tillbaka till bergen och banditerna till krogarna, där de berättar överdrivna historier om en trupp som inte gick att stoppa."}, {"scene": "bg_oakhaven", "title": "Gillet", "text": "I Oakhaven står folk i kö utanför Äventyrargillet. Liggaren fylls med nya namn, nya uppdrag och en och annan klagan på det läckande taket. Aldric lagar det. Nästan."}, {"scene": "tavern_oakhaven", "title": "Kvällen", "text": "På tavernan höjer truppen sina bägare. Aldric berättar historien om pumporna igen, och den här gången skrattar alla – till och med kungen, sägs det, när han får höra den."}, {"scene": "elderwoods_scene", "title": "Spelledaren", "text": "Så slutar sagan om de fem sigillen. Men Eldoria är stort: dungeonerna väntar, arenan har en mästartitel att försvara, och anslagstavlorna fylls varje morgon. Och ibland, en klar natt, faller en stjärna som inte landar. Tärningarna ligger kvar på bordet. Spela vidare när du vill."}],
+    "credits": [{"scene": "title_menu", "title": "Fates of Eldoria", "text": "Ett taktiskt fantasy-rollspel med tärningar, fem sigill och en spelledare som aldrig tröttnar på pumpaskämt."}, {"scene": "guild_oakhaven", "title": "Skapat av", "text": "Idé, speldesign och konceptbilder: spelets skapare. Kod, texter och musiken (skriven i koden) gjordes steg för steg tillsammans med Claude från Anthropic."}, {"scene": "camp_scene", "title": "Tack", "text": "Tack för att du spelade. Tack till alla hjältar som föll i Classic, alla naturliga ettor och alla som läste spelguiden. Och tack till pumporna. De vet vad de gjorde."}],
     "chapters": {
       "1": {
         "name": "Sigillet i träsket",
@@ -148,6 +150,16 @@ Object.assign(window.FOE.locales.sv, {
       }
     },
     "scenes": {
+      "event_nyx": [{"who": "nyx", "text": "Jag är Nyx. Jag har läst ert öde i natthimlen – varje strid, varje sigill, varje tärningskast."}, {"who": "aldric", "text": "Även det där med pumporna?"}, {"who": "nyx", "text": "Särskilt det. Stjärnorna sade att ni skulle falla vid det femte sigillet. Ni gjorde det inte."}, {"who": "nyx", "text": "Så nu vill jag se vad mer ni kan trotsa. Jag följer med."}, {"who": "gm", "text": "Nyx, Starfall, ansluter till truppen!"}],
+      "bounty_soren_intro": [{"who": "gm", "text": "Corvin Rook står bland sina livvakter och räknar lådor med vapen. Ingen av dem märker skuggan som rör sig längs kanten av lägret."}, {"who": "aldric", "text": "Har ni också känslan av att vi inte är de enda som jagar honom?"}],
+      "bounty_soren": [{"who": "gm", "text": "En man sitter plötsligt på en låda mitt bland fienderna och skalar ett äpple med en dolk."}, {"who": "soren", "text": "Ni tog er tid. Jag har följt Rook i tre veckor. Ni gör väsen, han tittar på er – och jag får jobba i lugn och ro."}, {"who": "gm", "text": "Soren, Shadowstep, strider som allierad."}],
+      "bounty_soren_victory": [{"who": "soren", "text": "Bra jobbat. Högljutt, men bra. Belöningen är er – jag var aldrig här."}, {"who": "aldric", "text": "Du kunde följa med oss. Vi har gott om skuggor att röra dig i."}, {"who": "soren", "text": "…Har ni äpplen?"}, {"who": "gm", "text": "Soren, Shadowstep, ansluter till truppen!"}],
+      "apothecary_mirella": [{"who": "gm", "text": "Mirella häller giftet i kitteln. Det fräser, ryker grönt och luktar värre än något truppen känt förut."}, {"who": "mirella", "text": "Hihi! Den bubblar åt rätt håll för en gångs skull. Vet ni vad det betyder?"}, {"who": "aldric", "text": "Att vi borde gå härifrån?"}, {"who": "mirella", "text": "Att jag är klar här! Lärlingen får sköta disken. Någon måste ju laga era sår när ni gör dumma saker – och det gör ni ofta."}, {"who": "gm", "text": "Mirella, The Bog Witch, ansluter till truppen!"}],
+      "d_duskvault_recruit": [{"who": "gm", "text": "Bakom Morvaths tron står en bur av ben. I den sitter en man i en sliten svart kåpa och läser en bok."}, {"who": "malakor", "text": "Äntligen. Morvath har hållit mig här i tre år för att jag sade upp mig. Pensionsvillkoren i ondskans tjänst är fruktansvärda, ska ni veta."}, {"who": "aldric", "text": "Och vem är du?"}, {"who": "malakor", "text": "Malakor. Före detta kultledare. Numera… på väg att bli god. Jag kan inte lova att inga skelett vaknar när jag nyser."}, {"who": "elowen", "text": "Han ångrar sig. Jag kan höra det. Vi tar med honom."}, {"who": "gm", "text": "Malakor, The Repentant, ansluter till truppen!"}],
+      "arena_zara_intro": [{"who": "gm", "text": "Längst upp på läktaren sitter en kvinna med en ros i håret och ett böjt svärd över knäna. Hon tittar inte på Kassim. Hon tittar på truppen."}, {"who": "zara", "text": "Kassim tog min titel när jag gick. Visa mig att ni förtjänar att ta den från honom."}],
+      "arena_zara": [{"who": "gm", "text": "Publiken skriker. Kvinnan från läktaren hoppar ned i sanden och går långsamt fram till truppen."}, {"who": "zara", "text": "Jag är Zara. Jag var mästare här innan Kassim – och jag har letat länge efter någon som kan ge mig en riktig match."}, {"who": "aldric", "text": "Vi kan ta en match. Senare. Just nu räddar vi världen."}, {"who": "zara", "text": "Ännu bättre. Då får jag se er slåss mot något värdigt. Jag följer med."}, {"who": "gm", "text": "Zara, The Desert Rose, ansluter till truppen!"}],
+      "c4_2_aurelia": [{"who": "gm", "text": "En ryttare i blank rustning bryter igenom gränderna med ett svärd som glöder som solen."}, {"who": "aurelia", "text": "Storebror! Jag hörde att du behövde hjälp. Igen."}, {"who": "aldric", "text": "Aurelia? Vad gör du här?"}, {"who": "aurelia", "text": "Räddar Eldoria. Och räknar. Jag ligger redan två före dig."}, {"who": "gm", "text": "Aurelia, The Sunblade, strider som allierad."}],
+      "c4_3_thrainor": [{"who": "gm", "text": "Ett stridsrop ekar över sanden. En dvärg med en yxa nästan lika stor som han själv kliver ut bakom en dyn."}, {"who": "thrainor", "text": "Wyvernryttare! Ni stal min obsidian. Tre månaders arbete!"}, {"who": "aldric", "text": "Vi är inte wyvernryttare. Vi slåss mot dem."}, {"who": "thrainor", "text": "Bra. Då slåss vi tillsammans. Sedan tar jag tillbaka mina stenar."}, {"who": "gm", "text": "Thrainor, The Smith's Wrath, strider som allierad."}],
       "c5_3_victory": [
         {
           "who": "osric",
@@ -292,6 +304,14 @@ Object.assign(window.FOE.locales.sv, {
         {
           "who": "gm",
           "text": "Ett sigill kvar, vid vulkanen. Nästa mål: lägerelden vid kraterns rand."
+        },
+        {
+          "who": "thrainor",
+          "text": "Min obsidian låg i Sabras packning. Smedjan kan vänta – ett sigill till ska vaktas, och jag har en yxa som behöver arbete."
+        },
+        {
+          "who": "gm",
+          "text": "Thrainor, The Smith's Wrath, ansluter till truppen!"
         }
       ],
       "c4_3_taunt": [
@@ -330,6 +350,14 @@ Object.assign(window.FOE.locales.sv, {
         {
           "who": "gm",
           "text": "Under oasen i Sunscorch. Och där väntar Sabra, wyvernryttarnas drottning. Nästa mål: Sunscorch."
+        },
+        {
+          "who": "aurelia",
+          "text": "Fem sigill, säger ni? Då följer jag med till det sista. Någon måste ju hålla räkningen."
+        },
+        {
+          "who": "gm",
+          "text": "Aurelia, The Sunblade, ansluter till truppen!"
         }
       ],
       "c4_2_gate": [

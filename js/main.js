@@ -14,7 +14,7 @@ const { audio } = FOE;
 const { TitleScene, GameMasterPortrait, drawItemIcon } = FOE.renderer;
 const { rollDie, travelOutcome, animateD20 } = FOE.dice;
 
-const APP_VERSION = '0.10.0';
+const APP_VERSION = '1.0.0';
 const isHosted = location.protocol === 'http:' || location.protocol === 'https:';
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -102,6 +102,8 @@ function persist() {
   state.game.playtimeSec += Math.floor((now - state.playClock) / 1000);
   state.playClock = now;
   if (!state.slot) state.slot = storage.firstFreeSlot() || 1;
+  // Ödets krönika: nya prestationer visas som en notis (js/chronicle.js)
+  FOE.chronicle?.check(state.game);
   return storage.saveGame(state.game, state.slot);
 }
 
@@ -1138,6 +1140,7 @@ function bindMainMenu() {
       case 'load': openSlots(); break;
       case 'codex': FOE.codex.open(); break;
       case 'settings': openSettings(); break;
+      case 'credits': FOE.storyIntro.credits(); break;
     }
   });
 

@@ -2,6 +2,101 @@
    Namn på klasser, föremål, skills och karaktärernas bakgrund ligger i data.sv.js. */
 (window.FOE = window.FOE || {}).locales = window.FOE.locales || {};
 window.FOE.locales.sv = {
+  "chronicle": {
+    "unlocked": "Ödets krönika",
+    "count": "{n} av {total} prestationer. Krönikan gäller alla äventyr.",
+    "locked": "Inte uppnådd än.",
+    "when": "Uppnådd dygn {day} ({date}).",
+    "whenDate": "Uppnådd {date}.",
+    "bestiary": {
+      "count": "Mött {n} av {total} fiender. Bestiariet gäller alla äventyr och fylls när truppen möter nya fiender.",
+      "unknown": "Okänd fiende",
+      "unknownText": "Inte mött än.",
+      "line": "{cls} · {element} · från nivå {level}",
+      "weapon": "Vapen: {weapon}",
+      "defeated": "Fällda: {n}",
+      "boss": "Boss",
+      "giant": "Jätte ({n}×{n} rutor)"
+    },
+    "ach": {
+      "first_victory": {
+        "title": "Första segern",
+        "text": "Vinn en strid."
+      },
+      "prologue": {
+        "title": "Vägen till Alderford",
+        "text": "Klara prologen."
+      },
+      "first_seal": {
+        "title": "Det första sigillet",
+        "text": "Rädda ett av de fem sigillen."
+      },
+      "three_seals": {
+        "title": "Halvvägs till gryningen",
+        "text": "Rädda tre sigill."
+      },
+      "all_seals": {
+        "title": "De fem sigillen",
+        "text": "Besegra the Master och rädda Eldoria."
+      },
+      "classic_hero": {
+        "title": "Inga andra chanser",
+        "text": "Klara storyn i Classic."
+      },
+      "promoted": {
+        "title": "Ett nytt kall",
+        "text": "Befordra en hjälte till en Tier 2-klass."
+      },
+      "bond_a": {
+        "title": "Vänner för livet",
+        "text": "Nå A-rank i band mellan två hjältar."
+      },
+      "full_guild": {
+        "title": "Ett fullt gille",
+        "text": "Ha 15 hjältar i gillet."
+      },
+      "seven_fates": {
+        "title": "Sju öden",
+        "text": "Värva alla sju hjältar som har ett eget uppdrag – även den som bara syns i stjärnorna."
+      },
+      "bounty_hunter": {
+        "title": "Prisjägare",
+        "text": "Klara 10 uppdrag från anslagstavlorna."
+      },
+      "arena_champion": {
+        "title": "Arenans mästare",
+        "text": "Slå Kassim i arenan i Sunscorch."
+      },
+      "dungeon_delver": {
+        "title": "Ned i mörkret",
+        "text": "Fäll bossen i en dungeon."
+      },
+      "dungeon_master": {
+        "title": "Dungeonmästare",
+        "text": "Fäll bossen i alla fem dungeoner."
+      },
+      "dragon_slayer": {
+        "title": "Drakdräpare",
+        "text": "Besegra Ignis i vulkanens hjärta."
+      },
+      "paragon": {
+        "title": "Bortom nivå 40",
+        "text": "Nå Paragon 1 med en hjälte."
+      },
+      "wealthy": {
+        "title": "Gillets skattkammare",
+        "text": "Ha 10 000 G på en gång."
+      },
+      "naturalist": {
+        "title": "Naturforskare",
+        "text": "Möt 20 olika sorters fiender."
+      },
+      "bestiary_full": {
+        "title": "Hela bestiariet",
+        "text": "Möt alla fiender i Eldoria."
+      }
+    }
+  },
   "table": {
     "title": "Vid spelbordet",
     "foesLabel": "Fiender",
@@ -43,12 +138,25 @@ window.FOE.locales.sv = {
       "fleeArena": "Ge upp"
     },
     "skills": {
+      "staff": {
+        "cure": "Bota med staven",
+        "cureDesc": "tar bort gift och bedövning",
+        "rescue": "Rädda med staven",
+        "rescueDesc": "drar en kamrat i skydd resten av rundan",
+        "warp": "Förflytta med staven",
+        "warpDesc": "en kamrat som inte agerat får agera direkt efter"
+      },
       "heal": "Läk med staven ({amount} HP)",
       "free": "Befria fången",
       "bashDesc": "0,7 × skada, −15 Hit, bedövar vid träff",
       "elementDesc": "1,4 × skada med hjältens element, kostar en Ödets Tärning"
     },
     "reason": {
+      "staff": {
+        "cure": "Ingen är förgiftad eller bedövad.",
+        "rescue": "Ingen kan räddas just nu.",
+        "warp": "Ingen kamrat har sin tur kvar i rundan."
+      },
       "none": "Det går inte just nu.",
       "noWeapon": "Hjälten har inget vapen att anfalla med.",
       "noSkills": "Hjälten har inga färdigheter att använda här.",
@@ -61,6 +169,11 @@ window.FOE.locales.sv = {
       "noHeroes": "Minst en hjälte måste sitta vid bordet."
     },
     "prompt": {
+      "staff": {
+        "cure": "Vem ska {name} bota?",
+        "rescue": "Vem ska {name} dra i skydd?",
+        "warp": "Vem ska få agera direkt efter {name}?"
+      },
       "prep": "Välj vilka som sätter sig vid bordet (högst {max}).",
       "choose": "{name} står på tur. Välj en handling.",
       "acting": "{name} agerar …",
@@ -121,6 +234,8 @@ window.FOE.locales.sv = {
       "rules": "Bordets regler"
     },
     "say": {
+      "rescue": "{from} drar {name} i skydd. Ingen kan anfalla {name} resten av rundan.",
+      "warp": "{from} förflyttar {name}, som agerar direkt efter.",
       "round": "Runda {n}. Turordning: {order}.",
       "turn": "{name} står på tur (nummer {n}).",
       "strike": "{a} anfaller {b}: {math}. {outcome}. {b} har {hp} av {max} HP.",
@@ -222,6 +337,17 @@ window.FOE.locales.sv = {
       "rankUp": "{name} tränar {type} och når rank {rank}! ({gold})"
     },
     "apothecary": {
+      "quest": {
+        "title": "Mirellas stora brygd",
+        "name": "Ingredienserna till brygden",
+        "teaser": "Mirella mumlar om en brygd hon aldrig vågat göra. ”Inte än. Kom tillbaka när världen brinner lite mer.”",
+        "text": "Mirella vill brygga något stort – med gift från alla Mirewyrms huvuden. Lämna ingredienserna, så följer hon med för att se hur det går.",
+        "need": "{item} {have}/{n}",
+        "give": "Lämna ingredienserna",
+        "later": "Mirella har inte tid än (kapitel 4).",
+        "missing": "Det saknas: {list}.",
+        "joined": "Mirella, The Bog Witch, ansluter till truppen!"
+      },
       "help": "Mirellas färdiga brygder och de sällsynta bären. Det som brukar ta en eftermiddag vid kitteln står här på hyllan.",
       "helpApprentice": "Mirella reser med truppen, så hennes lärling sköter disken. Brygderna luktar lika illa som förut."
     },
@@ -257,6 +383,10 @@ window.FOE.locales.sv = {
     }
   },
   "bounty": {
+    "special": {
+      "kind": "{kind} · Särskild affisch",
+      "soren": "Affischen är gammal och har spikats upp om och om igen. {name} smugglar vapen åt the Masters kult och har undkommit varje jägare. Någon har ritat en liten dolk i hörnet."
+    },
     "boardTitle": "Anslagstavlan",
     "help": "Nya uppdrag varje dygn, efter truppens nivå. Ett uppdrag i taget – res dit och slåss. Klarade: {done}.",
     "activeTitle": "Ert uppdrag",
@@ -446,6 +576,7 @@ window.FOE.locales.sv = {
     "sceneDescription": "En lägereld brinner i skymningen nedanför Oakhavens slott."
   },
   "menu": {
+    "credits": "Eftertexter",
     "label": "Huvudmeny",
     "continue": "Fortsätt",
     "load": "Ladda äventyr",
@@ -518,6 +649,9 @@ window.FOE.locales.sv = {
     "started": "Ett nytt äventyr har startat: {combat} och {mode}."
   },
   "storyIntro": {
+    "toCredits": "Till eftertexterna",
+    "skipEpilogue": "Hoppa över epilogen",
+    "close": "Stäng",
     "label": "Inledning",
     "next": "Nästa",
     "back": "Tillbaka",
@@ -778,6 +912,8 @@ window.FOE.locales.sv = {
       "open": "Öppna spelguiden",
       "quick": "Gå direkt till",
       "tabs": {
+        "bestiary": "Bestiarium",
+        "chronicle": "Ödets krönika",
         "basics": "Grunder",
         "triangle": "Triangeln",
         "elements": "Element",
@@ -1067,6 +1203,12 @@ window.FOE.locales.sv = {
       "danger": "i fiendens räckvidd"
     },
     "actions": {
+      "chooseStaff": {
+        "cure": "Vem ska botas?",
+        "rescue": "Vem ska räddas?",
+        "warp": "Vem ska förflyttas?"
+      },
+      "chooseWarpTile": "Vart ska {name}?",
       "title": "Order",
       "commands": "Kommandon",
       "chooseTarget": "Välj mål",
@@ -1077,6 +1219,12 @@ window.FOE.locales.sv = {
       "none": "Ingen fiende når rutan nästa tur."
     },
     "hint": {
+      "staff": {
+        "cure": "Restore botar gift och bedövning hos en kamrat bredvid.",
+        "rescue": "Rescue drar en kamrat till en ledig ruta bredvid helaren.",
+        "warp": "Warp flyttar en kamrat bredvid helaren till en ruta upp till {n} rutor bort."
+      },
+      "warpTile": "Välj en ledig ruta inom {n} rutor från helaren. Esc går tillbaka.",
       "idle": "Välj en hjälte på kartan. Välj en fiende för att se hur långt den når.",
       "wait": "Vänta…",
       "move": "Välj en blå ruta att gå till, eller en fiende med en ikon över sig för att anfalla direkt. Klicka på hjälten för att stanna kvar, eller utanför för att avbryta.",
@@ -1085,6 +1233,16 @@ window.FOE.locales.sv = {
       "over": "Striden är över."
     },
     "cmd": {
+      "staff": {
+        "cure": "Bota",
+        "rescue": "Rädda",
+        "warp": "Förflytta"
+      },
+      "confirmStaff": {
+        "cure": "Bota",
+        "rescue": "Rädda",
+        "warp": "Välj ruta"
+      },
       "stay": "Stanna här",
       "undo": "Ångra flytt",
       "attack": "Anfall",
@@ -1119,6 +1277,11 @@ window.FOE.locales.sv = {
       "dark": "Skugghugg"
     },
     "fc": {
+      "staff": {
+        "cure": "{name} blir botad från gift och bedövning.",
+        "rescue": "{name} dras till en ruta bredvid helaren.",
+        "warp": "{name} kan flyttas upp till {n} rutor."
+      },
       "title": "Stridsprognos",
       "value": "Värde",
       "attacker": "Anfallare",
@@ -1146,6 +1309,8 @@ window.FOE.locales.sv = {
       "rerolled": "(Falskspelare: en etta slogs om.)"
     },
     "float": {
+      "rescue": "Räddad",
+      "warp": "Förflyttad",
       "runeShieldOff": "Runsköld bruten!",
       "regenOff": "Regeneration bruten!",
       "cured": "Botad",
@@ -1165,6 +1330,11 @@ window.FOE.locales.sv = {
       "broken": "Vapnet gick sönder!"
     },
     "say": {
+      "restored": "{from} botar {name}.",
+      "rescue": "{from} drar {name} i säkerhet till {cell}.",
+      "warp": "{from} förflyttar {name} till {cell}.",
+      "pickWarp": "Välj vart {name} ska. {count} rutor går.",
+      "noWarpTile": "Det finns ingen ledig ruta att förflytta till.",
       "escortOut": "{name} tar sig ut över kanten i säkerhet.",
       "ability": {
         "splash": "Förbannelsen från {name} sprider sig.",
@@ -1578,6 +1748,23 @@ window.FOE.locales.sv = {
       }
     },
     "events": {
+      "starfall": {
+        "title": "Stjärnfall",
+        "text": "En stjärna faller över himlen – och stannar. Den svävar över vägen, och under den rider någon på en svart, bevingad häst.",
+        "gm": "Det här står inte i några kartor. Inte i mina anteckningar heller.",
+        "choices": {
+          "follow": "Följ stjärnan",
+          "leave": "Låt den vara"
+        },
+        "results": {
+          "follow": {
+            "done": "Ryttaren landar framför truppen och bugar, som om hon väntat länge."
+          },
+          "leave": {
+            "done": "Stjärnan stiger igen och försvinner. Kanske kommer den tillbaka en annan natt."
+          }
+        }
+      },
       "wagon": {
         "title": "En trasig vagn",
         "text": "En vagn har kört fast med ett brutet hjul. Kusken vinkar desperat åt truppen.",
@@ -1776,6 +1963,7 @@ window.FOE.locales.sv = {
     }
   },
   "town": {
+    "local": "Lokal vara",
     "squareLabel": "Torget i {town}",
     "tabsLabel": "Byggnadens delar",
     "filterLabel": "Visa",

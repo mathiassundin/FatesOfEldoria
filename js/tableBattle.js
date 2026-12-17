@@ -127,6 +127,7 @@
     if (b.phase !== 'prep') return [];
     b.phase = 'player';
     b.turn = 1;
+    FOE.chronicle?.see(b); // bestiariet (js/chronicle.js)
     const events = newRound(b);
     // den som ska skyddas men som bordet styr (Elowen i prologen) gömmer sig de
     // första T.hide rundorna, så att truppen hinner ställa sig framför
@@ -411,18 +412,48 @@
 
   /* ---------- Stav, föremål, försvar, fånge, flykt ---------- */
   /** Stav: vilka som kan läkas (vid bordet når staven alla i den egna raden). */
+  /**
+   * Stavens mål vid bordet. Läkning: sårade. Restore: förgiftade eller bedövade.
+   * Rescue (inga rutor vid bordet): drar en kamrat i skydd bakom helaren, gömd
+   * resten av rundan. Warp: en kamrat som inte agerat ännu får agera direkt efter.
+   */
   function healTargets(b, healer) {
-    const w = B.weaponOf(healer);
-    if (!w || w.type !== 'staff' || !w.heal) return [];
-    return B.units(b).filter((t) => t !== healer && t.side !== 'captive' && !B.isFoe(t, healer) && t.u.hp < B.maxHp(t));
+    const kind = B.staffKind(B.weaponOf(healer));
+    if (!kind) return [];
+    const friends = B.units(b).filter((t) => t !== healer && t.side !== 'captive' && !B.isFoe(t, healer));
+    if (kind === 'heal') return friends.filter((t) => t.u.hp < B.maxHp(t));
+    if (kind === 'cure') return friends.filter((t) => t.poison || t.stun);
+    if (kind === 'rescue') return friends.filter((t) => !t.escort && !hidden(b, t));
+    if (kind === 'warp') {
+      const later = b.table.order.slice(b.table.idx + 1);
+      return friends.filter((t) => t.side === 'player' && !t.acted && later.includes(t.bid));
+    }
+    return [];
   }
 
   function heal(b, healer, target) {
     const events = [];
     if (!canAct(b, healer) || !healTargets(b, healer).includes(target)) return events;
-    const amount = Math.min(B.maxHp(target) - target.u.hp, G.getDerived(healer.u).heal);
-    target.u.hp += amount;
-    events.push({ type: 'heal', bid: target.bid, amount, hp: target.u.hp, source: 'staff', from: healer.bid });
+    const kind = B.staffKind(B.weaponOf(healer));
+    if (kind === 'heal') {
+      const amount = Math.min(B.maxHp(target) - target.u.hp, G.getDerived(healer.u).heal);
+      target.u.hp += amount;
+      events.push({ type: 'heal', bid: target.bid, amount, hp: target.u.hp, source: 'staff', from: healer.bid });
+    } else if (kind === 'cure') {
+      const was = { poison: !!target.poison, stun: !!target.stun };
+      delete target.poison;
+      target.stun = 0;
+      events.push({ type: 'cured', bid: target.bid, from: healer.bid, ...was });
+    } else if (kind === 'rescue') {
+      target.thideUntil = b.turn;
+      events.push({ type: 'staffMove', kind, bid: target.bid, by: healer.bid });
+    } else if (kind === 'warp') {
+      // kamraten flyttas fram i turordningen och agerar direkt efter helaren
+      const order = b.table.order;
+      order.splice(order.indexOf(target.bid), 1);
+      order.splice(b.table.idx + 1, 0, target.bid);
+      events.push({ type: 'staffMove', kind, bid: target.bid, by: healer.bid });
+    }
     C.recordStats(b, healer, `h:${healer.u.equipment?.weapon?.id || 'staff'}`, events);
     C.wearWeapon(healer, events);
     healer.acted = true;

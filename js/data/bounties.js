@@ -17,6 +17,9 @@
  *   GOLD     belöningen: base + perLevel · nivå, gånger sortens pay
  *   ITEMS    föremålet som följer med (efter nivå)
  *   OUTLAWS  de efterlystas namn (översätts aldrig, designbeslut fråga 10)
+ *   SPECIAL  särskilda efterlysningar (0.11): från ett kapitel sitter en fast affisch på en
+ *            tavla tills hjälten har anslutit. Hjälten dyker upp som allierad under striden
+ *            och följer med efteråt (Soren jagar samma man som truppen).
  */
 (function (FOE) {
   'use strict';
@@ -45,9 +48,16 @@
   ]);
   const OUTLAWS = Object.freeze(['Black Hal', 'Mags Morrow', 'One-Eyed Jory', 'Red Bess', 'Gristle', 'Slick Tamsin', 'Old Crane', 'Vex']);
 
+  const SPECIAL = Object.freeze({
+    soren: Object.freeze({ hero: 'soren', board: 'highwatch', chapter: 4, outlaw: 'Corvin Rook', levelPlus: 2 }),
+  });
+
   // Kontroll vid uppstart
   for (const id of Object.keys(BOARDS)) if (!D.WORLD.NODES[id]) throw new Error(`Anslagstavla på okänd plats: ${id}`);
   for (const it of ITEMS) if (!D.ITEMS[it.id]) throw new Error(`Okänt föremål i sidouppdrag: ${it.id}`);
+  for (const [id, s] of Object.entries(SPECIAL)) {
+    if (!D.ROSTER_BY_ID[s.hero] || !BOARDS[s.board]) throw new Error(`Särskild efterlysning med okänd hjälte eller tavla: ${id}`);
+  }
 
-  D.BOUNTIES = Object.freeze({ BOARDS, KINDS, KIND_ORDER, OFFERS, GOLD, ITEMS, OUTLAWS });
+  D.BOUNTIES = Object.freeze({ BOARDS, KINDS, KIND_ORDER, OFFERS, GOLD, ITEMS, OUTLAWS, SPECIAL });
 })(window.FOE = window.FOE || {});

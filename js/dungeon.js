@@ -38,6 +38,8 @@
   }
   const between = (rng, [lo, hi]) => lo + Math.floor(rng() * (hi - lo + 1));
   const pick = (rng, list) => list[Math.floor(rng() * list.length)];
+  /** Drycken i dungeonens kistor följer bossens nivå (RULES.CHEST.potions). */
+  const potionFor = (d) => RULES.CHEST.potions.find((p) => d.boss.level <= p.upTo).id;
   function pickWeighted(rng, weights) {
     const entries = Object.entries(weights).filter(([, w]) => w > 0);
     let r = rng() * entries.reduce((s, [, w]) => s + w, 0);
@@ -153,7 +155,12 @@
           if (n > 0 && rng() < (r.type === 'door' ? 0.9 : 0.6)) materials[id] = n;
         }
         const items = [];
-        if (rng() < (r.type === 'door' ? 0.6 : 0.3)) items.push(rng() < 0.7 ? 'potion' : rng() < 0.5 ? 'antidote' : 'hi_potion');
+        if (rng() < (r.type === 'door' ? 0.6 : 0.3)) items.push(rng() < 0.7 ? potionFor(d) : rng() < 0.5 ? 'antidote' : 'hi_potion');
+        // ädelstenar och sällsynt utrustning (0.12); låsta dörrar gömmer mer, djupare våningar oftare utrustning
+        const C = RULES.CHEST;
+        const { gems, gear } = d.treasure;
+        if (gems.length && rng() < C.gem[r.type]) { const gem = pick(rng, gems); materials[gem] = (materials[gem] || 0) + 1; }
+        if (gear.length && rng() < C.gear[r.type] + C.gear.perFloor * st.floor) items.push(pick(rng, gear));
         r.loot = { gold, items, materials };
       }
       if (r.type === 'trap') r.dc = ROOMS.TRAP.dc + ROOMS.TRAP.perFloor * st.floor;
@@ -526,7 +533,7 @@
       if (spots.length) {
         const [x, y] = pick(rng, spots);
         grid[y][x] = 'C';
-        chests[`${x},${y}`] = rng() < 0.6 ? { gold: Math.round(between(rng, ROOMS.CHEST_GOLD) * (st.floor + 1) * (st.modifier === 'rich' ? 1.5 : 1)) } : { item: rng() < 0.7 ? 'potion' : 'antidote' };
+        chests[`${x},${y}`] = rng() < 0.6 ? { gold: Math.round(between(rng, ROOMS.CHEST_GOLD) * (st.floor + 1) * (st.modifier === 'rich' ? 1.5 : 1)) } : { item: rng() < 0.7 ? potionFor(d) : 'antidote' };
       }
     }
     const level = floorLevel(game, st, rng);
@@ -693,6 +700,9 @@
       const u = game.roster[id];
       if (u && !u.unlockedSkills.includes(skill)) { u.unlockedSkills.push(skill); reward.learned.push(id); }
     }
+    // en hjälte som ansluter när bossen faller (Malakor i Duskvault, 0.11); scenen d_<id>_recruit
+    const hero = d.reward.recruit;
+    if (hero && !game.roster[hero]) { G.recruit(game, hero); reward.recruit = hero; }
     st.done = true;
     st.rewards = reward;
     return { boss: true, reward };

@@ -12,6 +12,9 @@
  * weaponTable/magicTable: tabellens rubrik och text). Spelledarens tips
  * är tipsen från striden (battle.tips.text).
  *
+ * Bestiariet och Ödets krönika (0.13) är egna flikar som ritas ur js/chronicle.js
+ * (custom: true) och gäller alla äventyr. De ingår inte i sökningen.
+ *
  *   FOE.codex.open(tab?)   tab = flikens id (standard: den senast öppnade)
  */
 (function (FOE) {
@@ -31,6 +34,8 @@
     { id: 'progress', articles: [OLD('level'), 'promotion', 'durability', 'convoy', 'camp', 'support', OLD('rest'), OLD('paragon')] },
     { id: 'world', articles: ['story', 'regions', 'towns', 'services', 'bounties', OLD('dungeon'), OLD('tavern')] },
     { id: 'tips', articles: ['tips'] },
+    { id: 'bestiary', articles: [], custom: true },
+    { id: 'chronicle', articles: [], custom: true },
   ]);
 
   let tab = 'basics';
@@ -104,6 +109,65 @@
     return `${t(k.title)} ${t(k.text, PARAMS())} ${table} ${extra}`.toLocaleLowerCase();
   }
 
+  /* ---------- Bestiariet och krönikan (js/chronicle.js) ---------- */
+  const D = () => FOE.data;
+  const enemyName = (id) => D().ENEMIES[id].name || t(`enemies.${id}`);
+
+  function bestiary() {
+    const C = FOE.chronicle;
+    const rec = C.record;
+    const seen = C.BESTIARY.filter((id) => rec.seen[id]).length;
+    const cards = C.BESTIARY.map((id) => {
+      const e = D().ENEMIES[id];
+      if (!rec.seen[id]) {
+        return el('li', { class: 'bestiary__card is-unknown' }, [
+          el('span', { class: 'bestiary__portrait bestiary__portrait--unknown', 'aria-hidden': 'true', text: '?' }),
+          el('div', { class: 'bestiary__main' }, [
+            el('h4', { class: 'bestiary__name', text: t('chronicle.bestiary.unknown') }),
+            el('p', { class: 'bestiary__line', text: t('chronicle.bestiary.unknownText') }),
+          ]),
+        ]);
+      }
+      const canvas = el('canvas', { class: 'bestiary__portrait', width: 128, height: 128, 'aria-hidden': 'true' });
+      try { FOE.renderer.drawPortrait(canvas, FOE.battleRenderer.portraitDef({ kind: 'enemy', ref: id, side: 'enemy' })); } catch { /* reserv: tom ruta */ }
+      const weapon = e.equipment?.weapon;
+      const tags = [e.boss ? t('chronicle.bestiary.boss') : null, (e.size || 1) > 1 ? t('chronicle.bestiary.giant', { n: e.size }) : null].filter(Boolean);
+      return el('li', { class: `bestiary__card${e.boss ? ' is-boss' : ''}` }, [
+        canvas,
+        el('div', { class: 'bestiary__main' }, [
+          el('h4', { class: 'bestiary__name', text: enemyName(id) }),
+          el('p', { class: 'bestiary__line', text: t('chronicle.bestiary.line', { cls: t(`classes.${e.classId}`), element: t(`elements.${e.element}`), level: e.level }) }),
+          weapon ? el('p', { class: 'bestiary__line', text: t('chronicle.bestiary.weapon', { weapon: t(`items.${weapon}.name`) }) }) : null,
+          el('p', { class: 'bestiary__line bestiary__count', text: [t('chronicle.bestiary.defeated', { n: rec.defeated[id] || 0 }), ...tags].join(' · ') }),
+        ]),
+      ]);
+    });
+    return [
+      el('p', { class: 'codex__hits', text: t('chronicle.bestiary.count', { n: seen, total: C.BESTIARY.length }) }),
+      el('ul', { class: 'bestiary', role: 'list' }, cards),
+    ];
+  }
+
+  function chronicle() {
+    const C = FOE.chronicle;
+    const rec = C.record;
+    const done = C.ACHIEVEMENTS.filter((a) => rec.ach[a.id]).length;
+    return [
+      el('p', { class: 'codex__hits', text: t('chronicle.count', { n: done, total: C.ACHIEVEMENTS.length }) }),
+      el('ul', { class: 'chronicle', role: 'list' }, C.ACHIEVEMENTS.map((a) => {
+        const got = rec.ach[a.id];
+        return el('li', { class: `chronicle__item${got ? ' is-done' : ''}` }, [
+          el('span', { class: 'chronicle__mark', 'aria-hidden': 'true', text: got ? '★' : '☆' }),
+          el('div', { class: 'chronicle__main' }, [
+            el('h4', { class: 'chronicle__title', text: t(`chronicle.ach.${a.id}.title`) }),
+            el('p', { class: 'chronicle__text', text: t(`chronicle.ach.${a.id}.text`) }),
+            el('p', { class: 'chronicle__state', text: got ? t(got.day != null ? 'chronicle.when' : 'chronicle.whenDate', { day: got.day, date: got.at }) : t('chronicle.locked') }),
+          ]),
+        ]);
+      })),
+    ];
+  }
+
   function render() {
     const tabs = $('#codex-tabs');
     tabs.replaceChildren(...TABS.map((x) => {
@@ -121,6 +185,11 @@
     } else for (const a of TABS.find((x) => x.id === tab).articles) list.push([tab, a]);
     const out = $('#codex-body');
     out.setAttribute('aria-labelledby', query ? 'codex-search-label' : `codex-tab-${tab}`);
+    if (!query && TABS.find((x) => x.id === tab).custom && FOE.chronicle) {
+      out.replaceChildren(...(tab === 'bestiary' ? bestiary() : chronicle()));
+      out.scrollTop = 0;
+      return;
+    }
     out.replaceChildren(
       ...(query ? [el('p', { class: 'codex__hits', text: list.length ? t(list.length === 1 ? 'guide.codex.hitsOne' : 'guide.codex.hits', { n: list.length, q: query }) : t('guide.codex.noHits', { q: query }) })] : []),
       ...list.map(([tabId, a]) => {

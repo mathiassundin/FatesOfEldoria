@@ -68,6 +68,20 @@
   const MARKET_TABS = Object.freeze(['weapons', 'gear', 'consumables', 'materials']);
 
   /**
+   * Lokala varor (0.12): det varje stad säljer utöver den gemensamma marknaden.
+   * Dvärgarnas städer smider tunga rustningar, alverna i Sylvanor ljusmagi och
+   * läkestavar, och magikerna i Vael-Zar stormböcker och räddningsstavar.
+   */
+  const LOCAL = Object.freeze({
+    dravkhar: Object.freeze({ gear: Object.freeze(['worn_plate', 'plate_armor']) }),
+    irondeep: Object.freeze({ gear: Object.freeze(['worn_plate']), weapons: Object.freeze(['restore_staff']) }),
+    sylvanor: Object.freeze({ weapons: Object.freeze(['radiance', 'physic_staff', 'restore_staff']) }),
+    vaelzar: Object.freeze({ weapons: Object.freeze(['bolt_storm', 'rescue_staff']) }),
+  });
+  /** Marknadens varor i en flik för en stad: de gemensamma och sedan stadens egna. */
+  const marketList = (town, tab) => [...MARKET[tab], ...(LOCAL[town]?.[tab] || []).filter((id) => !MARKET[tab].includes(id))];
+
+  /**
    * Varor med begränsat lager: högst så många per stad och vecka (STOCK_DAYS dygn,
    * dygn 1–7, 8–14 …). Ödesdrycken går annars bara att brygga.
    */
@@ -125,7 +139,11 @@
   const INN = Object.freeze({ sleep: 25, care: 150 });
 
   // Kontroll vid uppstart
-  for (const list of [...Object.values(MARKET), APOTHECARY]) {
+  for (const [town, tabs] of Object.entries(LOCAL)) {
+    if (!SQUARES[town]) throw new Error(`Lokala varor i okänd stad: ${town}`);
+    for (const tab of Object.keys(tabs)) if (!MARKET_TABS.includes(tab)) throw new Error(`Lokala varor i ${town}: okänd flik ${tab}`);
+  }
+  for (const list of [...Object.values(MARKET), APOTHECARY, ...Object.values(LOCAL).flatMap((l) => Object.values(l))]) {
     for (const id of list) {
       const def = D.ITEMS[id];
       if (!def) throw new Error(`Okänt föremål i butik: ${id}`);
@@ -146,7 +164,7 @@
   }
 
   Object.assign(D, {
-    TOWN: Object.freeze({ BUILDINGS, BUILDING_ORDER, SQUARES, MARKET, MARKET_TABS, LIMITED, STOCK_DAYS, APOTHECARY, DRINKS, RUMORS, TAVERN, REPAIR_RATE, INN }),
+    TOWN: Object.freeze({ BUILDINGS, BUILDING_ORDER, SQUARES, MARKET, MARKET_TABS, LOCAL, marketList, LIMITED, STOCK_DAYS, APOTHECARY, DRINKS, RUMORS, TAVERN, REPAIR_RATE, INN }),
     BUFFS,
   });
 })(window.FOE = window.FOE || {});

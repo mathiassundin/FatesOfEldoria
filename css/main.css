@@ -1832,6 +1832,48 @@ canvas[data-art="image"].scene__portrait, canvas[data-art="image"].intro__gm { i
 :root[data-contrast="high"] .codex-tri__win, :root[data-contrast="high"] .codex-tri__lose { color: inherit; }
 :root[data-contrast="high"] .codex__search input { background: #000; color: #fff; border-color: #fff; }
 
+/* Bestiariet och Ödets krönika (0.13, js/chronicle.js): kort i ett rutnät som radbryts */
+.bestiary, .chronicle { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+.bestiary__card, .chronicle__item {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start;
+  padding: 8px; background: rgb(255 248 230 / 0.6); border: 2px solid rgb(120 80 30 / 0.45);
+}
+.bestiary__card.is-boss { border-color: #8e2a22; }
+.bestiary__card.is-unknown { opacity: 0.75; }
+.bestiary__portrait { width: 56px; height: 56px; image-rendering: pixelated; background: #2a1d12; border: 2px solid var(--outline); }
+.bestiary__portrait--unknown { display: grid; place-items: center; font: 800 1.6rem var(--font-display); color: #c9b48a; }
+.bestiary__main, .chronicle__main { display: grid; gap: 2px; min-width: 0; }
+.bestiary__name, .chronicle__title { margin: 0; font: 700 1rem/1.2 var(--font-display); overflow-wrap: anywhere; }
+.bestiary__line, .chronicle__text, .chronicle__state { margin: 0; font-size: 0.85rem; line-height: 1.35; }
+.bestiary__count, .chronicle__state { font-weight: 700; color: var(--card-muted); }
+.chronicle__mark { font-size: 1.6rem; line-height: 1; color: #8a6a3a; }
+.chronicle__item.is-done { border-color: #b8862a; background: rgb(255 236 170 / 0.55); }
+.chronicle__item.is-done .chronicle__mark { color: #c8901e; }
+:root[data-contrast="high"] .bestiary__card, :root[data-contrast="high"] .chronicle__item { background: #000; color: #fff; border-color: #fff; }
+:root[data-contrast="high"] .chronicle__item.is-done { border-color: #ffe14d; }
+:root[data-contrast="high"] .chronicle__item.is-done .chronicle__mark { color: #ffe14d; }
+
+/* Notisen när en prestation låses upp: längst ned i mitten, ovanpå allt utom dialogernas bakgrund */
+.toast {
+  position: fixed; inset: auto auto 16px 50%; margin: 0; overflow: visible; z-index: 60; transform: translate(-50%, 140%);
+  display: flex; align-items: center; gap: 10px; width: max-content; max-width: min(420px, calc(100vw - 24px));
+  padding: 8px 14px; color: var(--ink); background: linear-gradient(180deg, #fbe7b4, #e4c27a);
+  border: 3px solid var(--outline); box-shadow: inset 0 0 0 2px #fff0c0, 0 4px 0 rgb(0 0 0 / 0.35);
+  pointer-events: none; transition: transform 0.3s ease-out;
+}
+.toast.is-shown { transform: translate(-50%, 0); }
+.toast[hidden] { display: none; }
+.toast:not(:popover-open)[popover] { display: none; }
+.toast__mark { font-size: 1.8rem; color: #b87a12; }
+.toast__body { display: grid; gap: 1px; min-width: 0; }
+.toast__kicker { margin: 0; font: 800 0.7rem var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: #6b4a1a; }
+.toast__title { margin: 0; font: 700 1rem/1.2 var(--font-display); }
+.toast__text { margin: 0; font-size: 0.85rem; }
+:root[data-contrast="high"] .toast { background: #000; color: #fff; border-color: #ffe14d; box-shadow: none; }
+:root[data-contrast="high"] .toast__kicker, :root[data-contrast="high"] .toast__mark { color: #ffe14d; }
+:root[data-reduce-motion="true"] .toast { transition: none; }
+@media (prefers-reduced-motion: reduce) { :root[data-reduce-motion="system"] .toast { transition: none; } }
+
 /* Smal skärm: flikarna blir en rad som scrollar i sidled */
 @media (max-width: 600px) {
   .codex__tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; padding: 4px; margin: -4px; }

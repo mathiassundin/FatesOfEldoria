@@ -211,6 +211,8 @@
     ashen: { glowing_coal: 2, emberberry: 1 },
   });
 
+  const LUCKY_GEM = Object.freeze({ chance: 0.5, gems: Object.freeze(['ruby', 'sapphire', 'emerald']) });
+
   /** Lyckokastet: kista, material eller en genväg (som redan sparat tiden i beginHop). */
   function applyLucky(game, kind, nodeId, rng = Math.random) {
     const out = { kind, gold: 0, items: [], materials: {} };
@@ -218,6 +220,12 @@
       out.gold = between(rng, kind === 'jackpot' ? [100, 200] : [50, 120]);
       game.gold = Math.min(9999999, game.gold + out.gold);
       if (kind === 'jackpot' || rng() < 0.4) out.items = grantItems(game, [kind === 'jackpot' ? 'hi_potion' : 'potion']);
+      // en naturlig 20 kan gömma en ädelsten (0.12): rubin, safir eller smaragd
+      if (kind === 'jackpot' && rng() < LUCKY_GEM.chance) {
+        const gem = LUCKY_GEM.gems[Math.floor(rng() * LUCKY_GEM.gems.length)];
+        G.addMaterial(game, gem, 1);
+        out.materials[gem] = 1;
+      }
     }
     if (kind === 'materials') {
       for (const [id, qty] of Object.entries(FIND_MATERIALS[NODES[nodeId].region])) {
@@ -237,7 +245,7 @@
    *   check    DC-slag { dc, stat, classes?, classBonus?, auto? } (auto = vapentyp som klarar det direkt)
    *   cost     guld som betalas (knappen är spärrad om guldet inte räcker)
    *   needs    föremål som ges bort (måste finnas i förrådet)
-   *   success / fail   { gold: [min, max], items: [...], xp, time, battle: { loot?, surprise? } }
+   *   success / fail   { gold: [min, max], items: [...], xp, time, battle: { loot?, surprise? }, recruit? }
    *   (utan check gäller success)
    * Texterna står i locales → world.events.<id>.
    */
@@ -282,6 +290,14 @@
         { id: 'leave' },
       ],
     },
+    // Stjärnfall (0.11): en hemlig händelse på natten när storyn är klar – Nyx ansluter
+    starfall: {
+      night: true,
+      choices: [
+        { id: 'follow', success: { recruit: 'nyx' } },
+        { id: 'leave' },
+      ],
+    },
     // Bakhållet (konceptbild 17): slåss för extra byte, förhandla (DC 12) eller smyg förbi (DC 15, tjuvar +3)
     ambush: {
       ambush: true,
@@ -295,7 +311,9 @@
 
   /** Slumpa en händelse för en etapp (natt-handlaren bara på natten, översvämning oftare i regn). */
   function pickEvent(game, rng = Math.random) {
-    const weights = { wagon: 3, merchant: 3, wounded: 3, shrine: 2, flood: game.currentWeather === 'rain' ? 4 : 1, night_trader: game.timeOfDay === 'night' ? 4 : 0 };
+    const night = game.timeOfDay === 'night';
+    const starfall = night && FOE.story?.isDone(game) && !game.roster?.[EVENTS.starfall.choices[0].success.recruit];
+    const weights = { wagon: 3, merchant: 3, wounded: 3, shrine: 2, flood: game.currentWeather === 'rain' ? 4 : 1, night_trader: night ? 4 : 0, starfall: starfall ? 4 : 0 };
     return pickWeighted(weights, rng);
   }
 
@@ -348,6 +366,7 @@
     if (fx.xp) out.xp = grantXp(game, fx.xp);
     for (let i = 0; i < (fx.time || 0); i++) out.time.push(passTime(game, game.world.travel?.to || game.location, rng));
     if (fx.battle) out.battle = { ...fx.battle };
+    if (fx.recruit && !game.roster[fx.recruit]) { G.recruit(game, fx.recruit); out.recruit = fx.recruit; }
     out.outcome = choice.check ? (out.success ? 'success' : 'fail') : 'done';
     return out;
   }

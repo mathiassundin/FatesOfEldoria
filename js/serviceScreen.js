@@ -180,7 +180,31 @@
   function apothecary() {
     const g = cur.ctx.getGame();
     const greet = g.roster.mirella ? 'services.apothecary.helpApprentice' : 'services.apothecary.help';
-    return [note(t(greet)), shopList('apothecary', SERVICES.APOTHECARY)];
+    return [note(t(greet)), mirellaQuest(g), shopList('apothecary', SERVICES.APOTHECARY)].filter(Boolean);
+  }
+
+  /** Mirellas stora brygd: lämna ingredienserna, så ansluter hon (0.11). */
+  function mirellaQuest(g) {
+    const S = FOE.services;
+    const st = S.mirellaStatus(g);
+    if (st.reason === 'joined') return null;
+    const later = st.reason === 'mirellaLater';
+    const needs = Object.entries(SERVICES.MIRELLA.needs);
+    const have = needs.map(([id, n]) => t('services.apothecary.quest.need', { item: itemName(id), have: Math.min(n, g.materials[id] || 0), n })).join(' · ');
+    const reason = later ? t('services.apothecary.quest.later')
+      : st.ok ? '' : t('services.apothecary.quest.missing', { list: st.missing.map(([id, n]) => `${n} ${itemName(id)}`).join(', ') });
+    const label = t('services.apothecary.quest.give');
+    return section(t('services.apothecary.quest.title'), [
+      note(t(later ? 'services.apothecary.quest.teaser' : 'services.apothecary.quest.text')),
+      el('ul', { class: 'shop-list', role: 'list' }, row({
+        item: needs[0][0], key: 'mirella', title: t('services.apothecary.quest.name'), sub: later ? '' : have,
+        actions: [button(label, () => {
+          const r = S.mirellaJoin(g);
+          after(r, t('services.apothecary.quest.joined'), 'levelUp');
+          if (r.ok) FOE.battleScreen.playScene('apothecary_mirella', null);
+        }, { key: 'mirella:join', primary: st.ok, disabled: !st.ok, reason, aria: `${label}${reason ? `. ${reason}` : ''}` })],
+      })),
+    ]);
   }
 
   function bazaar() {

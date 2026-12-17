@@ -230,6 +230,7 @@
     // storystrider: en starkare trupp möter starkare fiender (levelBoost i createBattle).
     // Framkallade fiender har redan bossens nivå som grund
     const level = (e.level ?? tpl.level) + (e.summoned ? 0 : b.levelBoost || 0);
+    FOE.chronicle?.spotted(e.tpl); // bestiariet (js/chronicle.js)
     return addUnit(b, {
       side: 'enemy', kind: 'enemy', ref: e.tpl, u: makeEnemyUnit(e.tpl, level), x: e.x, y: e.y,
       ai: e.ai || 'aggressive', wake: e.wake || 0, boss: !!(tpl.boss || e.boss), ...(e.name ? { name: e.name } : {}), elite: !!(e.elite || tpl.elite), element: tpl.element, fate: 0,
@@ -395,6 +396,7 @@
     if (b.phase !== 'prep') return [];
     b.phase = 'player';
     b.turn = 1;
+    FOE.chronicle?.see(b);
     return beginPhase(b);
   }
 
@@ -534,11 +536,50 @@
     return r;
   }
 
+  /* ---------- Stavarna: läkning, Restore, Rescue och Warp ---------- */
+  /** Stavens sort: heal (läker HP), cure (Restore), rescue (Rescue) eller warp (Warp). */
+  function staffKind(w) {
+    if (!w || w.type !== 'staff') return null;
+    if (w.heal) return 'heal';
+    return ['cure', 'rescue', 'warp'].includes(w.effect) ? w.effect : null;
+  }
+
   function staffRange(b, bu) {
-    const w = weaponOf(bu);
-    if (!w || w.type !== 'staff' || !w.heal) return null;
+    if (!staffKind(weaponOf(bu))) return null;
     return G.getDerived(bu.u).range;
   }
+
+  /** Kan enheten stå på rutan? (inom kartan, ledig och framkomlig för just den enheten) */
+  const canStandOn = (b, bu, x, y) => inBounds(b, x, y) && !unitAt(b, x, y) && Number.isFinite(moveCost(b, bu, x, y));
+
+  /** Rescue: den lediga rutan bredvid helaren som ligger närmast målet (sedan bäst terräng). */
+  function rescueSpot(b, healer, target, pos = healer) {
+    let best = null;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const x = pos.x + dx;
+      const y = pos.y + dy;
+      if (!canStandOn(b, target, x, y)) continue;
+      const d = dist({ x, y }, target);
+      const def = terrainAt(b, x, y).def || 0;
+      if (!best || d < best.d || (d === best.d && def > best.def)) best = { x, y, d, def };
+    }
+    return best ? { x: best.x, y: best.y } : null;
+  }
+
+  /** Warp: hur långt från helaren kamraten kan flyttas (2 + MAG/4 rutor). */
+  const warpReach = (bu) => 2 + Math.floor(statsOf(bu).mag / 4);
+  /** Warp: rutorna kamraten kan flyttas till. */
+  function warpTiles(b, healer, target) {
+    const out = [];
+    const n = warpReach(healer);
+    for (let y = 0; y < b.h; y++) {
+      for (let x = 0; x < b.w; x++) if (dist({ x, y }, healer) <= n && canStandOn(b, target, x, y)) out.push({ x, y });
+    }
+    return out;
+  }
+
+  /** Rescue och Warp flyttar inte fångar, eskorten eller jättar. */
+  const movable = (t) => t.side !== 'captive' && !t.escort && sizeOf(t) === 1;
 
   const inRange = (r, d) => !!r && d >= r[0] && d <= r[1];
 
@@ -568,7 +609,16 @@
   function healTargets(b, bu, pos = bu) {
     const r = staffRange(b, bu);
     if (!r) return [];
-    return units(b).filter((t) => t !== bu && !isFoe(t, bu) && t.u.hp < maxHp(t) && inRange(r, dist(at(bu, pos), t)));
+    const kind = staffKind(weaponOf(bu));
+    const p = at(bu, pos);
+    return units(b).filter((t) => {
+      if (t === bu || isFoe(t, bu) || !inRange(r, dist(p, t))) return false;
+      if (kind === 'heal') return t.u.hp < maxHp(t);
+      if (kind === 'cure') return !!(t.poison || t.stun);
+      if (kind === 'rescue') return movable(t) && dist(p, t) >= 2 && !!rescueSpot(b, bu, t, p);
+      if (kind === 'warp') return movable(t) && t.side === 'player';
+      return false;
+    });
   }
 
   function tradePartners(b, bu) {
@@ -1279,12 +1329,32 @@
   }
 
   /* ---------- Stav, föremål, byte, kistor ---------- */
-  function resolveHeal(b, healer, target) {
+  /**
+   * Använd staven på målet. opts.dest = rutan Warp flyttar till (krävs för Warp).
+   * Restore botar gift och bedövning, Rescue drar målet till en ruta bredvid
+   * helaren och Warp flyttar det till en vald ruta inom warpReach.
+   */
+  function resolveHeal(b, healer, target, { dest = null } = {}) {
     const events = [];
     if (healer.acted || !healTargets(b, healer).includes(target)) return events;
-    const amount = Math.min(maxHp(target) - target.u.hp, G.getDerived(healer.u).heal);
-    target.u.hp += amount;
-    events.push({ type: 'heal', bid: target.bid, amount, hp: target.u.hp, source: 'staff', from: healer.bid });
+    const kind = staffKind(weaponOf(healer));
+    if (kind === 'heal') {
+      const amount = Math.min(maxHp(target) - target.u.hp, G.getDerived(healer.u).heal);
+      target.u.hp += amount;
+      events.push({ type: 'heal', bid: target.bid, amount, hp: target.u.hp, source: 'staff', from: healer.bid });
+    } else if (kind === 'cure') {
+      const was = { poison: !!target.poison, stun: !!target.stun };
+      delete target.poison;
+      target.stun = 0;
+      events.push({ type: 'cured', bid: target.bid, from: healer.bid, ...was });
+    } else {
+      const to = kind === 'rescue' ? rescueSpot(b, healer, target) : dest;
+      if (!to || (kind === 'warp' && !warpTiles(b, healer, target).some((p) => p.x === to.x && p.y === to.y))) return [];
+      const from = { x: target.x, y: target.y };
+      target.x = to.x;
+      target.y = to.y;
+      events.push({ type: 'staffMove', bid: target.bid, kind, from, to: { x: to.x, y: to.y }, by: healer.bid });
+    }
     recordStats(b, healer, `h:${healer.u.equipment?.weapon?.id || 'staff'}`, events);
     wearWeapon(healer, events);
     healer.acted = true;
@@ -1731,6 +1801,8 @@
     if (def.kind === 'dungeon') summary.dungeon = FOE.dungeon?.afterBattle(game, def, heroes.map((bu) => bu.ref).filter((id) => game.roster[id])) || null;
     game.stats.battles += 1;
     game.stats.victories += 1;
+    // bestiariet: de fällda fienderna räknas (js/chronicle.js)
+    FOE.chronicle?.afterBattle(b);
     G.advanceTime(game);
     game.battle = null;
     return summary;
@@ -1749,7 +1821,7 @@
     statsOf, maxHp, weaponOf, moveTypeOf, classMoveOf, abilityOf, effectsOf, movePoints, reachable, pathTo, moveUnit, undoMove,
     attackRange, staffRange, inRange, tilesInRange, attackTargets, healTargets, tradePartners, attackChoices,
     threatOf, threatMap, dangerZone, terrainBonus, triangleOf, forecast, fateCritMin, fatePool, supportPartners, supportBonus,
-    resolveAttack, resolveHeal, usableItems, useItem, buffList, tradeItem, chestAt, openChest, onEdge, escape, wait,
+    resolveAttack, resolveHeal, staffKind, rescueSpot, warpTiles, warpReach, usableItems, useItem, buffList, tradeItem, chestAt, openChest, onEdge, escape, wait,
     beginPhase, nextPhase, readyUnits, checkEnd, applyVictory, applyDefeat,
     /**
      * Motorns byggstenar för spelbordet (Table Mode, js/tableBattle.js): samma

@@ -129,6 +129,13 @@
     if (!g.flags || typeof g.flags !== 'object') return;
     if (!Number.isInteger(g.flags.storyStep)) g.flags.storyStep = 0;
     if (g.flags.storyStep >= ORDER.length) g.flags.storyDone = true;
+    // Hjältar som ansluter efter en storystrid (t.ex. Aurelia och Thrainor i kapitel 4,
+    // tillagda i 0.11): äldre sparfiler som redan klarat striden får dem i efterhand.
+    if (g.roster && typeof g.roster === 'object' && Array.isArray(g.party)) {
+      for (const id of ORDER.slice(0, step(g))) {
+        for (const ref of BATTLES[id]?.rewards?.recruit || []) if (!g.roster[ref]) FOE.game.recruit(g, ref);
+      }
+    }
   }
 
   const api = {

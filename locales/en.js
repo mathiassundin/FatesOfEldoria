@@ -2,6 +2,101 @@
    Names of classes, items, skills and character backgrounds live in data.en.js. */
 (window.FOE = window.FOE || {}).locales = window.FOE.locales || {};
 window.FOE.locales.en = {
+  "chronicle": {
+    "unlocked": "Chronicle of Fate",
+    "count": "{n} of {total} achievements. The chronicle spans all adventures.",
+    "locked": "Not achieved yet.",
+    "when": "Achieved on day {day} ({date}).",
+    "whenDate": "Achieved {date}.",
+    "bestiary": {
+      "count": "Met {n} of {total} enemies. The bestiary spans all adventures and fills as the party meets new enemies.",
+      "unknown": "Unknown enemy",
+      "unknownText": "Not met yet.",
+      "line": "{cls} · {element} · from level {level}",
+      "weapon": "Weapon: {weapon}",
+      "defeated": "Defeated: {n}",
+      "boss": "Boss",
+      "giant": "Giant ({n}×{n} tiles)"
+    },
+    "ach": {
+      "first_victory": {
+        "title": "First Victory",
+        "text": "Win a battle."
+      },
+      "prologue": {
+        "title": "The Road to Alderford",
+        "text": "Complete the prologue."
+      },
+      "first_seal": {
+        "title": "The First Seal",
+        "text": "Save one of the five Seals."
+      },
+      "three_seals": {
+        "title": "Halfway to Dawn",
+        "text": "Save three Seals."
+      },
+      "all_seals": {
+        "title": "The Five Seals",
+        "text": "Defeat the Master and save Eldoria."
+      },
+      "classic_hero": {
+        "title": "No Second Chances",
+        "text": "Finish the story in Classic."
+      },
+      "promoted": {
+        "title": "A New Calling",
+        "text": "Promote a hero to a Tier 2 class."
+      },
+      "bond_a": {
+        "title": "Friends for Life",
+        "text": "Reach an A-rank bond between two heroes."
+      },
+      "full_guild": {
+        "title": "A Full Guild",
+        "text": "Have 15 heroes in the guild."
+      },
+      "seven_fates": {
+        "title": "Seven Fates",
+        "text": "Recruit all seven heroes who have a quest of their own – even the one only seen in the stars."
+      },
+      "bounty_hunter": {
+        "title": "Bounty Hunter",
+        "text": "Complete 10 quests from the bounty boards."
+      },
+      "arena_champion": {
+        "title": "Champion of the Arena",
+        "text": "Defeat Kassim in the Sunscorch arena."
+      },
+      "dungeon_delver": {
+        "title": "Into the Dark",
+        "text": "Defeat the boss of a dungeon."
+      },
+      "dungeon_master": {
+        "title": "Dungeon Master",
+        "text": "Defeat the boss of all five dungeons."
+      },
+      "dragon_slayer": {
+        "title": "Dragonslayer",
+        "text": "Defeat Ignis in the heart of the volcano."
+      },
+      "paragon": {
+        "title": "Beyond Level 40",
+        "text": "Reach Paragon 1 with a hero."
+      },
+      "wealthy": {
+        "title": "The Guild's Treasury",
+        "text": "Hold 10,000 G at once."
+      },
+      "naturalist": {
+        "title": "Naturalist",
+        "text": "Meet 20 different kinds of enemies."
+      },
+      "bestiary_full": {
+        "title": "The Complete Bestiary",
+        "text": "Meet every enemy in Eldoria."
+      }
+    }
+  },
   "table": {
     "title": "At the game table",
     "foesLabel": "Enemies",
@@ -43,12 +138,25 @@ window.FOE.locales.en = {
       "fleeArena": "Give up"
     },
     "skills": {
+      "staff": {
+        "cure": "Restore with the staff",
+        "cureDesc": "removes poison and stun",
+        "rescue": "Rescue with the staff",
+        "rescueDesc": "pulls an ally to cover for the rest of the round",
+        "warp": "Warp with the staff",
+        "warpDesc": "an ally who has not acted acts right after"
+      },
       "heal": "Heal with the staff ({amount} HP)",
       "free": "Free the captive",
       "bashDesc": "0.7 × damage, −15 Hit, stuns on a hit",
       "elementDesc": "1.4 × damage with the hero's element, costs a Fate Die"
     },
     "reason": {
+      "staff": {
+        "cure": "Nobody is poisoned or stunned.",
+        "rescue": "Nobody can be rescued right now.",
+        "warp": "No ally has a turn left this round."
+      },
       "none": "That is not possible right now.",
       "noWeapon": "The hero has no weapon to attack with.",
       "noSkills": "The hero has no skills to use here.",
@@ -61,6 +169,11 @@ window.FOE.locales.en = {
       "noHeroes": "At least one hero must sit at the table."
     },
     "prompt": {
+      "staff": {
+        "cure": "Who should {name} restore?",
+        "rescue": "Who should {name} pull to cover?",
+        "warp": "Who should act right after {name}?"
+      },
       "prep": "Choose who sits down at the table (up to {max}).",
       "choose": "It is {name}'s turn. Choose an action.",
       "acting": "{name} acts …",
@@ -121,6 +234,8 @@ window.FOE.locales.en = {
       "rules": "Table rules"
     },
     "say": {
+      "rescue": "{from} pulls {name} to cover. Nobody can attack {name} for the rest of the round.",
+      "warp": "{from} warps {name}, who acts right after.",
       "round": "Round {n}. Turn order: {order}.",
       "turn": "It is {name}'s turn (number {n}).",
       "strike": "{a} attacks {b}: {math}. {outcome}. {b} has {hp} of {max} HP.",
@@ -222,6 +337,17 @@ window.FOE.locales.en = {
       "rankUp": "{name} trains {type} and reaches rank {rank}! ({gold})"
     },
     "apothecary": {
+      "quest": {
+        "title": "Mirella's great brew",
+        "name": "Ingredients for the brew",
+        "teaser": "Mirella mutters about a brew she has never dared to make. \"Not yet. Come back when the world burns a little more.\"",
+        "text": "Mirella wants to brew something big – with venom from every one of Mirewyrm's heads. Hand over the ingredients, and she will come along to see how it turns out.",
+        "need": "{item} {have}/{n}",
+        "give": "Hand over the ingredients",
+        "later": "Mirella has no time yet (chapter 4).",
+        "missing": "Missing: {list}.",
+        "joined": "Mirella, The Bog Witch, joins the party!"
+      },
       "help": "Mirella's ready-made brews and the rare berries. What usually takes an afternoon at the cauldron sits here on the shelf.",
       "helpApprentice": "Mirella travels with the party, so her apprentice minds the counter. The brews smell just as bad as before."
     },
@@ -257,6 +383,10 @@ window.FOE.locales.en = {
     }
   },
   "bounty": {
+    "special": {
+      "kind": "{kind} · Special poster",
+      "soren": "The poster is old and has been nailed up again and again. {name} smuggles weapons for the Master's cult and has escaped every hunter. Someone has drawn a small dagger in the corner."
+    },
     "boardTitle": "Notice board",
     "help": "New jobs every day, matched to the party's level. One job at a time – travel there and fight. Completed: {done}.",
     "activeTitle": "Your job",
@@ -446,6 +576,7 @@ window.FOE.locales.en = {
     "sceneDescription": "A campfire burns at dusk below the castle of Oakhaven."
   },
   "menu": {
+    "credits": "Credits",
     "label": "Main menu",
     "continue": "Continue",
     "load": "Load adventure",
@@ -518,6 +649,9 @@ window.FOE.locales.en = {
     "started": "A new adventure has started: {combat} and {mode}."
   },
   "storyIntro": {
+    "toCredits": "To the credits",
+    "skipEpilogue": "Skip the epilogue",
+    "close": "Close",
     "label": "Introduction",
     "next": "Next",
     "back": "Back",
@@ -778,6 +912,8 @@ window.FOE.locales.en = {
       "open": "Open the game guide",
       "quick": "Go straight to",
       "tabs": {
+        "bestiary": "Bestiary",
+        "chronicle": "Chronicle of Fate",
         "basics": "Basics",
         "triangle": "Triangle",
         "elements": "Elements",
@@ -1067,6 +1203,12 @@ window.FOE.locales.en = {
       "danger": "within enemy reach"
     },
     "actions": {
+      "chooseStaff": {
+        "cure": "Who should be restored?",
+        "rescue": "Who should be rescued?",
+        "warp": "Who should be warped?"
+      },
+      "chooseWarpTile": "Where should {name} go?",
       "title": "Orders",
       "commands": "Commands",
       "chooseTarget": "Choose a target",
@@ -1077,6 +1219,12 @@ window.FOE.locales.en = {
       "none": "No enemy can reach this tile next turn."
     },
     "hint": {
+      "staff": {
+        "cure": "Restore cures poison and stun on an adjacent ally.",
+        "rescue": "Rescue pulls an ally to a free tile next to the healer.",
+        "warp": "Warp moves an ally next to the healer to a tile up to {n} tiles away."
+      },
+      "warpTile": "Choose a free tile within {n} tiles of the healer. Esc goes back.",
       "idle": "Select a hero on the map. Select an enemy to see how far it reaches.",
       "wait": "Please wait…",
       "move": "Choose a blue tile to move to, or an enemy with an icon above it to attack right away. Click the hero to stay put, or outside to cancel.",
@@ -1085,6 +1233,16 @@ window.FOE.locales.en = {
       "over": "The battle is over."
     },
     "cmd": {
+      "staff": {
+        "cure": "Restore",
+        "rescue": "Rescue",
+        "warp": "Warp"
+      },
+      "confirmStaff": {
+        "cure": "Restore",
+        "rescue": "Rescue",
+        "warp": "Choose tile"
+      },
       "stay": "Stay here",
       "undo": "Undo move",
       "attack": "Attack",
@@ -1119,6 +1277,11 @@ window.FOE.locales.en = {
       "dark": "Shadow Strike"
     },
     "fc": {
+      "staff": {
+        "cure": "{name} is cured of poison and stun.",
+        "rescue": "{name} is pulled next to the healer.",
+        "warp": "{name} can be moved up to {n} tiles."
+      },
       "title": "Combat forecast",
       "value": "Value",
       "attacker": "Attacker",
@@ -1146,6 +1309,8 @@ window.FOE.locales.en = {
       "rerolled": "(Cardsharp: a 1 was rerolled.)"
     },
     "float": {
+      "rescue": "Rescued",
+      "warp": "Warped",
       "runeShieldOff": "Rune shield broken!",
       "regenOff": "Regeneration broken!",
       "cured": "Cured",
@@ -1165,6 +1330,11 @@ window.FOE.locales.en = {
       "broken": "Weapon broke!"
     },
     "say": {
+      "restored": "{from} restores {name}.",
+      "rescue": "{from} pulls {name} to safety at {cell}.",
+      "warp": "{from} warps {name} to {cell}.",
+      "pickWarp": "Choose where {name} goes. {count} tiles are possible.",
+      "noWarpTile": "There is no free tile to warp to.",
       "escortOut": "{name} slips off the edge to safety.",
       "ability": {
         "splash": "The hex from {name} spreads.",
@@ -1578,6 +1748,23 @@ window.FOE.locales.en = {
       }
     },
     "events": {
+      "starfall": {
+        "title": "Starfall",
+        "text": "A star falls across the sky – and stops. It hovers above the road, and beneath it someone rides a black, winged horse.",
+        "gm": "This isn't on any map. Not in my notes either.",
+        "choices": {
+          "follow": "Follow the star",
+          "leave": "Let it be"
+        },
+        "results": {
+          "follow": {
+            "done": "The rider lands in front of the party and bows, as if she has waited a long time."
+          },
+          "leave": {
+            "done": "The star rises again and vanishes. Perhaps it will return another night."
+          }
+        }
+      },
       "wagon": {
         "title": "A broken wagon",
         "text": "A wagon is stuck with a broken wheel. The driver waves desperately at the party.",
@@ -1776,6 +1963,7 @@ window.FOE.locales.en = {
     }
   },
   "town": {
+    "local": "Local goods",
     "squareLabel": "The square in {town}",
     "tabsLabel": "Parts of the building",
     "filterLabel": "Show",

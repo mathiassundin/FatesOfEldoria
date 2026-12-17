@@ -5,6 +5,8 @@
  *               dagens fångst till halva priset och resproviant (+1 på resetärningen)
  *   TRAINING    Övningsplatsen i Hammerfall: vapen-EXP mot guld, ett pass per hjälte och dygn
  *   APOTHECARY  Mirellas apotek i Whisperfen: färdiga brygder och de dyra bären
+ *   MIRELLA     Mirellas stora brygd (0.11): från kapitel 4 ansluter hon när truppen
+ *               lämnar ingredienserna (hydragiftet finns i Mirewood Deep)
  *   BAZAAR      Basaren i Sunscorch: sex varor per dygn ur en lista med smycken,
  *               krökta klingor, silvervapen och fjärrbesvärjelser
  *   ARENA       Arenan i Sunscorch: fem ranker i följd, högst tre hjältar mot gladiatorerna
@@ -46,6 +48,7 @@
       'swift_ring', 'ring_of_fate', 'ember_ring', 'amber_amulet', 'dice_pendant',
       'killing_edge', 'silver_sword', 'silver_lance', 'silver_axe', 'silver_bow',
       'sun_spear', 'shadow_reach', 'star_focus', 'silk_mantle', 'silver_helm', 'steel_gauntlets',
+      'holy_ray', 'bolt_storm', 'plate_armor',
     ]),
   });
 
@@ -120,6 +123,7 @@
    */
   const ARENA = f({
     maxHeroes: 3,
+    recruit: 'zara',      // ansluter när mästarrangen vinns första gången (0.11)
     repeatShare: 0.25,
     ranks: f([
       f({ id: 'sand', fee: 50, min: 17, plus: 0, foes: f(['gladiator', 'pit_fighter', 'arena_archer']), first: f({ gold: 600, item: 'hi_potion' }) }),
@@ -156,5 +160,9 @@
   }
   for (const k of Object.keys(TRAINING.price)) if (!D.RANKS.includes(k)) throw new Error(`Övningsplatsen: okänd rank ${k}`);
 
-  Object.assign(D, { SERVICES: f({ WHARF, TRAINING, APOTHECARY, BAZAAR, ARENA }) });
+  /* ---------- Mirellas uppdrag (0.11) ---------- */
+  const MIRELLA = f({ hero: 'mirella', chapter: 4, needs: f({ hydra_venom: 2, shadeberry: 3, herbs: 5 }) });
+  for (const id of Object.keys(MIRELLA.needs)) if (ITEMS[id]?.category !== 'material') throw new Error(`Mirellas uppdrag: okänt material ${id}`);
+
+  Object.assign(D, { SERVICES: f({ WHARF, TRAINING, APOTHECARY, BAZAAR, ARENA, MIRELLA }) });
 })(window.FOE = window.FOE || {});

@@ -32,10 +32,11 @@
   /** Ett uppdrag som kort: rubrik, sort, plats, nivå och belöning. */
   function card(game, offer, actions) {
     const B = FOE.bounty;
-    return el('li', { class: 'bounty', 'data-kind': offer.kind }, [
-      el('p', { class: 'bounty__kind', text: t(`bounty.kinds.${offer.kind}.name`) }),
+    const special = offer.special && D.BOUNTIES.SPECIAL[offer.special] ? offer.special : null;
+    return el('li', { class: `bounty${special ? ' bounty--special' : ''}`, 'data-kind': offer.kind }, [
+      el('p', { class: 'bounty__kind', text: special ? t('bounty.special.kind', { kind: t(`bounty.kinds.${offer.kind}.name`) }) : t(`bounty.kinds.${offer.kind}.name`) }),
       el('h5', { class: 'bounty__title', text: B.title(game, offer) }),
-      el('p', { class: 'bounty__text', text: t(`bounty.kinds.${offer.kind}.text`, { name: offer.outlaw || '', turns: D.BOUNTIES.KINDS.survive.turns }) }),
+      el('p', { class: 'bounty__text', text: special ? t(`bounty.special.${special}`, { name: offer.outlaw }) : t(`bounty.kinds.${offer.kind}.text`, { name: offer.outlaw || '', turns: D.BOUNTIES.KINDS.survive.turns }) }),
       el('ul', { class: 'bounty__facts', role: 'list' }, [
         el('li', { text: t('bounty.where', { place: placeOf(offer.at) }) }),
         el('li', { text: t('bounty.level', { level: offer.level }) }),

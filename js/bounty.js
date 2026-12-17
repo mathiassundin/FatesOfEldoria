@@ -3,7 +3,7 @@
  *
  * Tillståndet i game.bounty:
  *   active  det antagna uppdraget eller null:
- *           { key, board, kind, at, level, seed, gold, item, outlaw? }
+ *           { key, board, kind, at, level, seed, gold, item, outlaw?, special? }
  *   taken   nycklar för dygnets uppdrag som redan är antagna eller klara (de syns inte igen)
  *   day     dygnet som taken gäller
  *   done    antal klarade uppdrag
@@ -106,6 +106,17 @@
       };
       if (kind === 'wanted') offer.outlaw = pick(BT.OUTLAWS);
       if (!st.taken.includes(offer.key)) out.push(offer);
+    }
+    // särskilda efterlysningar (Soren, 0.11) sitter överst tills hjälten har anslutit
+    for (const [id, sp] of Object.entries(BT.SPECIAL)) {
+      if (sp.board !== board || game.roster[sp.hero] || (FOE.story?.chapter(game) ?? 0) < sp.chapter) continue;
+      const r = prng(hash(`${game.createdAt}|${id}|${game.day}`));
+      const level = avg + sp.levelPlus;
+      const offer = {
+        key: `${game.day}:${board}:${id}`, board, kind: 'wanted', at: spots[Math.floor(r() * spots.length)], level,
+        seed: Math.floor(r() * 2147483646) + 1, ...rewardFor('wanted', level), outlaw: sp.outlaw, special: id,
+      };
+      if (!st.taken.includes(offer.key)) out.unshift(offer);
     }
     return out;
   }
@@ -212,6 +223,17 @@
     def.bounty = offer.kind;
     def.nameParams = { name: title(game, offer) };
     def.rewards = { gold: offer.gold, items: [offer.item] };
+    // särskild efterlysning: hjälten dyker upp ur skuggorna mitt på kartan och ansluter efteråt
+    const sp = offer.special && BT.SPECIAL[offer.special];
+    if (sp && !game.roster[sp.hero]) {
+      const lead = def.enemies.find((e) => e.boss) || def.enemies[0];
+      def.triggers = [...(def.triggers || []), {
+        turn: 2, side: 'player', scene: `bounty_${offer.special}`,
+        allies: [{ ref: sp.hero, x: Math.max(0, Math.floor(Wd / 2) - 1), y: lead ? lead.y : Math.floor(H / 2), ai: 'aggressive' }],
+      }];
+      def.rewards.recruit = [sp.hero];
+      def.scenes = { intro: `bounty_${offer.special}_intro`, victory: `bounty_${offer.special}_victory` };
+    }
     D.checkBattle('bounty', def);
     return def;
   }
@@ -234,7 +256,8 @@
     if (typeof b !== 'object' || !Array.isArray(b.taken) || !isInt(b.day, 1) || !isInt(b.done)) { err('invalid bounty'); return; }
     const a = b.active;
     if (a != null && (typeof a !== 'object' || !BT.KINDS[a.kind] || !NODES[a.at] || !BT.BOARDS[a.board]
-      || !isInt(a.level, 1) || !isInt(a.seed, 1) || !isInt(a.gold) || !D.ITEMS[a.item])) err('invalid bounty offer');
+      || !isInt(a.level, 1) || !isInt(a.seed, 1) || !isInt(a.gold) || !D.ITEMS[a.item]
+      || (a.special != null && !BT.SPECIAL[a.special]))) err('invalid bounty offer');
   }
 
   function migrate(g) {

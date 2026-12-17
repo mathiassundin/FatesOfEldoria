@@ -423,10 +423,11 @@
       ],
       chests: {},
       triggers: [
+        { turn: 2, side: 'player', scene: 'c4_2_aurelia', allies: [{ ref: 'aurelia', x: 2, y: 6, ai: 'aggressive' }] },
         { turn: 3, side: 'enemy', scene: 'c4_2_gate', spawn: [E('ash_imp', 18, 13, 2), E('sand_raider', 19, 13, 4)] },
       ],
       scenes: { intro: 'c4_2_intro', victory: 'c4_2_victory' },
-      rewards: { gold: 1200, items: ['elixir'] },
+      rewards: { gold: 1200, items: ['elixir'], recruit: ['aurelia'] },
     },
 
     c4_3: {
@@ -455,10 +456,11 @@
       ],
       chests: {},
       triggers: [
+        { turn: 2, side: 'player', scene: 'c4_3_thrainor', allies: [{ ref: 'thrainor', x: 3, y: 6, ai: 'aggressive' }] },
         { turn: 2, side: 'enemy', scene: 'c4_3_taunt' },
       ],
       scenes: { intro: 'c4_3_intro', victory: 'c4_3_victory' },
-      rewards: { gold: 1500, items: ['elixir', 'master_seal'] },
+      rewards: { gold: 1500, items: ['elixir', 'master_seal'], recruit: ['thrainor'] },
     },
 
     /* ===== Kapitel 5: Det sista sigillet (vulkanen) ===== */

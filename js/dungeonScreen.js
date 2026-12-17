@@ -511,6 +511,11 @@
       lines.push(t('dungeon.skillUnlocked', { skill: t(`skills.${R.skill}.name`) }));
       if (R.learned.length) lines.push(t('dungeon.skillLearned', { names: R.learned.map(heroName).join(', '), skill: t(`skills.${R.skill}.name`) }));
     }
+    if (R.recruit && D.ROSTER_BY_ID[R.recruit]) {
+      const c = D.ROSTER_BY_ID[R.recruit];
+      lines.push(t('battle.result.recruit', { name: c.name, epithet: c.epithet }));
+      await FOE.battleScreen.playScene(`d_${st.id}_recruit`, null);
+    }
     const boss = D.ENEMIES[DG.defOf(st.id).boss.tpl].name;
     sayKey('dungeon.gm.bossDown', { boss });
     openDialog({ kicker: placeName(st.id), title: t(R.first ? 'dungeon.victoryTitle' : 'dungeon.victoryAgainTitle', { boss }), text: t(R.first ? 'dungeon.victoryText' : 'dungeon.victoryAgainText', { boss }) });

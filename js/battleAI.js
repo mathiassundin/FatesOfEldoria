@@ -112,7 +112,8 @@
 
   function planHealer(b, bu, stops) {
     const threat = threatFor(b, bu);
-    const r = B.staffRange(b, bu);
+    // AI:n läker bara; Restore, Rescue och Warp styrs av spelaren
+    const r = B.staffKind(B.weaponOf(bu)) === 'heal' ? B.staffRange(b, bu) : null;
     let best = null;
     if (r) {
       for (const s of stops) {

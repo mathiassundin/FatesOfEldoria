@@ -1,0 +1,68 @@
+# Ändringslogg
+
+Alla större ändringar i Fates of Eldoria, nyast först. Detaljerna och skälen står i [docs/designbeslut.md](docs/designbeslut.md) (avsnitt 3.17 för 0.11–1.0.0).
+
+## 1.0.0 – 2026-12-17
+
+Första hela versionen: storyn går att spela från prologen till epilogen, alla hjältar går att få tag på och alla föremål går att hitta.
+
+- **Balanspass:** hela storykurvan har simulerats i båda stridslägena med en trupp på stridens nivå. Med en försiktig Aldric vinner spelets egen AI 50–100 % av striderna i Tactical. De svåraste (omkring 50 %) är några av kapitlens sista strider och de två sista striderna vid vulkanen, som de ska vara. Inga värden ändrades.
+- Versionsnumret står i spelets hörn och i den installerade appens cache (`foe-v1.0.0`).
+
+## 0.13 – Epilog, eftertexter, bestiarium och krönika
+
+- **Epilog:** fem helskärmssidor efter den sista striden. Den spelas en gång. Äldre sparfiler där storyn redan är klar får den nästa gång världskartan öppnas.
+- **Eftertexter:** efter epilogen och från huvudmenyn (*Eftertexter*).
+- **Bestiarium** i spelguiden: alla 40 fiender. En fiende fylls i när truppen möter den, med porträtt, klass, element, nivå, vapen och hur många som fällts. Bestiariet gäller alla äventyr.
+- **Ödets krönika** i spelguiden: 19 prestationer, från första segern till hela bestiariet. När en prestation låses upp visas en notis, som också läses upp. Krönikan gäller alla äventyr.
+
+## 0.12 – Byte och föremålskällor
+
+- **Ädelstenar** (rubin, safir, smaragd, diamant) finns nu:
+  - i bossarnas belöningar, även när en dungeon klaras igen;
+  - i dungeonernas kistor och låsta dörrar;
+  - på världskartans naturliga 20.
+- **Lokala varor** i städerna:
+  - Dravkhar: plåtrustningar.
+  - Irondeep: Sliten plåt och Restore.
+  - Sylvanor: Radiance, Physic och Restore.
+  - Vael-Zar: Bolt Storm och Rescue.
+- **Basaren** säljer även Holy Ray, Bolt Storm och Plåtrustning.
+- **Bättre dungeonkistor:**
+  - Drycken följer dungeonens nivå: läkedryck, sedan stor läkedryck, sedan elixir.
+  - Kistorna kan gömma sällsynt utrustning, till exempel Holy Ray i Duskvault och Warp i Obsidian Spire.
+
+## 0.11 – Hjältarnas uppdrag och stavarna
+
+- Sju hjältar som inte gick att få tag på har fått egna uppdrag:
+  - **Aurelia** ansluter i Vael-Zar.
+  - **Thrainor** ansluter i Sunscorch.
+  - **Zara** ansluter när Kassim besegras i arenan.
+  - **Malakor** ansluter när Duskvault klaras.
+  - **Mirella** ansluter när hennes stora brygd är klar, i apoteket i Whisperfen.
+  - **Soren** ansluter genom en särskild affisch i Highwatch.
+  - **Nyx** ansluter genom en hemlig händelse.
+
+  Var och en har en egen scen. Äldre sparfiler får de hjältar vars strider redan är klarade.
+- **Stavarna:**
+  - **Restore** botar gift och bedövning.
+  - **Rescue** drar en kamrat i skydd.
+  - **Warp** flyttar en kamrat till en vald ruta. Vid bordet får kamraten agera direkt efter.
+
+## 0.10 och tidigare
+
+Steg 1–11 i byggordningen, se *Status* i [README.md](README.md):
+
+- grunden;
+- speldatan;
+- stridsmotorn och prologen;
+- världskartan;
+- Oakhaven;
+- lägret;
+- krogspelen;
+- dungeonerna och Paragon;
+- storyn och sidouppdragen;
+- byarnas tjänster;
+- Table Mode;
+- musiken;
+- dryckerna, receptboken och banden.

@@ -7,7 +7,7 @@
  * versioner: nätet först (så att en utbytt bild syns direkt), cachen offline.
  * Saknade filer (404) cachas aldrig och stoppar inte installationen.
  */
-const CACHE_VERSION = 'foe-v0.10.0';
+const CACHE_VERSION = 'foe-v1.0.0';
 const ASSET_CACHE = 'foe-assets-v1';
 
 const PRECACHE = [
@@ -73,6 +73,7 @@ const PRECACHE = [
   'js/campScreen.js',
   'js/tavernGameScreen.js',
   'js/dungeonScreen.js',
+  'js/chronicle.js',
   'js/codex.js',
   'js/main.js',
   'js/dev.js',

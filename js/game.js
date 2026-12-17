@@ -825,6 +825,13 @@
     FOE.story?.migrate(g);
     FOE.bounty?.migrate(g);
     FOE.services?.migrate(g);
+    // dungeoner som ger en hjälte (Malakor i Duskvault, 0.11): redan klarade ger hjälten i efterhand
+    if (g.roster && typeof g.roster === 'object' && Array.isArray(g.party)) {
+      for (const [id, d] of Object.entries(D.DUNGEONS || {})) {
+        const hero = d.reward?.recruit;
+        if (hero && !g.roster[hero] && g.flags?.dungeons?.[id]?.clears > 0) recruit(g, hero);
+      }
+    }
     return g;
   }
 

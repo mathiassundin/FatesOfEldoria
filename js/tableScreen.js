@@ -347,7 +347,8 @@
   function skillList(bu) {
     const out = [];
     const w = B.weaponOf(bu);
-    if (w?.type === 'staff' && w.heal) out.push({ id: 'heal', ok: TB.healTargets(b, bu).length > 0, reason: 'noneHurt' });
+    const sk = B.staffKind(w);
+    if (sk) out.push({ id: 'heal', ok: TB.healTargets(b, bu).length > 0, reason: sk === 'heal' ? 'noneHurt' : `staff.${sk}` });
     if (TB.canAttack(b, bu)) {
       for (const c of TB.attackChoices(b, bu)) if (c.id !== 'standard') out.push({ id: c.id, ok: c.ok, reason: c.reason });
     }
@@ -434,16 +435,17 @@
       return;
     }
     if (ui.mode === 'forecast') { renderForecast(sub, actions, actor); actions.appendChild(back); return; }
-    if (ui.mode === 'heal') { setPrompt(t('table.prompt.heal', { name: unitName(actor) })); actions.appendChild(back); return; }
+    if (ui.mode === 'heal') { const sk = B.staffKind(B.weaponOf(actor)); setPrompt(t(sk && sk !== 'heal' ? `table.prompt.staff.${sk}` : 'table.prompt.heal', { name: unitName(actor) })); actions.appendChild(back); return; }
     if (ui.mode === 'free') { setPrompt(t('table.prompt.free')); actions.appendChild(back); return; }
     if (ui.mode === 'guard') { setPrompt(t('table.prompt.guard', { name: unitName(actor) })); actions.appendChild(back); return; }
     if (ui.mode === 'skills') {
       setPrompt(t('table.prompt.skills', { name: unitName(actor) }));
       const list = el('div', 'tlist');
       for (const s of skillList(actor)) {
-        const label = s.id === 'heal' ? t('table.skills.heal', { amount: FOE.game.getDerived(actor.u).heal })
+        const sk = s.id === 'heal' ? B.staffKind(B.weaponOf(actor)) : null;
+        const label = s.id === 'heal' ? (sk === 'heal' ? t('table.skills.heal', { amount: FOE.game.getDerived(actor.u).heal }) : t(`table.skills.staff.${sk}`))
           : s.id === 'free' ? t('table.skills.free') : choiceName(actor, s.id);
-        const desc = s.id === 'heal' || s.id === 'free' ? '' : t(`table.skills.${s.id}Desc`);
+        const desc = s.id === 'free' || (s.id === 'heal' && sk === 'heal') ? '' : s.id === 'heal' ? t(`table.skills.staff.${sk}Desc`) : t(`table.skills.${s.id}Desc`);
         const btn = actionButton(desc ? `${label} – ${desc}` : label, () => chooseSkill(s.id), { key: `skill-${s.id}`, disabled: s.ok ? null : { reason: t(`table.reason.${s.reason || 'none'}`) } });
         list.appendChild(btn);
       }
@@ -890,7 +892,8 @@
         case 'join': render(); floater(bu, t('battle.float.join'), 'heal'); say.push(t('table.say.join', { name: unitName(bu) })); break;
         case 'freed': audio.play('levelUp'); render(); floater(bu, t('battle.float.freed'), 'heal'); say.push(t('battle.say.freed', { name: unitName(bu) })); break;
         case 'poisoned': floater(bu, t('battle.float.poisoned'), 'miss'); say.push(t('battle.say.poisoned', { name: unitName(bu), dmg: ev.damage, turns: ev.turns })); break;
-        case 'cured': floater(bu, t('battle.float.cured'), 'heal'); say.push(t('battle.say.cured', { name: unitName(bu) })); break;
+        case 'cured': floater(bu, t('battle.float.cured'), 'heal'); say.push(ev.from != null ? t('battle.say.restored', { name: unitName(bu), from: unitName(B.byBid(b, ev.from)) }) : t('battle.say.cured', { name: unitName(bu) })); break;
+        case 'staffMove': audio.play('confirm'); render(); floater(bu, t(`battle.float.${ev.kind}`), 'heal'); say.push(t(`table.say.${ev.kind}`, { name: unitName(bu), from: unitName(B.byBid(b, ev.by)) })); break;
         case 'fateGain': audio.play('confirm'); floater(bu, t('battle.float.fateGain', { n: ev.amount }), 'heal'); say.push(t('battle.say.fateGain', { name: unitName(bu), n: ev.fate })); break;
         case 'abilityOff':
           audio.play('crit');

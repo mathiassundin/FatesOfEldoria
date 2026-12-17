@@ -4,6 +4,8 @@
    scene (assets/scenes/<scene>.png), a title and a text. Loaded after en.js. */
 Object.assign(window.FOE.locales.en, {
   "story": {
+    "epilogue": [{"scene": "ashen_wastes_scene", "title": "The Fifth Seal", "text": "When Osric Vane falls, the fire in the Seal goes out, and the stone cools to a dull, safe glow. One by one the ash storms settle. For the first time in months, the stars can be seen over the wastes."}, {"scene": "worldmap_eldoria", "title": "Eldoria Breathes", "text": "Five Seals hold once more. The roads grow safer, the beasts retreat to the mountains and the bandits to the taverns, where they tell exaggerated tales of a party that could not be stopped."}, {"scene": "bg_oakhaven", "title": "The Guild", "text": "In Oakhaven, people queue outside the Adventurers' Guild. The ledger fills with new names, new quests and the odd complaint about the leaking roof. Aldric fixes it. Almost."}, {"scene": "tavern_oakhaven", "title": "The Evening", "text": "At the tavern, the party raises their cups. Aldric tells the story of the pumpkins again, and this time everyone laughs – even the king, they say, when he hears it."}, {"scene": "elderwoods_scene", "title": "The Game Master", "text": "So ends the tale of the five Seals. But Eldoria is wide: the dungeons wait, the arena has a champion's title to defend, and the bounty boards fill every morning. And sometimes, on a clear night, a star falls that never lands. The dice are still on the table. Play on whenever you like."}],
+    "credits": [{"scene": "title_menu", "title": "Fates of Eldoria", "text": "A tactical fantasy RPG with dice, five Seals and a Game Master who never tires of pumpkin jokes."}, {"scene": "guild_oakhaven", "title": "Made by", "text": "Idea, game design and concept art: the game's creator. Code, texts and the music (written in code) were made step by step together with Claude by Anthropic."}, {"scene": "camp_scene", "title": "Thanks", "text": "Thank you for playing. Thanks to every hero who fell in Classic, every natural 1 and everyone who read the game guide. And thanks to the pumpkins. They know what they did."}],
     "chapters": {
       "1": {
         "name": "The Sunken Seal",
@@ -148,6 +150,16 @@ Object.assign(window.FOE.locales.en, {
       }
     },
     "scenes": {
+      "event_nyx": [{"who": "nyx", "text": "I am Nyx. I have read your fate in the night sky – every battle, every Seal, every roll of the dice."}, {"who": "aldric", "text": "Even the thing with the pumpkins?"}, {"who": "nyx", "text": "Especially that. The stars said you would fall at the fifth Seal. You did not."}, {"who": "nyx", "text": "So now I want to see what else you can defy. I am coming with you."}, {"who": "gm", "text": "Nyx, Starfall, joins the party!"}],
+      "bounty_soren_intro": [{"who": "gm", "text": "Corvin Rook stands among his bodyguards counting crates of weapons. None of them notice the shadow moving along the edge of the camp."}, {"who": "aldric", "text": "Does anyone else get the feeling we're not the only ones hunting him?"}],
+      "bounty_soren": [{"who": "gm", "text": "A man is suddenly sitting on a crate among the enemies, peeling an apple with a dagger."}, {"who": "soren", "text": "You took your time. I've followed Rook for three weeks. You make noise, he watches you – and I get to work in peace."}, {"who": "gm", "text": "Soren, Shadowstep, fights as an ally."}],
+      "bounty_soren_victory": [{"who": "soren", "text": "Nice work. Loud, but nice. The reward is yours – I was never here."}, {"who": "aldric", "text": "You could come with us. We have plenty of shadows for you to move in."}, {"who": "soren", "text": "…Do you have apples?"}, {"who": "gm", "text": "Soren, Shadowstep, joins the party!"}],
+      "apothecary_mirella": [{"who": "gm", "text": "Mirella pours the venom into the cauldron. It hisses, smokes green and smells worse than anything the party has ever known."}, {"who": "mirella", "text": "Hehe! It bubbles the right way for once. Do you know what that means?"}, {"who": "aldric", "text": "That we should leave?"}, {"who": "mirella", "text": "That I'm done here! The apprentice can mind the counter. Someone has to patch you up when you do stupid things – and you do them often."}, {"who": "gm", "text": "Mirella, The Bog Witch, joins the party!"}],
+      "d_duskvault_recruit": [{"who": "gm", "text": "Behind Morvath's throne stands a cage of bone. Inside, a man in a worn black robe sits reading a book."}, {"who": "malakor", "text": "Finally. Morvath has kept me here for three years because I resigned. The pension plan in the service of evil is dreadful, you know."}, {"who": "aldric", "text": "And who are you?"}, {"who": "malakor", "text": "Malakor. Former cult leader. Currently… working on being good. I can't promise no skeletons wake when I sneeze."}, {"who": "elowen", "text": "He means it. I can hear it. We're taking him with us."}, {"who": "gm", "text": "Malakor, The Repentant, joins the party!"}],
+      "arena_zara_intro": [{"who": "gm", "text": "At the top of the stands sits a woman with a rose in her hair and a curved sword across her knees. She is not watching Kassim. She is watching the party."}, {"who": "zara", "text": "Kassim took my title when I left. Show me you deserve to take it from him."}],
+      "arena_zara": [{"who": "gm", "text": "The crowd roars. The woman from the stands leaps down into the sand and walks slowly up to the party."}, {"who": "zara", "text": "I am Zara. I was champion here before Kassim – and I have searched a long time for someone who can give me a real fight."}, {"who": "aldric", "text": "We can fight. Later. Right now we're saving the world."}, {"who": "zara", "text": "Even better. Then I get to watch you fight something worthy. I'm coming with you."}, {"who": "gm", "text": "Zara, The Desert Rose, joins the party!"}],
+      "c4_2_aurelia": [{"who": "gm", "text": "A rider in gleaming armor breaks through the alleys, sword glowing like the sun."}, {"who": "aurelia", "text": "Big brother! I heard you needed help. Again."}, {"who": "aldric", "text": "Aurelia? What are you doing here?"}, {"who": "aurelia", "text": "Saving Eldoria. And counting. I'm already two ahead of you."}, {"who": "gm", "text": "Aurelia, The Sunblade, fights as an ally."}],
+      "c4_3_thrainor": [{"who": "gm", "text": "A war cry echoes across the sand. A dwarf with an axe nearly as big as himself steps out from behind a dune."}, {"who": "thrainor", "text": "Wyvern riders! You stole my obsidian. Three months of work!"}, {"who": "aldric", "text": "We're not wyvern riders. We fight them."}, {"who": "thrainor", "text": "Good. Then we fight together. After that I take my stones back."}, {"who": "gm", "text": "Thrainor, The Smith's Wrath, fights as an ally."}],
       "c5_3_victory": [
         {
           "who": "osric",
@@ -292,6 +304,14 @@ Object.assign(window.FOE.locales.en, {
         {
           "who": "gm",
           "text": "One Seal left, at the volcano. Next goal: the campfire at the crater's edge."
+        },
+        {
+          "who": "thrainor",
+          "text": "My obsidian was in Sabra's pack. The forge can wait – there's a Seal left to guard, and my axe needs the work."
+        },
+        {
+          "who": "gm",
+          "text": "Thrainor, The Smith's Wrath, joins the party!"
         }
       ],
       "c4_3_taunt": [
@@ -330,6 +350,14 @@ Object.assign(window.FOE.locales.en, {
         {
           "who": "gm",
           "text": "Beneath the oasis at Sunscorch. And there waits Sabra, queen of the wyvern riders. Next goal: Sunscorch."
+        },
+        {
+          "who": "aurelia",
+          "text": "Five Seals, you say? Then I'm coming along to the last one. Someone has to keep count."
+        },
+        {
+          "who": "gm",
+          "text": "Aurelia, The Sunblade, joins the party!"
         }
       ],
       "c4_2_gate": [

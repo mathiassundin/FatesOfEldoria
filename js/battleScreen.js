@@ -39,11 +39,12 @@
   let lastAnnounced = '';
 
   const ui = {
-    mode: 'idle',       // prep | idle | move | command | target | heal | items | trade | busy | over
+    mode: 'idle',       // prep | idle | move | command | target | heal | warp | items | trade | busy | over
     sel: null,          // vald enhet (bid)
     from: null,         // ruta före förflyttning (ångra)
     reach: null,        // cache: { nodes, stops } för vald enhet
     target: null,       // mål i target/heal (bid)
+    warpTarget: null,   // den som Warp-staven flyttar (bid) medan rutan väljs
     choice: 'standard',
     fate: false,
     danger: false,
@@ -500,6 +501,11 @@
     return out;
   }
 
+  /** Stavens sort för en hjälte (B.staffKind): heal, cure (Restore), rescue eller warp. */
+  const staffKindOf = (s) => B.staffKind(B.weaponOf(s));
+  /** Knappens namn: Läk, Bota, Rädda eller Förflytta. */
+  const staffCmdKey = (s) => { const k = staffKindOf(s); return k && k !== 'heal' ? `battle.cmd.staff.${k}` : 'battle.cmd.heal'; };
+
   /** Ikon över mål: svärd (närstrid), båge, magi eller läkning. */
   function badgeKind(bu) {
     const w = B.weaponOf(bu);
@@ -525,11 +531,11 @@
       const r = B.attackRange(b, s);
       const sr = B.staffRange(b, s);
       const foes = B.units(b).filter((u) => B.isFoe(u, s));
-      const hurt = B.units(b).filter((u) => u !== s && !B.isFoe(u, s) && u.u.hp < B.maxHp(u));
       for (const i of reach.stops) {
         const p = B.at(s, B.posOf(b, i));
         const atk = r ? foes.filter((f) => B.inRange(r, B.dist(p, f))).map((f) => f.bid) : [];
-        const heal = sr ? hurt.filter((f) => B.inRange(sr, B.dist(p, f))).map((f) => f.bid) : [];
+        // stavens mål från rutan: sårade (läkning), förgiftade/bedövade (Restore), Rescue/Warp
+        const heal = sr ? B.healTargets(b, s, p).map((f) => f.bid) : [];
         reach.targetsFrom.set(i, atk);
         reach.healFrom.set(i, heal);
         atk.forEach((bid) => reach.attackable.add(bid));
@@ -669,6 +675,15 @@
       const tg = ui.target ? B.byBid(b, ui.target) : null;
       if (tg && !heal) o.arrow = { from: { x: s.x, y: s.y }, to: { x: tg.x, y: tg.y } };
     }
+    // Warp: rutorna kamraten kan flyttas till
+    if (ui.mode === 'warp' && s && ui.warpTarget != null) {
+      const tg = B.byBid(b, ui.warpTarget);
+      if (tg) {
+        o.move = idxSet(B.warpTiles(b, s, tg).map((p) => B.idxOf(b, p.x, p.y)));
+        o.targets = idxSet(B.cellsOf(b, tg));
+        o.badges.set(tg.bid, { kind: 'heal', focus: true });
+      }
+    }
     if (ui.prepPick) o.selected = ui.prepPick;
     return o;
   }
@@ -727,7 +742,8 @@
       case 'move': key = 'battle.hint.move'; break;
       case 'command': key = 'battle.hud.waitHint'; break;
       case 'target': key = 'battle.hint.target'; break;
-      case 'heal': key = 'battle.hint.heal'; break;
+      case 'heal': { const k = staffKindOf(sel()) || 'heal'; key = k === 'heal' ? 'battle.hint.heal' : `battle.hint.staff.${k}`; params = { n: sel() ? B.warpReach(sel()) : '' }; break; }
+      case 'warp': key = 'battle.hint.warpTile'; params = { n: sel() ? B.warpReach(sel()) : '' }; break;
       default:
     }
     const threat = threatText();
@@ -958,7 +974,7 @@
         const cmds = commandsFor(s);
         const g = group(t('battle.actions.commands'));
         cmds.forEach((c, i) => {
-          g.appendChild(actionButton(t(`battle.cmd.${c}`), () => runCommand(c), { primary: i === 0, icon: CMD_ICON[c], key: c }));
+          g.appendChild(actionButton(t(c === 'heal' ? staffCmdKey(s) : `battle.cmd.${c}`), () => runCommand(c), { primary: i === 0, icon: CMD_ICON[c], key: c }));
         });
         if (!s.traded) g.appendChild(actionButton(t('battle.cmd.undo'), cancel, { kbd: 'Esc', icon: CMD_ICON.undo, danger: true, key: 'undo' }));
         if (!cmds.includes('attack') && B.attackRange(b, s)) hint(t('battle.hud.noTargets'));
@@ -970,11 +986,20 @@
         renderAttackMenu(head, body, s);
         break;
       case 'heal': {
-        head.textContent = t('battle.actions.chooseHeal');
-        hint(t('battle.hint.heal'));
+        const kind = staffKindOf(s) || 'heal';
+        head.textContent = t(kind === 'heal' ? 'battle.actions.chooseHeal' : `battle.actions.chooseStaff.${kind}`);
+        hint(t(kind === 'heal' ? 'battle.hint.heal' : `battle.hint.staff.${kind}`, { n: B.warpReach(s) }));
         threatHint();
         const g = group();
-        if (ui.target) g.appendChild(actionButton(t('battle.cmd.confirmHeal'), confirmHeal, { kbd: 'Enter', primary: true, icon: CMD_ICON.heal, key: 'confirmHeal' }));
+        if (ui.target) g.appendChild(actionButton(t(kind === 'heal' ? 'battle.cmd.confirmHeal' : `battle.cmd.confirmStaff.${kind}`), confirmHeal, { kbd: 'Enter', primary: true, icon: CMD_ICON.heal, key: 'confirmHeal' }));
+        g.appendChild(actionButton(t('common.back'), cancel, { kbd: 'Esc', icon: CMD_ICON.back, key: 'back' }));
+        break;
+      }
+      case 'warp': {
+        const tg = B.byBid(b, ui.warpTarget);
+        head.textContent = t('battle.actions.chooseWarpTile', { name: tg ? unitName(tg) : '' });
+        hint(t('battle.hint.warpTile', { n: B.warpReach(s) }));
+        const g = group();
         g.appendChild(actionButton(t('common.back'), cancel, { kbd: 'Esc', icon: CMD_ICON.back, key: 'back' }));
         break;
       }
@@ -1247,8 +1272,18 @@
     drawFace($('#fc-b-face'), target);
     $('#fc-a-name').textContent = unitName(s);
     $('#fc-b-name').textContent = unitName(target);
-    const amount = Math.min(B.maxHp(target) - target.u.hp, FOE.game.getDerived(s.u).heal);
+    const kind = staffKindOf(s) || 'heal';
+    const amount = kind === 'heal' ? Math.min(B.maxHp(target) - target.u.hp, FOE.game.getDerived(s.u).heal) : 0;
     $('#fc-a-hp').textContent = `${s.u.hp}/${B.maxHp(s)}`;
+    if (kind !== 'heal') {
+      $('#fc-b-hp').textContent = `${target.u.hp}/${B.maxHp(target)}`;
+      for (const id of ['#fc-a-dmg', '#fc-b-dmg', '#fc-a-hit', '#fc-b-hit', '#fc-a-crit', '#fc-b-crit']) $(id).textContent = '–';
+      $('#fc-triangle').dataset.state = 'none';
+      $('#fc-triangle span').textContent = t(`battle.fc.staff.${kind}`, { name: unitName(target), n: B.warpReach(s) });
+      $('#fc-chosen').textContent = '';
+      $('#fc-notes').textContent = '';
+      return;
+    }
     $('#fc-b-hp').textContent = `${target.u.hp} → ${target.u.hp + amount}/${B.maxHp(target)}`;
     for (const id of ['#fc-a-dmg', '#fc-b-dmg', '#fc-a-hit', '#fc-b-hit', '#fc-a-crit', '#fc-b-crit']) $(id).textContent = '–';
     $('#fc-a-dmg').textContent = `+${amount}`;
@@ -1362,6 +1397,12 @@
           return;
         }
         return cancel();
+      case 'warp': {
+        const tg = B.byBid(b, ui.warpTarget);
+        if (tg && B.warpTiles(b, s, tg).some((p) => p.x === x && p.y === y)) return act(() => B.resolveHeal(b, s, tg, { dest: { x, y } }));
+        audio.play('cancel');
+        return;
+      }
       default:
     }
   }
@@ -1479,6 +1520,15 @@
         render();
         focusCursor();
         return;
+      case 'warp':
+        // tillbaka till valet av kamrat
+        ui.mode = 'heal';
+        ui.target = ui.warpTarget;
+        ui.warpTarget = null;
+        audio.play('cancel');
+        render();
+        focusCursor();
+        return;
       case 'target':
       case 'heal':
       case 'items':
@@ -1538,6 +1588,19 @@
     const s = sel();
     const target = ui.target ? B.byBid(b, ui.target) : null;
     if (!s || !target || busy) return;
+    // Warp: välj först rutan kamraten ska flyttas till
+    if (staffKindOf(s) === 'warp') {
+      const tiles = B.warpTiles(b, s, target);
+      if (!tiles.length) { audio.play('cancel'); announce(t('battle.say.noWarpTile')); return; }
+      ui.mode = 'warp';
+      ui.warpTarget = target.bid;
+      setCursor(tiles[0].x, tiles[0].y);
+      audio.play('click');
+      render();
+      announce(t('battle.say.pickWarp', { name: unitName(target), count: tiles.length }));
+      focusCursor();
+      return;
+    }
     await act(() => B.resolveHeal(b, s, target));
   }
 
@@ -1847,7 +1910,12 @@
           break;
         case 'cured':
           view.floater(midX(bu), bu.y, t('battle.float.cured'), 'heal');
-          say.push(t('battle.say.cured', { name: unitName(bu) }));
+          say.push(ev.from != null ? t('battle.say.restored', { name: unitName(bu), from: unitName(B.byBid(b, ev.from)) }) : t('battle.say.cured', { name: unitName(bu) }));
+          break;
+        case 'staffMove':
+          audio.play('confirm');
+          view.floater(midX(bu), bu.y, t(`battle.float.${ev.kind}`), 'heal');
+          say.push(t(`battle.say.${ev.kind}`, { name: unitName(bu), from: unitName(B.byBid(b, ev.by)), cell: coord(ev.to.x, ev.to.y) }));
           break;
         case 'fateGain':
           audio.play('confirm');
