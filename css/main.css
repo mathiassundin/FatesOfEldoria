@@ -1848,3 +1848,28 @@ canvas[data-art="image"].scene__portrait, canvas[data-art="image"].intro__gm { i
   .codex__tab { flex: none; min-height: 38px; padding: 4px 10px; font-size: 0.85rem; }
   .codex__body { padding: 8px 12px 10px; gap: 8px; }
 }
+
+/* ---------- Ljudvalet vid start (#sound-dialog) ---------- */
+.sound-prompt .dialog__inner { text-align: center; }
+.sound-prompt__choices { justify-content: center; flex-wrap: wrap; }
+.sound-prompt__btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 9.5rem; }
+.sound-prompt__btn svg { flex: none; width: 20px; height: 20px; fill: currentColor; }
+.sound-prompt__note { margin: 10px 0 0; font-size: 0.85rem; color: var(--text-muted); }
+
+/* ---------- Hjältenamn i berättartext (js/narrative.js) ----------
+ * Framhävd text, inte en länk: fet stil i mörk bärnsten med en mjuk guldmarkering
+ * under nedre halvan (som en överstrykningspenna) på pergamentet. Ingen understrykning,
+ * ingen blå färg och vanlig markör. På mörk botten (händelserutan) blir namnet guld. */
+.hero-name {
+  font-weight: 800;
+  color: var(--hero-name, #7a3d00);
+  background: linear-gradient(transparent 58%, var(--hero-name-mark, rgb(232 184 74 / 0.5)) 58%);
+  border-radius: 2px;
+  padding: 0 1px;
+  text-decoration: none;
+  cursor: inherit;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.event__text { --hero-name: #f0c45a; --hero-name-mark: rgb(240 196 90 / 0.18); }
+:root[data-contrast="high"] .hero-name { color: #ffe14d; background: none; }

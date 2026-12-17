@@ -69,7 +69,7 @@
     const list = tRaw(key);
     const raw = Array.isArray(list) ? list[Math.floor(Math.random() * list.length)] : t(key, params);
     const text = String(raw).replace(/\{(\w+)\}/g, (m, k) => (params && k in params ? params[k] : m));
-    $('#table-gm-text').textContent = text;
+    FOE.narrative.set($('#table-gm-text'), text);
     return text;
   }
 
@@ -217,7 +217,8 @@
     if (b.phase !== 'prep' && TB.sleeping(b, bu)) out.push(['wait', t('table.tag.waiting')]);
     if (bu.stun) out.push(['stun', t('table.tag.stun')]);
     if (bu.poison) out.push(['poison', t('table.tag.poison')]);
-    if (bu.side === 'player' && bu.fate > 0) out.push(['fate', `◆${bu.fate}`]);
+    // Ödets Tärning per hjälte: ◆ kvar, ◇ använd i den här striden
+    if (bu.side === 'player' && bu.kind === 'hero' && bu.alive) out.push(bu.fate > 0 ? ['fate', bu.fate > 1 ? `◆${bu.fate}` : '◆'] : ['fateUsed', '◇']);
     return out;
   }
 
@@ -230,6 +231,7 @@
     if (n != null && b.phase !== 'prep') parts.push(t('table.orderNo', { n }));
     if (!bu.alive) parts.push(t('table.fallen'));
     if (bu.boss) parts.push(t('table.boss'));
+    if (bu.side === 'player' && bu.kind === 'hero' && bu.alive) parts.push(bu.fate > 0 ? t('battle.fateReady', { count: bu.fate }) : t('battle.fateUsed'));
     for (const [, text] of statusTags(bu)) parts.push(text);
     return parts.join(', ');
   }

@@ -107,7 +107,7 @@
   /* ---------- Spelledaren ---------- */
   function say(producer, { speak = true } = {}) {
     gmText = producer;
-    $('#camp-gm-text').textContent = producer();
+    FOE.narrative.set($('#camp-gm-text'), producer());
     if (speak && ctx.isOpen()) audio.speak(producer());
   }
   const sayKey = (key, params, opts) => say(() => {
@@ -379,12 +379,50 @@
         })]),
       ]))), { count: t('camp.party.errandCount', { n: g.camp.errands.length, max: CAMP.MAX_ERRANDS }) }));
     }
-    // banden till andra
-    const bonds = C.supportList(g).filter((p) => p.a === id || p.b === id).slice(0, 5);
-    if (bonds.length) {
-      parts.push(el('p', { class: 'camp-card__bonds', text: t('camp.party.bonds', { list: bonds.map((p) => `${heroName(p.a === id ? p.b : p.a)} ${p.rank || '–'}`).join(', ') }) }));
-    }
+    // banden till andra: rank, poäng fram till nästa rank och exakt vad bonusen ger
+    parts.push(bondsView(g, id));
     return el('article', { class: 'recruit-card camp-card', 'aria-labelledby': 'camp-hero-name' }, parts);
+  }
+
+  /* ---------- Band (Support Lite) i hjältekortet ----------
+   * Varje partner med rank, en mätare fram till nästa rank, vad rangen ger nu och
+   * vad nästa ger. Truppens hjältar som inte har något band än står sist.
+   */
+  function bonusText(rank) {
+    const bonus = CAMP.SUPPORT.bonus[rank];
+    return ['hit', 'avoid', 'damage', 'def', 'crit'].filter((k) => bonus[k]).map((k) => t(`camp.bondView.b.${k}`, { n: bonus[k] }))
+      .concat(bonus.shareFate ? [t('camp.bondView.b.shareFate')] : []).join(', ');
+  }
+  function bondsView(g, id) {
+    const S = CAMP.SUPPORT;
+    const mins = Object.fromEntries(S.ranks);
+    const bonds = C.supportList(g).filter((p) => p.a === id || p.b === id);
+    const withBond = new Set(bonds.map((p) => (p.a === id ? p.b : p.a)));
+    const rows = bonds.map((p) => {
+      const other = p.a === id ? p.b : p.a;
+      const from = p.rank ? mins[p.rank] : 0;
+      const to = p.next ? p.next.need : S.max;
+      const pct = Math.max(0, Math.min(100, Math.round(((p.points - from) / Math.max(1, to - from)) * 100)));
+      return el('li', { class: 'camp-bond' }, [
+        face(other, 36, 'camp-bond__face'),
+        el('div', { class: 'camp-bond__main' }, [
+          el('p', { class: 'camp-bond__name' }, [heroName(other), el('span', { class: `camp-rank camp-rank--${p.rank || 'none'} camp-bond__rank`, text: p.rank || '–', 'aria-label': p.rank ? t('camp.talks.rankLabel', { rank: p.rank }) : t('camp.talks.noRank') })]),
+          el('div', { class: 'camp-bond__bar', role: 'progressbar', 'aria-valuemin': String(from), 'aria-valuemax': String(to), 'aria-valuenow': String(p.points), 'aria-label': t('camp.bondView.progress', { name: heroName(other) }) }, [
+            el('span', { class: 'camp-bond__fill', style: `width: ${pct}%` }),
+          ]),
+          el('p', { class: 'camp-bond__sub', text: p.next ? t('camp.talks.toNext', { points: p.points, need: p.next.need, rank: p.next.rank }) : t('camp.talks.maxed', { points: p.points }) }),
+          p.rank ? el('p', { class: 'camp-bond__bonus', text: t('camp.bondView.now', { rank: p.rank, bonus: bonusText(p.rank) }) }) : null,
+          p.next ? el('p', { class: 'camp-bond__next', text: t('camp.bondView.next', { rank: p.next.rank, bonus: bonusText(p.next.rank) }) }) : null,
+        ]),
+      ]);
+    });
+    const none = g.party.filter((x) => x !== id && !withBond.has(x)).map(heroName);
+    return el('section', { class: 'camp-bonds-view', 'aria-labelledby': 'camp-bonds-title' }, [
+      el('h5', { class: 'camp-bonds-view__title', id: 'camp-bonds-title', text: t('camp.bondView.title') }),
+      el('p', { class: 'camp-bonds-view__how', text: t(g.combat === 'table' ? 'camp.bondView.howTable' : 'camp.bondView.howTactical', { n: S.range }) }),
+      rows.length ? el('ul', { class: 'camp-bond-list', role: 'list' }, rows) : el('p', { class: 'camp-bonds-view__empty', text: t('camp.bondView.empty') }),
+      none.length && rows.length ? el('p', { class: 'camp-bonds-view__empty', text: t('camp.bondView.noneWith', { list: none.join(', ') }) }) : null,
+    ]);
   }
 
   function partyPanel() {
@@ -627,7 +665,7 @@
     const params = { a: heroName(tk.first), b: heroName(tk.second) };
     const line = (who, key) => el('div', { class: 'camp-talk__line' }, [
       face(who, 40, 'camp-talk__face'),
-      el('p', {}, [el('strong', { text: `${heroName(who)}: ` }), t(`camp.talks.lines.${tk.id}.${key}`, params)]),
+      el('p', {}, [el('strong', { text: `${heroName(who)}: ` }), ...FOE.narrative.nodes(t(`camp.talks.lines.${tk.id}.${key}`, params))]),
     ]);
     return el('div', { class: 'camp-talk', role: 'group', 'aria-label': t('camp.talks.title', { a: heroName(talk.a), b: heroName(talk.b), rank: talk.rank }) }, [
       line(tk.first, 'a'),
@@ -722,7 +760,7 @@
         sayKey(mode === 'garrison' ? 'camp.gm.garrison' : mode === 'dungeon' ? 'camp.gm.dungeon' : 'camp.gm.welcome', {}, { speak: false });
       }
     } else if (gmText) {
-      $('#camp-gm-text').textContent = gmText();
+      FOE.narrative.set($('#camp-gm-text'), gmText());
     }
     render();
   }
@@ -751,7 +789,7 @@
     stage?.setScene(campScene(), { fit: 'contain' });
     stageKey = null; // figurerna ritas om (ny bild eller nytt språk)
     render();
-    if (gmText) $('#camp-gm-text').textContent = gmText();
+    if (gmText) FOE.narrative.set($('#camp-gm-text'), gmText());
   }
 
   FOE.campScreen = { init, open, close, render: refresh };

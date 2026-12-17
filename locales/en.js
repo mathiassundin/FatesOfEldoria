@@ -1006,6 +1006,8 @@ window.FOE.locales.en = {
     "terrainAvoid": "AVOID +{value}%",
     "terrainHeal": "Heals {value}% HP per turn",
     "fateLeft": "Fate Dice: {count}",
+    "fateReady": "Fate Dice left: {count}",
+    "fateUsed": "Fate Dice used this battle",
     "phases": {
       "prep": "Preparations",
       "player": "Player Phase",
@@ -1060,6 +1062,10 @@ window.FOE.locales.en = {
       "commands": "Commands",
       "chooseTarget": "Choose a target",
       "chooseHeal": "Choose who to heal"
+    },
+    "threat": {
+      "some": "Threat to this tile next turn: {list}.",
+      "none": "No enemy can reach this tile next turn."
     },
     "hint": {
       "idle": "Select a hero on the map. Select an enemy to see how far it reaches.",
@@ -1160,6 +1166,7 @@ window.FOE.locales.en = {
       "cured": "{name} is cured of the poison.",
       "poisoned": "{name} is poisoned.",
       "selected": "{name} selected. {mov} movement.",
+      "nextSelected": "Next hero: {name}, selected. {mov} movement. Esc deselects.",
       "inspect": "Showing how far {name} reaches.",
       "inspectOff": "Range hidden.",
       "alreadyActed": "{name} has already acted this turn.",
@@ -1329,6 +1336,19 @@ window.FOE.locales.en = {
       "victory": "Victory!",
       "defeat": "Defeat",
       "xpTitle": "Experience",
+      "statsTitle": "Battle highlights",
+      "stats": {
+        "turns": "Turns",
+        "rounds": "Rounds",
+        "mvp": "MVP",
+        "signature": "Signature move",
+        "dmg": "{n} damage",
+        "kills": "{n} defeated",
+        "healed": "{n} healed",
+        "used": "×{n} · {name}",
+        "element": "Elemental strike",
+        "unarmed": "Unarmed"
+      },
       "xpGain": "+{xp} XP",
       "xpJoin": "Including {xp} XP for taking part in the battle",
       "noXp": "No XP",
@@ -1968,6 +1988,24 @@ window.FOE.locales.en = {
     }
   },
   "camp": {
+    "bondView": {
+      "title": "Bonds",
+      "howTactical": "Bonds grow in battle: standing side by side, healing and gifts, and both hitting the same enemy in the same turn. At the campfire: songs and resting in the reserve. The bonus applies when the partner is at most {n} tiles away.",
+      "howTable": "Bonds grow in battle: neighbours at the table, healing and gifts, both hitting the same enemy in the same round, and guarding each other. At the campfire: songs and resting in the reserve. The bonus applies when the partner sits at most {n} seats away.",
+      "empty": "No bonds yet. Fight side by side and they will grow.",
+      "noneWith": "No bond yet with: {list}.",
+      "progress": "Bond with {name}",
+      "now": "Rank {rank} gives: {bonus}.",
+      "next": "Rank {rank} gives: {bonus}.",
+      "b": {
+        "hit": "+{n} hit",
+        "avoid": "+{n} avoid",
+        "damage": "+{n} damage",
+        "def": "+{n} DEF",
+        "crit": "+{n} crit",
+        "shareFate": "shared Fate Dice"
+      }
+    },
     "toDungeon": "Back into the tunnels",
     "subDungeon": "{place} – by the stairs to floor {n}",
     "title": "Camp",
@@ -2634,6 +2672,15 @@ window.FOE.locales.en = {
   },
   "confirm": {
     "title": "Confirm"
+  },
+  "soundPrompt": {
+    "title": "Sound",
+    "text": "Fates of Eldoria has music and sound effects. Do you want to play with sound?",
+    "on": "Sound on",
+    "off": "Sound off",
+    "note": "You can change the volume at any time under Settings.",
+    "saidOn": "Sound is on.",
+    "saidOff": "Sound is off."
   },
   "common": {
     "close": "Close",

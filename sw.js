@@ -48,6 +48,7 @@ const PRECACHE = [
   'js/renderer.js',
   'js/portraits.js',
   'js/dice.js',
+  'js/narrative.js',
   'js/partyScreen.js',
   'js/battle.js',
   'js/battleAI.js',

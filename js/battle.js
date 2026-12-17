@@ -600,6 +600,22 @@
     return set;
   }
 
+  /**
+   * Hotkartan: för varje ruta vilka fiender som kan anfalla den nästa tur
+   * (förflyttning plus räckvidd; bossar och väktare som står still bara från sin ruta).
+   * Map<rutindex, bid[]>. Används av förhandsvisningen innan en handling bekräftas.
+   */
+  function threatMap(b, side = 'enemy') {
+    const map = new Map();
+    for (const bu of sideOf(b, side)) {
+      for (const i of threatOf(b, bu)) {
+        const list = map.get(i);
+        if (list) list.push(bu.bid); else map.set(i, [bu.bid]);
+      }
+    }
+    return map;
+  }
+
   function dangerZone(b, side = 'enemy') {
     const set = new Set();
     for (const bu of sideOf(b, side)) for (const i of threatOf(b, bu)) set.add(i);
@@ -934,8 +950,51 @@
     return saved;
   }
 
+  /* ---------- Stridsstatistik (Stridens höjdpunkter efter segern) ----------
+   * b.stats[hjälte-id] = { dmg, kills, heal, acts, moves: { drag: antal } }. Dragen:
+   * w:<vapen> (vanligt anfall), a:bash / a:element (attackval), h:<stav> (läkning),
+   * i:<föremål>. Bara truppens hjältar räknas. Sparas med striden.
+   */
+  function statOf(b, u) {
+    b.stats ||= {};
+    return (b.stats[u.ref] ||= { dmg: 0, kills: 0, heal: 0, acts: 0, moves: {} });
+  }
+  const statHero = (u) => !!u && u.side === 'player' && u.kind === 'hero';
+  /** En handling är gjord: räkna draget och skadan och läkningen i dess händelser. */
+  function recordStats(b, actor, move, events) {
+    if (statHero(actor) && move) {
+      const s = statOf(b, actor);
+      s.acts += 1;
+      s.moves[move] = (s.moves[move] || 0) + 1;
+    }
+    for (const e of events) {
+      if (e.type === 'strike' && e.hit) teamwork(b, byBid(b, e.from), byBid(b, e.to));
+      if (e.type === 'strike' && e.dmg > 0) {
+        const X = byBid(b, e.from);
+        if (statHero(X)) statOf(b, X).dmg += e.dmg;
+      } else if (e.type === 'heal' && e.amount > 0 && (e.source === 'staff' || e.source === 'item')) {
+        const H = byBid(b, e.from ?? e.bid);
+        if (statHero(H)) statOf(b, H).heal += e.amount;
+      }
+    }
+  }
+  /**
+   * Samarbete (Support Lite): två hjältar som träffar samma fiende under samma tur
+   * (runda vid bordet) får +1 supportpoäng, inom taket perBattle per strid.
+   */
+  function teamwork(b, X, Y) {
+    if (!statHero(X) || !Y || Y.side !== 'enemy') return;
+    if (!b.teamHits || b.teamHits.turn !== b.turn) b.teamHits = { turn: b.turn, by: {} };
+    const list = (b.teamHits.by[Y.bid] ||= []);
+    for (const bid of list) if (bid !== X.bid) gainSupport(b, X, byBid(b, bid));
+    if (!list.includes(X.bid)) list.push(X.bid);
+  }
+  /** Draget för ett anfall: vapnet vid vanligt slag, annars attackvalet. */
+  const attackMove = (A, choice) => (choice === 'standard' ? `w:${A.u.equipment?.weapon?.id || 'none'}` : `a:${choice}`);
+
   function kill(b, target, killer, events) {
     target.alive = false;
+    if (statHero(killer) && target.side === 'enemy') statOf(b, killer).kills += 1;
     events.push({ type: 'death', bid: target.bid, side: target.side, ref: target.ref, boss: target.boss });
     if (target.side === 'player' && target.kind === 'hero') b.fallen.push(target.ref);
     if (target.loot && killer && killer.side !== 'enemy') {
@@ -1108,6 +1167,7 @@
     if (cost > fatePool(b, A)) return events;
 
     const fc = forecast(b, A, B, { choice });
+    const move = attackMove(A, choice);
     const shared = spendFate(b, A, cost);
     for (const s of shared) events.push({ type: 'fateShared', bid: A.bid, from: s.bid, amount: s.amount });
     let fateRes = null;
@@ -1211,6 +1271,7 @@
       const type = me === A ? fc.attacker.weaponType : fc.defender?.weaponType;
       grantXp(b, me, xp, type, WEAPON_EXP.attack, events);
     }
+    recordStats(b, A, move, events);
     checkEnd(b, events);
     return events;
   }
@@ -1222,6 +1283,7 @@
     const amount = Math.min(maxHp(target) - target.u.hp, G.getDerived(healer.u).heal);
     target.u.hp += amount;
     events.push({ type: 'heal', bid: target.bid, amount, hp: target.u.hp, source: 'staff', from: healer.bid });
+    recordStats(b, healer, `h:${healer.u.equipment?.weapon?.id || 'staff'}`, events);
     wearWeapon(healer, events);
     healer.acted = true;
     healer.moved = true;
@@ -1281,6 +1343,7 @@
     if (item.qty <= 0) bu.u.consumables[index] = null;
     bu.acted = true;
     bu.moved = true;
+    recordStats(b, bu, `i:${item.id}`, events);
     return events;
   }
 
@@ -1656,7 +1719,7 @@
     rand, trueHitChance, idxOf, posOf, inBounds, dist, sizeOf, at, cellsOf, tileId, terrainAt, fxAt, isWet, units, unitAt, byBid, isFoe, sideOf,
     statsOf, maxHp, weaponOf, moveTypeOf, classMoveOf, abilityOf, effectsOf, movePoints, reachable, pathTo, moveUnit, undoMove,
     attackRange, staffRange, inRange, tilesInRange, attackTargets, healTargets, tradePartners, attackChoices,
-    threatOf, dangerZone, terrainBonus, triangleOf, forecast, fateCritMin, fatePool, supportPartners, supportBonus,
+    threatOf, threatMap, dangerZone, terrainBonus, triangleOf, forecast, fateCritMin, fatePool, supportPartners, supportBonus,
     resolveAttack, resolveHeal, usableItems, useItem, tradeItem, chestAt, openChest, onEdge, escape, wait,
     beginPhase, nextPhase, readyUnits, checkEnd, applyVictory, applyDefeat,
     /**
@@ -1664,6 +1727,7 @@
      * skadeberäkning, XP, slitage, gift och förmågor som på rutnätet.
      */
     core: {
+      recordStats, attackMove,
       strikeCalc, applyDamage, kill, grantXp, wearWeapon, killXp, hitXp, onHit, spendFate,
       followUpNeed, effectValue, hasEffect, itemEffect, gainSupport, supportNeighbours, collectLoot,
       rollD20, onMap, XP, WEAPON_EXP,

@@ -152,3 +152,25 @@ body[data-screen="camp"] .topbar {
 
 /* knapparna: lite smalare utfyllnad så att "Bryt lägret" ryms på en rad */
 #camp-actions .btn { padding-inline: 6px; }
+
+/* ---------- Band i hjältekortet (Trupp i lägret och gillet) ---------- */
+.camp-bonds-view { display: grid; gap: 6px; padding-top: 8px; border-top: 2px solid var(--parch-400); }
+.camp-bonds-view__title { margin: 0; font: 700 1rem var(--font-display); color: var(--card-text); }
+.camp-bonds-view__how, .camp-bonds-view__empty { margin: 0; font-size: 0.8rem; line-height: 1.35; color: var(--card-muted); }
+.camp-bond-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.camp-bond { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 8px; align-items: start; padding: 6px 8px; background: rgb(255 255 255 / 0.4); border: 2px solid var(--parch-400); border-radius: 4px; }
+.camp-bond__face { width: 36px; height: 36px; border: 2px solid var(--outline); background: var(--wood-800); }
+.camp-bond__main { display: grid; gap: 3px; min-width: 0; }
+.camp-bond__name { margin: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 800; color: var(--card-text); }
+.camp-bond__rank { min-width: 1.7em; height: 1.7em; font-size: 0.85rem; }
+.camp-bond__bar { height: 7px; background: rgb(0 0 0 / 0.18); border: 1px solid var(--outline); border-radius: 3px; overflow: hidden; }
+.camp-bond__fill { display: block; height: 100%; background: linear-gradient(180deg, #ffe38a, #d9a94f); }
+.camp-bond__sub, .camp-bond__bonus, .camp-bond__next { margin: 0; font-size: 0.78rem; line-height: 1.3; }
+.camp-bond__sub { color: var(--card-muted); }
+.camp-bond__bonus { font-weight: 700; color: #5a3a08; }
+.camp-bond__next { color: var(--card-muted); }
+:root[data-contrast="high"] .camp-bond { background: #000; border-color: #fff; }
+:root[data-contrast="high"] .camp-bond__name, :root[data-contrast="high"] .camp-bond__bonus,
+:root[data-contrast="high"] .camp-bonds-view__title, :root[data-contrast="high"] .camp-bond__sub,
+:root[data-contrast="high"] .camp-bond__next, :root[data-contrast="high"] .camp-bonds-view__how,
+:root[data-contrast="high"] .camp-bonds-view__empty { color: #fff; }

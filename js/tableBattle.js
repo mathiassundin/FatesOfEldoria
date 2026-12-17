@@ -335,12 +335,14 @@
     if (!pick || !pick.ok) return events;
     const cost = (choice === 'element' ? B.ATTACKS.element.fateCost : 0) + (fate ? 1 : 0);
     if (cost > B.fatePool(b, A)) return events;
+    const move = C.attackMove(A, choice);
     for (const s of C.spendFate(b, A, cost)) events.push({ type: 'fateShared', bid: A.bid, from: s.bid, amount: s.amount });
     if (fate) events.push({ type: 'fate', bid: A.bid, table: true });
     // Skydda: beskyddaren kliver emellan och tar anfallet
     const guardian = struckBy(b, A, target);
     if (guardian !== target) {
       events.push({ type: 'intercept', bid: guardian.bid, target: target.bid, from: A.bid });
+      C.gainSupport(b, guardian, target); // Skydda stärker bandet (bara mellan hjältar)
       target = guardian;
     }
 
@@ -402,6 +404,7 @@
       const xp = !target.alive ? C.killXp(A, target) : hit ? C.hitXp(A, target) : C.XP.miss;
       C.grantXp(b, A, xp, fc.calc.weaponType, C.WEAPON_EXP.attack, events);
     }
+    C.recordStats(b, A, move, events);
     B.checkEnd(b, events);
     return events;
   }
@@ -420,6 +423,7 @@
     const amount = Math.min(B.maxHp(target) - target.u.hp, G.getDerived(healer.u).heal);
     target.u.hp += amount;
     events.push({ type: 'heal', bid: target.bid, amount, hp: target.u.hp, source: 'staff', from: healer.bid });
+    C.recordStats(b, healer, `h:${healer.u.equipment?.weapon?.id || 'staff'}`, events);
     C.wearWeapon(healer, events);
     healer.acted = true;
     healer.moved = true;

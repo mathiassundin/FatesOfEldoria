@@ -85,8 +85,7 @@
   function gmSay(key, params) {
     const list = tRaw(key);
     const text = Array.isArray(list) ? list[Math.floor(Math.random() * list.length)] : t(key, params);
-    $('#battle-gm-text').textContent = text.replace(/\{(\w+)\}/g, (m, k) => (params && k in params ? params[k] : m));
-    return $('#battle-gm-text').textContent;
+    return FOE.narrative.set($('#battle-gm-text'), text.replace(/\{(\w+)\}/g, (m, k) => (params && k in params ? params[k] : m)));
   }
 
   /* ---------- Spelledarens tips (onboarding, designbeslut 3.2 "Tips i striden") ----------
@@ -473,6 +472,7 @@
       else if (over.attack?.has(i)) parts.push(t('battle.cell.attack'));
       if (over.heal?.has(i)) parts.push(t('battle.cell.heal'));
       if (over.danger?.has(i)) parts.push(t('battle.cell.danger'));
+      if (ui.threat?.idx === i) parts.push(threatText());
       cell.setAttribute('aria-label', parts.join('. '));
       cell.tabIndex = i === focusIdx ? 0 : -1;
       cell.setAttribute('aria-selected', String(!!bu && bu.bid === ui.sel));
@@ -558,8 +558,47 @@
     return best;
   }
 
+  /*
+   * Hotförhandsvisning: innan en handling bekräftas visas vilka fiender som kan slå
+   * till mot rutan hjälten står på eller ska gå till, och deras hotområde. Kartan
+   * räknas en gång per läge (fienderna står still under spelarens drag).
+   */
+  let threatCache = null;
+  function threatsAt(s, idx) {
+    const key = `${b.turn}|${b.phase}|${b.units.map((u) => (u.alive ? `${u.bid}:${u.x},${u.y}` : '')).join(';')}`;
+    if (threatCache?.key !== key) threatCache = { key, map: B.threatMap(b), zones: new Map() };
+    const bids = (threatCache.map.get(idx) || []).filter((bid) => bid !== s.bid);
+    return bids;
+  }
+  function threatZoneOf(bids) {
+    const out = new Set();
+    for (const bid of bids) {
+      let z = threatCache.zones.get(bid);
+      if (!z) { z = B.threatOf(b, B.byBid(b, bid)); threatCache.zones.set(bid, z); }
+      for (const i of z) out.add(i);
+    }
+    return out;
+  }
+  /** Lägg in hotet mot rutan idx i overlays (o.threats = fienderna, o.threatZone = deras område). */
+  function addThreat(o, s, idx) {
+    const bids = threatsAt(s, idx);
+    ui.threat = { idx, bids };
+    if (!bids.length) return;
+    o.threats = new Set(bids);
+    o.threatCells = new Set(bids.flatMap((bid) => B.cellsOf(b, B.byBid(b, bid))));
+    if (!o.danger) o.threatZone = threatZoneOf(bids);
+  }
+  /** Texten om hotet mot rutan: "2 fiender kan nå hit: Bandit, Varn" eller "Ingen fiende når hit". */
+  function threatText() {
+    const th = ui.threat;
+    if (!th) return '';
+    if (!th.bids.length) return t('battle.threat.none');
+    return t('battle.threat.some', { count: th.bids.length, list: th.bids.map((bid) => unitName(B.byBid(b, bid))).join(', ') });
+  }
+
   function overlays() {
     const o = { cursor: ui.mode === 'busy' || ui.mode === 'over' ? null : ui.cursor, selected: ui.sel, badges: new Map() };
+    ui.threat = null;
     if (ui.danger) o.danger = B.dangerZone(b);
     if (b.phase === 'prep') o.starts = idxSet(B.startTiles(b).map((p) => B.idxOf(b, p.x, p.y)));
     const s = sel();
@@ -577,6 +616,7 @@
       const focusHeal = onStop ? reach.healFrom.get(ci) : [];
       for (const bid of reach.attackable) o.badges.set(bid, { kind, focus: focusAtk.includes(bid) });
       for (const bid of reach.healable) o.badges.set(bid, { kind: 'heal', focus: focusHeal.includes(bid) });
+      if (onStop && b.phase === 'player') addThreat(o, s, ci);
       if (onStop && ci !== here) {
         o.path = B.pathTo(b, reach.nodes, ci);
         o.ghost = { bid: s.bid, x: ui.cursor.x, y: ui.cursor.y };
@@ -589,6 +629,7 @@
         const spot = bestAttackSpot(s, hover, reach);
         if (spot) {
           o.badges.set(hover.bid, { kind, focus: true });
+          if (b.phase === 'player') addThreat(o, s, spot.i);
           if (spot.i !== here) {
             o.path = B.pathTo(b, reach.nodes, spot.i);
             o.ghost = { bid: s.bid, x: spot.p.x, y: spot.p.y };
@@ -597,6 +638,8 @@
         }
       }
     }
+    // efter förflyttningen, innan handlingen bekräftas: hotet mot rutan hjälten står på
+    if ((ui.mode === 'command' || ui.mode === 'target' || ui.mode === 'heal') && s && b.phase === 'player') addThreat(o, s, B.idxOf(b, s.x, s.y));
     if (ui.mode === 'command' && s) {
       for (const u of B.attackTargets(b, s)) o.badges.set(u.bid, { kind: badgeKind(s), focus: false });
       for (const u of B.healTargets(b, s)) o.badges.set(u.bid, { kind: 'heal', focus: false });
@@ -686,7 +729,9 @@
       case 'heal': key = 'battle.hint.heal'; break;
       default:
     }
-    $('#battle-hint').textContent = key ? t(key, params) : '';
+    const threat = threatText();
+    $('#battle-hint').textContent = [key ? t(key, params) : '', threat].filter(Boolean).join(' · ');
+    $('#battle-hint').dataset.threat = ui.threat ? String(ui.threat.bids.length) : '';
   }
 
   function renderTerrain() {
@@ -704,6 +749,12 @@
     if (B.chestAt(b, x, y)) lines.push(t('battle.chest'));
     if (!lines.length) lines.push(t('battle.noBonus'));
     $('#terrain-stats').textContent = lines.join(' · ');
+    // hotet mot rutan som visas (förhandsvisningen innan handlingen bekräftas)
+    const th = $('#terrain-threat');
+    const here = ui.threat && ui.threat.idx === B.idxOf(b, x, y);
+    th.hidden = !here;
+    th.textContent = here ? threatText() : '';
+    th.dataset.level = here && ui.threat.bids.length ? 'hot' : 'safe';
   }
 
   function drawFace(canvas, bu) {
@@ -795,7 +846,18 @@
       const name = document.createElement('span');
       name.textContent = unitName(u);
       btn.append(cv, name);
-      btn.setAttribute('aria-label', unitLine(u));
+      // Ödets Tärning per hjälte: ◆ kvar (med antal om fler än en), ◇ använd
+      if (u.side === 'player' && u.kind === 'hero') {
+        const pip = document.createElement('span');
+        pip.className = 'turn-order__fate';
+        pip.dataset.used = String(!(u.fate > 0));
+        pip.setAttribute('aria-hidden', 'true');
+        pip.textContent = u.fate > 1 ? `◆${u.fate}` : u.fate > 0 ? '◆' : '◇';
+        btn.appendChild(pip);
+      }
+      btn.setAttribute('aria-label', u.side === 'player' && u.kind === 'hero'
+        ? `${unitLine(u)}. ${u.fate > 0 ? t('battle.fateReady', { count: u.fate }) : t('battle.fateUsed')}`
+        : unitLine(u));
       li.appendChild(btn);
       list.appendChild(li);
     }
@@ -857,6 +919,15 @@
     body.textContent = '';
     box.classList.remove('is-docked');
     const s = sel();
+    // hotet mot rutan hjälten står på, innan handlingen bekräftas
+    const threatHint = () => {
+      if (!ui.threat) return;
+      const p = document.createElement('p');
+      p.className = 'threat-line';
+      p.dataset.level = ui.threat.bids.length ? 'hot' : 'safe';
+      p.textContent = threatText();
+      body.appendChild(p);
+    };
     const hint = (text) => {
       const p = document.createElement('p');
       p.className = 'battle-actions__hint';
@@ -886,6 +957,7 @@
         });
         if (!s.traded) g.appendChild(actionButton(t('battle.cmd.undo'), cancel, { kbd: 'Esc', icon: CMD_ICON.undo, danger: true, key: 'undo' }));
         if (!cmds.includes('attack') && B.attackRange(b, s)) hint(t('battle.hud.noTargets'));
+        threatHint();
         hint(t('battle.hud.waitHint'));
         break;
       }
@@ -895,6 +967,7 @@
       case 'heal': {
         head.textContent = t('battle.actions.chooseHeal');
         hint(t('battle.hint.heal'));
+        threatHint();
         const g = group();
         if (ui.target) g.appendChild(actionButton(t('battle.cmd.confirmHeal'), confirmHeal, { kbd: 'Enter', primary: true, icon: CMD_ICON.heal, key: 'confirmHeal' }));
         g.appendChild(actionButton(t('common.back'), cancel, { kbd: 'Esc', icon: CMD_ICON.back, key: 'back' }));
@@ -1205,15 +1278,15 @@
   }
 
   /* ---------- Val och handlingar ---------- */
-  function selectUnit(bu) {
+  function selectUnit(bu, { auto = false } = {}) {
     ui.sel = bu.bid;
     ui.from = { x: bu.x, y: bu.y };
     ui.reach = null;
     ui.inspect = null;
     ui.mode = 'move';
     ui.cursor = { x: bu.x, y: bu.y };
-    audio.play('confirm');
-    announce(t('battle.say.selected', { name: unitName(bu), mov: B.movePoints(b, bu) }));
+    audio.play(auto ? 'click' : 'confirm');
+    announce(t(auto ? 'battle.say.nextSelected' : 'battle.say.selected', { name: unitName(bu), mov: B.movePoints(b, bu) }));
     render();
   }
 
@@ -1342,8 +1415,8 @@
     ui.reach = null;
     const s = sel();
     audio.play('click');
-    announce(t('battle.say.commands', { name: unitName(s), list: commandsFor(s).map((c) => (c === 'fate' ? t('battle.cmd.fate', { count: B.fatePool(b, s) }) : t(`battle.cmd.${c}`))).join(', ') }));
     render();
+    announce(`${t('battle.say.commands', { name: unitName(s), list: commandsFor(s).map((c) => (c === 'fate' ? t('battle.cmd.fate', { count: B.fatePool(b, s) }) : t(`battle.cmd.${c}`))).join(', ') })} ${threatText()}`);
     const first = $('#battle-actions-body button');
     if (first) first.focus();
   }
@@ -1480,7 +1553,13 @@
     afterAction();
   }
 
+  /**
+   * Efter en handling: är fler hjältar kvar väljs den närmaste direkt (rörelseområdet
+   * visas, Esc avmarkerar). Hela kartan syns alltid, så ingen panorering behövs.
+   */
   function afterAction() {
+    const last = sel();
+    const from = last && last.x >= 0 ? { x: last.x, y: last.y } : ui.cursor;
     deselect();
     save();
     if (b.result) { finish(); return; }
@@ -1490,8 +1569,12 @@
       endTurn();
       return;
     }
-    const next = B.readyUnits(b, 'player')[0];
-    if (next) setCursor(next.x, next.y);
+    const ready = B.readyUnits(b, 'player').filter((u) => u.x >= 0);
+    const next = ready.sort((p, q) => B.dist(p, from) - B.dist(q, from))[0];
+    if (next && b.phase === 'player') {
+      setCursor(next.x, next.y);
+      selectUnit(next, { auto: true });
+    }
     focusCursor();
   }
 
@@ -1821,7 +1904,7 @@
       dialog.dataset.speaker = line.who === 'gm' ? 'gm' : D.ROSTER_BY_ID[line.who] ? 'hero' : 'enemy';
       drawSpeaker($('#scene-portrait'), line.who);
       $('#scene-speaker').textContent = speakerName(line.who);
-      $('#scene-text').textContent = line.text;
+      FOE.narrative.set($('#scene-text'), line.text);
       dialog.querySelector('.scene__inner').scrollTop = 0; // ny replik börjar överst om rutan scrollar
       $('#scene-progress').textContent = t('battle.scene.progress', { n: i + 1, total: lines.length });
       audio.speak(line.text, { pitch: line.who === 'gm' ? 0.8 : D.ROSTER_BY_ID[line.who] ? 1.1 : 0.9 });
@@ -2084,6 +2167,71 @@
    * Resultatdialogen. bb = striden (spelbordet skickar sin egen). En flykt vid
    * spelbordet (reason 'fled') har ingen omstart: truppen lämnar striden.
    */
+  /* ---------- Stridens höjdpunkter (segersammanfattningen) ----------
+   * Tre rader ur b.stats (js/battle.js): hur många turer (rundor vid bordet) striden
+   * tog, MVP (mest skada; fällda och läkning räknas också) och signaturdraget (det
+   * anfall, attackval, stav eller föremål som användes mest). Saknas något hoppas raden över.
+   */
+  function moveName(move) {
+    const [kind, id] = move.split(':');
+    if (kind === 'a') return id === 'element' ? t('battle.result.stats.element') : t(`battle.choice.${id}`);
+    if (kind === 'w' && (!id || id === 'none')) return t('battle.result.stats.unarmed');
+    return itemName(id);
+  }
+  function highlights(bb) {
+    const rows = [{ key: 'turns', label: t(bb.table ? 'battle.result.stats.rounds' : 'battle.result.stats.turns'), value: String(bb.turn || 1) }];
+    const stats = Object.entries(bb.stats || {}).filter(([id]) => D.ROSTER_BY_ID[id]);
+    const score = (s) => s.dmg + s.kills * 8 + s.heal * 0.8;
+    const best = stats.filter(([, s]) => score(s) > 0).sort((p, q) => score(q[1]) - score(p[1]))[0];
+    if (best) {
+      const [id, s] = best;
+      const sub = [s.dmg && t('battle.result.stats.dmg', { n: s.dmg }), s.kills && t('battle.result.stats.kills', { n: s.kills }), s.heal && t('battle.result.stats.healed', { n: s.heal })].filter(Boolean);
+      rows.push({ key: 'mvp', label: t('battle.result.stats.mvp'), value: D.ROSTER_BY_ID[id].name, sub: sub.join(' · ') });
+    }
+    const moves = new Map();
+    for (const [id, s] of stats) {
+      for (const [m, n] of Object.entries(s.moves || {})) {
+        const e = moves.get(m) || { n: 0, by: new Map() };
+        e.n += n;
+        e.by.set(id, (e.by.get(id) || 0) + n);
+        moves.set(m, e);
+      }
+    }
+    // vid lika: hellre ett attackval eller en stav än ett vanligt slag eller ett föremål
+    const rank = (m) => (m.startsWith('a:') ? 2 : m.startsWith('h:') ? 1 : 0);
+    const sig = [...moves].sort((p, q) => q[1].n - p[1].n || rank(q[0]) - rank(p[0]))[0];
+    if (sig) {
+      const [m, e] = sig;
+      const user = [...e.by].sort((p, q) => q[1] - p[1])[0][0];
+      rows.push({ key: 'signature', label: t('battle.result.stats.signature'), value: moveName(m), sub: t('battle.result.stats.used', { n: e.n, name: D.ROSTER_BY_ID[user].name }) });
+    }
+    return rows;
+  }
+  function renderHighlights(bb) {
+    const section = $('#result-stats');
+    const list = $('#result-stats-list');
+    list.textContent = '';
+    section.hidden = !bb;
+    if (!bb) return;
+    for (const r of highlights(bb)) {
+      const row = document.createElement('div');
+      row.className = `result-stat result-stat--${r.key}`;
+      const dt = document.createElement('dt');
+      dt.textContent = r.label;
+      const dd = document.createElement('dd');
+      const v = document.createElement('strong');
+      v.textContent = r.value;
+      dd.appendChild(v);
+      if (r.sub) {
+        const s = document.createElement('small');
+        s.textContent = r.sub;
+        dd.appendChild(s);
+      }
+      row.append(dt, dd);
+      list.appendChild(row);
+    }
+  }
+
   function showResult(res, summary, def, bb = b) {
     const fled = res.reason === 'fled';
     const dialog = $('#result-dialog');
@@ -2115,6 +2263,7 @@
       $('#result-text').textContent = t(`battle.defeat.${def.kind === 'arena' ? 'arena' : fled ? 'fled' : res.reason === 'protect' ? res.ref : res.reason === 'escort' ? 'escort' : 'wiped'}`, { name: res.ref ? D.ROSTER_BY_ID[res.ref]?.name : '' });
       for (const id of summary?.fallen || []) lines.push(t('battle.result.fallen', { name: D.ROSTER_BY_ID[id].name }));
     }
+    renderHighlights(res.type === 'victory' ? bb : null);
     // XP-korten (bara vid seger)
     const xpEntries = res.type === 'victory' ? summary.xp || [] : [];
     const xpList = $('#result-xp');

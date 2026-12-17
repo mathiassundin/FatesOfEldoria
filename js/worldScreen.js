@@ -45,7 +45,7 @@
   /* ---------- Spelledaren ---------- */
   function say(producer, { speak = true } = {}) {
     gmText = producer;
-    $('#world-gm-text').textContent = producer();
+    FOE.narrative.set($('#world-gm-text'), producer());
     if (speak && ctx.isOpen()) audio.speak(producer());
   }
   const sayKey = (key, params) => say(() => {
@@ -638,7 +638,7 @@
     const d = dialog();
     $('#event-kicker').textContent = kicker;
     $('#event-title').textContent = title;
-    $('#event-text').textContent = text;
+    FOE.narrative.set($('#event-text'), text);
     $('#event-roll').hidden = true;
     $('#event-result').hidden = true;
     $('#event-rewards').hidden = true;
@@ -911,7 +911,7 @@
     if (!ctx?.isOpen() || !stage) return;
     render();
     layout();
-    if (gmText) $('#world-gm-text').textContent = gmText();
+    if (gmText) FOE.narrative.set($('#world-gm-text'), gmText());
     if (service && $('#service-dialog').open) fillService();
   }
 

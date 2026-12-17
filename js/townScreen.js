@@ -98,7 +98,7 @@
   /* ---------- Spelledaren ---------- */
   function say(producer, { speak = true } = {}) {
     gmText = producer;
-    $('#town-gm-text').textContent = producer();
+    FOE.narrative.set($('#town-gm-text'), producer());
     if (speak && ctx.isOpen()) audio.speak(producer());
   }
   const sayKey = (key, params, opts) => say(() => {
@@ -855,7 +855,7 @@
       brewSlots = [];
       sayKey(town === 'oakhaven' ? 'town.gm.welcome' : `town.gm.welcomeTown.${town}`, {}, { speak: false });
     } else if (gmText) {
-      $('#town-gm-text').textContent = gmText();
+      FOE.narrative.set($('#town-gm-text'), gmText());
     }
     stageView = null;
     render();
@@ -893,7 +893,7 @@
     if (!ctx?.isOpen()) return;
     stageView = null;
     render();
-    if (gmText) $('#town-gm-text').textContent = gmText();
+    if (gmText) FOE.narrative.set($('#town-gm-text'), gmText());
   }
 
   FOE.townScreen = { init, open, close, render: refresh, get view() { return view; } };

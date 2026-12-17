@@ -40,7 +40,7 @@
   /* ---------- Spelledaren ---------- */
   function say(producer, { speak = true } = {}) {
     gmText = producer;
-    $('#dungeon-gm-text').textContent = producer();
+    FOE.narrative.set($('#dungeon-gm-text'), producer());
     if (speak && ctx.isOpen()) audio.speak(producer());
   }
   const sayKey = (key, params, opts) => say(() => {
@@ -532,7 +532,7 @@
     const d = dialog();
     $('#event-kicker').textContent = kicker;
     $('#event-title').textContent = title;
-    $('#event-text').textContent = text;
+    FOE.narrative.set($('#event-text'), text);
     $('#event-roll').hidden = true;
     $('#event-result').hidden = true;
     $('#event-rewards').hidden = true;
@@ -620,7 +620,7 @@
     } else if (reason === 'camp') {
       sayKey('dungeon.gm.afterCamp', {}, { speak: false });
     } else if (gmText) {
-      $('#dungeon-gm-text').textContent = gmText();
+      FOE.narrative.set($('#dungeon-gm-text'), gmText());
     } else {
       sayKey('dungeon.gm.back', { place: placeName(st.id) }, { speak: false });
     }
@@ -643,7 +643,7 @@
   function refresh() {
     if (!ctx?.isOpen() || !visit()) return;
     render();
-    if (gmText) $('#dungeon-gm-text').textContent = gmText();
+    if (gmText) FOE.narrative.set($('#dungeon-gm-text'), gmText());
   }
 
   FOE.dungeonScreen = { init, open, close, render: refresh };

@@ -114,9 +114,12 @@
   const FORAGERS = f(['lyra', 'faelar']);
 
   /* ---------- Support Lite (GDD 5.7) ----------
-   * Poäng per par: +1 när de avslutar spelarfasen bredvid varandra, +1 när den
-   * ena helar eller ger något till den andra (högst perBattle per strid), och
-   * +1 per vunnen strid när båda vilar i reserven. Bonusen gäller inom 2 rutor
+   * Poäng per par i strid (högst perBattle per strid, skrivs in vid seger): +1 när de
+   * avslutar spelarfasen bredvid varandra (vid bordet: grannar när rundan slutar), +1
+   * när den ena helar eller ger något till den andra, +1 för samarbete (båda träffar
+   * samma fiende under samma tur) och +1 när den ena skyddar den andra vid bordet.
+   * Utanför strid: visan vid elden (+SONG_SUPPORT) och +1 per vunnen strid när båda
+   * vilar i reserven. Bonusen gäller inom 2 rutor
    * från en partner, och den bästa partnern räknas. */
   const SUPPORT = f({
     ranks: f([['C', 10], ['B', 25], ['A', 45]]),

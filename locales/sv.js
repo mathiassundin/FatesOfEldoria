@@ -1006,6 +1006,8 @@ window.FOE.locales.sv = {
     "terrainAvoid": "AVOID +{value} %",
     "terrainHeal": "Helar {value} % HP per tur",
     "fateLeft": "Ödets Tärning: {count}",
+    "fateReady": "Ödets Tärning kvar: {count}",
+    "fateUsed": "Ödets Tärning använd i den här striden",
     "phases": {
       "prep": "Förberedelser",
       "player": "Spelarens fas",
@@ -1060,6 +1062,10 @@ window.FOE.locales.sv = {
       "commands": "Kommandon",
       "chooseTarget": "Välj mål",
       "chooseHeal": "Välj vem som ska helas"
+    },
+    "threat": {
+      "some": "Hot mot rutan nästa tur: {list}.",
+      "none": "Ingen fiende når rutan nästa tur."
     },
     "hint": {
       "idle": "Välj en hjälte på kartan. Välj en fiende för att se hur långt den når.",
@@ -1160,6 +1166,7 @@ window.FOE.locales.sv = {
       "cured": "{name} är botad från giftet.",
       "poisoned": "{name} är förgiftad.",
       "selected": "{name} vald. {mov} i förflyttning.",
+      "nextSelected": "Nästa hjälte: {name}, vald. {mov} i förflyttning. Esc avmarkerar.",
       "inspect": "Visar hur långt {name} når.",
       "inspectOff": "Räckvidden dold.",
       "alreadyActed": "{name} har redan agerat den här turen.",
@@ -1329,6 +1336,19 @@ window.FOE.locales.sv = {
       "victory": "Seger!",
       "defeat": "Nederlag",
       "xpTitle": "Erfarenhet",
+      "statsTitle": "Stridens höjdpunkter",
+      "stats": {
+        "turns": "Turer",
+        "rounds": "Rundor",
+        "mvp": "MVP",
+        "signature": "Signaturdrag",
+        "dmg": "{n} skada",
+        "kills": "{n} fällda",
+        "healed": "{n} läkt",
+        "used": "×{n} · {name}",
+        "element": "Elementslag",
+        "unarmed": "Obeväpnad"
+      },
       "xpGain": "+{xp} XP",
       "xpJoin": "Varav {xp} XP för att delta i striden",
       "noXp": "Ingen XP",
@@ -1968,6 +1988,24 @@ window.FOE.locales.sv = {
     }
   },
   "camp": {
+    "bondView": {
+      "title": "Band",
+      "howTactical": "Band växer i strid: bredvid varandra, läkning och gåvor, och när båda träffar samma fiende under samma tur. Vid lägerelden: visor och vila i reserven. Bonusen gäller när partnern står högst {n} rutor bort.",
+      "howTable": "Band växer i strid: grannar vid bordet, läkning och gåvor, när båda träffar samma fiende under samma runda och när den ena skyddar den andra. Vid lägerelden: visor och vila i reserven. Bonusen gäller när partnern sitter högst {n} platser bort.",
+      "empty": "Inga band ännu. Kämpa sida vid sida så växer de.",
+      "noneWith": "Inget band än med: {list}.",
+      "progress": "Band med {name}",
+      "now": "Rank {rank} ger: {bonus}.",
+      "next": "Rank {rank} ger: {bonus}.",
+      "b": {
+        "hit": "+{n} träff",
+        "avoid": "+{n} undvikande",
+        "damage": "+{n} skada",
+        "def": "+{n} DEF",
+        "crit": "+{n} krit",
+        "shareFate": "delad Ödets Tärning"
+      }
+    },
     "toDungeon": "Tillbaka in i gångarna",
     "subDungeon": "{place} – vid trappan till våning {n}",
     "title": "Lägret",
@@ -2634,6 +2672,15 @@ window.FOE.locales.sv = {
   },
   "confirm": {
     "title": "Bekräfta"
+  },
+  "soundPrompt": {
+    "title": "Ljud",
+    "text": "Fates of Eldoria har musik och ljudeffekter. Vill du spela med ljud?",
+    "on": "Ljud på",
+    "off": "Ljud av",
+    "note": "Volymen ändrar du när som helst under Inställningar.",
+    "saidOn": "Ljudet är på.",
+    "saidOff": "Ljudet är av."
   },
   "common": {
     "close": "Stäng",

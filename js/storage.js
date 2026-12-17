@@ -22,16 +22,16 @@
   const backupKey = (n) => `save.slot${n}.backup`;
   const validSlot = (n) => Number.isInteger(n) && n >= 1 && n <= SLOT_COUNT;
   const SLOTS = Array.from({ length: SLOT_COUNT }, (_, i) => i + 1);
-  const SETTINGS_VERSION = 2;
+  const SETTINGS_VERSION = 3;
   const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 
   const DEFAULT_SETTINGS = Object.freeze({
     version: SETTINGS_VERSION,
     language: null,            // null = standardspråket (engelska)
     sfxEnabled: true,
-    sfxVolume: 70,             // 0–100
+    sfxVolume: 35,             // 0–100 (70 före version 3)
     bgmEnabled: true,
-    bgmVolume: 45,             // 0–100
+    bgmVolume: 20,             // 0–100 (45 före version 3)
     musicMode: 'varied',       // 'varied' (egna spår i striderna) | 'theme' (bara huvudtemat)
     voiceEnabled: true,        // röst-bleeps i dialoger
     diceSoundEnabled: true,    // tärningsljud
@@ -100,6 +100,11 @@
       out.tipsSeen = [...new Set(input.tipsSeen.filter((id) => typeof id === 'string' && id.length <= 32))].slice(0, 64);
     }
     ['sfxVolume', 'bgmVolume'].forEach(vol);
+    // Version 3 sänkte standardvolymen: den som har kvar de gamla standardvärdena får de nya
+    if (!(input.version >= 3)) {
+      if (out.sfxVolume === 70) out.sfxVolume = DEFAULT_SETTINGS.sfxVolume;
+      if (out.bgmVolume === 45) out.bgmVolume = DEFAULT_SETTINGS.bgmVolume;
+    }
     oneOf('animationSpeed', ['normal', 'fast', 'skip']);
     oneOf('musicMode', ['varied', 'theme']);
     oneOf('reduceMotion', ['system', 'on', 'off']);

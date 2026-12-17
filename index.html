@@ -50,6 +50,7 @@
   <script defer src="js/renderer.js"></script>
   <script defer src="js/portraits.js"></script>
   <script defer src="js/dice.js"></script>
+  <script defer src="js/narrative.js"></script>
   <script defer src="js/partyScreen.js"></script>
   <script defer src="js/battle.js"></script>
   <script defer src="js/battleAI.js"></script>
@@ -567,6 +568,7 @@
             <div>
               <h4 class="terrain-card__name" id="terrain-name"></h4>
               <p class="terrain-card__stats" id="terrain-stats"></p>
+              <p class="threat-line" id="terrain-threat" hidden></p>
             </div>
           </section>
 
@@ -974,6 +976,25 @@
     </form>
   </dialog>
 
+  <!-- ===================== Ljud vid start (varje gång sidan laddas) ===================== -->
+  <dialog id="sound-dialog" class="dialog dialog--small sound-prompt" aria-labelledby="sound-title" aria-describedby="sound-text">
+    <form method="dialog" class="dialog__inner">
+      <h2 id="sound-title" data-i18n="soundPrompt.title">Ljud</h2>
+      <p id="sound-text" data-i18n="soundPrompt.text">Fates of Eldoria har musik och ljudeffekter. Vill du spela med ljud?</p>
+      <footer class="dialog__footer sound-prompt__choices">
+        <button type="submit" class="btn sound-prompt__btn" value="off">
+          <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><path d="M2 6h3l4-3v10L5 10H2z"/><path d="M11 6l1 0 1 1 1-1 1 0 0 1-1 1 1 1 0 1-1 0-1-1-1 1-1 0 0-1 1-1-1-1z"/></svg>
+          <span data-i18n="soundPrompt.off">Ljud av</span>
+        </button>
+        <button type="submit" class="btn btn--primary sound-prompt__btn" value="on">
+          <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><path d="M2 6h3l4-3v10L5 10H2z"/><path d="M11 5h1v1h1v4h-1v1h-1v-1h1V6h-1zM13 3h1v1h1v8h-1v1h-1v-1h1V4h-1z"/></svg>
+          <span data-i18n="soundPrompt.on">Ljud på</span>
+        </button>
+      </footer>
+      <p class="sound-prompt__note" data-i18n="soundPrompt.note">Volymen ändrar du när som helst under Inställningar.</p>
+    </form>
+  </dialog>
+
   <!-- ===================== Dialogscen (prologen) ===================== -->
   <dialog id="scene-dialog" class="dialog scene" aria-labelledby="scene-speaker" aria-describedby="scene-text">
     <div class="scene__inner">
@@ -1074,6 +1095,10 @@
     <div class="dialog__inner">
       <h2 id="result-title" class="result__title"></h2>
       <p id="result-text"></p>
+      <section class="result-stats" id="result-stats" aria-labelledby="result-stats-title" hidden>
+        <h3 class="result-xp__title" id="result-stats-title" data-i18n="battle.result.statsTitle">Stridens höjdpunkter</h3>
+        <dl class="result-stats__list" id="result-stats-list"></dl>
+      </section>
       <section class="result-xp" id="result-xp-section" aria-labelledby="result-xp-title" hidden>
         <h3 class="result-xp__title" id="result-xp-title" data-i18n="battle.result.xpTitle">Experience</h3>
         <ul class="result-xp__list" id="result-xp" role="list"></ul>

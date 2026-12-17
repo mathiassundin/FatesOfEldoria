@@ -419,7 +419,7 @@
     constructor() {
       this.ctx = null;
       this.settings = {
-        sfxEnabled: true, sfxVolume: 70, bgmEnabled: true, bgmVolume: 45,
+        sfxEnabled: true, sfxVolume: 35, bgmEnabled: true, bgmVolume: 20,
         voiceEnabled: true, diceSoundEnabled: true, muted: false,
       };
       this.wantedTrack = null;

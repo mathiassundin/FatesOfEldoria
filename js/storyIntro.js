@@ -35,7 +35,7 @@
       dialog.classList.add('is-shown');
       stage.setScene(page.scene, { fit: 'contain' });
       $('#intro-title').textContent = page.title;
-      $('#intro-text').textContent = page.text;
+      FOE.narrative.set($('#intro-text'), page.text);
       $('.intro__card').scrollTop = 0; // ny sida börjar överst om kortet scrollar (låga fönster)
       $('#intro-progress').textContent = t('storyIntro.progress', { n: i + 1, total: pages.length });
       $('#intro-back').hidden = i === 0;

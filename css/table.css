@@ -374,6 +374,7 @@ img.ttable__board { height: auto; display: block; }
 .ttag--stun { background: #7a471c; }
 .ttag--poison { background: #4f6b1f; }
 .ttag--fate { background: #6a3a8a; }
+.ttag--fateUsed { background: #3a3530; color: #c8c0b0; }
 .ttag--guard { background: #2c5480; }
 .ttag--guarded { background: #1f6a63; }
 .ttag--hidden { background: #4a4a5a; }

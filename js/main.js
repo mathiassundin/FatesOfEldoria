@@ -383,8 +383,8 @@ function sayParty(producer) {
 }
 
 function renderSpeech() {
-  if (state.speech) $('#gm-speech').textContent = state.speech();
-  if (state.partySpeech) $('#party-gm-text').textContent = state.partySpeech();
+  if (state.speech) FOE.narrative.set($('#gm-speech'), state.speech());
+  if (state.partySpeech) FOE.narrative.set($('#party-gm-text'), state.partySpeech());
 }
 
 function greet() {
@@ -651,7 +651,7 @@ function exitBattle(dest, reason) {
     return;
   }
   showScreen('title');
-  $('.main-menu button:not([hidden])')?.focus();
+  focusMenu();
 }
 
 /**
@@ -820,6 +820,11 @@ function openConvoyFromBattle() {
   $('#party-title').focus();
 }
 
+/** Fokus på den första synliga knappen i huvudmenyn (knapparna göms genom sina li-element). */
+function focusMenu() {
+  [...document.querySelectorAll('.main-menu button')].find((btn) => btn.offsetParent !== null)?.focus();
+}
+
 function renderMenu() {
   const hasGame = !!state.game;
   $('#menu-continue').hidden = !hasGame;
@@ -986,7 +991,7 @@ function bindSlotsDialog(openNewGame) {
     audio.play('cancel');
     announce(t('saveSlots.deleted', { n }));
     renderMenu();
-    if (!storage.hasSave()) { dialog.close(); $('.main-menu button:not([hidden])')?.focus(); return; }
+    if (!storage.hasSave()) { dialog.close(); focusMenu(); return; }
     render();
     list.querySelector('button')?.focus();
   });
@@ -1160,7 +1165,7 @@ function bindMainMenu() {
     persist();
     audio.play('cancel');
     showScreen('title');
-    $('.main-menu button:not([hidden])')?.focus();
+    focusMenu();
   });
   $('#btn-mute').addEventListener('click', () => {
     updateSetting('muted', !state.settings.muted);
@@ -1186,6 +1191,33 @@ function bindMainMenu() {
 }
 
 /* ---------- Ljud: lås upp vid första gesten ---------- */
+/**
+ * Ljudvalet vid start: en blockerande dialog varje gång sidan laddas, innan
+ * huvudmenyn går att använda. Klicket låser också upp ljudet (webbläsarnas
+ * autoplay-regler). Valet sparas som muted, och förra valet är förvalt.
+ */
+function askSound() {
+  const dialog = $('#sound-dialog');
+  dialog.returnValue = '';
+  // Esc väljer inget: dialogen ska besvaras (stänger webbläsaren den ändå gäller förra valet)
+  // Tangenten fångas själv: Esc räknas inte som användargest, så webbläsaren stänger annars
+  // dialogen trots att cancel stoppas (samma som krogspelet)
+  const esc = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); } };
+  dialog.addEventListener('keydown', esc);
+  dialog.addEventListener('cancel', (e) => e.preventDefault());
+  dialog.addEventListener('close', () => {
+    dialog.removeEventListener('keydown', esc);
+    const choice = dialog.returnValue;
+    if (choice === 'on' || choice === 'off') updateSetting('muted', choice === 'off');
+    audio.unlock();
+    if (!state.settings.muted) audio.play('confirm');
+    announce(t(state.settings.muted ? 'soundPrompt.saidOff' : 'soundPrompt.saidOn'));
+    if (state.screen === 'title') focusMenu();
+  }, { once: true });
+  dialog.showModal();
+  dialog.querySelector(`button[value="${state.settings.muted ? 'off' : 'on'}"]`).focus();
+}
+
 function bindAudioUnlock() {
   const unlock = () => {
     audio.unlock();
@@ -1419,6 +1451,7 @@ function boot() {
   greet();
   if (!loaded.ok && loaded.reason !== 'noSave') say(() => t('gm.loadFailed'));
   updateMusic(); // startar när ljudet låsts upp av en användargest
+  askSound();
   enablePwa();
 }
 
