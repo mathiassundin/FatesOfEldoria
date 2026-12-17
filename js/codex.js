@@ -28,11 +28,11 @@
   const OLD = (name) => [name, `guide.${name}Title`, `guide.${name}Text`];
   const TABS = Object.freeze([
     { id: 'basics', articles: ['prep', 'phases', 'combat', 'attacks', 'forecast', 'danger', 'objectives'] },
-    { id: 'triangle', articles: [OLD('triangle'), OLD('magic'), OLD('bow'), 'tomes'] },
+    { id: 'triangle', articles: [OLD('triangle'), OLD('magic'), OLD('bow'), 'tomes', 'staves'] },
     { id: 'elements', articles: ['resonance', 'terrain', 'weather', 'daynight'] },
     { id: 'dice', articles: [OLD('fate'), OLD('travel'), 'checks', 'gm', 'table'] },
-    { id: 'progress', articles: [OLD('level'), 'promotion', 'durability', 'convoy', 'camp', 'support', OLD('rest'), OLD('paragon')] },
-    { id: 'world', articles: ['story', 'regions', 'towns', 'services', 'bounties', OLD('dungeon'), OLD('tavern')] },
+    { id: 'progress', articles: [OLD('level'), 'promotion', 'durability', 'convoy', 'camp', 'support', OLD('rest'), OLD('paragon'), 'chronicleInfo'] },
+    { id: 'world', articles: ['story', 'regions', 'towns', 'services', 'bounties', OLD('dungeon'), OLD('tavern'), 'heroQuests', 'treasure', 'endgame'] },
     { id: 'tips', articles: ['tips'] },
     { id: 'bestiary', articles: [], custom: true },
     { id: 'chronicle', articles: [], custom: true },

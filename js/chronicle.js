@@ -15,6 +15,10 @@
  *
  * Motorn (js/battle.js) anropar FOE.chronicle?.… så att den går att köra utan
  * webbläsaren (testerna i Node har ingen krönika).
+ *
+ * En exporterad sparfil tar med krönikan (exportData), och en importerad slås
+ * ihop med den som finns (merge: högsta antalet, tidigaste prestationen). Den
+ * nollställs under Inställningar → Sparfil (reset).
  */
 (function (FOE) {
   'use strict';
@@ -58,15 +62,22 @@
   ]);
 
   /* ---------- Lagringen ---------- */
+  /** Tvätta en krönika (ur lagringen eller en importerad fil): okända fiender och prestationer tas bort. */
+  function clean(raw) {
+    const out = { seen: {}, defeated: {}, ach: {} };
+    if (!isObj(raw)) return out;
+    for (const k of ['seen', 'defeated']) if (isObj(raw[k])) for (const [id, n] of Object.entries(raw[k])) if (D.ENEMIES[id] && Number.isInteger(n) && n > 0) out[k][id] = n;
+    if (isObj(raw.ach)) {
+      for (const [id, v] of Object.entries(raw.ach)) {
+        if (ACHIEVEMENTS.some((a) => a.id === id) && isObj(v)) out.ach[id] = { day: Number.isInteger(v.day) ? v.day : null, at: typeof v.at === 'string' ? v.at.slice(0, 10) : '' };
+      }
+    }
+    return out;
+  }
+
   let rec = null;
   function load() {
-    if (rec) return rec;
-    const raw = FOE.storage?.readJSON(KEY, null);
-    rec = { seen: {}, defeated: {}, ach: {} };
-    if (isObj(raw)) {
-      for (const k of ['seen', 'defeated']) if (isObj(raw[k])) for (const [id, n] of Object.entries(raw[k])) if (D.ENEMIES[id] && Number.isInteger(n) && n > 0) rec[k][id] = n;
-      if (isObj(raw.ach)) for (const [id, v] of Object.entries(raw.ach)) if (ACHIEVEMENTS.some((a) => a.id === id) && isObj(v)) rec.ach[id] = { day: Number.isInteger(v.day) ? v.day : null, at: typeof v.at === 'string' ? v.at : '' };
-    }
+    if (!rec) rec = clean(FOE.storage?.readJSON(KEY, null));
     return rec;
   }
   const save = () => FOE.storage?.writeJSON(KEY, load());
@@ -160,15 +171,49 @@
     }, 4200);
   }
 
-  /** Nollställ (bara för test och utvecklarverktyget). */
+  /** Nollställ bestiariet och krönikan (Inställningar → Sparfil). */
   function reset() {
     rec = { seen: {}, defeated: {}, ach: {} };
     save();
+    FOE.codex?.refresh?.();
+  }
+
+  /** Krönikan som den följer med en exporterad sparfil. */
+  const exportData = () => JSON.parse(JSON.stringify(load()));
+
+  /**
+   * Slå ihop en importerad krönika med den som finns: mötta och fällda fiender
+   * får det högsta antalet, och en prestation behåller det tidigaste datumet.
+   * Returnerar hur många fiender och prestationer som tillkom.
+   */
+  function merge(raw) {
+    const inc = clean(raw);
+    const r = load();
+    let enemies = 0;
+    let achievements = 0;
+    for (const k of ['seen', 'defeated']) {
+      for (const [id, n] of Object.entries(inc[k])) {
+        if (k === 'seen' && !r.seen[id]) enemies += 1;
+        r[k][id] = Math.max(r[k][id] || 0, n);
+      }
+    }
+    for (const [id, v] of Object.entries(inc.ach)) {
+      if (!r.ach[id]) { r.ach[id] = v; achievements += 1; } else if (v.at && (!r.ach[id].at || v.at < r.ach[id].at)) r.ach[id] = v;
+    }
+    save();
+    FOE.codex?.refresh?.();
+    return { enemies, achievements };
+  }
+
+  /** Kort sammanfattning: { seen, enemies, done, achievements }. */
+  function summary() {
+    const r = load();
+    return { seen: BESTIARY.filter((id) => r.seen[id]).length, enemies: BESTIARY.length, done: ACHIEVEMENTS.filter((a) => r.ach[a.id]).length, achievements: ACHIEVEMENTS.length };
   }
 
   FOE.chronicle = {
     BESTIARY, ACHIEVEMENTS,
     get record() { return load(); },
-    see, spotted, afterBattle, check, reset,
+    see, spotted, afterBattle, check, reset, exportData, merge, summary, clean,
   };
 })(window.FOE = window.FOE || {});

@@ -872,6 +872,13 @@ window.FOE.locales.sv = {
     "loaded": "Äventyret på plats {n} har laddats."
   },
   "save": {
+    "chronicleTitle": "Bestiariet och Ödets krönika",
+    "chronicleSummary": "Mötta fiender: {seen} av {enemies}. Prestationer: {done} av {achievements}.",
+    "chronicleInfo": "De gäller alla äventyr och ligger kvar när ett äventyr raderas. En exporterad sparfil tar med dem, och vid import slås de ihop med dina.",
+    "chronicleReset": "Nollställ bestiariet och krönikan",
+    "chronicleResetConfirm": "Nollställa bestiariet och Ödets krönika? Alla mötta fiender och prestationer försvinner. Dina sparade äventyr påverkas inte.",
+    "chronicleResetDone": "Bestiariet och krönikan är nollställda.",
+    "chronicleMerged": "Bestiariet fick {enemies} nya fiender och krönikan {achievements} nya prestationer.",
     "heading": "Sparfil",
     "autosaveInfo": "Spelet sparas automatiskt i webbläsaren efter varje händelse. Exportera en .json-fil för att flytta äventyret till en annan enhet eller ha en egen kopia.",
     "current": "Nuvarande äventyr",
@@ -928,6 +935,26 @@ window.FOE.locales.sv = {
         "losesTo": "Förlorar mot"
       },
       "articles": {
+        "staves": {
+          "title": "Stavarnas sorter",
+          "text": "Läkestav, Lindringsstav och Fjärrläkning helar en allierad. Tre stavar gör annat. Återställ botar gift och bedövning. Räddning drar en kamrat som står minst två rutor bort till en ledig ruta intill helaren. Förflyttning flyttar en kamrat i truppen till en ruta du väljer, inom 2 + MAG/4 rutor från helaren: välj först kamraten och sedan rutan. Fångar, eskorter och jättar går inte att flytta. Vid bordet döljer Räddning kamraten resten av rundan, så att ingen kan anfalla den, och Förflyttning låter en kamrat som inte agerat ta sin tur direkt efter helaren. Återställ säljs i Irondeep och Sylvanor, Räddning i Vael-Zar, och Förflyttning får man av draken Ignis eller hittar djupt i Obsidian Spire."
+        },
+        "heroQuests": {
+          "title": "Hjältar med egna uppdrag",
+          "text": "De flesta hjältar hyrs i tavernan eller ansluter genom storyn, men några kommer bara på sitt eget sätt. Två dyker upp mitt i storystrider i The Ashen Wastes och slåss vid er sida. Arenans förra mästare sitter på läktaren och väntar på den som slår Kassim. Någon sitter fången djupt nere i Duskvault. Mirella i Whisperfen planerar en stor brygd från kapitel 4 och behöver ingredienser, bland annat gift från Mirewood Deep. Garnisonen i Highwatch sätter upp en gammal affisch från kapitel 4. Och det sägs att en stjärna ibland faller utan att landa, men bara när sagan om sigillen är över."
+        },
+        "treasure": {
+          "title": "Ädelstenar och sällsynta varor",
+          "text": "Rubiner, safirer, smaragder och diamanter blir ringar och uppgraderingar i smedjan, eller säljs för fullt pris. De finns i bossarnas belöningar (även när en dungeon klaras igen), i dungeonernas kistor och bakom låsta dörrar, och ibland när resetärningen visar en naturlig 20. Låsta dörrar och djupare våningar gömmer mer, ibland sällsynt utrustning. Städerna säljer också egna varor utöver marknaden: Dravkhar och Irondeep plåtrustningar, Sylvanor ljusmagi och läkestavar, och Vael-Zar stormmagi och Räddning. Basaren i Sunscorch har ett nytt urval varje dygn."
+        },
+        "endgame": {
+          "title": "När storyn är slut",
+          "text": "Efter den sista striden och eftertexterna fortsätter spelet på världskartan. Dungeonerna skalar med truppens nivå och kan köras om för guld, material och ädelstenar, och draken Ignis väntar i vulkanens hjärta. En hjälte på nivå 40 i en Tier 2-klass samlar Paragon i stället för nivåer. Arenan, anslagstavlorna, de hjältar ni missat och Ödets krönika finns kvar."
+        },
+        "chronicleInfo": {
+          "title": "Bestiariet och Ödets krönika",
+          "text": "Bestiariet fylls med varje ny fiende truppen möter, och Ödets krönika samlar prestationer, från första segern till hela bestiariet. Båda finns som egna flikar här i guiden. De gäller alla äventyr, inte en enskild sparfil. En exporterad sparfil tar med dem, och under Inställningar → Sparfil kan de nollställas."
+        },
         "services": {
           "title": "Byarnas tjänster",
           "text": "Varje by har en tjänst som öppnas från platskortet när truppen står där. Flodkajen i Alderford säljer kött, fisk och bär billigare än marknaden, med dagens fångst till halva priset, och resproviant som ger +1 på resetärningen de närmaste fem etapperna. Övningsplatsen i Hammerfall ger 20 vapen-EXP per pass, ett pass per hjälte och dygn. Mirellas apotek i Whisperfen säljer färdiga brygder och de sällsynta bären. Basaren i Sunscorch lägger fram sex nya varor varje dygn: smycken, silvervapen och fjärrbesvärjelser. I arenan i Sunscorch går högst tre hjältar in mot gladiatorerna, en strid per dygn, i fem ranker. Ingen dör i arenan, inte ens i Classic, och mästaren Kassim vaktar de bevingade stövlarna."
@@ -970,7 +997,7 @@ window.FOE.locales.sv = {
         },
         "tomes": {
           "title": "Tomer och stavar",
-          "text": "Magi slår mot målets RES i stället för DEF och når 1–2 rutor, så en magiker kan slå tillbaka både nära och på avstånd. Stavar helar allierade och slits som vapen. Ett vapen som når noll i hållbarhet går sönder."
+          "text": "Magi slår mot målets RES i stället för DEF och når 1–2 rutor, så en magiker kan slå tillbaka både nära och på avstånd. Stavar helar, botar eller flyttar allierade (se Stavarnas sorter) och slits som vapen. Ett vapen som når noll i hållbarhet går sönder."
         },
         "resonance": {
           "title": "Element-resonans",
@@ -2152,13 +2179,17 @@ window.FOE.locales.sv = {
       "openParty": "Truppen och förrådskistan"
     },
     "rumors": {
+      "brew": "\"Mirella i Whisperfen fnissar om en brygd hon aldrig vågat göra. Den kräver gift från alla Mirewyrms huvuden, säger hon.\"",
+      "poster": "\"I Highwatch sitter en affisch som spikats upp om och om igen. Någon har ritat en liten dolk i hörnet. Ingen vet vem.\"",
+      "champion": "\"Zara var arenans mästare innan Kassim. Hon sitter fortfarande på läktaren ibland och väntar på någon som kan slå honom.\"",
+      "stars": "\"Den gamle stjärnskådaren svär att en stjärna föll en natt – och aldrig landade. Han säger att den väntar på att sagan ska ta slut.\"",
       "irondeep": "\"Gruvarbetarna säger att Irondeep Caves är fulla av järnmalm. Och av banditer som gömmer sig för kylan.\"",
       "gems": "\"Ädelstenar köps alltid för fullt pris på marknaden. Diamanter, rubiner, safirer, smaragder: allt glittrar i handlarnas ögon.\"",
       "berries": "\"Apotekaren säger att två Hjärtbär blir en läkedryck. Men vad händer om man blandar i ett Daggbär?\"",
       "night": "\"Den som reser på natten slår sämre på resetärningen. Men tjuvar ser bättre i mörkret, sägs det.\"",
       "frostfall": "\"Bortom bergen ligger Frostfall Ruins. Ingen som gått dit under nivå 10 har kommit tillbaka och skrutit om det.\"",
       "smith": "\"Smeden kan ta ett vapen hela vägen till +5. Från +4 krävs Månsilver, men en diamant duger också.\"",
-      "duskvault": "\"Långt bort i The Ashen Wastes ligger Duskvault. Bara för de allra modigaste, nivå 16 och uppåt.\"",
+      "duskvault": "\"Långt bort i The Ashen Wastes ligger Duskvault. Bara för de allra modigaste, nivå 16 och uppåt. Någon sägs sitta fången där nere – och läsa.\"",
       "traders": "\"Handelsplatserna längs vägarna öppnar när karavanerna kommer tillbaka. Det dröjer, men de kommer.\"",
       "seals": "\"De gamla talar om fem sigill som håller något stort och hungrigt instängt. Ett av dem ska ha spruckit.\""
     },

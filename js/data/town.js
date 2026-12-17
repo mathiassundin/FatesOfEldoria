@@ -118,7 +118,8 @@
    * Rykten (10 G): tips om världen. Dolda dungeons och sidouppdrag läggs till
    * här i steg 8–9. Texterna: town.rumors.<id>.
    */
-  const RUMORS = Object.freeze(['irondeep', 'gems', 'berries', 'night', 'frostfall', 'smith', 'duskvault', 'traders', 'seals']);
+  // de fyra sista (0.11) leder till hjältarna med egna uppdrag utan att säga allt
+  const RUMORS = Object.freeze(['irondeep', 'gems', 'berries', 'night', 'frostfall', 'smith', 'duskvault', 'traders', 'seals', 'brew', 'poster', 'champion', 'stars']);
 
   /**
    * Tavernan (konceptbild 10): hjältar som går att hyra. Fyra åt gången,

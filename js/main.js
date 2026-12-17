@@ -212,6 +212,9 @@ function renderSavePanel() {
   $('#save-time').textContent = g && when ? t('save.lastSaved', { time: formatTime(when) }) : '';
   const del = $('[data-action="delete-save"]');
   del.toggleAttribute('hidden', !g);
+  // bestiariet och Ödets krönika gäller alla äventyr
+  const cs = FOE.chronicle?.summary();
+  if (cs) $('#chronicle-summary').textContent = t('save.chronicleSummary', cs);
   const exp = $('[data-action="export"]');
   if (g) exp.removeAttribute('aria-disabled');
   else exp.setAttribute('aria-disabled', 'true');
@@ -291,6 +294,14 @@ function bindSettingsDialog() {
       case 'export': exportSave(); break;
       case 'import': $('#import-file').click(); break;
       case 'delete-save': await deleteSave(); break;
+      case 'reset-chronicle': {
+        if (!(await confirmDialog(t('save.chronicleResetConfirm')))) break;
+        FOE.chronicle?.reset();
+        renderSavePanel();
+        audio.play('cancel');
+        announce(t('save.chronicleResetDone'));
+        break;
+      }
       case 'reset-tips': {
         // Ångras med Tillbaka som allt annat (listan byts ut, ändras aldrig på plats)
         updateSetting('tipsSeen', []);
@@ -347,7 +358,10 @@ async function importSave(file) {
   state.playClock = performance.now();
   persist();
   audio.play('levelUp');
-  announce(t('save.imported', { n: slot }));
+  // krönikan i filen slås ihop med spelarens (js/chronicle.js)
+  const merged = r.chronicle && FOE.chronicle ? FOE.chronicle.merge(r.chronicle) : null;
+  const extra = merged && (merged.enemies || merged.achievements) ? ` ${t('save.chronicleMerged', merged)}` : '';
+  announce(t('save.imported', { n: slot }) + extra);
   renderMenu();
   renderSavePanel();
   if (state.screen === 'party') FOE.partyScreen.open();

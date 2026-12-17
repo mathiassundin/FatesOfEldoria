@@ -7,6 +7,9 @@ Alla större ändringar i Fates of Eldoria, nyast först. Detaljerna och skälen
 Första hela versionen: storyn går att spela från prologen till epilogen, alla hjältar går att få tag på och alla föremål går att hitta.
 
 - **Balanspass:** hela storykurvan har simulerats i båda stridslägena med en trupp på stridens nivå. Med en försiktig Aldric vinner spelets egen AI 50–100 % av striderna i Tactical. De svåraste (omkring 50 %) är några av kapitlens sista strider och de två sista striderna vid vulkanen, som de ska vara. Inga värden ändrades.
+- **Spelguiden** har fått artiklar om stavarnas sorter, hjältarna med egna uppdrag, ädelstenar och sällsynta varor, vad som händer efter storyn och om bestiariet och krönikan.
+- **Fyra nya rykten** i tavernan leder mot hjältarna med egna uppdrag, och Duskvault-ryktet har fått en ledtråd.
+- **Bestiariet och krönikan** följer med en exporterad sparfil och slås ihop vid import. De kan nollställas under Inställningar → Sparfil.
 - Versionsnumret står i spelets hörn och i den installerade appens cache (`foe-v1.0.0`).
 
 ## 0.13 – Epilog, eftertexter, bestiarium och krönika

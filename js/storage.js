@@ -139,7 +139,7 @@
       console.warn('[storage] Ogiltig sparfil:', result.errors);
       return { ok: false, reason: 'invalid' };
     }
-    return { ok: true, game, savedAt: envelope.savedAt };
+    return { ok: true, game, savedAt: envelope.savedAt, chronicle: envelope.chronicle ?? null };
   }
 
   /* ---------- Sparplatser ---------- */
@@ -244,7 +244,9 @@
 
   /** Ladda ned spelstatus som .json. Fungerar även från file://. */
   function exportGame(game) {
-    const blob = new Blob([JSON.stringify(wrap(game), null, 2)], { type: 'application/json' });
+    // bestiariet och Ödets krönika följer med exporten (de gäller alla äventyr, js/chronicle.js)
+    const env = { ...wrap(game), ...(FOE.chronicle ? { chronicle: FOE.chronicle.exportData() } : {}) };
+    const blob = new Blob([JSON.stringify(env, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;

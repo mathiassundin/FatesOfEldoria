@@ -872,6 +872,13 @@ window.FOE.locales.en = {
     "loaded": "The adventure in slot {n} has been loaded."
   },
   "save": {
+    "chronicleTitle": "Bestiary and Chronicle of Fate",
+    "chronicleSummary": "Enemies met: {seen} of {enemies}. Achievements: {done} of {achievements}.",
+    "chronicleInfo": "They span all adventures and stay when an adventure is deleted. An exported save file includes them, and importing one merges them with yours.",
+    "chronicleReset": "Reset the bestiary and chronicle",
+    "chronicleResetConfirm": "Reset the bestiary and the Chronicle of Fate? Every enemy met and every achievement will be lost. Your saved adventures are not affected.",
+    "chronicleResetDone": "The bestiary and chronicle have been reset.",
+    "chronicleMerged": "The bestiary gained {enemies} new enemies and the chronicle {achievements} new achievements.",
     "heading": "Save file",
     "autosaveInfo": "The game saves automatically in the browser after every event. Export a .json file to move your adventure to another device or keep your own copy.",
     "current": "Current adventure",
@@ -928,6 +935,26 @@ window.FOE.locales.en = {
         "losesTo": "Loses to"
       },
       "articles": {
+        "staves": {
+          "title": "Kinds of staves",
+          "text": "Healing staves (Heal, Mend, Physic) heal an ally. Three staves do something else. Restore cures poison and stun. Rescue pulls an ally at least two tiles away to a free tile next to the healer. Warp moves a party member to a tile you choose, within 2 + MAG/4 tiles of the healer: pick the ally first, then the tile. Captives, escorts and giants cannot be moved. At the table, Rescue hides the ally for the rest of the round so no one can attack it, and Warp lets an ally who has not acted take their turn right after the healer. Restore is sold in Irondeep and Sylvanor, Rescue in Vael-Zar, and Warp is won from the dragon Ignis or found deep in Obsidian Spire."
+        },
+        "heroQuests": {
+          "title": "Heroes with quests of their own",
+          "text": "Most heroes are hired at the tavern or join through the story, but some only come their own way. Two appear in the middle of story battles in The Ashen Wastes and fight at your side. The arena's former champion sits in the stands, waiting for whoever beats Kassim. Someone is held captive deep in Duskvault. Mirella in Whisperfen plans a great brew from chapter 4 and needs ingredients, among them venom from Mirewood Deep. The garrison in Highwatch puts up an old poster from chapter 4. And they say a star sometimes falls without landing, but only when the tale of the Seals is over."
+        },
+        "treasure": {
+          "title": "Gems and rare goods",
+          "text": "Rubies, sapphires, emeralds and diamonds become rings and upgrades at the forge, or sell for full price. They are found in the bosses' rewards (also when a dungeon is cleared again), in dungeon chests and behind locked doors, and sometimes when the travel die shows a natural 20. Locked doors and deeper floors hide more, sometimes rare gear. The cities also sell goods of their own beyond the market: Dravkhar and Irondeep plate armor, Sylvanor light magic and healing staves, and Vael-Zar storm magic and Rescue. The bazaar in Sunscorch has a new selection every day."
+        },
+        "endgame": {
+          "title": "After the story",
+          "text": "After the last battle and the credits, the game continues on the world map. The dungeons scale with the party's level and can be run again for gold, materials and gems, and the dragon Ignis waits in the heart of the volcano. A hero at level 40 in a Tier 2 class gathers Paragon instead of levels. The arena, the bounty boards, the heroes you missed and the Chronicle of Fate remain."
+        },
+        "chronicleInfo": {
+          "title": "The bestiary and the Chronicle of Fate",
+          "text": "The bestiary fills with every new enemy the party meets, and the Chronicle of Fate collects achievements, from the first victory to the complete bestiary. Both have their own tabs here in the guide. They span all adventures, not a single save file. An exported save file includes them, and they can be reset under Settings → Save."
+        },
         "services": {
           "title": "Village services",
           "text": "Each village has a service you open from the place card while the party is there. The River Wharf in Alderford sells meat, fish and berries cheaper than the market, with today's catch at half price, plus travel provisions that give +1 on the travel die for the next five legs. The Training Grounds in Hammerfall give 20 weapon EXP per session, one session per hero per day. Mirella's Apothecary in Whisperfen sells ready-made brews and the rare berries. The Bazaar in Sunscorch lays out six new wares each day: jewellery, silver weapons and long-range spells. In the arena in Sunscorch, at most three heroes face the gladiators, one bout per day, across five ranks. Nobody dies in the arena, not even in Classic, and the champion Kassim guards the Winged Boots."
@@ -970,7 +997,7 @@ window.FOE.locales.en = {
         },
         "tomes": {
           "title": "Tomes and staves",
-          "text": "Magic strikes the target's RES instead of DEF and reaches 1–2 tiles, so a mage can counter both up close and at range. Staves heal allies and wear down like weapons. A weapon that reaches zero durability breaks."
+          "text": "Magic strikes the target's RES instead of DEF and reaches 1–2 tiles, so a mage can counter both up close and at range. Staves heal, cure or move allies (see Kinds of staves) and wear down like weapons. A weapon that reaches zero durability breaks."
         },
         "resonance": {
           "title": "Elemental resonance",
@@ -2152,13 +2179,17 @@ window.FOE.locales.en = {
       "openParty": "Party and convoy"
     },
     "rumors": {
+      "brew": "\"Mirella in Whisperfen giggles about a brew she has never dared to make. It needs venom from every one of Mirewyrm's heads, she says.\"",
+      "poster": "\"In Highwatch there is a poster that has been nailed up again and again. Someone has drawn a small dagger in the corner. No one knows who.\"",
+      "champion": "\"Zara was the arena's champion before Kassim. She still sits in the stands sometimes, waiting for someone who can beat him.\"",
+      "stars": "\"The old stargazer swears a star fell one night – and never landed. He says it is waiting for the tale to end.\"",
       "irondeep": "\"The miners say Irondeep Caves are full of iron ore. And of bandits hiding from the cold.\"",
       "gems": "\"Gems always sell for full price at the market. Diamonds, rubies, sapphires, emeralds: it all glitters in a merchant's eyes.\"",
       "berries": "\"The apothecary says two Heartberries make a potion. But what happens if you add a Dewberry?\"",
       "night": "\"Travel at night and the travel die rolls worse. But thieves see better in the dark, they say.\"",
       "frostfall": "\"Beyond the mountains lie the Frostfall Ruins. No one who went there below level 10 came back to brag about it.\"",
       "smith": "\"The smith can take a weapon all the way to +5. From +4 you need Moonsilver, but a diamond will do as well.\"",
-      "duskvault": "\"Far off in The Ashen Wastes lies Duskvault. Only for the bravest, level 16 and up.\"",
+      "duskvault": "\"Far off in The Ashen Wastes lies Duskvault. Only for the bravest, level 16 and up. Someone is said to be held captive down there – reading.\"",
       "traders": "\"The trading posts along the roads open when the caravans return. It will take a while, but they will come.\"",
       "seals": "\"The old folk speak of five seals that keep something big and hungry locked away. One of them is said to have cracked.\""
     },
