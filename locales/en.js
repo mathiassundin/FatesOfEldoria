@@ -1022,6 +1022,15 @@ window.FOE.locales.en = {
       "enemy": "enemy",
       "captive": "captive"
     },
+    "buff": {
+      "power": "+{n} STR/MAG",
+      "def": "+{n} DEF",
+      "res": "+{n} RES",
+      "avoid": "+{n} Avoid",
+      "avoidDown": "−{n} Avoid",
+      "mt": "+{n} Mt (oil)",
+      "regen": "+{n} HP/turn ({turns})"
+    },
     "status": {
       "poisoned": "Poisoned ({dmg} per turn, {turns} turns)",
       "stunned": "stunned",

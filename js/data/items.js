@@ -193,6 +193,14 @@
     ember_draught: USE(200, { boost: { power: 2 }, tint: 'ember' }),
     shade_draught: USE(200, { boost: { avoid: 10 }, tint: 'shade' }),
     hero_draught:  USE(600, { heal: 10, boost: { power: 2, avoid: 10 }, tint: 'gold' }),
+    /* Järnbarksdryck: +3 DEF mot vapen och +2 RES mot magi resten av striden.
+       Vid bordet minskar den skadan, inte träffchansen (AC räknas på undvikande). */
+    ironbark_draught: USE(180, { boost: { def: 3, res: 2 }, tint: 'earth' }),
+    /* Fler försvarsdrycker. Bonusar staplas inte: varje värde tar det högsta.
+       malus = nackdel som dras av (staplas inte heller, och tas inte bort av en bonus). */
+    bark_draught:  USE(100, { boost: { def: 2 }, tint: 'leather' }),
+    rune_water:    USE(200, { boost: { res: 4 }, tint: 'moonsilver' }),
+    stoneskin:     USE(220, { boost: { def: 5 }, malus: { avoid: 10 }, tint: 'steel' }),
     /* Ödesdryck: laddar 1 Ödets Tärning i striden, upp till hjältens laddningar vid start.
        Säljs inte: den måste bryggas (stadens apotek) och bäras av hjälten som ska dricka den. */
     fate_draught:  USE(250, { fateRestore: 1, tint: 'light' }),
@@ -330,14 +338,18 @@
     [['heartberry', 'dewberry'], 'regen_potion', 20],
     [['heartberry', 'bitterberry'], 'cure_potion', 20],
     [['bitterberry', 'bitterberry'], 'antidote', 10],
+    [['bitterberry', 'dewberry'], 'bark_draught', 20],
     [['herbs', 'bitterberry'], 'antidote', 10],
     [['heartberry', 'heartberry', 'heartberry'], 'hi_potion', 40],
+    [['bitterberry', 'bitterberry', 'herbs'], 'ironbark_draught', 40],
     // Stadens specialiteter: bryggs bara i apoteket i den staden (inte i lägret)
     [['emberberry', 'emberberry'], 'ember_draught', 20, 'dravkhar'],
     [['shadeberry', 'shadeberry'], 'shade_draught', 20, 'vaelzar'],
     [['heartberry', 'dewberry', 'emberberry'], 'elixir', 200, 'sylvanor'],
     [['heartberry', 'emberberry', 'shadeberry'], 'hero_draught', 200, 'irondeep'],
     [['dewberry', 'shadeberry', 'shadeberry'], 'fate_draught', 40, 'oakhaven'],
+    [['dewberry', 'shadeberry', 'herbs'], 'rune_water', 40, 'sylvanor'],
+    [['bitterberry', 'bitterberry', 'emberberry'], 'stoneskin', 40, 'irondeep'],
   ].map(([ids, result, fee, town = null]) => [brewKey(ids), Object.freeze({ ingredients: Object.freeze(ids.slice()), result, fee, town })])));
 
   /** Försäljningspris: halva priset (vapen efter hållbarhet), ädelstenar fullt pris. */

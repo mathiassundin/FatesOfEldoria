@@ -37,7 +37,7 @@
   });
 
   /* ---------- Mirellas apotek (Whisperfen) ---------- */
-  const APOTHECARY = f(['regen_potion', 'cure_potion', 'ember_draught', 'shade_draught', 'hi_potion', 'elixir', 'hero_draught', 'dewberry', 'emberberry', 'shadeberry']);
+  const APOTHECARY = f(['regen_potion', 'cure_potion', 'ember_draught', 'shade_draught', 'hi_potion', 'elixir', 'hero_draught', 'ironbark_draught', 'dewberry', 'emberberry', 'shadeberry']);
 
   /* ---------- Basaren (Sunscorch) ---------- */
   const BAZAAR = f({

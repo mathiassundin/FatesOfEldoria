@@ -447,6 +447,7 @@
     if (bu.stun) parts.push(t('battle.status.stunned'));
     if (bu.dropped) parts.push(t('battle.status.dropped'));
     if (bu.loot) parts.push(t('battle.status.loot'));
+    parts.push(...buffTexts(bu));
     if (bu.side === b.phase && bu.acted && bu.side === 'player') parts.push(t('battle.status.done'));
     return parts.join(', ');
   }
@@ -812,6 +813,7 @@
     if (bu.side === 'enemy') status.push(t(`battle.ai.${AI.modeOf(b, bu)}`));
     if (bu.side === 'captive') status.push(t('battle.status.captive'));
     if (bu.poison) status.push(t('battle.status.poisoned', { dmg: bu.poison.damage, turns: bu.poison.turns }));
+    status.push(...buffTexts(bu));
     // monstrens och bossarnas förmågor (steg 8): bruten regeneration och runsköld syns som brutna
     for (const k of Object.keys(bu.ab || {})) {
       const off = (k === 'regen' && bu.regenOff) || (k === 'runeShield' && bu.shieldOff);
@@ -819,6 +821,9 @@
     }
     $('#bu-status').textContent = status.join(' · ');
   }
+
+  /** Dryckernas och oljans bonusar: "+3 DEF", "+10 Avoid" … (B.buffList). */
+  const buffTexts = (bu) => B.buffList(bu).map((x) => t(`battle.buff.${x.key}`, { n: x.n, turns: x.turns ?? '' }));
 
   /** Värdena i en förmågas text (procent, försvar, tur …). */
   function abilityParams(a) {

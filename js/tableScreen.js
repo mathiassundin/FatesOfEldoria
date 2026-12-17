@@ -217,6 +217,8 @@
     if (b.phase !== 'prep' && TB.sleeping(b, bu)) out.push(['wait', t('table.tag.waiting')]);
     if (bu.stun) out.push(['stun', t('table.tag.stun')]);
     if (bu.poison) out.push(['poison', t('table.tag.poison')]);
+    // dryckernas bonusar (Glöd-, Skugg-, Hjälte- och Järnbarksdryck, olja och läkande dryck)
+    for (const x of B.buffList(bu)) out.push(['buff', t(`battle.buff.${x.key}`, { n: x.n, turns: x.turns ?? '' })]);
     // Ödets Tärning per hjälte: ◆ kvar, ◇ använd i den här striden
     if (bu.side === 'player' && bu.kind === 'hero' && bu.alive) out.push(bu.fate > 0 ? ['fate', bu.fate > 1 ? `◆${bu.fate}` : '◆'] : ['fateUsed', '◇']);
     return out;

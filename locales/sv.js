@@ -1022,6 +1022,15 @@ window.FOE.locales.sv = {
       "enemy": "fiende",
       "captive": "fånge"
     },
+    "buff": {
+      "power": "+{n} STR/MAG",
+      "def": "+{n} DEF",
+      "res": "+{n} RES",
+      "avoid": "+{n} Avoid",
+      "avoidDown": "−{n} Avoid",
+      "mt": "+{n} Mt (olja)",
+      "regen": "+{n} HP/tur ({turns})"
+    },
     "status": {
       "poisoned": "Förgiftad ({dmg} per tur, {turns} turer)",
       "stunned": "bedövad",

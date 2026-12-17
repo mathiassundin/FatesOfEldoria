@@ -824,7 +824,9 @@
     power = Math.floor((power * (100 + pct)) / 100);
     // runskölden (stenkolossen) står emot fysiska anfall tills magi bryter den
     const shield = !magic && abilityOf(B, 'runeShield') && !B.shieldOff ? B.ab.runeShield.def : 0;
-    const defense = (magic ? bS.res : bS.def) + terrain.def + bBon.def + bSup.def + shield;
+    // dryckernas försvar (Järnbarksdryck): DEF mot vapen, RES mot magi
+    const brew = (magic ? B.buffs.res : B.buffs.def) || 0;
+    const defense = (magic ? bS.res : bS.def) + terrain.def + bBon.def + bSup.def + shield + brew;
     let dmg = Math.max(0, power - defense);
     dmg = Math.floor(dmg * choice.mult);
     const weak = !!element && (abilityOf(B, 'weak') || []).includes(element);
@@ -834,7 +836,7 @@
     const fog = b.weather === 'fog' && ctx.dist >= 2 ? -15 : 0;
     // träff och undvikande var för sig (spelbordets d20: träffbonus mot AC), sedan skillnaden
     const atk = aD.hit + aBon.hit + aSup.hit + tri * TRIANGLE_BONUS.hit + aTime.hit + choice.hit + fog;
-    const avo = bD.avoid + terrain.avoid + bBon.avoid + bSup.avoid + bTime.avoid + (B.buffs.avoid || 0);
+    const avo = bD.avoid + terrain.avoid + bBon.avoid + bSup.avoid + bTime.avoid + (B.buffs.avoid || 0) - (B.buffs.malus?.avoid || 0);
     const hit = atk - avo;
     const crit = aD.crit + aBon.crit + aSup.crit - bD.critAvoid;
     return {
@@ -1309,9 +1311,24 @@
         || (cure && !!bu.poison)
         || (oil && !!bu.u.equipment.weapon && !bu.buffs.mt)
         || (!!def.regen && !(bu.buffs.regen?.turns > 0))
-        || (!!def.boost && Object.keys(def.boost).some((k) => !bu.buffs[k]));
+        // en dryck går att dricka om den höjer något värde (Barkdryck +2 DEF → Järnbark +3 DEF går)
+        || (!!def.boost && Object.entries(def.boost).some(([k, v]) => v > (bu.buffs[k] || 0)));
       return { index, item, def, ok: !!ok, usable: heal || oil || cure || fate || !!def.regen || !!def.boost };
     }).filter(Boolean);
+  }
+
+  /**
+   * Aktiva bonusar från drycker och vapenolja på en enhet, för korten och
+   * skärmläsaren: [{ key, n, turns? }]. key = power, avoid, def, res, mt, regen
+   * och nackdelarna (avoidDown …).
+   */
+  function buffList(bu) {
+    const f = bu.buffs || {};
+    const out = [];
+    for (const key of ['power', 'def', 'res', 'avoid', 'mt']) if (f[key] > 0) out.push({ key, n: f[key] });
+    if (f.regen?.turns > 0) out.push({ key: 'regen', n: f.regen.amount, turns: f.regen.turns });
+    for (const [k, n] of Object.entries(f.malus || {})) if (n > 0) out.push({ key: `${k}Down`, n });
+    return out;
   }
 
   function useItem(b, bu, index) {
@@ -1339,6 +1356,11 @@
     if (def.boost) {
       for (const [k, v] of Object.entries(def.boost)) bu.buffs[k] = Math.max(bu.buffs[k] || 0, v);
       effect = true;
+    }
+    // nackdelar (Stenhud −10 Avoid) hålls för sig, så att en bonus inte tar bort dem
+    if (def.malus) {
+      bu.buffs.malus ||= {};
+      for (const [k, v] of Object.entries(def.malus)) bu.buffs.malus[k] = Math.max(bu.buffs.malus[k] || 0, v);
     }
     // Ödesdryck: laddar Ödets Tärning igen, aldrig över laddningarna vid start
     if (def.fateRestore) {
@@ -1727,7 +1749,7 @@
     statsOf, maxHp, weaponOf, moveTypeOf, classMoveOf, abilityOf, effectsOf, movePoints, reachable, pathTo, moveUnit, undoMove,
     attackRange, staffRange, inRange, tilesInRange, attackTargets, healTargets, tradePartners, attackChoices,
     threatOf, threatMap, dangerZone, terrainBonus, triangleOf, forecast, fateCritMin, fatePool, supportPartners, supportBonus,
-    resolveAttack, resolveHeal, usableItems, useItem, tradeItem, chestAt, openChest, onEdge, escape, wait,
+    resolveAttack, resolveHeal, usableItems, useItem, buffList, tradeItem, chestAt, openChest, onEdge, escape, wait,
     beginPhase, nextPhase, readyUnits, checkEnd, applyVictory, applyDefeat,
     /**
      * Motorns byggstenar för spelbordet (Table Mode, js/tableBattle.js): samma
