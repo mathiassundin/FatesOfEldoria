@@ -10,6 +10,7 @@ Första hela versionen: storyn går att spela från prologen till epilogen, alla
 - **Spelguiden** har fått artiklar om stavarnas sorter, hjältarna med egna uppdrag, ädelstenar och sällsynta varor, vad som händer efter storyn och om bestiariet och krönikan.
 - **Fyra nya rykten** i tavernan leder mot hjältarna med egna uppdrag, och Duskvault-ryktet har fått en ledtråd.
 - **Bestiariet och krönikan** följer med en exporterad sparfil och slås ihop vid import. De kan nollställas under Inställningar → Sparfil.
+- **Tydligare tur i Tactical:** hotförhandsvisningen är lila i stället för röd, så den syns mot fiendernas röda räckvidd. Efter en handling väljs ingen hjälte automatiskt längre. Avslutar man turen med hjältar kvar markeras de på kartan och i trupplistan, och namnen framhävs i frågan. Med Nej ligger markeringen kvar och den närmaste väljs.
 - Versionsnumret står i spelets hörn och i den installerade appens cache (`foe-v1.0.0`).
 
 ## 0.13 – Epilog, eftertexter, bestiarium och krönika

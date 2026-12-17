@@ -176,6 +176,11 @@ body[data-screen="battle"] .topbar {
 .turn-order__btn[aria-current="true"] canvas { border-color: #ffe38a; box-shadow: 0 0 0 2px #8a6a20, 0 0 12px rgb(255 220 120 / 0.6); }
 .turn-order__btn.is-done canvas { filter: grayscale(1) brightness(0.6); }
 .turn-order__btn.is-done span { opacity: 0.6; }
+/* Påminnelse vid Avsluta turen: samma guldgula färg som prickarna på kartan */
+.turn-order__btn.is-remind canvas { outline: 2px dashed #ffe678; outline-offset: 2px; filter: none; }
+.turn-order__btn.is-remind span { color: #ffe678; opacity: 1; }
+:root[data-contrast="high"] .turn-order__btn.is-remind canvas { outline: 3px dashed #ffff00; }
+:root[data-contrast="high"] .turn-order__btn.is-remind span { color: #ffff00; }
 .turn-order__btn { position: relative; }
 /* Ödets Tärning per hjälte: guld ◆ kvar, grå ◇ använd (återställs i varje strid) */
 .turn-order__btn .turn-order__fate {
@@ -808,11 +813,11 @@ body[data-screen="battle"] .topbar {
 
 /* ---------- Hotförhandsvisning (Tactical): vilka fiender når rutan nästa tur ---------- */
 .threat-line { margin: 2px 0 0; font-size: 0.8rem; font-weight: 700; line-height: 1.3; }
-.threat-line[data-level="hot"] { color: #ffab94; }
-.threat-line[data-level="hot"]::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; background: #ff5a3c; transform: rotate(45deg); box-shadow: 0 0 0 1px #000; }
+.threat-line[data-level="hot"] { color: #dcb4ff; }
+.threat-line[data-level="hot"]::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; vertical-align: 1px; background: #b46cff; transform: rotate(45deg); box-shadow: 0 0 0 1px #000; }
 .threat-line[data-level="safe"] { color: #a8e6a8; }
 .battle-actions .threat-line { margin: 6px 2px 0; }
-:root[data-contrast="high"] .threat-line[data-level="hot"] { color: #ff8a70; }
+:root[data-contrast="high"] .threat-line[data-level="hot"] { color: #e6c2ff; }
 :root[data-contrast="high"] .threat-line[data-level="safe"] { color: #8cff8c; }
 
 /* ---------- Stridens höjdpunkter (segersammanfattningen) ---------- */

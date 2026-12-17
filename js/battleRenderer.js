@@ -1554,7 +1554,7 @@
     }
 
     /** Rutor i konceptbildernas stil: rundade, genomskinliga, med lysande kant. */
-    drawTileSet(set, fill, border, pattern, { glow = true, inset = 2.5 } = {}) {
+    drawTileSet(set, fill, border, pattern, { glow = true, inset = 2.5, width = 1.6 } = {}) {
       if (!set || !set.size) return;
       const { ctx: g, b } = this;
       g.save();
@@ -1571,7 +1571,7 @@
           g.stroke();
         }
         g.strokeStyle = border;
-        g.lineWidth = 1.6;
+        g.lineWidth = width;
         g.stroke();
         if (this.patterns && pattern) {
           g.fillStyle = border;
@@ -1598,8 +1598,9 @@
     drawOverlays(now) {
       const o = this.overlay;
       this.drawTileSet(o.danger, 'rgb(255 70 30 / 0.18)', 'rgb(255 120 70 / 0.6)', 'grid', { glow: false });
-      // hotförhandsvisning: området för de fiender som når rutan (svagare än Danger Zone)
-      this.drawTileSet(o.threatZone, 'rgb(255 60 40 / 0.10)', 'rgb(255 110 80 / 0.4)', 'grid', { glow: false });
+      // hotförhandsvisning: området för de fiender som når rutan (svagare än Danger Zone).
+      // Lila, inte rött: fiendernas egna markeringar och anfallsrutorna är redan röda
+      this.drawTileSet(o.threatZone, 'rgb(170 80 255 / 0.12)', 'rgb(200 140 255 / 0.5)', 'grid', { glow: false });
       this.drawTileSet(o.starts, 'rgb(70 140 255 / 0.30)', 'rgb(170 215 255 / 0.95)', 'dots');
       this.drawTileSet(o.move, 'rgb(60 140 255 / 0.30)', 'rgb(140 205 255 / 0.95)', 'dots');
       this.drawTileSet(o.attack, 'rgb(235 70 40 / 0.30)', 'rgb(255 120 90 / 0.95)', 'stripes');
@@ -1617,8 +1618,10 @@
         }
         g.restore();
       }
-      // fienderna som kan slå till mot rutan: röd ram runt deras rutor
-      this.drawTileSet(o.threatCells, 'rgb(255 40 30 / 0.26)', 'rgb(255 80 60 / 1)', null);
+      // fienderna som kan slå till mot rutan: tjock lila ram runt deras rutor
+      this.drawTileSet(o.threatCells, 'rgb(160 60 255 / 0.30)', 'rgb(220 160 255 / 1)', null, { width: 3 });
+      // påminnelsen när turen avslutas: hjältarna som har drag kvar
+      this.drawTileSet(o.remind, 'rgb(255 220 90 / 0.22)', 'rgb(255 230 120 / 1)', 'dots', { width: 2.5 });
       // vald enhets ruta: gul glöd (konceptbild 8)
       if (o.selected != null) {
         const u = FOE.battle.byBid(this.b, o.selected);

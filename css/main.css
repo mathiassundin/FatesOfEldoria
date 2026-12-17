@@ -1194,6 +1194,9 @@ canvas[data-art="img"] { image-rendering: auto; }
 }
 .dialog--wide { max-width: min(940px, calc(100vw - 16px)); }
 .dialog--small { max-width: min(440px, calc(100vw - 16px)); }
+/* Framhävda ord i bekräftelser (t.ex. hjältar med drag kvar), samma guldgula som kartans markering */
+.confirm__mark { color: #ffe678; font-weight: 700; text-decoration: underline dotted 1px; text-underline-offset: 3px; }
+:root[data-contrast="high"] .confirm__mark { color: #ffff00; }
 .dialog::backdrop { background: rgb(12 6 4 / 0.78); }
 
 .dialog__inner {

@@ -1092,6 +1092,7 @@ window.FOE.locales.en = {
     "restText": "Wounds carry over after a battle. Resting by a campfire is free, takes one time step and heals 25 % of HP, but never above 75 %. In the Oakhaven guild a night costs 25 G (rest up to 75 %) or 150 G with the field surgeon's care (full HP for everyone). The reserve heals 25 % per battle won (resting heroes all the way to full HP, training heroes up to 75 %). A hero who fell in battle in Casual comes back with 25 % HP. A new level does not heal, but the rise in max HP is added."
   },
   "battle": {
+    "listAnd": "{list} and {last}",
     "ability": {
       "regen": "Regeneration: heals {pct}% per turn (broken by magic and fire)",
       "regenOff": "Regeneration is broken",
@@ -1151,7 +1152,7 @@ window.FOE.locales.en = {
     "danger": "Danger Zone",
     "nextUnit": "Next hero",
     "endTurn": "End turn",
-    "endTurnConfirm": "{count} hero(es) have not acted. End the turn anyway?",
+    "endTurnConfirm": "{list} can still act. End the turn anyway? Choose No to see them marked on the map, with {first} selected.",
     "resume": "Resume battle",
     "continueStory": "Continue the prologue",
     "toPrep": "Back to battle preparations",
@@ -1357,6 +1358,7 @@ window.FOE.locales.en = {
       "broken": "Weapon broke!"
     },
     "say": {
+      "stillReady": "{name} can still act and is selected.",
       "restored": "{from} restores {name}.",
       "rescue": "{from} pulls {name} to safety at {cell}.",
       "warp": "{from} warps {name} to {cell}.",

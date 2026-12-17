@@ -1092,6 +1092,7 @@ window.FOE.locales.sv = {
     "restText": "Skadorna följer med efter en strid. En vila vid lägerelden är gratis, tar ett tidssteg och läker 25 % av HP, men aldrig över 75 %. I Oakhavens gille kostar en natt 25 G (vila upp till 75 %) eller 150 G med fältskärens vård (full HP för alla). Reserven läker 25 % per vunnen strid (den som vilar ända upp till full HP, den som tränar upp till 75 %). Den som föll i en strid i Casual kommer tillbaka med 25 % HP. En ny nivå läker inte, men ökningen av max-HP läggs på."
   },
   "battle": {
+    "listAnd": "{list} och {last}",
     "ability": {
       "regen": "Regeneration: läker {pct} % per tur (bryts av magi och eld)",
       "regenOff": "Regenerationen är bruten",
@@ -1151,7 +1152,7 @@ window.FOE.locales.sv = {
     "danger": "Danger Zone",
     "nextUnit": "Nästa hjälte",
     "endTurn": "Avsluta turen",
-    "endTurnConfirm": "{count} hjälte(ar) har inte agerat. Avsluta turen ändå?",
+    "endTurnConfirm": "{list} har drag kvar. Avsluta turen ändå? Väljer du Nej markeras de på kartan och {first} väljs.",
     "resume": "Fortsätt striden",
     "continueStory": "Fortsätt prologen",
     "toPrep": "Tillbaka till förberedelserna",
@@ -1357,6 +1358,7 @@ window.FOE.locales.sv = {
       "broken": "Vapnet gick sönder!"
     },
     "say": {
+      "stillReady": "{name} har drag kvar och är vald.",
       "restored": "{from} botar {name}.",
       "rescue": "{from} drar {name} i säkerhet till {cell}.",
       "warp": "{from} förflyttar {name} till {cell}.",

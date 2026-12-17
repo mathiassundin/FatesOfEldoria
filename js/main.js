@@ -118,9 +118,22 @@ function loadSavedGame() {
 }
 
 /* ---------- Bekräftelsedialog ---------- */
-function confirmDialog(message) {
+/** Bekräftelse. opts.highlight: ord (t.ex. hjältenamn) som framhävs i texten, utan innerHTML. */
+function confirmDialog(message, opts = {}) {
   const dialog = $('#confirm-dialog');
-  $('#confirm-message').textContent = message;
+  const msg = $('#confirm-message');
+  const marks = [...new Set((opts.highlight || []).filter(Boolean))];
+  if (!marks.length) msg.textContent = message;
+  else {
+    const re = new RegExp(`(${marks.map((m) => m.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`);
+    msg.replaceChildren(...message.split(re).filter(Boolean).map((part) => {
+      if (!marks.includes(part)) return document.createTextNode(part);
+      const s = document.createElement('strong');
+      s.className = 'confirm__mark';
+      s.textContent = part;
+      return s;
+    }));
+  }
   dialog.returnValue = '';
   dialog.showModal();
   // Nej står i den fasta knappraden om texten scrollar: fokus utan att scrolla bort början

@@ -607,6 +607,8 @@
     const o = { cursor: ui.mode === 'busy' || ui.mode === 'over' ? null : ui.cursor, selected: ui.sel, badges: new Map() };
     ui.threat = null;
     if (ui.danger) o.danger = B.dangerZone(b);
+    const reminded = remindUnits();
+    if (reminded.length) o.remind = new Set(reminded.flatMap((u) => B.cellsOf(b, u)));
     if (b.phase === 'prep') o.starts = idxSet(B.startTiles(b).map((p) => B.idxOf(b, p.x, p.y)));
     const s = sel();
     if (ui.mode === 'move' && s) {
@@ -847,6 +849,12 @@
     return { pct: a.pct ?? '', def: a.def ?? '', every: a.every ?? '', count: a.count ?? '', length: a.length ?? '', elements: Array.isArray(a) ? a.map((e) => t(`elements.${e}`)).join(', ') : '' };
   }
 
+  /** Hjältar som påminnelsen vid Avsluta turen gäller: bara samma tur, och bara de som ännu inte agerat. */
+  function remindUnits() {
+    if (!ui.remind || ui.remind.turn !== b.turn || b.phase !== 'player') return [];
+    return ui.remind.bids.map((bid) => B.byBid(b, bid)).filter((u) => u && u.alive !== false && !u.acted && u.x >= 0);
+  }
+
   function renderTurnOrder() {
     const list = $('#turn-order');
     list.textContent = '';
@@ -860,6 +868,7 @@
       btn.className = 'turn-order__btn';
       btn.dataset.bid = u.bid;
       if (u.acted && b.phase !== 'prep') btn.classList.add('is-done');
+      if (remindUnits().includes(u)) btn.classList.add('is-remind');
       if (u.bid === ui.sel) btn.setAttribute('aria-current', 'true');
       const cv = document.createElement('canvas');
       cv.setAttribute('aria-hidden', 'true');
@@ -1622,12 +1631,12 @@
   }
 
   /**
-   * Efter en handling: är fler hjältar kvar väljs den närmaste direkt (rörelseområdet
-   * visas, Esc avmarkerar). Hela kartan syns alltid, så ingen panorering behövs.
+   * Efter en handling: ingen hjälte väljs automatiskt (det blev otydligt vem som
+   * var markerad). Spelaren väljer själv, med klick eller Nästa hjälte (N). Har
+   * alla agerat går turen vidare. Avslutar man turen med hjältar kvar markeras de
+   * (confirmEndTurn).
    */
   function afterAction() {
-    const last = sel();
-    const from = last && last.x >= 0 ? { x: last.x, y: last.y } : ui.cursor;
     deselect();
     save();
     if (b.result) { finish(); return; }
@@ -1636,12 +1645,6 @@
       announce(t('battle.say.allDone'));
       endTurn();
       return;
-    }
-    const ready = B.readyUnits(b, 'player').filter((u) => u.x >= 0);
-    const next = ready.sort((p, q) => B.dist(p, from) - B.dist(q, from))[0];
-    if (next && b.phase === 'player') {
-      setCursor(next.x, next.y);
-      selectUnit(next, { auto: true });
     }
     focusCursor();
   }
@@ -2473,7 +2476,7 @@
 
   function onScreenKey(e) {
     if (document.querySelector('dialog[open]') || $('#screen-battle').hidden) return;
-    if (e.target.matches('input, textarea, select')) return;
+    if (e.target.matches?.('input, textarea, select')) return;
     const key = e.key.toLowerCase();
     if (key === 'escape') { e.preventDefault(); if (ui.mode === 'idle' && !ui.inspect && !busy) openMenu(); else cancel(); return; }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -2492,10 +2495,32 @@
     }
   }
 
+  /**
+   * Avsluta turen. Har hjältar drag kvar markeras de på kartan och frågan nämner dem.
+   * Nej: den av dem som står närmast markören väljs, så att man ser vem som är på tur.
+   */
   async function confirmEndTurn() {
     if (busy || b.phase !== 'player' || ui.mode === 'over' || ui.mode === 'prep') { audio.play('cancel'); return; }
-    const left = B.readyUnits(b, 'player').length;
-    if (left && !(await ctx.confirm(t('battle.endTurnConfirm', { count: left })))) return;
+    const ready = B.readyUnits(b, 'player').filter((u) => u.x >= 0);
+    if (ready.length) {
+      const from = sel() && sel().x >= 0 ? sel() : ui.cursor;
+      ready.sort((p, q) => B.dist(p, from) - B.dist(q, from));
+      const names = ready.map(unitName);
+      const list = names.length > 1 ? t('battle.listAnd', { list: names.slice(0, -1).join(', '), last: names[names.length - 1] }) : names[0];
+      // Markeringen ligger kvar efter Nej tills hjältarna agerat (dialogen kan täcka kartan)
+      ui.remind = { turn: b.turn, bids: ready.map((u) => u.bid) };
+      render();
+      const ok = await ctx.confirm(t('battle.endTurnConfirm', { list, first: names[0], count: ready.length }), { highlight: names });
+      if (!ok) {
+        if (ui.mode === 'command') cancel();
+        deselect();
+        setCursor(ready[0].x, ready[0].y, { focus: true });
+        selectUnit(ready[0]);
+        announce(t('battle.say.stillReady', { name: names[0] }));
+        return;
+      }
+    }
+    ui.remind = null;
     endTurn();
   }
 
