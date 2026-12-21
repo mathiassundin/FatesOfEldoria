@@ -1,12 +1,14 @@
 /**
  * data/dungeons.js – Dungeons och raiden (steg 8, GDD 7, tillägget §2, designbeslut 3.11).
  *
- * En dungeon är 3–5 våningar. Varje våning är en liten rumskarta (som en
+ * En dungeon är 2–5 våningar (Blackfang Hollow, den minsta, har 2). Varje våning är en liten rumskarta (som en
  * miniatyr av världskartan): truppen går rum för rum från ingången till
  * trappan. Sista våningen slutar i bossens sal. Raiden (Ignis) är en enda strid.
  * Reglerna står i js/dungeon.js och skärmen i js/dungeonScreen.js.
  *
- *   floors    antal våningar (raid: 0, bara bosstriden)
+ *   floors    antal våningar, 2–5 (raid: 0, bara bosstriden)
+ *   opens     (valfritt) storystriden som måste vara vunnen innan truppen kommer in
+ *             (js/story.js → dungeonLock). Utan opens styr bara regionens spärr
  *   terrain   kartornas stil i rumsstriderna: cave | swamp | ruins | vault | ash
  *   biome     markbilden i striderna (data/terrain.js → BIOMES)
  *   indoor    inget väder i striderna (grottor och valv)
@@ -28,6 +30,17 @@
   const f = Object.freeze;
 
   const DUNGEONS = f({
+    // Blackfang Hollow (1.0.0): banditernas gamla läger från prologen. Varn har samlat ihop
+    // resterna av sitt band där, och hålan öppnar när kapitel 1:s första strid är vunnen
+    blackfang: f({
+      floors: 2, terrain: 'cave', biome: 'forest', indoor: false, opens: 'c1_1',
+      enemies: f(['bandit', 'sellsword', 'poacher', 'cutpurse', 'bandit_rider', 'hedge_mage']),
+      boss: f({ tpl: 'varn', level: 5, ai: 'boss', wake: 0, guards: f(['sellsword', 'poacher']), scenes: f({ intro: 'd_blackfang_intro', victory: 'd_blackfang_victory' }) }),
+      finds: f({ herbs: f([1, 2]), iron_ore: f([0, 1]) }),
+      reward: f({ gold: 250, chest: 'steel_bow', materials: f({ iron_ore: 2, herbs: 3, ruby: 1 }), skill: 'bandit_trick' }),
+      treasure: f({ gems: f(['ruby']), gear: f(['kite_shield', 'javelin']) }),
+      hero: 'rowan',
+    }),
     irondeep_caves: f({
       floors: 3, terrain: 'cave', biome: 'dungeon', indoor: true,
       enemies: f(['cave_goblin', 'dire_wolf', 'troll']),
@@ -165,7 +178,8 @@
       const node = WORLD.NODES[id];
       if (!node || node.kind !== 'dungeon') fail('ingen dungeon-plats på kartan');
       if (!!node.raid !== !!d.raid) fail('raid-flaggan stämmer inte med kartan');
-      if (!Number.isInteger(d.floors) || d.floors < (d.raid ? 0 : 3) || d.floors > 5) fail('3–5 våningar (raid 0)');
+      if (!Number.isInteger(d.floors) || d.floors < (d.raid ? 0 : 2) || d.floors > 5) fail('2–5 våningar (raid 0)');
+      if (d.opens != null && typeof d.opens !== 'string') fail('opens ska vara ett strid-id'); // finns striden? Se js/story.js
       if (!TERRAINS.includes(d.terrain)) fail(`okänd stil ${d.terrain}`);
       if (!BIOMES[d.biome]) fail(`okänd miljö ${d.biome}`);
       for (const e of [...d.enemies, ...d.boss.guards]) if (!ENEMIES[e]) fail(`okänd fiende ${e}`);

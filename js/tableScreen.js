@@ -870,8 +870,9 @@
           break;
         case 'item': say.push(t('battle.say.item', { name: unitName(bu), item: itemName(ev.item) })); render(); break;
         case 'death':
-          say.push(t(bu.side === 'enemy' ? 'battle.say.defeated' : 'battle.say.fallen', { name: unitName(bu) }));
-          if (bu.side === 'player') gmSay(def().nonLethal ? 'battle.gm.heroYields' : game().mode === 'classic' ? 'battle.gm.heroFallenClassic' : 'battle.gm.heroFallen', { name: unitName(bu) });
+          say.push(t(ev.withdraw ? 'battle.say.withdrew' : bu.side === 'enemy' ? 'battle.say.defeated' : 'battle.say.fallen', { name: unitName(bu) }));
+          if (ev.withdraw) gmSay('battle.gm.guestWithdrew', { name: unitName(bu) });
+          else if (bu.side === 'player') gmSay(def().nonLethal ? 'battle.gm.heroYields' : game().mode === 'classic' ? 'battle.gm.heroFallenClassic' : 'battle.gm.heroFallen', { name: unitName(bu) });
           else if (bu.boss) gmSay('battle.gm.bossDown', { name: unitName(bu) });
           render();
           await sleep(ms(400));

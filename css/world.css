@@ -380,6 +380,10 @@ body[data-screen="world"] .topbar {
 .world .scene-node[data-locked="true"] .scene-node__icon { filter: grayscale(0.85) brightness(0.7); opacity: 0.75; }
 .world .scene-node[data-locked="true"] .scene-node__label { opacity: 0.7; font-style: italic; }
 .world .scene-node[data-locked="true"] .scene-node__label::before { content: "🔒\FE0E  "; font-style: normal; }
+/* en dungeon som storyn ännu inte öppnat (Blackfang Hollow före kapitel 1): samma gråa lås, men vägen dit är öppen */
+.world .scene-node[data-sealed="true"] .scene-node__icon { filter: grayscale(0.85) brightness(0.7); opacity: 0.75; }
+.world .scene-node[data-sealed="true"] .scene-node__label { opacity: 0.75; font-style: italic; }
+.world .scene-node[data-sealed="true"] .scene-node__label::before { content: "🔒\FE0E  "; font-style: normal; }
 /* Märket ovanför platsen: ! = huvuduppdraget, ? = det antagna sidouppdraget */
 .world .scene-node[data-quest="story"]::after,
 .world .scene-node[data-quest="bounty"]::after {

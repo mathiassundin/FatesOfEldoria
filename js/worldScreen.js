@@ -173,6 +173,9 @@
       btn.dataset.state = state;
       btn.dataset.major = String(['town', 'village', 'dungeon'].includes(NODES[id].kind));
       btn.dataset.locked = String(locked);
+      // en dungeon som storyn ännu inte öppnat: grå med lås, men går att resa till och läsa om
+      const sealed = !locked && !!FOE.story.dungeonLock(g, id);
+      btn.dataset.sealed = String(sealed);
       // huvuduppdraget och ett antaget sidouppdrag syns som märken på platsen
       btn.dataset.quest = id === storyAt ? 'story' : id === bountyAt ? 'bounty' : '';
       btn.classList.toggle('is-selected', id === selected);
@@ -183,6 +186,7 @@
       bits.push(REGIONS[NODES[id].region].name);
       if (id === here) bits.push(t('world.here'));
       else if (locked) bits.push(t('world.lockedShort'));
+      else if (sealed) bits.push(t('world.sealedShort'));
       else bits.push(t('world.stages', { n: route(id)?.length ?? 0 }));
       if (id === storyAt) bits.push(t('world.questStory'));
       if (id === bountyAt) bits.push(t('world.questBounty'));
@@ -304,6 +308,8 @@
       if (cls) li.className = cls;
       meta.appendChild(li);
     };
+    const sealed = !lock && FOE.story.dungeonLock(g, id);
+    if (sealed) line(t('world.sealedLine'), 'is-warn');
     if (here) line(t('world.youAreHere'), 'is-here');
     else if (lock) line(t('world.lockedLine', { region: REGIONS[lock].name }), 'is-warn');
     else {
@@ -325,7 +331,7 @@
     if (g.timeOfDay === 'night' && !here) line(t('world.nightRisk', { n: W.NIGHT_PENALTY }), 'is-warn');
     const desc = tRaw(`world.nodes.${id}`);
     // en stängd region: spelledaren berättar varför (fråga 18), aldrig "låst av storyn"
-    $('#wp-text').textContent = lock ? t(`world.locks.${lock}`) : typeof desc === 'string' ? desc : t(`world.desc.${n.kind}`);
+    $('#wp-text').textContent = lock ? t(`world.locks.${lock}`) : sealed ? t(`world.sealed.${id}`) : typeof desc === 'string' ? desc : t(`world.desc.${n.kind}`);
     renderPicture(id, n);
 
     const actions = $('#wp-actions');
@@ -349,14 +355,14 @@
       if (bountyHere) add(t('world.bountyFight'), startBounty, { primary: !storyId, key: 'bounty' });
       if (n.kind === 'camp') add(t('world.makeCamp'), () => ctx.openCamp(), { key: 'camp' });
       else if (n.services) n.services.forEach((s) => add(t(`world.services.${id}.${s}.name`), () => openService(id, s), { key: `service-${s}` }));
-      else if (n.kind !== 'cross' && n.kind !== 'trade') add(t(n.kind === 'dungeon' ? 'world.enterDungeon' : 'world.visit', { name: nodeName(id) }), () => visit(id), { key: 'visit' });
+      else if (n.kind !== 'cross' && n.kind !== 'trade') add(t(sealed ? 'world.enterSealed' : n.kind === 'dungeon' ? 'world.enterDungeon' : 'world.visit', { name: nodeName(id) }), () => visit(id), { key: 'visit' });
     } else if (n.kind === 'camp') {
       add(t('world.makeCamp'), () => ctx.openCamp(), { primary: true, key: 'camp' });
       add(t('world.rest'), restHere, { key: 'rest' });
     } else if (n.services) {
       n.services.forEach((s, i) => add(t(`world.services.${id}.${s}.name`), () => openService(id, s), { primary: i === 0, key: `service-${s}` }));
     } else if (n.kind !== 'cross') {
-      add(t(n.kind === 'dungeon' ? 'world.enterDungeon' : 'world.visit', { name: nodeName(id) }), () => visit(id), { primary: true, key: 'visit' });
+      add(t(sealed ? 'world.enterSealed' : n.kind === 'dungeon' ? 'world.enterDungeon' : 'world.visit', { name: nodeName(id) }), () => visit(id), { primary: !sealed, key: 'visit' });
     }
     add(t('world.openParty'), () => ctx.openParty(), { key: 'party' });
   }
@@ -441,6 +447,13 @@
     // Oakhaven och städerna som storyn har öppnat (Dravkhar, Irondeep, Sylvanor, Vael-Zar)
     if (n.kind === 'town' && FOE.story.townOpen(game(), id)) {
       ctx.openTown({ town: id });
+      return;
+    }
+    // en dungeon som storyn ännu inte öppnat: spelledaren berättar varför (ingen strid, inget slag)
+    if (D.DUNGEONS?.[id] && FOE.story.dungeonLock(game(), id) && !game().dungeon) {
+      audio.play('cancel');
+      sayKey(`world.sealed.${id}`, { name: nodeName(id) });
+      ctx.announce(`${t('world.sealedLine')} ${gmText()}`);
       return;
     }
     // dungeonerna och raiden (steg 8): rumskartan (js/dungeonScreen.js)

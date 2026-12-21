@@ -2,9 +2,14 @@
  * battleAI.js – Datorstyrda enheter (GDD 5.6): fiender och NPC-allierade.
  *
  *   aggressive  söker upp och anfaller det mål som ger mest (gärna svaga/dödliga träffar)
- *   guard       står kvar och anfaller bara det som kommer inom räckhåll; med wake blir
- *               vakten aggressiv från den turen
- *   boss        som guard, men lämnar aldrig sin ruta (t.ex. ett fort)
+ *   guard       står kvar tills truppen kommer inom räckhåll (förflyttning + vapen). Då
+ *               går vakten till anfall, och vakterna runt den vaknar också (B.rouse,
+ *               AI_RULES.SQUAD). Blir vakten anfallen vaknar den likaså. En vaken vakt
+ *               (alert) eller en vakt vars wake-tur kommit är aggressiv
+ *   boss        håller sin post (tronen, fortet) men går upp till AI_RULES.LEASH rutor
+ *               för att anfalla och tillbaka turen efter
+ *   leash       (fält) en vakt med koppel är en livvakt: vaken håller den sig som bossen
+ *               inom så många rutor från sin post (t.ex. Varns livvakter i Prolog II)
  *   healer      helar skadade vänner, håller sig annars utanför fiendens räckvidd
  *   thief       springer mot skattkistor, tar bytet och flyr via kartans kant
  *
@@ -21,7 +26,7 @@
   const sameSpot = (a, c) => a.x === c.x && a.y === c.y;
 
   function modeOf(b, bu) {
-    if (bu.ai === 'guard' && bu.wake && b.turn >= bu.wake) return 'aggressive';
+    if (bu.ai === 'guard' && (bu.alert || (bu.wake && b.turn >= bu.wake))) return bu.leash ? 'hold' : 'aggressive';
     return bu.ai || 'aggressive';
   }
 
@@ -189,9 +194,24 @@
   function plan(b, bu) {
     const mode = modeOf(b, bu);
     const here = { x: bu.x, y: bu.y };
-    if (mode === 'guard' || mode === 'boss') {
+    if (mode === 'guard') {
+      // en sovande vakt vaknar när någon i truppen kommer inom räckhåll (inte de allierade,
+      // så att t.ex. Varns livvakter inte jagar Elowen i Prolog II), och väcker sina grannar.
+      // En vakt med wake-tur följer sitt schema men vaknar om den eller gruppen anfalls
+      const zone = B.threatOf(b, bu);
+      const spotted = bu.side === 'enemy' && !bu.wake && foesOf(b, bu).some((f) => f.side === 'player' && zone.has(B.idxOf(b, f.x, f.y)));
+      if (spotted) { B.rouse(b, bu); return plan(b, bu); }
+      // annars som förut: stå kvar och slå det som redan står inom räckhåll
       const atk = bestAttack(b, bu, [B.idxOf(b, bu.x, bu.y)]);
       return { to: here, action: atk ? { type: 'attack', target: atk.target.bid } : null };
+    }
+    if (mode === 'boss' || mode === 'hold') {
+      bu.post ||= { x: bu.x, y: bu.y };
+      const atk = bestAttack(b, bu, B.bossStops(b, bu));
+      if (atk && atk.score > -10) return { to: atk.to, action: { type: 'attack', target: atk.target.bid } };
+      // inget att anfalla: tillbaka mot posten (tronens skydd)
+      const back = sameSpot(here, bu.post) ? here : approach(b, bu, [bu.post], { adjacent: false }) || here;
+      return { to: back, action: null };
     }
     if (mode === 'escort') return planEscort(b, bu);
     const { stops } = B.reachable(b, bu);
@@ -211,7 +231,7 @@
     if (!ready.length) return null;
     const rank = (bu) => {
       const mode = modeOf(b, bu);
-      if (mode === 'guard' || mode === 'boss') return -100;
+      if (mode === 'guard' || mode === 'boss' || mode === 'hold') return -100;
       if (mode === 'healer') return 100;
       const foes = foesOf(b, bu);
       return foes.length ? Math.min(...foes.map((f) => B.dist(f, bu))) : 0;

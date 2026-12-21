@@ -207,6 +207,10 @@ Object.assign(window.FOE.locales.en, {
     "emerald": { "name": "Emerald", "desc": "Sells for full price. Used in earth jewelry." }
   },
   "skills": {
+    "bandit_trick": {
+      "name": "Bandit's Trick",
+      "desc": "+2 damage and +10% Hit against an enemy with no allies next to it."
+    },
     "dragon_heart": {
       "name": "Dragon Heart",
       "desc": "+5 HP. Burning ground does no harm; it heals 2 HP instead."

@@ -207,6 +207,10 @@ Object.assign(window.FOE.locales.sv, {
     "emerald": { "name": "Smaragd", "desc": "Säljs för fullt pris. Används i jordsmycken." }
   },
   "skills": {
+    "bandit_trick": {
+      "name": "Banditknep",
+      "desc": "+2 skada och +10 % Hit mot en fiende som står utan allierade bredvid sig."
+    },
     "dragon_heart": {
       "name": "Drakhjärta",
       "desc": "+5 HP. Brinnande mark skadar inte, den läker 2 HP i stället."

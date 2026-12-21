@@ -609,8 +609,14 @@
    * En ny hjälte ansluter minst på den aktiva truppens snittnivå (avrundat nedåt), så
    * att den inte hamnar långt efter (designbeslut 3.2). Nivåerna rullas som vanligt.
    */
+  /** Har hjälten fallit för gott (Classic)? Då kan hen aldrig rekryteras igen. */
+  const isFallen = (state, charId) => (state.fallen || []).some((f) => f.id === charId);
+  /** Är hjälten med i truppen eller har hen fallit (rekryteringen ska inte erbjudas igen)? */
+  const hasMet = (state, charId) => !!state.roster?.[charId] || isFallen(state, charId);
+
   function recruit(state, charId, rng = Math.random) {
     if (state.roster[charId]) return state.roster[charId];
+    if (isFallen(state, charId)) return null; // permadöd: den som fallit kommer inte tillbaka
     const unit = createUnit(state, charId);
     const active = state.party.map((id) => state.roster[id]).filter(Boolean);
     const avg = active.length ? Math.floor(active.reduce((s, u) => s + u.level, 0) / active.length) : 1;
@@ -829,7 +835,7 @@
     if (g.roster && typeof g.roster === 'object' && Array.isArray(g.party)) {
       for (const [id, d] of Object.entries(D.DUNGEONS || {})) {
         const hero = d.reward?.recruit;
-        if (hero && !g.roster[hero] && g.flags?.dungeons?.[id]?.clears > 0) recruit(g, hero);
+        if (hero && !hasMet(g, hero) && g.flags?.dungeons?.[id]?.clears > 0) recruit(g, hero);
       }
     }
     return g;
@@ -849,6 +855,6 @@
     restHeal, healUnit, healAll, hurtHeroes,
     canEquip, equipFromConvoy, unequip, equipConsumable, unequipConsumable,
     skillStatus, skillList, equipSkill, unequipSkill,
-    createNewGame, newWorld, newTown, newCamp, recruit, supportKey, timeIndex, advanceTime, validateGame, migrate, nextStoryBattle,
+    createNewGame, newWorld, newTown, newCamp, recruit, isFallen, hasMet, supportKey, timeIndex, advanceTime, validateGame, migrate, nextStoryBattle,
   };
 })(window.FOE = window.FOE || {});

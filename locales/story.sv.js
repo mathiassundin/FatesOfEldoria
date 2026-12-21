@@ -70,7 +70,7 @@ Object.assign(window.FOE.locales.sv, {
       },
       "c5_2": {
         "name": "Kapitel 5: De brinnande dynerna",
-        "gm": "Håll ut medan Morwen bryter förtrollningen. Överlev sex rundor."
+        "gm": "Håll ut medan förtrollningen bryts. Överlev sex rundor."
       },
       "c5_1": {
         "name": "Kapitel 5: Kraterns rand",
@@ -150,6 +150,8 @@ Object.assign(window.FOE.locales.sv, {
       }
     },
     "scenes": {
+      "d_blackfang_intro": [{"who": "gm", "text": "Längst in i hålan brinner en lägereld. Runt den sitter banditer som räknar stulna mynt – och i mitten, på en tron av lådor, sitter en välbekant figur."}, {"who": "varn", "text": "Plåtburken! Igen! Vet du hur svårt det är att hitta nytt folk när alla har hört historien om pumporna?"}, {"who": "rowan", "text": "Tre dagar spårade jag dig förra gången. Den här gången tog det en eftermiddag.", "opt": true}, {"who": "aldric", "text": "Varn! Ge upp, så lovar jag att fängelset i Oakhaven har nästan torra filtar."}, {"who": "gm", "text": "Varn håller sig nära sin tron men kliver fram för att slå till. Hans livvakter skyddar honom. Fäll Varn för att vinna."}],
+      "d_blackfang_victory": [{"who": "varn", "text": "Okej, okej! Jag ger mig! Säg till Mästaren att jag… nej, säg ingenting till Mästaren."}, {"who": "gm", "text": "Varn förs bunden till Oakhaven. Gillet får en belöning, fängelset en ny gäst och banditerna i The Green Realm en mycket lång semester."}],
       "event_nyx": [{"who": "nyx", "text": "Jag är Nyx. Jag har läst ert öde i natthimlen – varje strid, varje sigill, varje tärningskast."}, {"who": "aldric", "text": "Även det där med pumporna?"}, {"who": "nyx", "text": "Särskilt det. Stjärnorna sade att ni skulle falla vid det femte sigillet. Ni gjorde det inte."}, {"who": "nyx", "text": "Så nu vill jag se vad mer ni kan trotsa. Jag följer med."}, {"who": "gm", "text": "Nyx, Starfall, ansluter till truppen!"}],
       "bounty_soren_intro": [{"who": "gm", "text": "Corvin Rook står bland sina livvakter och räknar lådor med vapen. Ingen av dem märker skuggan som rör sig längs kanten av lägret."}, {"who": "aldric", "text": "Har ni också känslan av att vi inte är de enda som jagar honom?"}],
       "bounty_soren": [{"who": "gm", "text": "En man sitter plötsligt på en låda mitt bland fienderna och skalar ett äpple med en dolk."}, {"who": "soren", "text": "Ni tog er tid. Jag har följt Rook i tre veckor. Ni gör väsen, han tittar på er – och jag får jobba i lugn och ro."}, {"who": "gm", "text": "Soren, Shadowstep, strider som allierad."}],
@@ -223,7 +225,13 @@ Object.assign(window.FOE.locales.sv, {
       "c5_2_victory": [
         {
           "who": "gm",
+          "ifAlive": "morwen",
           "text": "Morwens tecken flammar upp, och förtrollningen brister med ett ljud som glas mot sten. Vägen till vulkanen är öppen."
+        },
+        {
+          "who": "gm",
+          "ifFallen": "morwen",
+          "text": "Det sista tecknet flammar upp, och förtrollningen brister med ett ljud som glas mot sten. Morwens anteckningar höll ända till slutet. Vägen till vulkanen är öppen."
         },
         {
           "who": "morwen",
@@ -243,7 +251,13 @@ Object.assign(window.FOE.locales.sv, {
       "c5_2_intro": [
         {
           "who": "gm",
+          "ifAlive": "morwen",
           "text": "De brinnande dynerna, natt. Morwen ritar tecken i sanden, och från alla håll kommer the Masters tjänare."
+        },
+        {
+          "who": "gm",
+          "ifFallen": "morwen",
+          "text": "De brinnande dynerna, natt. Med Morwens anteckningar som stöd ritar truppen hennes tecken i sanden, ett i taget. Från alla håll kommer the Masters tjänare."
         },
         {
           "who": "morwen",
@@ -762,6 +776,10 @@ Object.assign(window.FOE.locales.sv, {
         {
           "who": "gm",
           "text": "Lyra, The Mossbearer, ansluter till truppen!"
+        },
+        {
+          "who": "gm",
+          "text": "En budbärare från Oakhaven hinner ikapp er: Varn har synts vid Blackfang Hollow igen, med ett nytt band. Hålan är öppen – om ni vill avsluta det ni påbörjade."
         }
       ],
       "c1_1_more": [
@@ -1010,7 +1028,7 @@ Object.assign(window.FOE.locales.sv, {
         { "who": "gm", "text": "En pil viner ut ur skogen i norr och borrar sig in i ett träd, ett fingerbredd från en bandits öra." },
         { "who": "rowan", "text": "Fyra mot en? Det är inget slagsmål, det är ett rån. Får jag jämna ut oddsen?" },
         { "who": "aldric", "text": "En mystisk bågskytt! Välkommen, vän – sikta på dem som inte är jag!" },
-        { "who": "gm", "text": "Rowan strider som allierad (grön), och jag styr honom tills vidare. Bågar når inte fiender alldeles intill, så han håller avstånd. Klarar ni er båda kanske han följer med er." }
+        { "who": "gm", "text": "Rowan (grön) är allierad – jag styr honom. Bågar kan inte skjuta på grannrutan, så han håller avstånd." }
       ],
       "p1_reinforce": [
         { "who": "bandit", "text": "Hörru! Vänta på mig! Jag skulle bara knyta skon!" },
@@ -1033,7 +1051,7 @@ Object.assign(window.FOE.locales.sv, {
         { "who": "varn", "text": "Kartan räcker, prästinna. Mästaren betalar bra för vägen till sigillen. Ta henne, pojkar!" },
         { "who": "rowan", "text": "Det där är Varn, banditernas ledare. Han står på fortet i öster. Faller han skingras resten." },
         { "who": "aldric", "text": "Håll ut, fröken! Riddare på väg! …Så fort jag har vänt hästen åt rätt håll." },
-        { "who": "gm", "text": "Elowen är en allierad (grön). Jag styr henne och hon får inte falla. Hon står på ett fort som skyddar och helar. Besegra Varn för att vinna – och se upp för tjuven, han är ute efter skattkistan i söder." }
+        { "who": "gm", "text": "Mål: besegra Varn. Elowen (grön) styrs av mig och får inte falla – hennes fort skyddar och helar. Varn håller sig nära sitt fort men slår till mot den som kommer nära. Tjuven vill åt kistan i söder." }
       ],
       "p2_charge": [
         { "who": "varn", "text": "Vad står ni och gapar för? Anfall!" },
@@ -1042,11 +1060,13 @@ Object.assign(window.FOE.locales.sv, {
       "p2_victory": [
         { "who": "varn", "text": "Grr… Nu räcker det! Vill du leka hjälte, plåtburk? Lek med det här då!" },
         { "who": "gm", "text": "Varn sätter två fingrar i munnen och visslar. Hovar dånar ur mörkret – en banditryttare stormar fram mellan stenarna." },
-        { "who": "elowen", "text": "Vänta – nej! Släpp mig! Aldric! Rowan!" },
+        { "who": "elowen", "ifAlive": "rowan", "text": "Vänta – nej! Släpp mig! Aldric! Rowan!" },
+        { "who": "elowen", "ifFallen": "rowan", "text": "Vänta – nej! Släpp mig! Aldric!" },
         { "who": "varn", "text": "Prästinnan kan vägen till sigillen bättre än någon karta. Mästaren kommer att bli förtjust. Kom och hämta henne, plåtburk – om du vågar!" },
         { "who": "gm", "text": "Innan någon hinner fram svingar ryttaren upp Elowen i sadeln och försvinner in i skogen, med Varn haltande efter." },
         { "who": "aldric", "text": "Efter dem! En riddare överger aldrig en dam i nöd! …Åt vilket håll red de?" },
         { "who": "rowan", "text": "Österut. Djupa spår, tung häst. De är på väg mot Blackfang Hollow – det gamla banditlägret uppe i bergen. Vi är där till natten." },
+        { "who": "gm", "ifFallen": "rowan", "text": "Spåren i leran går österut: djupa, en tung häst. Ryttaren är på väg mot Blackfang Hollow – det gamla banditlägret uppe i bergen. Ni hinner dit till natten." },
         { "who": "gm", "text": "Elowen har blivit kidnappad! Hämta andan och se över utrustningen – räddningen börjar så fort ni är redo." }
       ],
       "p3_intro": [
@@ -1055,7 +1075,7 @@ Object.assign(window.FOE.locales.sv, {
         { "who": "elowen", "text": "Han kommer. Och när han gör det kommer ni att ångra er. …Dessutom kliar de här repen väldigt mycket." },
         { "who": "rowan", "text": "Jag ser henne – fastbunden vid tältet i öster. En ryttare vaktar henne. Varn står vid gömstället." },
         { "who": "aldric", "text": "Då är planen följande: vi stormar in, befriar damen och besegrar skurken! …Helst i den ordningen." },
-        { "who": "gm", "text": "Elowen är fånge. Avsluta turen med en hjälte precis bredvid henne så är hon fri – då strider hon vid er sida och helar. Det är natt, så bågar når en ruta kortare. Besegra Varn för att vinna, och när Elowen är fri får hon inte falla." }
+        { "who": "gm", "text": "Mål: besegra Varn. Befria Elowen genom att avsluta en hjältes tur bredvid henne – sedan får hon inte falla. Natt: bågar når en ruta kortare." }
       ],
       "p3_taunt": [
         { "who": "bandit_rider", "text": "Ett steg till så får prästinnan göra en liten resa till Mästaren – utan er!" },

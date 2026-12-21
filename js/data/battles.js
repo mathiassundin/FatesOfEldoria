@@ -82,9 +82,9 @@
       allies: [{ ref: 'elowen', x: 3, y: 2, ai: 'healer' }],
       enemies: [
         { tpl: 'varn', level: 4, x: 11, y: 4, ai: 'boss' },
-        { tpl: 'sellsword', level: 1, x: 10, y: 5, ai: 'guard' }, // livvakt hos Varn
+        { tpl: 'sellsword', level: 1, x: 10, y: 5, ai: 'guard', leash: 2 }, // livvakt hos Varn: håller sig nära honom
         { tpl: 'bandit', level: 1, x: 9, y: 2, ai: 'guard', wake: 3 },
-        { tpl: 'poacher', level: 1, x: 10, y: 1, ai: 'guard' }, // vaktar Varn och jagar inte Elowen
+        { tpl: 'poacher', level: 1, x: 10, y: 1, ai: 'guard', leash: 1 }, // vaktar Varn och jagar inte Elowen (kort koppel: bågen når långt)
         { tpl: 'cutpurse', level: 1, x: 11, y: 7, ai: 'thief' },
       ],
       chests: { '4,8': { item: 'iron_lance' } },

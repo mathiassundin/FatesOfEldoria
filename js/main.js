@@ -1453,6 +1453,7 @@ function boot() {
     leave: leaveTown,
     openCamp: () => { audio.play('confirm'); openCamp('garrison'); },
     isOpen: () => state.screen === 'town',
+    confirm: confirmDialog,
   });
 
   FOE.campScreen.init({

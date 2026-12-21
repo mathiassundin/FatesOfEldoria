@@ -83,6 +83,7 @@
     night_veil:          SK('element', { type: 'element', element: 'dark' }, { when: 'timeOfDay', time: 'night', bonus: { avoid: 10 } }),
 
     /* Dungeon-bossarnas skills (steg 8): en per boss */
+    bandit_trick:        SK('class', { type: 'boss', boss: 'varn' }, { when: 'targetIsolated', bonus: { damage: 2, hit: 10 } }),
     troll_blood:         SK('class', { type: 'boss', boss: 'troll_chieftain' }, { regenPct: 10 }),
     venom_strike:        SK('class', { type: 'boss', boss: 'bog_hydra' }, { poisonOnHit: { damage: 2, turns: 2 } }),
     rune_skin:           SK('class', { type: 'boss', boss: 'stone_colossus' }, null, { def: 1, res: 2 }),

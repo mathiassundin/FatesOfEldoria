@@ -70,7 +70,7 @@ Object.assign(window.FOE.locales.en, {
       },
       "c5_2": {
         "name": "Chapter 5: The Burning Dunes",
-        "gm": "Hold out while Morwen breaks the ward. Survive six rounds."
+        "gm": "Hold out while the ward is broken. Survive six rounds."
       },
       "c5_1": {
         "name": "Chapter 5: The Crater's Edge",
@@ -150,6 +150,8 @@ Object.assign(window.FOE.locales.en, {
       }
     },
     "scenes": {
+      "d_blackfang_intro": [{"who": "gm", "text": "Deep in the hollow a campfire burns. Around it, bandits count stolen coins – and in the middle, on a throne of crates, sits a familiar figure."}, {"who": "varn", "text": "The tin can! Again! Do you know how hard it is to find new recruits when everyone has heard the story about the pumpkins?"}, {"who": "rowan", "text": "Last time I tracked you for three days. This time it took an afternoon.", "opt": true}, {"who": "aldric", "text": "Varn! Surrender, and I promise the jail in Oakhaven has almost dry blankets."}, {"who": "gm", "text": "Varn stays close to his throne but steps forward to strike. His bodyguards protect him. Defeat Varn to win."}],
+      "d_blackfang_victory": [{"who": "varn", "text": "Fine, fine! I give up! Tell the Master that I… no, don't tell the Master anything."}, {"who": "gm", "text": "Varn is taken to Oakhaven in ropes. The guild gets a reward, the jail a new guest, and the bandits of The Green Realm a very long holiday."}],
       "event_nyx": [{"who": "nyx", "text": "I am Nyx. I have read your fate in the night sky – every battle, every Seal, every roll of the dice."}, {"who": "aldric", "text": "Even the thing with the pumpkins?"}, {"who": "nyx", "text": "Especially that. The stars said you would fall at the fifth Seal. You did not."}, {"who": "nyx", "text": "So now I want to see what else you can defy. I am coming with you."}, {"who": "gm", "text": "Nyx, Starfall, joins the party!"}],
       "bounty_soren_intro": [{"who": "gm", "text": "Corvin Rook stands among his bodyguards counting crates of weapons. None of them notice the shadow moving along the edge of the camp."}, {"who": "aldric", "text": "Does anyone else get the feeling we're not the only ones hunting him?"}],
       "bounty_soren": [{"who": "gm", "text": "A man is suddenly sitting on a crate among the enemies, peeling an apple with a dagger."}, {"who": "soren", "text": "You took your time. I've followed Rook for three weeks. You make noise, he watches you – and I get to work in peace."}, {"who": "gm", "text": "Soren, Shadowstep, fights as an ally."}],
@@ -223,7 +225,13 @@ Object.assign(window.FOE.locales.en, {
       "c5_2_victory": [
         {
           "who": "gm",
+          "ifAlive": "morwen",
           "text": "Morwen's signs flare, and the ward shatters with a sound like glass on stone. The road to the volcano is open."
+        },
+        {
+          "who": "gm",
+          "ifFallen": "morwen",
+          "text": "The last sign flares, and the ward shatters with a sound like glass on stone. Morwen's notes held to the very end. The road to the volcano is open."
         },
         {
           "who": "morwen",
@@ -243,7 +251,13 @@ Object.assign(window.FOE.locales.en, {
       "c5_2_intro": [
         {
           "who": "gm",
+          "ifAlive": "morwen",
           "text": "The burning dunes, at night. Morwen draws signs in the sand, and the Master's servants come from every direction."
+        },
+        {
+          "who": "gm",
+          "ifFallen": "morwen",
+          "text": "The burning dunes, at night. Guided by Morwen's notes, the party draws her signs in the sand, one at a time. The Master's servants come from every direction."
         },
         {
           "who": "morwen",
@@ -762,6 +776,10 @@ Object.assign(window.FOE.locales.en, {
         {
           "who": "gm",
           "text": "Lyra, The Mossbearer, joins the party!"
+        },
+        {
+          "who": "gm",
+          "text": "A messenger from Oakhaven catches up with you: Varn has been seen at Blackfang Hollow again, with a new band. The hollow is open – if you want to finish what you started."
         }
       ],
       "c1_1_more": [
@@ -1010,7 +1028,7 @@ Object.assign(window.FOE.locales.en, {
         { "who": "gm", "text": "An arrow whistles out of the forest to the north and buries itself in a tree, a finger's breadth from a bandit's ear." },
         { "who": "rowan", "text": "Four against one? That's not a fight, that's a robbery. Mind if I even the odds?" },
         { "who": "aldric", "text": "A mysterious archer! Welcome, friend – aim for the ones who aren't me!" },
-        { "who": "gm", "text": "Rowan fights as an ally (green), and I control him for now. Bows can't hit adjacent enemies, so he keeps his distance. If you both survive this, perhaps he'll join you." }
+        { "who": "gm", "text": "Rowan (green) is an ally – I control him. Bows can't hit adjacent tiles, so he keeps his distance." }
       ],
       "p1_reinforce": [
         { "who": "bandit", "text": "Oi! Wait for me! I was just tying my boot!" },
@@ -1033,7 +1051,7 @@ Object.assign(window.FOE.locales.en, {
         { "who": "varn", "text": "The map will do, priestess. The Master pays well for the way to the Seals. Grab her, boys!" },
         { "who": "rowan", "text": "That's Varn, the bandit leader. He's standing on the fort to the east. If he falls, the rest will scatter." },
         { "who": "aldric", "text": "Hold on, my lady! A knight is coming! …As soon as I've turned my horse the right way." },
-        { "who": "gm", "text": "Elowen is an ally (green). I control her, and she must not fall. She stands on a fort that protects and heals. Defeat Varn to win – and watch the thief, he's after the treasure chest to the south." }
+        { "who": "gm", "text": "Goal: defeat Varn. Elowen (green) is mine to control and must not fall – her fort protects and heals. Varn stays near his fort but strikes anyone who comes close. The thief is after the chest to the south." }
       ],
       "p2_charge": [
         { "who": "varn", "text": "What are you gawking at? Attack!" },
@@ -1042,11 +1060,13 @@ Object.assign(window.FOE.locales.en, {
       "p2_victory": [
         { "who": "varn", "text": "Grr… Enough! You want to play heroes, tin can? Then play this!" },
         { "who": "gm", "text": "Varn puts two fingers to his lips and whistles. Hooves thunder out of the dark – a bandit rider charges between the stones." },
-        { "who": "elowen", "text": "Wait – no! Let go of me! Aldric! Rowan!" },
+        { "who": "elowen", "ifAlive": "rowan", "text": "Wait – no! Let go of me! Aldric! Rowan!" },
+        { "who": "elowen", "ifFallen": "rowan", "text": "Wait – no! Let go of me! Aldric!" },
         { "who": "varn", "text": "The priestess knows the way to the Seals better than any map. The Master will be delighted. Come and find us, tin can – if you dare!" },
         { "who": "gm", "text": "Before anyone can reach her, the rider swings Elowen onto his saddle and vanishes into the forest, with Varn limping after him." },
         { "who": "aldric", "text": "After them! A knight never abandons a lady in distress! …Which way did they go?" },
         { "who": "rowan", "text": "East. Deep tracks, heavy horse. They're heading for Blackfang Hollow – the old bandit camp in the hills. We'll be there by nightfall." },
+        { "who": "gm", "ifFallen": "rowan", "text": "The tracks in the mud lead east: deep ones, a heavy horse. The rider is heading for Blackfang Hollow – the old bandit camp in the hills. You can be there by nightfall." },
         { "who": "gm", "text": "Elowen has been kidnapped! Catch your breath and check your gear – the rescue begins as soon as you're ready." }
       ],
       "p3_intro": [
@@ -1055,7 +1075,7 @@ Object.assign(window.FOE.locales.en, {
         { "who": "elowen", "text": "He'll come. And when he does, you'll be sorry. …Also, these ropes are very itchy." },
         { "who": "rowan", "text": "I see her – tied up by the tent to the east. A rider is guarding her. Varn is by the hideout." },
         { "who": "aldric", "text": "Then here is the plan: we charge in, free the lady and defeat the villain! …Ideally in that order." },
-        { "who": "gm", "text": "Elowen is a captive. End your turn with a hero right next to her and she is free – then she fights at your side and heals. It's night, so bows reach one tile less. Defeat Varn to win, and once Elowen is free she must not fall." }
+        { "who": "gm", "text": "Goal: defeat Varn. Free Elowen by ending a hero's turn next to her – after that she must not fall. Night: bows reach one tile less." }
       ],
       "p3_taunt": [
         { "who": "bandit_rider", "text": "One step closer and the priestess goes on a little trip to the Master – without you!" },

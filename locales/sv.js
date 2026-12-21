@@ -73,7 +73,7 @@ window.FOE.locales.sv = {
       },
       "dungeon_master": {
         "title": "Dungeonmästare",
-        "text": "Fäll bossen i alla fem dungeoner."
+        "text": "Fäll bossen i alla sex dungeoner."
       },
       "dragon_slayer": {
         "title": "Drakdräpare",
@@ -1071,7 +1071,7 @@ window.FOE.locales.sv = {
     },
     "paragonText": "En hjälte på nivå 40 (Tier 2) fyller en Paragon-mätare i stället för att gå upp i nivå. Varje full mätare ger +1 i nästa stat (HP +2). Första Paragon-nivån öppnar Slot C för en tredje passiv skill. Inget nollställs.",
     "paragonTitle": "Paragon",
-    "dungeonText": "En dungeon har flera våningar med rum: strider, kistor, fällor, låsta dörrar och altare. Välj ett rum intill för att gå dit. Vid trappan kan truppen slå läger en gång innan den går ned. Bytet räknas först när ni lämnar dungeonen – flyr ni ur en strid förlorar ni bytet och en del av guldet. På sista våningen väntar bossen, som ger en unik skill första gången den faller. Efter storyn skalar dungeonerna med truppens nivå.",
+    "dungeonText": "En dungeon har våningar med rum: strider, kistor, fällor, låsta dörrar och källor. Vid trappan kan truppen slå läger en gång. Bytet är ert först när ni lämnar dungeonen – flyr ni ur en strid tappar ni det. Bossen längst ned ger en unik skill första gången den faller.",
     "dungeonTitle": "Dungeons och bossar",
     "heading": "Spelguide",
     "triangleTitle": "Vapentriangeln",
@@ -1081,15 +1081,15 @@ window.FOE.locales.sv = {
     "bowTitle": "Pilbågar",
     "bowText": "Bågar skjuter på 2–4 rutor (2–3 på natten eller i regn) och gör 3x vapenskada mot flygande enheter, men kan inte motattackera på 1 ruta.",
     "fateTitle": "Ödets Tärning (D20)",
-    "fateText": "Varje hjälte har 1 laddning per strid. Slå före anfallet. En 20:a ger säker träff, +50 % skada och en garanterad dubbelattack. 2–19 läggs på träff och crit. En 1:a är ett fummel: vapnet tappas och nästa tur går åt att plocka upp det.",
+    "fateText": "En laddning per hjälte och strid. Slå före anfallet: 20 = säker träff, +50 % skada och dubbelattack. 2–19 läggs på träff och crit. 1 = fummel: vapnet tappas och nästa tur går åt att plocka upp det.",
     "travelTitle": "Resetärningen",
-    "travelText": "När truppen reser slås en D20 för varje etapp: 1–4 bakhåll, 5–10 händelse, 11–16 lugn resa och 17–20 lyckokast. På natten dras 2 från slaget. Vid bakhåll väljer ni att slåss (mer byte), förhandla (DC 12) eller smyga förbi (DC 15, tjuvar +3). Tiden går ett steg per etapp, och vädret slås för regionen ni kommer till.",
+    "travelText": "Varje etapp slår en D20: 1–4 bakhåll, 5–10 händelse, 11–16 lugn resa, 17–20 lyckokast (natt −2). Vid bakhåll: slåss (mer byte), förhandla (DC 12) eller smyg förbi (DC 15, tjuvar +3).",
     "levelTitle": "Nivåer och klassbyte",
-    "levelText": "Hjältar tjänar XP genom att fälla fiender, träffa dem, läka och delta: varje hjälte som står kvar vid segern får XP, och mer om hen ligger under truppens snittnivå. Mot svagare fiender ger allt mindre, mot starkare mer. XP:n betalas ut i sammanfattningen efter en vunnen strid. Varje nivå kräver mer XP än den förra (100, 175, 350, 625 …), men belöningarna växer också med nivån. Från nivå 10 kan en hjälte byta till en Tier 2-klass med en Master Seal. På nivå 20 stannar XP:n tills klassbytet är gjort. Maxnivån är 40.",
+    "levelText": "Hjältar får XP för att fälla, träffa och läka, och alla som står kvar vid segern får XP – mer om de ligger under truppens snittnivå. XP:n betalas ut efter vunnen strid. Från nivå 10 ger en Master Seal en Tier 2-klass; på nivå 20 står XP:n still tills klassbytet är gjort. Maxnivå 40.",
     "tavernTitle": "Krogspelen",
-    "tavernText": "Varje stad har ett krogspel i tavernan: Hi-Lo i Oakhaven, Liar's Dice i Dravkhar och Irondeep, Fey Dice i Sylvanor och Bägarspelet i Vael-Zar och Sunscorch. Oddsen är rättvisa, utan husfördel. Insatsen har ett tak som växer med truppens nivå, och varje spel har 10 rundor per dygn. Insatsen dras när rundan börjar.",
+    "tavernText": "Varje stad har ett krogspel i tavernan, med rättvisa odds. Insatsen har ett tak som växer med truppens nivå, och varje spel har 10 rundor per dygn.",
     "restTitle": "Skador och vila",
-    "restText": "Skadorna följer med efter en strid. En vila vid lägerelden är gratis, tar ett tidssteg och läker 25 % av HP, men aldrig över 75 %. I Oakhavens gille kostar en natt 25 G (vila upp till 75 %) eller 150 G med fältskärens vård (full HP för alla). Reserven läker 25 % per vunnen strid (den som vilar ända upp till full HP, den som tränar upp till 75 %). Den som föll i en strid i Casual kommer tillbaka med 25 % HP. En ny nivå läker inte, men ökningen av max-HP läggs på."
+    "restText": "Skador följer med mellan striderna. Lägereld: gratis, ett tidssteg, +25 % HP (högst 75 %). Gillet i Oakhaven: 25 G (upp till 75 %) eller 150 G för full HP åt alla. Reserven läker 25 % per vunnen strid. Den som föll i Casual kommer tillbaka med 25 % HP."
   },
   "battle": {
     "listAnd": "{list} och {last}",
@@ -1112,14 +1112,14 @@ window.FOE.locales.sv = {
       "off": "Jag kan det här – stäng av tipsen",
       "offSaid": "Tipsen är avstängda. Du kan slå på dem igen under Inställningar → Spelguide.",
       "text": {
-        "select": "Din tur! Välj en hjälte på kartan. Blå rutor visar vart den kan gå och röda vad den kan anfalla. Välj en fiende för att se hur långt den når.",
-        "command": "Välj vad hjälten gör härnäst. Vänta avslutar hjältens drag. När alla hjältar har agerat blir de grå och fienderna tar över – eller tryck Avsluta turen.",
-        "forecast": "Prognosen visar skada, träffchans och crit för båda sidor. Når fienden tillbaka slår den tillbaka. Välj anfall i menyn och bekräfta med Anfall.",
-        "triangle": "Pilen är vapentriangeln: svärd slår yxa, yxa slår lans och lans slår svärd. Uppåt ger +20 % träff och +20 % skada, nedåt lika mycket minus.",
-        "fate": "Ödets Tärning: slå en D20 före anfallet. Höga slag ger bättre träff och crit, en 20:a ger säker träff och dubbelattack, en 1:a ett fummel. Varje hjälte har 1 laddning, och den laddas om inför varje strid. En bryggd Ödesdryck som hjälten bär laddar den igen mitt i striden (kostar turen).",
-        "danger": "Fienderna har gjort sitt drag. Danger Zone (Z) visar alla rutor de når nästa tur – ställ dig utanför om du vill slippa anfall.",
-        "terrain": "Terrängen spelar roll: skog, berg, ruiner och fort ger försvar och undanmanöver, och ett fort helar den som står där. Rutans värden står i terrängrutan.",
-        "prep": "Förberedelser: välj vilka hjältar som är med, byt plats genom att välja en hjälte och sedan en blå ruta, och dela ut föremål ur förrådskistan. Starta striden när du är redo."
+        "select": "Din tur! Välj en hjälte. Blått = vart den kan gå, rött = vad den kan anfalla. Välj en fiende för att se hur långt den når.",
+        "command": "Välj en handling. Vänta avslutar hjältens drag. När alla har agerat tar fienderna över – eller tryck Avsluta turen.",
+        "forecast": "Prognosen visar skada, träff och crit för båda sidor. Når fienden tillbaka slår den tillbaka. Bekräfta med Anfall.",
+        "triangle": "Vapentriangeln: svärd slår yxa, yxa slår lans, lans slår svärd. Övertag ger +20 % träff och skada, underläge −20 %.",
+        "fate": "Ödets Tärning: slå en D20 före anfallet för bättre träff och crit. 20 = säker träff och dubbelattack, 1 = fummel. En laddning per strid – en Ödesdryck laddar om (kostar turen).",
+        "danger": "Danger Zone (Z) visar alla rutor fienderna når nästa tur. Stå utanför så slipper du anfall.",
+        "terrain": "Skog, berg, ruiner och fort ger försvar och undvikande, och fort helar. Rutans värden står i terrängrutan.",
+        "prep": "Välj vilka hjältar som är med, byt plats (hjälte → blå ruta) och dela ut föremål ur förrådskistan. Starta när du är redo."
       }
     },
     "hud": {
@@ -1358,6 +1358,7 @@ window.FOE.locales.sv = {
       "broken": "Vapnet gick sönder!"
     },
     "say": {
+      "withdrew": "{name} är svårt sårad och drar sig tillbaka från striden.",
       "stillReady": "{name} har drag kvar och är vald.",
       "restored": "{from} botar {name}.",
       "rescue": "{from} drar {name} i säkerhet till {cell}.",
@@ -1452,6 +1453,7 @@ window.FOE.locales.sv = {
       "defeat": "Nederlag…"
     },
     "gm": {
+      "guestWithdrew": ["{name} drar sig tillbaka, sårad men vid liv. Ni ses efter striden."],
       "heroYields": [
         "{name} ger upp och lämnar sanden. Ingen dör i arenan."
       ],
@@ -1620,6 +1622,12 @@ window.FOE.locales.sv = {
     }
   },
   "world": {
+    "sealedShort": "låst tills vidare",
+    "sealedLine": "🔒 Låst – öppnas längre fram i storyn.",
+    "enterSealed": "🔒 {name} är låst",
+    "sealed": {
+      "blackfang": "Blackfang Hollow står tom. Banditerna har inte vågat komma tillbaka – än."
+    },
     "provisionsLeft": "Proviant {n}",
     "modFood": "{mod} (proviant)",
     "modNight": "{mod} (natt)",
@@ -1745,7 +1753,7 @@ window.FOE.locales.sv = {
       "mirewood_deep": "Ett sjunkande träsk sydost om Sylvanor. Döda träd, dimma och något stort som andas under ytan.",
       "oakhaven": "Huvudstaden och gillets hem. Här finns smedjan, marknaden, tavernan och uppdragstavlan.",
       "alderford": "Byn vid floden i utkanten av The Elderwoods, där prologen började. Fogden hälsar glatt.",
-      "blackfang": "Banditernas gamla gömställe. Det står tomt sedan truppen befriade Elowen.",
+      "blackfang": "Banditernas gamla läger i bergen. Varn har samlat ihop resterna av sitt band här.",
       "dravkhar": "Dvärgarnas bergsfäste, \"Det djupa städet\". Hemort för Liar's Dice och starkt öl.",
       "irondeep": "Gruvstaden i snön. Här säljs sällsynta metaller.",
       "irondeep_caves": "Gruvgångar under bergen, fulla av malm och sådant som gömmer sig i mörkret.",
@@ -1992,6 +2000,27 @@ window.FOE.locales.sv = {
     }
   },
   "town": {
+    "fit": {
+      "needPromoted": "Den är till för: {classes} (efter klassbyte med Master Seal).",
+      "label": "Vem kan bära den",
+      "same": "bär redan en",
+      "equal": "samma värden",
+      "rank": "kräver rank {rank}",
+      "none": "Ingen i truppen kan använda den",
+      "needClasses": "Den är till för: {classes}.",
+      "need": {
+        "shield": "Sköldar är till för närstridsklasser.",
+        "focus": "Fokus är till för magiker och helare.",
+        "heavy": "Tung utrustning är till för närstridsklasser."
+      },
+      "stat": {
+        "hit": "Hit",
+        "crit": "Crit",
+        "mt": "Mt",
+        "heal": "Läk"
+      },
+      "confirmBuy": "Ingen i truppen kan använda {item} just nu. Köpa ändå?"
+    },
     "local": "Lokal vara",
     "squareLabel": "Torget i {town}",
     "tabsLabel": "Byggnadens delar",
@@ -2016,8 +2045,6 @@ window.FOE.locales.sv = {
     "sellAll": "Sälj alla",
     "owned": "Har {n}",
     "stock": { "left": "{n} av {max} kvar den här veckan" },
-    "usableBy": "Passar {names}",
-    "usableByNone": "Ingen i truppen kan bära den",
     "matNeed": "{name} {have}/{need}",
     "buffChip": "Nästa strid: {name}",
     "tabs": {

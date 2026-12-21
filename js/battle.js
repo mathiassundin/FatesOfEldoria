@@ -233,7 +233,7 @@
     FOE.chronicle?.spotted(e.tpl); // bestiariet (js/chronicle.js)
     return addUnit(b, {
       side: 'enemy', kind: 'enemy', ref: e.tpl, u: makeEnemyUnit(e.tpl, level), x: e.x, y: e.y,
-      ai: e.ai || 'aggressive', wake: e.wake || 0, boss: !!(tpl.boss || e.boss), ...(e.name ? { name: e.name } : {}), elite: !!(e.elite || tpl.elite), element: tpl.element, fate: 0,
+      ai: e.ai || 'aggressive', wake: e.wake || 0, ...(e.leash ? { leash: e.leash } : {}), boss: !!(tpl.boss || e.boss), ...(e.name ? { name: e.name } : {}), elite: !!(e.elite || tpl.elite), element: tpl.element, fate: 0,
       size: tpl.size || 1, ab: tpl.abilities ? clone(tpl.abilities) : null, ...(e.summoned ? { summoned: true } : {}),
     });
   }
@@ -636,13 +636,49 @@
     return out;
   }
 
+  /**
+   * Fiendernas vaksamhet (1.0.0, efter speltest):
+   *   SQUAD  blir en fiende anfallen, eller vaknar en vakt, vaknar alla vakter inom så
+   *          många rutor – en grupp går till anfall tillsammans i stället för en och en.
+   *          Vakter med en wake-tur följer manuset: de vaknar på sin tur eller när de själva
+   *          blir anfallna, inte av gruppen
+   *   LEASH  en boss lämnar sin ruta (tronen, fortet) högst så många rutor för att anfalla
+   *          och går tillbaka turen efter
+   */
+  const AI_RULES = Object.freeze({ SQUAD: 4, LEASH: 2 });
+
+  /** Var bossen hör hemma (rutan den började på). */
+  const postOf = (bu) => bu.post || { x: bu.x, y: bu.y };
+
+  /** Hur långt enheten får gå från sin post (0 = inget koppel): bossar LEASH, livvakter sitt eget leash. */
+  const leashOf = (b, bu) => (bu.ai === 'boss' ? AI_RULES.LEASH : bu.leash || 0);
+
+  /** Rutorna en enhet med koppel kan stå på den här turen: inom kopplet från sin post. */
+  function bossStops(b, bu) {
+    const all = reachable(b, bu).stops;
+    const leash = leashOf(b, bu);
+    if (!leash) return all;
+    const post = postOf(bu);
+    return all.filter((s) => dist(posOf(b, s), post) <= leash);
+  }
+
+  /** En fiende blir anfallen eller får syn på truppen: den och vakterna i närheten vaknar. */
+  function rouse(b, bu) {
+    if (!bu || bu.side !== 'enemy' || !onMap(bu)) return;
+    for (const f of b.units) {
+      if (f.side !== bu.side || f.ai !== 'guard' || f.alert || !onMap(f)) continue;
+      if (f === bu || (!f.wake && dist(f, bu) <= AI_RULES.SQUAD)) f.alert = true;
+    }
+  }
+
   /** Rutor där en enhet kan hota (förflyttning + räckvidd) – Danger Zone. */
   function threatOf(b, bu) {
     const r = attackRange(b, bu);
     const set = new Set();
     if (!r) return set;
-    const stays = bu.ai === 'boss' || (bu.ai === 'guard' && (!bu.wake || b.turn < bu.wake));
-    const spots = stays ? [idxOf(b, bu.x, bu.y)] : reachable(b, bu).stops;
+    // vakter reagerar när truppen kommer inom räckhåll, så hela räckvidden räknas;
+    // bossen bara så långt kopplet räcker
+    const spots = bossStops(b, bu);
     for (const s of spots) {
       const p = posOf(b, s);
       for (const t of tilesInRange(b, p.x, p.y, r, sizeOf(bu))) set.add(t);
@@ -1047,7 +1083,11 @@
   function kill(b, target, killer, events) {
     target.alive = false;
     if (statHero(killer) && target.side === 'enemy') statOf(b, killer).kills += 1;
-    events.push({ type: 'death', bid: target.bid, side: target.side, ref: target.ref, boss: target.boss });
+    // en allierad hjälte är en gäst som ännu inte gått med i truppen (Rowan i Prolog I, Aurelia,
+    // Thrainor, Soren …): gästen dör aldrig utan drar sig tillbaka sårad och ansluter ändå efteråt,
+    // även i Classic. Permadöden gäller först när hjälten är med i truppen.
+    const withdraw = target.side === 'ally' && target.kind === 'hero';
+    events.push({ type: 'death', bid: target.bid, side: target.side, ref: target.ref, boss: target.boss, ...(withdraw ? { withdraw: true } : {}) });
     if (target.side === 'player' && target.kind === 'hero') b.fallen.push(target.ref);
     if (target.loot && killer && killer.side !== 'enemy') {
       collectLoot(b, target.loot);
@@ -1218,6 +1258,7 @@
     const cost = (choice === 'element' ? ATTACKS.element.fateCost : 0) + (fate ? 1 : 0);
     if (cost > fatePool(b, A)) return events;
 
+    rouse(b, B); // den anfallna fienden och vakterna runt den vaknar
     const fc = forecast(b, A, B, { choice });
     const move = attackMove(A, choice);
     const shared = spendFate(b, A, cost);
@@ -1785,7 +1826,7 @@
       }
     }
     for (const id of def.rewards?.recruit || []) {
-      if (!game.roster[id]) { G.recruit(game, id); summary.recruits.push(id); }
+      if (!G.hasMet(game, id)) { G.recruit(game, id); summary.recruits.push(id); }
     }
     if (def.chapter === 'prologue' && (game.flags.prologueStep ?? 0) === def.step) game.flags.prologueStep = def.step + 1;
     // huvudstoryn (js/story.js) och sidouppdragen (js/bounty.js)
@@ -1820,7 +1861,7 @@
     rand, trueHitChance, idxOf, posOf, inBounds, dist, sizeOf, at, cellsOf, tileId, terrainAt, fxAt, isWet, units, unitAt, byBid, isFoe, sideOf,
     statsOf, maxHp, weaponOf, moveTypeOf, classMoveOf, abilityOf, effectsOf, movePoints, reachable, pathTo, moveUnit, undoMove,
     attackRange, staffRange, inRange, tilesInRange, attackTargets, healTargets, tradePartners, attackChoices,
-    threatOf, threatMap, dangerZone, terrainBonus, triangleOf, forecast, fateCritMin, fatePool, supportPartners, supportBonus,
+    AI_RULES, postOf, leashOf, bossStops, rouse, threatOf, threatMap, dangerZone, terrainBonus, triangleOf, forecast, fateCritMin, fatePool, supportPartners, supportBonus,
     resolveAttack, resolveHeal, staffKind, rescueSpot, warpTiles, warpReach, usableItems, useItem, buffList, tradeItem, chestAt, openChest, onEdge, escape, wait,
     beginPhase, nextPhase, readyUnits, checkEnd, applyVictory, applyDefeat,
     /**

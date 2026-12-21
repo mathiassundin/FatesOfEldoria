@@ -1857,8 +1857,9 @@
           break;
         case 'death':
           await view.fadeOut(bu, ms(450));
-          say.push(t(bu.side === 'enemy' ? 'battle.say.defeated' : 'battle.say.fallen', { name: unitName(bu) }));
-          if (bu.side === 'player') gmSay(B.defOf(b).nonLethal ? 'battle.gm.heroYields' : ctx.getGame().mode === 'classic' ? 'battle.gm.heroFallenClassic' : 'battle.gm.heroFallen', { name: unitName(bu) });
+          say.push(t(ev.withdraw ? 'battle.say.withdrew' : bu.side === 'enemy' ? 'battle.say.defeated' : 'battle.say.fallen', { name: unitName(bu) }));
+          if (ev.withdraw) gmSay('battle.gm.guestWithdrew', { name: unitName(bu) });
+          else if (bu.side === 'player') gmSay(B.defOf(b).nonLethal ? 'battle.gm.heroYields' : ctx.getGame().mode === 'classic' ? 'battle.gm.heroFallenClassic' : 'battle.gm.heroFallen', { name: unitName(bu) });
           else if (bu.boss) gmSay('battle.gm.bossDown', { name: unitName(bu) });
           break;
         case 'xp':
@@ -1974,7 +1975,13 @@
    */
   function playScene(id, bb = b) {
     // en replik med "opt" hörs bara om talaren är med i striden (t.ex. Bram i Irondeep Caves)
-    const keep = (l) => !l.opt || bb?.units.some((u) => u.kind === 'hero' && u.side === 'player' && u.ref === l.who);
+    const present = (l) => !l.opt || bb?.units.some((u) => u.kind === 'hero' && u.side === 'player' && u.ref === l.who);
+    // permadöd: en hjälte som fallit för gott (eller i den här striden i Classic) pratar aldrig.
+    // ifFallen / ifAlive: repliken hörs bara om hjälten har fallit / lever (storyns alternativ)
+    const g = ctx.getGame?.();
+    const lethal = g?.mode === 'classic' && !(bb && B.defOf(bb).nonLethal);
+    const fallen = (id) => !!g && (FOE.game.isFallen(g, id) || (lethal && !!bb?.units.some((u) => u.kind === 'hero' && u.side === 'player' && u.ref === id && u.alive === false)));
+    const keep = (l) => present(l) && !(D.ROSTER_BY_ID[l.who] && fallen(l.who)) && (!l.ifFallen || fallen(l.ifFallen)) && (!l.ifAlive || !fallen(l.ifAlive));
     const linesNow = () => (Array.isArray(tRaw(`story.scenes.${id}`)) ? tRaw(`story.scenes.${id}`).filter(keep) : []);
     const lines = linesNow();
     if (!lines.length) return Promise.resolve();

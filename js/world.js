@@ -312,7 +312,7 @@
   /** Slumpa en händelse för en etapp (natt-handlaren bara på natten, översvämning oftare i regn). */
   function pickEvent(game, rng = Math.random) {
     const night = game.timeOfDay === 'night';
-    const starfall = night && FOE.story?.isDone(game) && !game.roster?.[EVENTS.starfall.choices[0].success.recruit];
+    const starfall = night && FOE.story?.isDone(game) && !G.hasMet(game, EVENTS.starfall.choices[0].success.recruit);
     const weights = { wagon: 3, merchant: 3, wounded: 3, shrine: 2, flood: game.currentWeather === 'rain' ? 4 : 1, night_trader: night ? 4 : 0, starfall: starfall ? 4 : 0 };
     return pickWeighted(weights, rng);
   }
@@ -366,7 +366,7 @@
     if (fx.xp) out.xp = grantXp(game, fx.xp);
     for (let i = 0; i < (fx.time || 0); i++) out.time.push(passTime(game, game.world.travel?.to || game.location, rng));
     if (fx.battle) out.battle = { ...fx.battle };
-    if (fx.recruit && !game.roster[fx.recruit]) { G.recruit(game, fx.recruit); out.recruit = fx.recruit; }
+    if (fx.recruit && !G.hasMet(game, fx.recruit)) { G.recruit(game, fx.recruit); out.recruit = fx.recruit; }
     out.outcome = choice.check ? (out.success ? 'success' : 'fail') : 'done';
     return out;
   }

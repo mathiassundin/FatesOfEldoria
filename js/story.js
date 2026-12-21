@@ -73,6 +73,17 @@
     return region;
   }
 
+  /**
+   * Är dungeonen stängd av storyn (opens i data/dungeons.js, t.ex. Blackfang Hollow efter
+   * kapitel 1:s första strid)? Returnerar null eller strid-id:t som först måste vinnas.
+   * Regionens spärr (lockOf) gäller som vanligt ovanpå.
+   */
+  function dungeonLock(game, nodeId) {
+    const opens = D.DUNGEONS?.[nodeId]?.opens;
+    if (!opens || isDone(game) || devOpen(game, 'dungeons', nodeId)) return null;
+    return prologueDone(game) && ORDER.indexOf(opens) < step(game) ? null : opens;
+  }
+
   /** Har staden öppnat sina portar (stadsvyn)? */
   function townOpen(game, nodeId) {
     if (nodeId === 'oakhaven' || NODES[nodeId]?.home) return true;
@@ -133,7 +144,8 @@
     // tillagda i 0.11): äldre sparfiler som redan klarat striden får dem i efterhand.
     if (g.roster && typeof g.roster === 'object' && Array.isArray(g.party)) {
       for (const id of ORDER.slice(0, step(g))) {
-        for (const ref of BATTLES[id]?.rewards?.recruit || []) if (!g.roster[ref]) FOE.game.recruit(g, ref);
+        // aldrig den som fallit i Classic (permadöden gäller även här)
+        for (const ref of BATTLES[id]?.rewards?.recruit || []) if (!FOE.game.hasMet(g, ref)) FOE.game.recruit(g, ref);
       }
     }
   }
@@ -141,7 +153,7 @@
   const api = {
     last: null,
     ORDER, CHAPTERS,
-    next, chapter, battlesOf, progress, step, isDone, regionOpen, lockOf, townOpen, battleAt, afterVictory, validate, migrate,
+    next, chapter, battlesOf, progress, step, isDone, regionOpen, lockOf, dungeonLock, townOpen, battleAt, afterVictory, validate, migrate,
   };
   FOE.story = api;
 })(window.FOE = window.FOE || {});

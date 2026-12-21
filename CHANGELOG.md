@@ -7,6 +7,12 @@ Alla större ändringar i Fates of Eldoria, nyast först. Detaljerna och skälen
 Första hela versionen: storyn går att spela från prologen till epilogen, alla hjältar går att få tag på och alla föremål går att hitta.
 
 - **Balanspass:** hela storykurvan har simulerats i båda stridslägena med en trupp på stridens nivå. Med en försiktig Aldric vinner spelets egen AI 50–100 % av striderna i Tactical. De svåraste (omkring 50 %) är några av kapitlens sista strider och de två sista striderna vid vulkanen, som de ska vara. Inga värden ändrades.
+- **Speltest (Tactical, Classic):**
+  - **Blackfang Hollow** är en liten dungeon (2 våningar, nivå 2–4) med Varn som boss och skillen Banditknep. Den öppnar efter kapitel 1:s första strid och visas låst med en förklaring innan dess.
+  - **Fienderna:** vakter vaknar när truppen kommer inom räckhåll och väcker vakterna runt sig. Bossar går upp till två rutor från sin post för att anfalla.
+  - **Permadöd:** en gäst som faller (t.ex. Rowan i första striden) drar sig tillbaka och ansluter ändå. En hjälte som dött i Classic kan inte rekryteras igen och har inga repliker. Tre scener fick alternativa repliker.
+  - **Butiken:** tydligare värden, jämförelse per hjälte med + och −, varning och en fråga när ingen i truppen kan använda varan.
+  - **Kortare texter** i stridstipsen, spelguiden och prologen.
 - **Spelguiden** har fått artiklar om stavarnas sorter, hjältarna med egna uppdrag, ädelstenar och sällsynta varor, vad som händer efter storyn och om bestiariet och krönikan.
 - **Fyra nya rykten** i tavernan leder mot hjältarna med egna uppdrag, och Duskvault-ryktet har fått en ledtråd.
 - **Bestiariet och krönikan** följer med en exporterad sparfil och slås ihop vid import. De kan nollställas under Inställningar → Sparfil.

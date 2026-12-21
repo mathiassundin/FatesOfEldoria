@@ -595,5 +595,10 @@
     if (GATES[region] && STORY.indexOf(GATES[region]) > i) throw new Error(`Storystrid ${id}: regionen ${region} är stängd`);
   });
 
+  // dungeoner som öppnar efter en storystrid (opens i data/dungeons.js, laddas före den här filen)
+  for (const [id, d] of Object.entries(D.DUNGEONS || {})) {
+    if (d.opens && !STORY.includes(d.opens)) throw new Error(`Dungeon ${id}: opens ${d.opens} är ingen storystrid`);
+  }
+
   D.STORY = Object.freeze({ BATTLES: STORY, CHAPTERS, GATES });
 })(window.FOE = window.FOE || {});

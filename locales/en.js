@@ -73,7 +73,7 @@ window.FOE.locales.en = {
       },
       "dungeon_master": {
         "title": "Dungeon Master",
-        "text": "Defeat the boss of all five dungeons."
+        "text": "Defeat the boss of all six dungeons."
       },
       "dragon_slayer": {
         "title": "Dragonslayer",
@@ -1071,7 +1071,7 @@ window.FOE.locales.en = {
     },
     "paragonText": "A hero at level 40 (Tier 2) fills a Paragon meter instead of levelling up. Each full meter gives +1 to the next stat (HP +2). The first Paragon level opens Slot C for a third passive skill. Nothing is reset.",
     "paragonTitle": "Paragon",
-    "dungeonText": "A dungeon has several floors of rooms: battles, chests, traps, locked doors and shrines. Pick an adjacent room to go there. At the stairs the party may camp once before heading down. Loot only counts once you leave the dungeon – flee from a battle and you lose the loot and some gold. The boss waits on the last floor and grants a unique skill the first time it falls. After the story, dungeons scale with the party's level.",
+    "dungeonText": "A dungeon has floors of rooms: battles, chests, traps, locked doors and shrines. At the stairs the party may camp once. Loot is yours only when you leave the dungeon – flee from a battle and you lose it. The boss at the bottom grants a unique skill the first time it falls.",
     "dungeonTitle": "Dungeons and bosses",
     "heading": "Game guide",
     "triangleTitle": "The weapon triangle",
@@ -1081,15 +1081,15 @@ window.FOE.locales.en = {
     "bowTitle": "Bows",
     "bowText": "Bows shoot at 2–4 tiles (2–3 at night or in rain) and deal 3x weapon damage to flying units, but cannot counterattack at 1 tile.",
     "fateTitle": "Fate Die (D20)",
-    "fateText": "Every hero has 1 charge per battle. Roll before you attack. A 20 means a sure hit, +50% damage and a guaranteed double attack. 2–19 is added to hit and crit. A 1 is a fumble: the weapon is dropped and the next turn is spent picking it up.",
+    "fateText": "One charge per hero and battle. Roll before the attack: 20 = sure hit, +50% damage and a double attack. 2–19 is added to hit and crit. 1 = fumble: the weapon is dropped and the next turn is spent picking it up.",
     "travelTitle": "The travel die",
-    "travelText": "When the party travels, a D20 is rolled for every stage: 1–4 ambush, 5–10 event, 11–16 calm journey and 17–20 lucky find. At night, 2 is subtracted from the roll. In an ambush you choose to fight (more loot), negotiate (DC 12) or sneak past (DC 15, thieves +3). Time moves one step per stage, and the weather is rolled for the region you arrive in.",
+    "travelText": "Each stage rolls a D20: 1–4 ambush, 5–10 event, 11–16 calm journey, 17–20 lucky find (night −2). In an ambush: fight (more loot), negotiate (DC 12) or sneak past (DC 15, thieves +3).",
     "levelTitle": "Levels and class change",
-    "levelText": "Heroes earn XP by defeating enemies, hitting them, healing and taking part: every hero still standing at the victory gets XP, and more if they are below the party's average level. Weaker foes give less, stronger foes more. The XP is paid out in the summary after a won battle. Each level needs more XP than the last (100, 175, 350, 625 …), but the rewards grow with the level too. From level 10 a hero can change to a Tier 2 class with a Master Seal. At level 20, XP stops until the class change is made. The level cap is 40.",
+    "levelText": "Heroes earn XP for defeating, hitting and healing, and everyone still standing at the victory gets XP – more if they are below the party's average level. XP is paid out after a won battle. From level 10 a Master Seal gives a Tier 2 class; at level 20 XP stops until the class change is made. Level cap 40.",
     "tavernTitle": "Tavern games",
-    "tavernText": "Every town has a tavern game: Hi-Lo in Oakhaven, Liar's Dice in Dravkhar and Irondeep, Fey Dice in Sylvanor and The Cup Game in Vael-Zar and Sunscorch. The odds are fair, with no house edge. Stakes have a cap that grows with the party's level, and each game has 10 rounds per day. The stake is paid when the round starts.",
+    "tavernText": "Every town has a tavern game with fair odds. Stakes have a cap that grows with the party's level, and each game has 10 rounds per day.",
     "restTitle": "Wounds and rest",
-    "restText": "Wounds carry over after a battle. Resting by a campfire is free, takes one time step and heals 25 % of HP, but never above 75 %. In the Oakhaven guild a night costs 25 G (rest up to 75 %) or 150 G with the field surgeon's care (full HP for everyone). The reserve heals 25 % per battle won (resting heroes all the way to full HP, training heroes up to 75 %). A hero who fell in battle in Casual comes back with 25 % HP. A new level does not heal, but the rise in max HP is added."
+    "restText": "Wounds carry over between battles. Campfire: free, one time step, +25% HP (up to 75%). The Oakhaven guild: 25 G (up to 75%) or 150 G for full HP for everyone. The reserve heals 25% per battle won. A hero who fell in Casual comes back with 25% HP."
   },
   "battle": {
     "listAnd": "{list} and {last}",
@@ -1112,14 +1112,14 @@ window.FOE.locales.en = {
       "off": "I know this – turn tips off",
       "offSaid": "Tips are off. You can turn them back on under Settings → Game guide.",
       "text": {
-        "select": "Your turn! Select a hero on the map. Blue tiles show where it can move and red tiles what it can attack. Select an enemy to see how far it reaches.",
-        "command": "Choose what the hero does next. Wait ends the hero's move. When every hero has acted they turn grey and the enemies take over – or press End turn.",
-        "forecast": "The forecast shows damage, hit chance and crit for both sides. If the enemy can reach back, it strikes back. Pick an attack in the menu and confirm with Attack.",
-        "triangle": "The arrow is the weapon triangle: sword beats axe, axe beats lance and lance beats sword. Up gives +20% hit and +20% damage, down the same as a penalty.",
-        "fate": "Fate Die: roll a D20 before the attack. High rolls improve hit and crit, a 20 means a sure hit and a double attack, a 1 is a fumble. Each hero has 1 charge, and it recharges before every battle. A brewed Fate Draught carried by the hero recharges it mid-battle (uses the turn).",
-        "danger": "The enemies have moved. Danger Zone (Z) shows every tile they can reach next turn – stay outside it to avoid being attacked.",
-        "terrain": "Terrain matters: forests, mountains, ruins and forts give defence and avoid, and a fort heals whoever stands on it. The tile's values are shown in the terrain box.",
-        "prep": "Preparations: choose which heroes take part, swap places by selecting a hero and then a blue tile, and hand out items from the convoy. Start the battle when you are ready."
+        "select": "Your turn! Select a hero. Blue = where it can move, red = what it can attack. Select an enemy to see how far it reaches.",
+        "command": "Choose an action. Wait ends the hero's move. When everyone has acted, the enemies take over – or press End turn.",
+        "forecast": "The forecast shows damage, hit and crit for both sides. If the enemy can reach back, it strikes back. Confirm with Attack.",
+        "triangle": "Weapon triangle: sword beats axe, axe beats lance, lance beats sword. Advantage gives +20% hit and damage, disadvantage −20%.",
+        "fate": "Fate Die: roll a D20 before the attack for better hit and crit. 20 = sure hit and double attack, 1 = fumble. One charge per battle – a Fate Draught recharges it (uses the turn).",
+        "danger": "Danger Zone (Z) shows every tile the enemies reach next turn. Stay outside it to avoid attacks.",
+        "terrain": "Forests, mountains, ruins and forts give defence and avoid, and forts heal. The tile's values are in the terrain box.",
+        "prep": "Choose your heroes, swap places (hero → blue tile) and hand out items from the convoy. Start when you are ready."
       }
     },
     "hud": {
@@ -1358,6 +1358,7 @@ window.FOE.locales.en = {
       "broken": "Weapon broke!"
     },
     "say": {
+      "withdrew": "{name} is badly wounded and withdraws from the battle.",
       "stillReady": "{name} can still act and is selected.",
       "restored": "{from} restores {name}.",
       "rescue": "{from} pulls {name} to safety at {cell}.",
@@ -1452,6 +1453,7 @@ window.FOE.locales.en = {
       "defeat": "Defeat…"
     },
     "gm": {
+      "guestWithdrew": ["{name} pulls back, wounded but alive. You will meet again after the battle."],
       "heroYields": [
         "{name} yields and leaves the sand. Nobody dies in the arena."
       ],
@@ -1620,6 +1622,12 @@ window.FOE.locales.en = {
     }
   },
   "world": {
+    "sealedShort": "locked for now",
+    "sealedLine": "🔒 Locked – opens later in the story.",
+    "enterSealed": "🔒 {name} is locked",
+    "sealed": {
+      "blackfang": "Blackfang Hollow stands empty. The bandits have not dared to come back – yet."
+    },
     "provisionsLeft": "Provisions {n}",
     "modFood": "{mod} (provisions)",
     "modNight": "{mod} (night)",
@@ -1745,7 +1753,7 @@ window.FOE.locales.en = {
       "mirewood_deep": "A sinking swamp southeast of Sylvanor. Dead trees, fog, and something big breathing beneath the surface.",
       "oakhaven": "The capital and home of the guild, with the smithy, the market, the tavern and the quest board.",
       "alderford": "The village by the river at the edge of the Elderwoods, where the prologue began. The reeve waves happily.",
-      "blackfang": "The bandits' old hideout. It has stood empty since the party freed Elowen.",
+      "blackfang": "The bandits' old camp in the hills. Varn has gathered what is left of his band here.",
       "dravkhar": "The dwarves' mountain hold, \"The Deep Anvil\". Home of Liar's Dice and strong ale.",
       "irondeep": "The mining town in the snow. Rare metals are sold here.",
       "irondeep_caves": "Mine tunnels under the mountains, full of ore and things that hide in the dark.",
@@ -1992,6 +2000,27 @@ window.FOE.locales.en = {
     }
   },
   "town": {
+    "fit": {
+      "needPromoted": "It is for: {classes} (after promotion with a Master Seal).",
+      "label": "Who can use it",
+      "same": "already has one",
+      "equal": "same stats",
+      "rank": "needs rank {rank}",
+      "none": "No one in the party can use it",
+      "needClasses": "It is for: {classes}.",
+      "need": {
+        "shield": "Shields are for melee classes.",
+        "focus": "Foci are for mages and healers.",
+        "heavy": "Heavy gear is for melee classes."
+      },
+      "stat": {
+        "hit": "Hit",
+        "crit": "Crit",
+        "mt": "Mt",
+        "heal": "Heal"
+      },
+      "confirmBuy": "No one in the party can use {item} right now. Buy it anyway?"
+    },
     "local": "Local goods",
     "squareLabel": "The square in {town}",
     "tabsLabel": "Parts of the building",
@@ -2016,8 +2045,6 @@ window.FOE.locales.en = {
     "sellAll": "Sell all",
     "owned": "Own {n}",
     "stock": { "left": "{n} of {max} left this week" },
-    "usableBy": "Fits {names}",
-    "usableByNone": "No one in the party can use it",
     "matNeed": "{name} {have}/{need}",
     "buffChip": "Next battle: {name}",
     "tabs": {

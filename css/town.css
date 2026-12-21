@@ -186,11 +186,34 @@ body[data-screen="town"] .topbar {
 .shop-row.is-unknown { background: rgb(120 80 30 / 0.08); border-style: dashed; }
 .shop-row__main { display: grid; gap: 2px; min-width: 0; }
 .shop-row__name { font-weight: 800; line-height: 1.2; }
-.shop-row__sub { font-size: 0.8rem; line-height: 1.3; color: var(--card-muted); }
+.shop-row__sub { font-size: 0.82rem; line-height: 1.3; color: var(--ink); font-weight: 600; }
 .shop-row__side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .shop-row__price { font-weight: 800; color: #7a4a12; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .shop-row__badge { font-weight: 800; font-size: 0.85rem; color: #1d6a8a; white-space: nowrap; }
 .shop-row .btn { white-space: nowrap; }
+/* Varans värden och vem som kan bära den (1.0.0, efter speltest): märken med hög kontrast,
+   en bricka per hjälte med + (grönt) och − (rött) mot det hjälten bär nu, och en varning
+   när ingen i truppen kan använda varan. Tecknen + och − gör att färgen aldrig bär ensam */
+.shop-detail { display: grid; gap: 4px; margin-top: 2px; }
+.shop-stats { display: grid; gap: 2px; }
+.stat-chips, .fit-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+.stat-chip { font: 700 0.78rem/1.25 var(--font-body); color: var(--ink); background: #fff6dc; border: 1px solid var(--gold-deep); border-radius: 3px; padding: 1px 6px; font-variant-numeric: tabular-nums; }
+.shop-desc { margin: 0; font-size: 0.8rem; line-height: 1.3; color: var(--ink); }
+.fit-chip { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; font-size: 0.78rem; line-height: 1.25; color: var(--ink); background: rgb(255 255 255 / 0.7); border: 1px solid var(--parch-400); border-radius: 10px; padding: 1px 8px; }
+.fit-chip__name { font-weight: 800; }
+.fit-chip__same { font-style: italic; }
+.fit-chip.is-later { border-style: dashed; }
+.delta { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.delta.is-up { color: #17641f; }
+.delta.is-down { color: #a3221a; }
+.fit-warn { display: grid; gap: 2px; padding: 4px 8px; font-size: 0.8rem; line-height: 1.3; color: #5a120b; background: #fbe3dc; border: 2px solid #a3221a; border-radius: 3px; }
+.fit-warn strong::before { content: "⚠\FE0E  "; }
+:root[data-contrast="high"] .stat-chip,
+:root[data-contrast="high"] .fit-chip { background: #000; color: #fff; border-color: #fff; }
+:root[data-contrast="high"] .shop-desc { color: #fff; }
+:root[data-contrast="high"] .delta.is-up { color: #8cff8c; }
+:root[data-contrast="high"] .delta.is-down { color: #ff9c9c; }
+:root[data-contrast="high"] .fit-warn { background: #000; color: #ffff00; border-color: #ffff00; }
 @container (max-width: 380px) {
   .shop-row { grid-template-columns: 40px minmax(0, 1fr); gap: 4px 8px; }
   .shop-row:not(:has(.item-icon)) { grid-template-columns: minmax(0, 1fr); }

@@ -308,13 +308,93 @@
     }, t(`town.filters.${opt}`))));
   }
 
-  /** Vilka i truppen kan bära föremålet (vapen och utrustning). */
-  function usersLine(id) {
+  /* ---------- Jämförelse i butiken och smedjan (1.0.0, efter speltest) ---------- */
+  /** Föremålets värden som tydliga märken; beskrivningen står för sig under dem. */
+  function statChips(id) {
+    const desc = FOE.i18n.tRaw(`items.${id}.desc`);
+    const parts = itemInfo(G.makeItem({ nextUid: 1 }, id)).split(' · ').filter((p) => p && p !== desc);
+    return el('div', { class: 'shop-stats' }, [
+      el('ul', { class: 'stat-chips', role: 'list' }, parts.map((p) => el('li', { class: 'stat-chip', text: p }))),
+      typeof desc === 'string' ? el('p', { class: 'shop-desc', text: desc }) : null,
+    ]);
+  }
+
+  /** Vapnets eller utrustningens värden som { nyckel: värde } (för jämförelsen). */
+  function valuesOf(item) {
+    if (!item) return {};
+    const def = ITEMS[item.id];
+    if (def.category === 'weapon') {
+      if (def.type === 'staff') return { heal: def.heal || 0 };
+      const w = G.weaponStats(item);
+      return { mt: w.mt, hit: w.hit, crit: w.crit };
+    }
+    return { ...(def.bonus || {}), ...(def.derived || {}) };
+  }
+
+  /** Skillnaden mot det hjälten bär i samma plats: null = bär redan samma sak, [] = lika. */
+  function deltas(u, id) {
     const def = ITEMS[id];
-    if (def.category === 'consumable' || def.category === 'material') return '';
+    const cur = u.equipment?.[D.SLOT_OF[def.category]];
+    if (cur?.id === id) return null;
+    const next = valuesOf(G.makeItem({ nextUid: 1 }, id));
+    // ett vapen jämförs bara mot ett vapen av samma slag (stav mot stav, annars stridsvapen)
+    const sameKind = cur && def.category === 'weapon' && (ITEMS[cur.id].type === 'staff') !== (def.type === 'staff');
+    const now = sameKind ? {} : valuesOf(cur);
+    const keys = [...new Set([...Object.keys(next), ...Object.keys(now)])];
+    const label = (k) => (['mt', 'heal', 'hit', 'crit'].includes(k) ? t(`town.fit.stat.${k}`) : t(`stats.${k}`));
+    return keys.map((k) => [label(k), (next[k] || 0) - (now[k] || 0)]).filter(([, v]) => v !== 0);
+  }
+
+  /** Vilka klasser föremålet är till för (när ingen i truppen kan bära det). */
+  function needText(def) {
+    if (def.category === 'weapon') {
+      const of = (tier) => [...new Set(Object.entries(D.CLASSES).filter(([, c]) => c.tier === tier && c.weapons.includes(def.type)).map(([cid]) => t(`classes.${cid}`)))];
+      const base = of(1);
+      // ljusmagi m.fl. finns bara hos klasserna efter klassbytet
+      return base.length ? t('town.fit.needClasses', { classes: base.join(', ') }) : t('town.fit.needPromoted', { classes: of(2).join(', ') });
+    }
+    return t(`town.fit.need.${def.category === 'shield' || def.category === 'focus' ? def.category : 'heavy'}`);
+  }
+
+  /** Raden "vem kan bära den": en bricka per hjälte med + och − mot det hen bär nu. */
+  function fitBlock(id) {
+    const def = ITEMS[id];
+    if (!D.SLOT_OF[def.category]) return null; // drycker och material: alla kan använda dem
     const g = game();
-    const users = Object.values(g.roster).filter((u) => G.canEquip(u, def).ok).map((u) => heroName(u.id));
-    return users.length ? t('town.usableBy', { names: users.join(', ') }) : t('town.usableByNone');
+    const order = [...g.party, ...Object.keys(g.roster).filter((h) => !g.party.includes(h))];
+    const chips = [];
+    let any = false;
+    for (const h of order) {
+      const u = g.roster[h];
+      if (!u) continue;
+      const check = G.canEquip(u, def);
+      const name = el('span', { class: 'fit-chip__name', text: heroName(h) });
+      if (check.ok) {
+        any = true;
+        const d = deltas(u, id);
+        const parts = d === null ? [el('span', { class: 'fit-chip__same', text: t('town.fit.same') })]
+          : !d.length ? [el('span', { class: 'fit-chip__same', text: t('town.fit.equal') })]
+            : d.map(([k, v]) => el('span', { class: `delta ${v > 0 ? 'is-up' : 'is-down'}`, text: `${k} ${v > 0 ? '+' : '−'}${Math.abs(v)}` }));
+        chips.push(el('li', { class: 'fit-chip' }, [name, ...parts]));
+      } else if (check.reason === 'rankTooLow') {
+        chips.push(el('li', { class: 'fit-chip is-later' }, [name, el('span', { text: t('town.fit.rank', { rank: check.rank }) })]));
+      }
+    }
+    const list = chips.length ? el('ul', { class: 'fit-chips', role: 'list', 'aria-label': t('town.fit.label') }, chips) : null;
+    if (any) return list;
+    return el('div', { class: 'fit-warn', role: 'note' }, [el('strong', { text: t('town.fit.none') }), el('span', { text: needText(def) }), list]);
+  }
+
+  /** Kan någon i truppen (eller reserven) bära föremålet? Drycker och material: ja. */
+  const anyoneCanUse = (id) => !D.SLOT_OF[ITEMS[id].category] || Object.values(game().roster).some((u) => G.canEquip(u, ITEMS[id]).ok);
+
+  /** Värden och jämförelse för en vara (även byarnas butiker, js/serviceScreen.js). */
+  const itemDetail = (id) => el('div', { class: 'shop-detail' }, [statChips(id), fitBlock(id)]);
+
+  /** Får köpet gå vidare? Frågar först om ingen i truppen kan bära varan. */
+  async function okToBuy(id) {
+    if (anyoneCanUse(id) || !ctx.confirm) return true;
+    return ctx.confirm(t('town.fit.confirmBuy', { item: itemName(id) }));
   }
 
   function materialsGrid() {
@@ -360,8 +440,7 @@
       return row({
         item: { id }, key: id,
         title: itemName(id),
-        sub: [itemInfo(G.makeItem({ nextUid: 1 }, id)), usersLine(id)].filter(Boolean).join(' · '),
-        extra: chips(cost),
+        extra: el('div', { class: 'shop-detail' }, [statChips(id), fitBlock(id), chips(cost)]),
         actions: [button(t('town.forge.craft'), () => doCraft(id), { key: `craft:${id}`, primary: st.ok, disabled: !st.ok, reason, aria: `${t('town.forge.craft')}: ${itemName(id)}${reason ? `. ${reason}` : ''}` })],
       });
     }));
@@ -468,13 +547,15 @@
       const reason = soldOut || (short ? reasonText({ reason: 'gold', need: def.price - g.gold }) : !fits ? reasonText({ reason: def.category === 'material' || def.stack ? 'stackFull' : 'convoyFull' }) : '');
       const stock = max != null ? (left > 0 ? t('town.stock.left', { n: left, max }) : soldOut) : '';
       const local = TOWN.LOCAL[town] && Object.values(TOWN.LOCAL[town]).some((l) => l.includes(id)) ? t('town.local') : '';
-      const sub = [local, itemInfo(G.makeItem({ nextUid: 1 }, id)), stock, usersLine(id), owned ? t('town.owned', { n: owned }) : ''].filter(Boolean).join(' · ');
+      const sub = [local, stock, owned ? t('town.owned', { n: owned }) : ''].filter(Boolean).join(' · ');
+      const unusable = !anyoneCanUse(id);
       return row({
         item: { id }, key: id,
         title: itemName(id),
         sub,
+        extra: itemDetail(id),
         price: goldText(def.price),
-        actions: [button(t('town.buy'), () => doBuy(id), { key: `buy:${id}`, disabled: !!reason, reason, aria: `${t('town.buy')}: ${itemName(id)}, ${goldText(def.price)}${reason ? `. ${reason}` : ''}` })],
+        actions: [button(t('town.buy'), () => doBuy(id), { key: `buy:${id}`, disabled: !!reason, reason, aria: `${t('town.buy')}: ${itemName(id)}, ${goldText(def.price)}${unusable ? `. ${t('town.fit.none')}` : ''}${reason ? `. ${reason}` : ''}` })],
       });
     }));
   }
@@ -486,7 +567,9 @@
     ];
   }
 
-  function doBuy(id) {
+  async function doBuy(id) {
+    // ingen i truppen kan bära det: fråga först (t.ex. en åskbok utan magiker)
+    if (!(await okToBuy(id))) return;
     const r = T.buy(game(), id, 1, { town });
     if (!r.ok) return failed(r);
     done(t('town.market.bought', { item: itemName(id), gold: goldText(r.cost) }), 'coin');
@@ -898,5 +981,5 @@
     if (gmText) FOE.narrative.set($('#town-gm-text'), gmText());
   }
 
-  FOE.townScreen = { init, open, close, render: refresh, get view() { return view; } };
+  FOE.townScreen = { init, open, close, render: refresh, itemDetail, anyoneCanUse, okToBuy, get view() { return view; } };
 })(window.FOE = window.FOE || {});

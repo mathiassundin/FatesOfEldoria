@@ -76,12 +76,13 @@
   }
 
   /** En rad: bild, namn, beskrivning, pris och knappar (samma klasser som stadens butiker). */
-  function row({ item, title, sub = '', price = null, actions = [], key = null, cls = '' }) {
+  function row({ item, title, sub = '', extra = null, price = null, actions = [], key = null, cls = '' }) {
     return el('li', { class: `shop-row${cls ? ` ${cls}` : ''}`, 'data-row': key }, [
       item ? iconFor(item) : null,
       el('div', { class: 'shop-row__main' }, [
         el('span', { class: 'shop-row__name', text: title }),
         sub ? el('span', { class: 'shop-row__sub', text: sub }) : null,
+        extra,
       ]),
       el('div', { class: 'shop-row__side' }, [
         price != null ? el('span', { class: 'shop-row__price', text: price }) : null,
@@ -95,14 +96,6 @@
     ...[].concat(children),
   ]);
   const note = (text) => el('p', { class: 'town-note', text });
-
-  /** Vilka i truppen kan bära föremålet. */
-  function usersLine(g, id) {
-    const def = ITEMS[id];
-    if (def.category === 'consumable' || def.category === 'material') return '';
-    const users = Object.values(g.roster).filter((u) => G.canEquip(u, def).ok).map((u) => heroName(u.id));
-    return users.length ? t('town.usableBy', { names: users.join(', ') }) : t('town.usableByNone');
-  }
 
   function ownedCount(g, id) {
     if (ITEMS[id].category === 'material') return g.materials[id] || 0;
@@ -139,13 +132,15 @@
         : !fits ? reasonText({ reason: ITEMS[id].category === 'material' || ITEMS[id].stack ? 'stackFull' : 'convoyFull' }) : '';
       const owned = ownedCount(g, id);
       const market = service === 'wharf' && price < ITEMS[id].price ? t('services.wharf.marketPrice', { gold: goldText(ITEMS[id].price) }) : '';
-      const sub = [FOE.partyScreen.itemInfo(G.makeItem({ nextUid: 1 }, id)), usersLine(g, id), market, owned ? t('town.owned', { n: owned }) : ''].filter(Boolean).join(' · ');
+      const sub = [market, owned ? t('town.owned', { n: owned }) : ''].filter(Boolean).join(' · ');
+      // värden och jämförelse som i stadens butiker (js/townScreen.js)
+      const unusable = !FOE.townScreen.anyoneCanUse(id);
       return row({
-        item: id, key: id, title: itemName(id), sub, cls: soldOut ? 'is-unknown' : '',
+        item: id, key: id, title: itemName(id), sub, extra: FOE.townScreen.itemDetail(id), cls: soldOut ? 'is-unknown' : '',
         price: soldOut ? t('services.soldOut') : goldText(price),
-        actions: [button(t('town.buy'), () => after(S.buy(g, service, id), t('services.bought', { item: itemName(id), gold: goldText(price) })), {
+        actions: [button(t('town.buy'), async () => { if (await FOE.townScreen.okToBuy(id)) after(S.buy(g, service, id), t('services.bought', { item: itemName(id), gold: goldText(price) })); }, {
           key: `buy:${id}`, disabled: !!reason, reason,
-          aria: `${t('town.buy')}: ${itemName(id)}, ${goldText(price)}${reason ? `. ${reason}` : ''}`,
+          aria: `${t('town.buy')}: ${itemName(id)}, ${goldText(price)}${unusable ? `. ${t('town.fit.none')}` : ''}${reason ? `. ${reason}` : ''}`,
         })],
       });
     }));

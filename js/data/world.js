@@ -15,7 +15,8 @@
  *   raid     en raid: en enda strid mot en jätte (Ignis vid vulkanen)
  *   biome    markbild för bakhåll här (annars regionens)
  *   home     huvudbasen (Oakhaven)
- *   cleared  platsen är redan avklarad i storyn (Blackfang Hollow efter prologen)
+ *   cleared  platsen är redan avklarad i storyn och har ingen dungeon (används inte just nu;
+ *            Blackfang Hollow blev en egen dungeon i 1.0.0)
  *   label    var etiketten står när den annars krockar med en granne: 'left' = till vänster,
  *            'right' = till höger, 'below-right' = under men förskjuten åt höger (standard: centrerad under)
  *   icons    ikoner på kartan för platser på omålad mark: [bildnyckel, dx, dy, skala]
@@ -63,7 +64,7 @@
     trade_oakroad:  N('trade', 'green', [355, 282], { label: 'below-right' }),
     cross_fields:   N('cross', 'green', [330, 440], { label: 'left' }),
     trade_southfold: N('trade', 'green', [390, 490]),
-    blackfang:      N('dungeon', 'green', [250, 543], { name: 'Blackfang Hollow', levels: [1, 3], cleared: true, scene: 'dungeon_blackfang' }),
+    blackfang:      N('dungeon', 'green', [250, 543], { name: 'Blackfang Hollow', levels: [2, 4], scene: 'dungeon_blackfang' }),
     alderford:      N('village', 'green', [525, 470], { name: 'Alderford', scene: 'village_alderford', services: ['wharf'] }),
     cross_midlands: N('cross', 'green', [672, 380]),
     // grunddokumentets mindre platser (Highwatch, Hammerfall, Whisperfen, Sunscorch) står på

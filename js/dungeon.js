@@ -547,7 +547,7 @@
       const lv = Math.max(1, level - (rng() < 0.4 ? 1 : 0));
       let ai = 'aggressive';
       if (tplDef.equipment.weapon && D.ITEMS[tplDef.equipment.weapon].type === 'staff') ai = 'healer';
-      else if (tpl === 'cave_goblin' && Object.keys(chests).length && !enemies.some((e) => e.ai === 'thief')) ai = 'thief';
+      else if ((tpl === 'cave_goblin' || tpl === 'cutpurse') && Object.keys(chests).length && !enemies.some((e) => e.ai === 'thief')) ai = 'thief';
       else if (!surprise && i > 0 && rng() < 0.3) ai = 'guard';
       if (ai === 'healer' && !enemies.some((e) => e.ai !== 'healer')) { tpl = d.enemies[0]; ai = 'aggressive'; }
       enemies.push({ tpl, level: lv, x, y, ai, ...(ai === 'guard' ? { wake: 2 } : {}) });
@@ -702,7 +702,7 @@
     }
     // en hjälte som ansluter när bossen faller (Malakor i Duskvault, 0.11); scenen d_<id>_recruit
     const hero = d.reward.recruit;
-    if (hero && !game.roster[hero]) { G.recruit(game, hero); reward.recruit = hero; }
+    if (hero && !G.hasMet(game, hero)) { G.recruit(game, hero); reward.recruit = hero; }
     st.done = true;
     st.rewards = reward;
     return { boss: true, reward };

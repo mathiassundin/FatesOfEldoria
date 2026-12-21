@@ -109,7 +109,7 @@
     }
     // särskilda efterlysningar (Soren, 0.11) sitter överst tills hjälten har anslutit
     for (const [id, sp] of Object.entries(BT.SPECIAL)) {
-      if (sp.board !== board || game.roster[sp.hero] || (FOE.story?.chapter(game) ?? 0) < sp.chapter) continue;
+      if (sp.board !== board || FOE.game.hasMet(game, sp.hero) || (FOE.story?.chapter(game) ?? 0) < sp.chapter) continue;
       const r = prng(hash(`${game.createdAt}|${id}|${game.day}`));
       const level = avg + sp.levelPlus;
       const offer = {
@@ -225,7 +225,7 @@
     def.rewards = { gold: offer.gold, items: [offer.item] };
     // särskild efterlysning: hjälten dyker upp ur skuggorna mitt på kartan och ansluter efteråt
     const sp = offer.special && BT.SPECIAL[offer.special];
-    if (sp && !game.roster[sp.hero]) {
+    if (sp && !FOE.game.hasMet(game, sp.hero)) {
       const lead = def.enemies.find((e) => e.boss) || def.enemies[0];
       def.triggers = [...(def.triggers || []), {
         turn: 2, side: 'player', scene: `bounty_${offer.special}`,

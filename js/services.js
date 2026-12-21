@@ -196,7 +196,7 @@
     game.gold -= r.fee;
     arena(game).day = game.day;
     // Zara, Sunscorchs förra mästare, ansluter när truppen slår Kassim första gången (0.11)
-    const zara = st.first && r.id === 'champion' && !game.roster[ARENA.recruit];
+    const zara = st.first && r.id === 'champion' && !G.hasMet(game, ARENA.recruit);
     const def = {
       kind: 'arena', arena: { rank: i, first: st.first },
       map: ARENA.map.slice(), biome: 'desert', timeOfDay: 'day', weather: 'clear',
@@ -234,7 +234,7 @@
   /* ---------- Mirellas stora brygd (0.11) ---------- */
   /** { ok } eller { reason: 'joined' | 'mirellaLater' | 'materials', missing: [[id, saknas]] }. */
   function mirellaStatus(game) {
-    if (game.roster[MIRELLA.hero]) return fail('joined');
+    if (G.hasMet(game, MIRELLA.hero)) return fail('joined');
     if ((FOE.story?.chapter(game) ?? 0) < MIRELLA.chapter) return fail('mirellaLater');
     const missing = Object.entries(MIRELLA.needs).map(([id, n]) => [id, n - (game.materials[id] || 0)]).filter(([, n]) => n > 0);
     return missing.length ? fail('materials', { missing }) : { ok: true };
@@ -267,7 +267,7 @@
     if (g.services != null && typeof g.services !== 'object') g.services = null;
     if (g.services && (!g.services.arena || typeof g.services.arena !== 'object')) g.services.arena = { cleared: 0, wins: 0, day: 0 };
     // äldre sparfiler där mästaren redan är slagen får Zara i efterhand
-    if (g.services?.arena?.cleared >= ARENA.ranks.length && g.roster && !g.roster[ARENA.recruit] && Array.isArray(g.party)) G.recruit(g, ARENA.recruit);
+    if (g.services?.arena?.cleared >= ARENA.ranks.length && g.roster && !G.hasMet(g, ARENA.recruit) && Array.isArray(g.party)) G.recruit(g, ARENA.recruit);
   }
 
   FOE.services = {
