@@ -601,9 +601,55 @@ function battleJingle(res) {
   return audio.playJingle(res.type === 'victory' ? 'victory' : 'defeat', 'campfire');
 }
 
+/* ---------- Laddningsridå: vyn visas först när dess bilder är klara ---------- */
+/**
+ * Stora bilder som inte hunnit laddas ritas först som kodgrafik och byts sedan,
+ * vilket syns som ett hopp. Ridån täcker vyn tills bilderna den bad om är
+ * laddade och uppackade (FOE.assets.settle), högst några sekunder. Går det fort
+ * syns den bara ett ögonblick; "Laddar …" visas först efter en stund.
+ */
+const VEILED = new Set(['battle', 'world', 'town', 'camp', 'dungeon']);
+const VEIL_MAX_MS = 4000;
+let veilToken = 0;
+function veilUntilAssets(name) {
+  const veil = $('#asset-veil');
+  const A = FOE.assets;
+  const token = ++veilToken;
+  A?.hold?.(false);
+  if (!veil) return;
+  if (!A?.settle || !VEILED.has(name)) { veil.hidden = true; return; }
+  veil.hidden = false;
+  veil.classList.remove('asset-veil--out', 'asset-veil--text');
+  const deadline = performance.now() + VEIL_MAX_MS;
+  const textTimer = setTimeout(() => { if (token === veilToken) veil.classList.add('asset-veil--text'); }, 350);
+  const reveal = (waited) => {
+    clearTimeout(textTimer);
+    if (token !== veilToken) return;
+    if (!waited || prefersReducedMotion()) { veil.hidden = true; return; }
+    veil.classList.add('asset-veil--out');
+    setTimeout(() => { if (token === veilToken) veil.hidden = true; }, 200);
+  };
+  // Låt vyn rita först: då ber den om sina bilder (FOE.assets.get), som går först i kön.
+  // Efter omritningen kan nya bilder behövas (t.ex. en variant), så kontrollera igen.
+  const check = (waited) => requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (token !== veilToken) return;
+    const left = deadline - performance.now();
+    if (!A.pending() || left <= 0) { A.hold(false); reveal(waited); return; }
+    // Rita inte om för varje bild som blir klar bakom ridån, bara en gång när alla är klara
+    A.hold(true);
+    A.settle(left).then(() => {
+      if (token !== veilToken) return;
+      A.hold(false);
+      setTimeout(() => check(true), 60); // 60 ms: onChange ritar om efter 30 ms
+    });
+  }));
+  check(false);
+}
+
 function showScreen(name, opts = {}) {
   const leaving = state.screen;
   state.screen = name;
+  veilUntilAssets(name);
   document.body.dataset.screen = name;
   document.body.dataset.combat = state.game?.combat || 'tactical';
   $('#screen-title').hidden = name !== 'title';

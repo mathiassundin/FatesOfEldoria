@@ -1037,7 +1037,7 @@
     const key = variant > 1 ? `${bu.ref}#${variant}` : bu.ref;
     if (!enemyDefs.has(key)) {
       const tpl = D.ENEMIES[bu.ref];
-      enemyDefs.set(key, { id: `enemy_${bu.ref}`, name: tpl.name || null, element: tpl.element, tags: tpl.tags, look: tpl.look, equipment: tpl.equipment, ...(variant > 1 ? { variant } : {}) });
+      enemyDefs.set(key, { id: `enemy_${bu.ref}`, name: tpl.name || null, element: tpl.element, tags: tpl.tags, look: variant > 1 ? { ...tpl.look, ...(tpl.variantLooks?.[variant] || {}) } : tpl.look, equipment: tpl.equipment, ...(variant > 1 ? { variant } : {}) });
     }
     return enemyDefs.get(key);
   }
@@ -1070,9 +1070,9 @@
       }
       return spriteCache.get(key);
     }
-    const key = `${bu.kind}:${bu.ref}|${bu.u.equipment.weapon?.id || ''}|${bu.u.equipment.shield?.id || ''}`;
+    const def = portraitDef(bu);
+    const key = `${bu.kind}:${bu.ref}${def.variant ? `#${def.variant}` : ''}|${bu.u.equipment.weapon?.id || ''}|${bu.u.equipment.shield?.id || ''}`;
     if (!spriteCache.has(key)) {
-      const def = portraitDef(bu);
       const cv = document.createElement('canvas');
       R.drawFigure(cv, def, bu.u.equipment.weapon ? bu.u : { equipment: { ...bu.u.equipment, weapon: { id: def.equipment.weapon } } }, { codeOnly: true });
       const variant = (fn) => {

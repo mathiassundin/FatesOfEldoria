@@ -1299,10 +1299,14 @@
      ======================================================================= */
   const portraitCache = new Map();
 
-  /** 128x128-porträtt för en karaktärsdefinition (cachat per id). */
+  /** Cachenyckel: id, plus bildvarianten för fiender med flera utseenden (variantLooks). */
+  const defKey = (def) => (def.variant > 1 ? `${def.id}#${def.variant}` : def.id);
+
+  /** 128x128-porträtt för en karaktärsdefinition (cachat per id och variant). */
   function getPortrait(def) {
-    if (!portraitCache.has(def.id)) portraitCache.set(def.id, renderPortrait(def));
-    return portraitCache.get(def.id);
+    const key = defKey(def);
+    if (!portraitCache.has(key)) portraitCache.set(key, renderPortrait(def));
+    return portraitCache.get(key);
   }
 
   /**
@@ -1340,7 +1344,7 @@
     // Figuren beror bara på hjälten och vilket vapen och vilken sköld som bärs
     const weapon = unit?.equipment?.weapon?.id || def.equipment.weapon;
     const shield = unit ? unit.equipment.shield?.id || '' : def.equipment.shield || '';
-    const key = `${def.id}|${weapon}|${shield}`;
+    const key = `${defKey(def)}|${weapon}|${shield}`;
     if (!figureCache.has(key)) figureCache.set(key, renderFigure(def, unit));
     const src = figureCache.get(key);
     canvas.width = FW;

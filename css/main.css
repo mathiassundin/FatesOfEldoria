@@ -1918,3 +1918,20 @@ canvas[data-art="image"].scene__portrait, canvas[data-art="image"].intro__gm { i
 }
 .event__text { --hero-name: #f0c45a; --hero-name-mark: rgb(240 196 90 / 0.18); }
 :root[data-contrast="high"] .hero-name { color: #ffe14d; background: none; }
+
+/* ---------- Laddningsridå (js/main.js veilUntilAssets) ----------
+   Täcker vyn medan dess bilder laddas, så kodgrafiken inte byts mot bilderna
+   mitt framför spelaren. Texten visas bara om det dröjer (klassen --text). */
+.asset-veil {
+  position: fixed; inset: 0; z-index: 50;
+  display: grid; place-items: center;
+  background: var(--wood-900);
+  opacity: 1; transition: opacity .2s ease-out;
+}
+.asset-veil[hidden] { display: none; }
+.asset-veil--out { opacity: 0; pointer-events: none; }
+.asset-veil__text {
+  margin: 0; font-family: var(--font-display); font-size: 1.1rem; color: var(--parch-200);
+  visibility: hidden;
+}
+.asset-veil--text .asset-veil__text { visibility: visible; }

@@ -2965,7 +2965,8 @@ window.FOE.locales.sv = {
     "no": "Nej",
     "cancel": "Avbryt",
     "confirm": "Bekräfta",
-    "back": "Tillbaka"
+    "back": "Tillbaka",
+    "loading": "Laddar …"
   },
   "footer": {
     "version": "Version",

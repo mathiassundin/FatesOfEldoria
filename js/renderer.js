@@ -804,7 +804,7 @@
     ctx.drawImage(getItemIcon(itemId), 0, 0);
     const key = def && FOE.assets?.keys?.item?.(def.icon);
     if (key && FOE.assets.status(key) !== 'missing') {
-      FOE.assets.load(key).then((img) => {
+      FOE.assets.load(key, { urgent: true }).then((img) => {
         if (img && canvas.dataset.itemId === itemId && canvas.dataset.art === 'px') drawItemIcon(canvas, itemId, { size });
       });
     }

@@ -18,6 +18,9 @@
  *              så original och variant står sida vid sida; saknas filen visas huvudbilden
  *              (bu.art i js/battle.js, js/assetLoader.js). Har mallen portrait: true
  *              hör ett porträtt till varje variant: enemies/<id>_<n>_portrait.png
+ *   variantLooks  pixelfigurens utseende per bildvariant, { 2: { skin, hair … } }: läggs
+ *              över look när variantens bild saknas, så reservfiguren är samma person
+ *              som på bilden (js/battleRenderer.js portraitDef)
  *   abilities  monstrens och bossarnas förmågor (steg 8, js/battle.js):
  *                regen { pct }        läker pct % av max-HP i början av sin fas, tills den
  *                                     träffas av eld eller magi
@@ -45,6 +48,7 @@
       base: S(18, 6, 0, 2, 2, 0, 2, 0), growth: G(80, 50, 0, 30, 30, 10, 20, 5),
       equipment: { weapon: 'iron_axe' },
       look: { face: 'broad', skin: SKIN.tan, hair: '#3a2a1a', hairStyle: 'short', beard: 'stubble', headgear: 'bandana', outfit: '#6a4a2a', outfitStyle: 'leather', accent: '#8a2a2a', eyes: '#3a2a1a' },
+      variantLooks: { 2: { face: 'soft', skin: SKIN.brown, hair: '#1a1410', hairStyle: 'wild', beard: null } }, // pixelfiguren för bild 2 (saknas bilden)
       variants: 2, // bandit_2_sprite: samma kläder och yxa, en annan person (designbeslut 3.18)
     },
     sellsword: {
@@ -52,6 +56,7 @@
       base: S(17, 6, 0, 3, 2, 1, 3, 0), growth: G(70, 45, 0, 35, 30, 15, 30, 10),
       equipment: { weapon: 'iron_lance' },
       look: { face: 'strong', skin: SKIN.light, hair: '#5a4030', hairStyle: 'short', headgear: 'helmet', outfit: '#7a6a58', outfitStyle: 'plate', accent: '#5a3a2a', eyes: '#3a2a1a' },
+      variantLooks: { 2: { face: 'soft', skin: SKIN.tan, hair: '#9a9894', hairStyle: 'braids' } }, // pixelfiguren för bild 2 (saknas bilden)
       variants: 2, // sellsword_2_sprite
     },
     poacher: {
@@ -59,6 +64,7 @@
       base: S(15, 4, 0, 4, 4, 1, 1, 0), growth: G(60, 40, 0, 45, 40, 20, 15, 10),
       equipment: { weapon: 'iron_bow' },
       look: { face: 'young', skin: SKIN.light, hair: '#6a4a2a', hairStyle: 'short', headgear: 'hood', outfit: '#4a5a32', outfitStyle: 'leather', accent: '#3a2a1a', eyes: '#2f5a3a' },
+      variantLooks: { 2: { skin: SKIN.brown, hair: '#2a1a12', hairStyle: 'long', freckles: true, eyes: '#3a2a1a' } }, // pixelfiguren för bild 2 (saknas bilden)
       variants: 2, // poacher_2_sprite
     },
     cutpurse: {
@@ -66,6 +72,7 @@
       base: S(14, 3, 0, 3, 7, 4, 1, 0), growth: G(55, 30, 0, 40, 60, 40, 15, 10),
       equipment: { weapon: 'rusty_sword' },
       look: { face: 'young', skin: SKIN.fair, hair: '#2a2030', hairStyle: 'spiky', headgear: 'bandana', outfit: '#3a3040', outfitStyle: 'leather', accent: '#6a2a4a', eyes: '#4a3a5a' },
+      variantLooks: { 2: { skin: SKIN.dark, hair: '#141014', hairStyle: 'short', eyes: '#3a2a1a' } }, // pixelfiguren för bild 2 (saknas bilden)
       variants: 2, // cutpurse_2_sprite
     },
     bandit_rider: {
@@ -73,6 +80,7 @@
       base: S(20, 7, 0, 5, 7, 2, 5, 1), growth: G(70, 45, 0, 35, 40, 15, 25, 10),
       equipment: { weapon: 'iron_lance' },
       look: { face: 'strong', skin: SKIN.tan, hair: '#3a2a1a', hairStyle: 'short', headgear: 'bandana', outfit: '#5a4030', outfitStyle: 'leather', accent: '#3a2a1a', eyes: '#3a2a1a' },
+      variantLooks: { 2: { face: 'broad', skin: SKIN.brown, hair: '#4a4a4c', hairStyle: 'braids', beard: 'full' } }, // pixelfiguren för bild 2 (saknas bilden)
       variants: 2, // bandit_rider_2_sprite
     },
     hedge_mage: {
@@ -80,6 +88,7 @@
       base: S(15, 0, 5, 4, 3, 1, 1, 3), growth: G(50, 0, 50, 40, 35, 20, 10, 30),
       equipment: { weapon: 'fire_tome' },
       look: { face: 'soft', skin: SKIN.pale, hair: '#2a1a12', hairStyle: 'long', headgear: 'hood', outfit: '#5a2a2a', outfitStyle: 'robe', accent: '#c0592b', eyes: '#8a2a2a' },
+      variantLooks: { 2: { face: 'young', skin: SKIN.brown, hair: '#141014', hairStyle: 'short', eyes: '#3a2a1a' } }, // pixelfiguren för bild 2 (saknas bilden)
       variants: 2, // hedge_mage_2_sprite
     },
     varn: {
@@ -158,6 +167,7 @@
       base: S(15, 0, 6, 4, 4, 1, 1, 5), growth: G(55, 0, 50, 35, 35, 15, 10, 40),
       equipment: { weapon: 'heal_staff' },
       look: { face: 'strong', skin: SKIN.pale, hair: '#1a1018', hairStyle: 'long', headgear: 'hood', outfit: '#3a1a2a', outfitStyle: 'robe', accent: '#8a2a4a', eyes: '#8a2a2a' },
+      variantLooks: { 2: { face: 'soft', skin: SKIN.fair, hair: '#c8c8cc', hairStyle: 'long', eyes: '#5a6a7a' } }, // pixelfiguren för bild 2 (saknas bilden)
       variants: 2, // cultist_2_sprite
     },
     dark_mage: {
@@ -165,6 +175,7 @@
       base: S(15, 0, 7, 4, 4, 1, 1, 5), growth: G(55, 0, 55, 40, 35, 15, 10, 40),
       equipment: { weapon: 'shadow_tome' },
       look: { face: 'strong', skin: SKIN.pale, hair: '#1a1018', hairStyle: 'long', headgear: 'hood', outfit: '#2a1a3a', outfitStyle: 'robe', accent: '#6a3a9a', eyes: '#a040ff' },
+      variantLooks: { 2: { skin: SKIN.tan, hair: '#3a3a40', hairStyle: 'braids' } }, // pixelfiguren för bild 2 (saknas bilden)
       variants: 2, // dark_mage_2_sprite
     },
     ash_imp: {
@@ -178,6 +189,7 @@
       base: S(22, 8, 0, 4, 5, 1, 7, 0), growth: G(80, 55, 0, 35, 35, 10, 40, 5),
       equipment: { weapon: 'steel_lance' },
       look: { face: 'strong', skin: SKIN.tan, hair: '#3a2a1a', hairStyle: 'short', headgear: 'helmet', outfit: '#5a3a2a', outfitStyle: 'plate', accent: '#8a2a2a', eyes: '#3a2a1a' },
+      variantLooks: { 2: { face: 'broad', skin: SKIN.brown, hair: '#1a1410', beard: 'braided' } }, // pixelfiguren för bild 2 (saknas bilden)
       variants: 2, // wyvern_raider_2_sprite (öppen hjälm)
     },
     sand_raider: {
@@ -185,6 +197,7 @@
       base: S(17, 6, 0, 6, 8, 2, 2, 0), growth: G(65, 45, 0, 45, 55, 20, 15, 10),
       equipment: { weapon: 'iron_sword' },
       look: { face: 'strong', skin: SKIN.tan, hair: '#2a1a12', hairStyle: 'short', headgear: 'bandana', outfit: '#c0a070', outfitStyle: 'leather', accent: '#8a4a2a', eyes: '#3a2a1a' },
+      variantLooks: { 2: { face: 'soft', skin: SKIN.fair, hair: '#c0502a', hairStyle: 'braids', freckles: true, eyes: '#4a8a3a' } }, // pixelfiguren för bild 2 (saknas bilden)
       variants: 2, // sand_raider_2_sprite
     },
     deserter_knight: {
@@ -192,6 +205,7 @@
       base: S(22, 7, 0, 3, 1, 1, 8, 0), growth: G(80, 45, 0, 30, 15, 10, 50, 5),
       equipment: { weapon: 'iron_lance' },
       look: { face: 'strong', skin: SKIN.light, hair: '#5a4030', hairStyle: 'short', beard: 'stubble', headgear: 'helmet', outfit: '#6a6a70', outfitStyle: 'plate', accent: '#5a2a2a', eyes: '#3a2a1a' },
+      variantLooks: { 2: { skin: SKIN.dark, hair: '#e0ddd6', beard: 'full' } }, // pixelfiguren för bild 2 (saknas bilden)
       variants: 2, // deserter_knight_2_sprite (uppfällt visir)
     },
 
@@ -247,6 +261,17 @@
   const ABILITY_KEYS = Object.freeze(['regen', 'weak', 'doubleStrike', 'runeShield', 'summon', 'splash', 'breath', 'flies']);
 
   /* ---------- Kontroll vid uppstart ---------- */
+  /** variantLooks: nycklar 2 … variants, värden med kända look-fält (används även av js/data/services.js). */
+  const LOOK_KEYS = ['face', 'skin', 'hair', 'hairStyle', 'beard', 'headgear', 'outfit', 'outfitStyle', 'accent', 'eyes', 'ears', 'freckles', 'scar', 'mood', 'rusty'];
+  function checkVariantLooks(where, e) {
+    if (e.variantLooks == null) return;
+    if (typeof e.variantLooks !== 'object') throw new Error(`${where}: variantLooks måste vara ett objekt`);
+    for (const [n, look] of Object.entries(e.variantLooks)) {
+      if (!(Number(n) >= 2 && Number(n) <= (e.variants || 1))) throw new Error(`${where}: variantLooks ${n} saknar bildvariant`);
+      for (const k of Object.keys(look || {})) if (!LOOK_KEYS.includes(k)) throw new Error(`${where}: okänt look-fält ${k} i variantLooks ${n}`);
+    }
+  }
+
   (function validateEnemies() {
     const { CLASSES, ITEMS, SKILLS, ELEMENTS } = FOE.data;
     for (const [id, e] of Object.entries(ENEMIES)) {
@@ -259,6 +284,7 @@
       if (e.size && ![1, 2].includes(e.size)) throw new Error(`Fiende ${id}: storlek måste vara 1 eller 2`);
       if (e.variants != null && !(Number.isInteger(e.variants) && e.variants >= 1 && e.variants <= 9)) throw new Error(`Fiende ${id}: variants måste vara 1–9`);
       if (e.variants > 1 && e.boss) throw new Error(`Fiende ${id}: bossar har inga bildvarianter`);
+      checkVariantLooks(`Fiende ${id}`, e);
       const ab = e.abilities || {};
       for (const k of Object.keys(ab)) if (!ABILITY_KEYS.includes(k)) throw new Error(`Fiende ${id}: okänd förmåga ${k}`);
       if (ab.summon && !ENEMIES[ab.summon.tpl]) throw new Error(`Fiende ${id}: okänd hjälp ${ab.summon.tpl}`);
@@ -268,4 +294,5 @@
 
   FOE.data.ENEMIES = ENEMIES;
   FOE.data.ABILITY_KEYS = ABILITY_KEYS;
+  FOE.data.checkVariantLooks = checkVariantLooks;
 })(window.FOE = window.FOE || {});

@@ -62,30 +62,35 @@
       base: S(18, 6, 0, 7, 8, 3, 3, 1), growth: G(70, 45, 0, 45, 55, 20, 20, 10),
       equipment: { weapon: 'steel_sword' },
       look: { face: 'strong', skin: SKIN.tan, hair: '#1a1010', hairStyle: 'short', headgear: 'helmet', outfit: '#8a3a2a', outfitStyle: 'leather', accent: '#d0a040', eyes: '#3a2a1a' },
+      variantLooks: { 2: { face: 'soft', skin: SKIN.light, hair: '#141014', hairStyle: 'ponytail' } }, // pixelfiguren för bild 2 (saknas bilden)
     },
     pit_fighter: {
       classId: 'fighter', element: 'earth', level: 1, tags: ['fierce'], portrait: true, variants: 2, // pit_fighter_2_sprite och _portrait
       base: S(22, 8, 0, 4, 4, 1, 3, 0), growth: G(85, 55, 0, 30, 30, 10, 20, 5),
       equipment: { weapon: 'steel_axe' },
       look: { face: 'broad', skin: SKIN.ruddy, hair: '#2a1a12', hairStyle: 'short', beard: 'full', headgear: 'bandana', outfit: '#6a4a2a', outfitStyle: 'leather', accent: '#d0a040', eyes: '#3a2a1a' },
+      variantLooks: { 2: { skin: SKIN.dark, hair: '#1a1410', hairStyle: 'bald' } }, // pixelfiguren för bild 2 (saknas bilden)
     },
     arena_lancer: {
       classId: 'soldier', element: 'wind', level: 1, tags: ['stoic'], portrait: true, variants: 2, // arena_lancer_2_sprite och _portrait
       base: S(20, 7, 0, 5, 4, 1, 5, 1), growth: G(75, 50, 0, 35, 30, 15, 35, 10),
       equipment: { weapon: 'steel_lance' },
       look: { face: 'strong', skin: SKIN.tan, hair: '#3a2a1a', hairStyle: 'short', headgear: 'helmet', outfit: '#a08050', outfitStyle: 'plate', accent: '#8a2a2a', eyes: '#3a2a1a' },
+      variantLooks: { 2: { face: 'broad', skin: SKIN.brown, hair: '#4a4a4e', hairStyle: 'long' } }, // pixelfiguren för bild 2 (saknas bilden)
     },
     arena_archer: {
       classId: 'archer', element: 'wind', level: 1, tags: ['sarcastic'], portrait: true, variants: 2, // arena_archer_2_sprite och _portrait
       base: S(17, 5, 0, 6, 5, 2, 2, 1), growth: G(60, 45, 0, 45, 40, 20, 15, 10),
       equipment: { weapon: 'steel_bow' },
       look: { face: 'young', skin: SKIN.tan, hair: '#1a1010', hairStyle: 'long', headgear: 'hood', outfit: '#c0a070', outfitStyle: 'leather', accent: '#8a4a2a', eyes: '#3a2a1a' },
+      variantLooks: { 2: { face: 'strong', skin: SKIN.brown, hair: '#141014', hairStyle: 'short', scar: true } }, // pixelfiguren för bild 2 (saknas bilden)
     },
     arena_mage: {
       classId: 'fire_mage', element: 'fire', level: 1, tags: ['arrogant'], portrait: true, variants: 2, // arena_mage_2_sprite och _portrait
       base: S(16, 0, 6, 5, 4, 2, 1, 4), growth: G(55, 0, 55, 40, 35, 20, 10, 30),
       equipment: { weapon: 'flame_storm' },
       look: { face: 'soft', skin: SKIN.tan, hair: '#2a1a12', hairStyle: 'long', headgear: 'hood', outfit: '#8a2a2a', outfitStyle: 'robe', accent: '#d0a040', eyes: '#8a2a2a' },
+      variantLooks: { 2: { skin: SKIN.brown, hair: '#141014', hairStyle: 'wild', eyes: '#8a4a1a' } }, // pixelfiguren för bild 2 (saknas bilden)
     },
     // arenans mästare: den som tog över efter Zara (designbeslut 3.13). Mallens nivå = rank 5
     kassim: {
@@ -143,6 +148,7 @@
     if (!cls) throw new Error(`Gladiator ${id}: okänd klass`);
     if (!cls.weapons.includes(ITEMS[e.equipment.weapon]?.type)) throw new Error(`Gladiator ${id}: klassen kan inte bära ${e.equipment.weapon}`);
     if (e.variants != null && !(Number.isInteger(e.variants) && e.variants >= 1 && e.variants <= 9)) throw new Error(`Gladiator ${id}: variants måste vara 1–9`);
+    D.checkVariantLooks(`Gladiator ${id}`, e);
     D.ENEMIES[id] = e;
   }
   const sold = (id, where) => {

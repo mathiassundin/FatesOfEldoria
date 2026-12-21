@@ -32,6 +32,11 @@
  *   - get(key) svarar direkt: en färdig bild eller null. Okända nycklar börjar
  *     laddas i bakgrunden, och onChange() meddelar när nya bilder blivit klara
  *     så att vyerna kan rita om.
+ *   - Laddningen går i en kö med några bilder åt gången. Bilder som en vy ber om
+ *     med get() går först (brådskande); resten av init() laddas i bakgrunden.
+ *   - En bild packas upp (img.decode()) innan den räknas som klar, så första
+ *     ritningen inte fryser skärmen. settle() väntar tills de brådskande bilderna
+ *     är klara (js/main.js döljer vyn så länge, så kodgrafiken inte byts mitt i).
  */
 (function (FOE) {
   'use strict';
@@ -333,10 +338,25 @@
     return out;
   }
 
-  const entries = new Map(); // key → { status: 'loading'|'ok'|'missing', img, promise }
+  // key → { status: 'loading'|'ok'|'missing', img, promise, resolve, started }
+  const entries = new Map();
   const listeners = new Set();
   let notifyQueued = false;
   let version = 0;
+
+  /*
+   * Kö: brådskande nycklar (en vy väntar på dem) före bakgrundsladdningen.
+   * Uppackningen är det dyra, så bakgrunden tar bara några bilder åt gången och
+   * pausar helt medan en vy väntar – annars tränger den undan vyns bilder.
+   */
+  const PARALLEL = 6;
+  const PARALLEL_BG = 2;
+  const queueHi = [];
+  const queueLo = [];
+  let running = 0;
+  let runningBg = 0;
+  const urgent = new Set(); // nycklar en vy har bett om och som inte är klara än
+  const settleWaiters = new Set();
 
   function bundleSrc(key) {
     const bundle = window.ASSET_BUNDLE;
@@ -349,7 +369,16 @@
 
   function url(key) { return `${BASE}${key}.png`; }
 
+  /* hold(true): vyn är dold bakom laddningsridån – samla omritningarna till en när den släpps. */
+  let held = false;
+  let heldDirty = false;
+  function hold(on) {
+    held = !!on;
+    if (!held && heldDirty) { heldDirty = false; notify(); }
+  }
+
   function notify() {
+    if (held) { heldDirty = true; return; }
     if (notifyQueued) return;
     notifyQueued = true;
     // Samla ihop många bilder som blir klara samtidigt till ett anrop
@@ -362,41 +391,82 @@
     }, 30);
   }
 
-  /** Börja ladda en nyckel (om det inte redan görs). Löftet blir aldrig avvisat. */
-  function load(key) {
+  /** Väntande settle() blir klara när inga brådskande bilder återstår. */
+  function checkSettled() {
+    if (urgent.size) return;
+    for (const done of [...settleWaiters]) done();
+  }
+
+  /** Ladda en bild ur kön: paketets data-URI först, annars filen. Packas upp innan den räknas som klar. */
+  function start(key, e, bg) {
+    running++;
+    if (bg) runningBg++;
+    const img = new Image();
+    img.decoding = 'async';
+    const fromBundle = bundleSrc(key);
+    let triedFile = !fromBundle;
+    const finish = (ok) => {
+      e.status = ok ? 'ok' : 'missing';
+      e.img = ok ? img : null;
+      running--;
+      if (bg) runningBg--;
+      urgent.delete(key);
+      if (ok) notify();
+      e.resolve(e.img);
+      pump();
+      checkSettled();
+    };
+    img.onload = () => {
+      if (!img.naturalWidth || !img.naturalHeight) { img.onerror(); return; }
+      // Packa upp i förväg (utanför huvudtråden), annars görs det vid första ritningen
+      if (typeof img.decode === 'function') img.decode().then(() => finish(true), () => finish(true));
+      else finish(true);
+    };
+    img.onerror = () => {
+      // En trasig data-URI i paketet: prova filen innan vi ger upp
+      if (!triedFile) { triedFile = true; img.src = url(key); return; }
+      finish(false);
+    };
+    img.src = fromBundle || url(key);
+  }
+
+  function pump() {
+    while (running < PARALLEL) {
+      const bg = !queueHi.length;
+      if (bg && (urgent.size || runningBg >= PARALLEL_BG)) return; // bakgrunden väntar på vyns bilder
+      const key = bg ? queueLo.shift() : queueHi.shift();
+      if (key === undefined) return;
+      const e = entries.get(key);
+      if (!e || e.started) continue; // redan startad (t.ex. flyttad till den brådskande kön)
+      e.started = true;
+      start(key, e, bg);
+    }
+  }
+
+  /**
+   * Börja ladda en nyckel (om det inte redan görs). Löftet blir aldrig avvisat.
+   * urgent: en vy behöver bilden nu – den går före bakgrundsladdningen och settle() väntar på den.
+   */
+  function load(key, { urgent: hurry = false } = {}) {
     let e = entries.get(key);
-    if (e) return e.promise;
-    e = { status: 'loading', img: null, promise: null };
-    entries.set(key, e);
-    e.promise = new Promise((resolve) => {
-      const img = new Image();
-      img.decoding = 'async';
-      const fromBundle = bundleSrc(key);
-      let triedFile = !fromBundle;
-      img.onload = () => {
-        if (!img.naturalWidth || !img.naturalHeight) { img.onerror(); return; }
-        e.status = 'ok';
-        e.img = img;
-        notify();
-        resolve(img);
-      };
-      img.onerror = () => {
-        // En trasig data-URI i paketet: prova filen innan vi ger upp
-        if (!triedFile) { triedFile = true; img.src = url(key); return; }
-        e.status = 'missing';
-        e.img = null;
-        resolve(null);
-      };
-      img.src = fromBundle || url(key);
-    });
+    if (!e) {
+      e = { status: 'loading', img: null, promise: null, resolve: null, started: false };
+      e.promise = new Promise((resolve) => { e.resolve = resolve; });
+      entries.set(key, e);
+      (hurry ? queueHi : queueLo).push(key);
+    } else if (hurry && e.status === 'loading' && !e.started) {
+      queueHi.push(key);
+    }
+    if (hurry && e.status === 'loading') urgent.add(key);
+    pump();
     return e.promise;
   }
 
-  /** Färdig bild eller null (saknas eller laddas fortfarande). */
+  /** Färdig bild eller null (saknas eller laddas fortfarande – då går den först i kön). */
   function get(key) {
     if (!key) return null;
     const e = entries.get(key);
-    if (!e) { load(key); return null; }
+    if (!e || e.status === 'loading') { load(key, { urgent: true }); return null; }
     return e.status === 'ok' ? e.img : null;
   }
 
@@ -412,8 +482,26 @@
   function status(key) { return entries.get(key)?.status || 'unknown'; }
   function has(key) { return status(key) === 'ok'; }
 
+  /** Antal bilder som en vy har bett om och som inte är klara än. */
+  function pending() { return urgent.size; }
+
+  /**
+   * Klar när de brådskande bilderna har laddats eller saknas, eller när tiden (ms) gått ut.
+   * Löftet blir aldrig avvisat; värdet är true om allt hann bli klart.
+   */
+  function settle(timeout = 4000) {
+    if (!urgent.size) return Promise.resolve(true);
+    return new Promise((resolve) => {
+      let timer = null;
+      const done = (ok) => { clearTimeout(timer); settleWaiters.delete(onSettled); resolve(ok); };
+      const onSettled = () => done(true);
+      settleWaiters.add(onSettled);
+      timer = setTimeout(() => done(false), timeout);
+    });
+  }
+
   /** Ladda flera nycklar; löftet blir klart när alla har laddats eller saknas. */
-  function preload(keys) { return Promise.all([...new Set(keys)].map(load)); }
+  function preload(keys, opts) { return Promise.all([...new Set(keys)].map((k) => load(k, opts))); }
 
   /** Anropas när nya bilder har laddats. Returnerar en funktion som tar bort lyssnaren. */
   function onChange(fn) {
@@ -530,13 +618,14 @@
   function report() {
     const out = { ok: [], missing: [], loading: [] };
     for (const [k, e] of entries) out[e.status].push(k);
+    out.urgent = [...urgent]; // bilder en vy väntar på
     return out;
   }
 
   FOE.assets = {
     BASE, CATALOG, GRID, SMALL, FIT,
     isSmall, textureTiles, fitBox, structureBox, scaled,
-    load, get, first, has, status, preload, onChange, init, report, url,
+    load, get, first, has, status, preload, onChange, init, report, url, pending, settle, hold,
     get version() { return version; },
     keys: { heroSprite: heroSpriteKey, heroPortrait: heroPortraitKey, enemySprite: enemySpriteKey, bossSprite: bossSpriteKey, enemyPortrait: enemyPortraitKey, bossPortrait: bossPortraitKey, tile: tileKey, prop: propKey, structure: structureKey, scene: sceneKey, npc: npcKey, map: mapKey, item: itemKey },
     unitSprite, unitSpriteKey, unitPortrait, footOf, variantOf, baseKey, fitOf,

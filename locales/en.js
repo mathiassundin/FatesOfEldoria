@@ -2965,7 +2965,8 @@ window.FOE.locales.en = {
     "no": "No",
     "cancel": "Cancel",
     "confirm": "Confirm",
-    "back": "Back"
+    "back": "Back",
+    "loading": "Loading …"
   },
   "footer": {
     "version": "Version",
