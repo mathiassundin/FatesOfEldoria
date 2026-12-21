@@ -174,6 +174,12 @@
       'enemies/arena_lancer_sprite': 0.928,
       'enemies/arena_archer_sprite': 0.928,
       'enemies/arena_mage_sprite': 0.916,
+      // bildvarianter som står annorlunda i bilden än originalet (uppmätta)
+      'enemies/cave_goblin_2_sprite': 0.921,
+      'enemies/troll_2_sprite': 0.964,
+      'enemies/dire_wolf_2_sprite': 0.804,
+      'enemies/corrupted_treant_2_sprite': 0.964,
+      'enemies/ash_imp_2_sprite': 0.917,
     },
     /**
      * Figurens höjd i rutor när den skiljer sig från standarden (sprite/boss).
@@ -181,6 +187,12 @@
      */
     sizes: {
       'bosses/boss_ignis_dragon_sprite': 1.15,
+      // bildvarianter där motivet fyller mer eller mindre av bilden: samma storlek på kartan som originalet
+      'enemies/cave_goblin_2_sprite': 1.1,
+      'enemies/fen_lurker_2_sprite': 1.24,
+      'enemies/will_o_wisp_2_sprite': 1.36,
+      'enemies/stone_golem_2_sprite': 1.24,
+      'enemies/ash_imp_2_sprite': 1.12,
     },
     /**
      * Byggnader (data/terrain.js → STRUCTURES): motivets vänster- och högerkant
@@ -247,6 +259,16 @@
       'enemies/troll_sprite': [0.44, 0.2, 0.3],
       'enemies/will_o_wisp_sprite': [0.3, 0.27, 0.4],
       'enemies/wyvern_raider_sprite': [0.4, 0.12, 0.22],
+      // bildvarianter där huvudet sitter på ett annat ställe än i originalet
+      'enemies/cave_goblin_2_sprite': [0.42, 0.15, 0.36],
+      'enemies/troll_2_sprite': [0.48, 0.2, 0.32],
+      'enemies/dire_wolf_2_sprite': [0.66, 0.29, 0.32],
+      'enemies/fen_lurker_2_sprite': [0.37, 0.13, 0.32],
+      'enemies/will_o_wisp_2_sprite': [0.3, 0.33, 0.4],
+      'enemies/corrupted_treant_2_sprite': [0.44, 0.2, 0.32],
+      'enemies/frost_wolf_2_sprite': [0.68, 0.3, 0.3],
+      'enemies/stone_golem_2_sprite': [0.35, 0.09, 0.3],
+      'enemies/ash_imp_2_sprite': [0.47, 0.21, 0.3],
     },
     /** Porträttens ansiktsutsnitt (x, y, storlek som andel av bilden). */
     face: [0.25, 0.08, 0.54],

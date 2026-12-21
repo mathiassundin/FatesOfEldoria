@@ -100,55 +100,63 @@
 
     /* ----- Dungeonernas monster (steg 8). Mallarna står på nivå 1 och växer med nivån ----- */
     cave_goblin: {
-      classId: 'thief', element: 'earth', level: 1, tags: ['greedy'],
+      classId: 'thief', element: 'earth', level: 1, tags: ['greedy'], variants: 2, // cave_goblin_2_sprite
       base: S(14, 4, 0, 4, 7, 3, 1, 0), growth: G(55, 35, 0, 40, 55, 30, 15, 10),
       equipment: { weapon: 'rusty_sword' },
       look: { face: 'young', skin: '#7a9a4a', hair: '#2a2a1a', hairStyle: 'bald', outfit: '#5a4a2a', outfitStyle: 'leather', accent: '#8a6a2a', eyes: '#e0c040' },
+      variantLooks: { 2: { skin: '#5a6a4a', hair: '#e0e0d8', hairStyle: 'wild' } }, // pixelfiguren för bild 2 (saknas bilden)
     },
     troll: {
-      classId: 'brute', element: 'earth', level: 1, tags: ['fierce'],
+      classId: 'brute', element: 'earth', level: 1, tags: ['fierce'], variants: 2, // troll_2_sprite
       base: S(24, 7, 0, 2, 1, 0, 4, 0), growth: G(100, 50, 0, 25, 15, 5, 30, 5),
       equipment: { weapon: 'claws' },
       abilities: { regen: { pct: 10 } },
       look: { face: 'broad', skin: '#6a7a5a', hair: '#3a3a2a', hairStyle: 'wild', outfit: '#4a3a2a', outfitStyle: 'fur', accent: '#6a5a3a', eyes: '#c0a030' },
+      variantLooks: { 2: { skin: '#7a8a96', hair: '#c8c8c0', hairStyle: 'braids' } }, // pixelfiguren för bild 2 (saknas bilden)
     },
     dire_wolf: {
-      classId: 'beast', element: 'wind', level: 1, tags: ['fierce'],
+      classId: 'beast', element: 'wind', level: 1, tags: ['fierce'], variants: 2, // dire_wolf_2_sprite
       base: S(17, 6, 0, 5, 8, 2, 2, 0), growth: G(65, 45, 0, 40, 55, 15, 15, 5),
       equipment: { weapon: 'claws' },
       look: { face: 'broad', skin: '#5a5048', hair: '#3a3028', hairStyle: 'wild', outfit: '#4a4038', outfitStyle: 'fur', accent: '#2a2018', eyes: '#e0b030' },
+      variantLooks: { 2: { skin: '#5a4232', hair: '#8a8278', outfit: '#4a3a2c' } }, // pixelfiguren för bild 2 (saknas bilden)
     },
     fen_lurker: {
-      classId: 'brute', element: 'water', level: 1, tags: ['mysterious'],
+      classId: 'brute', element: 'water', level: 1, tags: ['mysterious'], variants: 2, // fen_lurker_2_sprite
       base: S(20, 7, 0, 4, 4, 1, 4, 2), growth: G(75, 50, 0, 35, 30, 10, 30, 15),
       equipment: { weapon: 'claws' },
       look: { face: 'broad', skin: '#4a6a5a', hair: '#2a3a2a', hairStyle: 'bald', outfit: '#3a4a3a', outfitStyle: 'leather', accent: '#5a7a4a', eyes: '#c0e060' },
+      variantLooks: { 2: { skin: '#8a7040', hair: '#4a3a20', eyes: '#f08030' } }, // pixelfiguren för bild 2 (saknas bilden)
     },
     will_o_wisp: {
-      classId: 'wisp', element: 'wind', level: 1, tags: ['mysterious'],
+      classId: 'wisp', element: 'wind', level: 1, tags: ['mysterious'], variants: 2, // will_o_wisp_2_sprite
       base: S(12, 0, 6, 6, 9, 4, 0, 6), growth: G(40, 0, 55, 45, 55, 25, 5, 45),
       equipment: { weapon: 'wisp_light' },
       look: { face: 'soft', skin: '#c0f0e0', hair: '#80e0c0', hairStyle: 'bald', outfit: '#60c0a0', outfitStyle: 'robe', accent: '#e0fff0', eyes: '#ffffff' },
+      variantLooks: { 2: { skin: '#e0d0f8', hair: '#a0e8c8', outfit: '#a090d0', accent: '#f0fff8' } }, // pixelfiguren för bild 2 (saknas bilden)
     },
     corrupted_treant: {
-      classId: 'golem', element: 'earth', level: 1, tags: ['stoic'],
+      classId: 'golem', element: 'earth', level: 1, tags: ['stoic'], variants: 2, // corrupted_treant_2_sprite
       base: S(28, 8, 0, 2, 1, 0, 6, 1), growth: G(110, 50, 0, 20, 10, 5, 40, 10),
       equipment: { weapon: 'claws' },
       abilities: { weak: ['fire'] },
       look: { face: 'broad', skin: '#5a4a32', hair: '#3a5a2a', hairStyle: 'wild', outfit: '#4a3a22', outfitStyle: 'fur', accent: '#6a8a3a', eyes: '#a0e040' },
+      variantLooks: { 2: { skin: '#a8a49a', hair: '#7a7a70', outfit: '#5a5850', accent: '#e08030' } }, // pixelfiguren för bild 2 (saknas bilden)
     },
     frost_wolf: {
-      classId: 'beast', element: 'water', level: 1, tags: ['fierce'],
+      classId: 'beast', element: 'water', level: 1, tags: ['fierce'], variants: 2, // frost_wolf_2_sprite
       base: S(18, 7, 0, 6, 9, 2, 3, 1), growth: G(70, 50, 0, 45, 60, 15, 20, 10),
       equipment: { weapon: 'claws' },
       abilities: { weak: ['fire'] },
       look: { face: 'broad', skin: '#d0dce8', hair: '#a0b0c0', hairStyle: 'wild', outfit: '#b0c0d0', outfitStyle: 'fur', accent: '#6080a0', eyes: '#60c0ff' },
+      variantLooks: { 2: { skin: '#e4e8ee', hair: '#7a8a9e', outfit: '#8a9aae' } }, // pixelfiguren för bild 2 (saknas bilden)
     },
     stone_golem: {
-      classId: 'golem', element: 'earth', level: 1, tags: ['stoic'],
+      classId: 'golem', element: 'earth', level: 1, tags: ['stoic'], variants: 2, // stone_golem_2_sprite
       base: S(26, 9, 0, 2, 0, 0, 9, 0), growth: G(90, 50, 0, 25, 5, 0, 55, 5),
       equipment: { weapon: 'stone_fists' },
       look: { face: 'broad', skin: '#8a8478', hair: '#5a5448', hairStyle: 'bald', outfit: '#6a6458', outfitStyle: 'plate', accent: '#4ac0c0', eyes: '#60e0e0' },
+      variantLooks: { 2: { skin: '#3e3c3c', hair: '#2a2828', outfit: '#4a4848' } }, // pixelfiguren för bild 2 (saknas bilden)
     },
     skeleton_warrior: {
       classId: 'myrmidon', element: 'dark', level: 1, tags: ['stoic'], variants: 2, // skeleton_warrior_2_sprite
@@ -181,10 +189,11 @@
       variants: 2, // dark_mage_2_sprite
     },
     ash_imp: {
-      classId: 'wisp', element: 'fire', level: 1, tags: ['mysterious'],
+      classId: 'wisp', element: 'fire', level: 1, tags: ['mysterious'], variants: 2, // ash_imp_2_sprite
       base: S(14, 0, 6, 5, 8, 3, 1, 4), growth: G(50, 0, 50, 40, 50, 20, 10, 30),
       equipment: { weapon: 'fire_tome' },
       look: { face: 'young', skin: '#a04a2a', hair: '#2a1a12', hairStyle: 'spiky', headgear: 'horned', outfit: '#5a2a1a', outfitStyle: 'leather', accent: '#f08030', eyes: '#ffd040' },
+      variantLooks: { 2: { skin: '#3a3434', hair: '#1a1414', accent: '#ff8030' } }, // pixelfiguren för bild 2 (saknas bilden)
     },
     wyvern_raider: {
       classId: 'wyvern_rider', element: 'wind', level: 1, tags: ['fierce'],
