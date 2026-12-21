@@ -322,9 +322,12 @@
     // sidouppdraget Eskort: handelsmannen (en allierad som inte slåss) ska ut över högerkanten
     if (def.escort) {
       const e = def.escort;
+      const n = ENEMIES[e.tpl].variants || 1;
       addUnit(b, {
         side: 'ally', kind: 'npc', ref: e.tpl, u: makeEnemyUnit(e.tpl, e.level), x: e.x, y: e.y,
         ai: 'escort', escort: true, element: ENEMIES[e.tpl].element, fate: 0,
+        // bildvariant: handelsmannen står ensam, så den väljs ur stridens frö (läses, förbrukas inte)
+        ...(n > 1 ? { art: 1 + ((b.rng >>> 0) % n) } : {}),
       });
     }
     for (const e of def.enemies) addEnemy(b, e);

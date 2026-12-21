@@ -74,10 +74,11 @@
     // Sidouppdragen: handelsmannen som ska eskorteras (en allierad som inte slåss)
     // HP-basen 36 och tillväxten 200 %: handelsmannen når kanten 70-100 % av gångerna även när hjältarna bara anfaller
     merchant: {
-      classId: 'thief', element: 'earth', level: 1, tags: ['greedy'], npc: true, portrait: true,
+      classId: 'thief', element: 'earth', level: 1, tags: ['greedy'], npc: true, portrait: true, variants: 2, // merchant_2_sprite och _portrait
       base: S(36, 2, 0, 2, 3, 5, 3, 2), growth: G(200, 10, 0, 20, 20, 30, 25, 20),
       equipment: { weapon: 'rusty_sword' },
       look: { face: 'broad', skin: SKIN.tan, hair: '#5a3a2a', hairStyle: 'short', beard: 'full', headgear: 'cap', outfit: '#6a4a8a', outfitStyle: 'leather', accent: '#d0a040', eyes: '#3a2a1a' },
+      variantLooks: { 2: { skin: SKIN.light, hair: '#b0b0b4', beard: 'stubble' } }, // pixelfiguren för bild 2 (saknas bilden)
     },
   };
   for (const [id, e] of Object.entries(STORY_ENEMIES)) {
@@ -86,6 +87,9 @@
     if (!cls) throw new Error(`Storyfiende ${id}: okänd klass`);
     if (!cls.weapons.includes(D.ITEMS[e.equipment.weapon]?.type)) throw new Error(`Storyfiende ${id}: klassen kan inte bära ${e.equipment.weapon}`);
     for (const k of Object.keys(e.abilities || {})) if (!D.ABILITY_KEYS.includes(k)) throw new Error(`Storyfiende ${id}: okänd förmåga ${k}`);
+    if (e.variants != null && !(Number.isInteger(e.variants) && e.variants >= 1 && e.variants <= 9)) throw new Error(`Storyfiende ${id}: variants måste vara 1–9`);
+    if (e.variants > 1 && e.boss) throw new Error(`Storyfiende ${id}: bossar har inga bildvarianter`);
+    D.checkVariantLooks(`Storyfiende ${id}`, e);
     D.ENEMIES[id] = e;
   }
 

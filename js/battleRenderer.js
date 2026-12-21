@@ -1050,7 +1050,7 @@
    * w/h = storlek i logiska pixlar, image = true för bildfiler.
    */
   function spriteFor(bu, k = 1) {
-    const variant = bu.kind === 'enemy' && FOE.assets?.variantOf ? FOE.assets.variantOf(bu.ref, bu.bid, bu.art) : 1;
+    const variant = bu.kind !== 'hero' && FOE.assets?.variantOf ? FOE.assets.variantOf(bu.ref, bu.bid, bu.art) : 1;
     const img = FOE.assets ? FOE.assets.unitSprite(bu.kind, bu.ref, variant) : null;
     if (img) {
       const A = FOE.assets;
