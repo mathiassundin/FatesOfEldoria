@@ -1199,6 +1199,7 @@ window.FOE.locales.sv = {
       "poisoned": "Förgiftad ({dmg} per tur, {turns} turer)",
       "stunned": "bedövad",
       "dropped": "har tappat vapnet",
+      "unarmed": "obeväpnad – slåss med bara händerna",
       "loot": "bär på stöldgods",
       "done": "har agerat",
       "captive": "fånge – avsluta turen med en hjälte bredvid henne för att befria henne"

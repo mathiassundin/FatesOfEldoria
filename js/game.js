@@ -193,11 +193,22 @@
     return out;
   }
 
-  /** Härledda stridsvärden (utan terräng och motståndare): attack, träff, crit, undvikande. */
-  function getDerived(unit) {
+  /**
+   * Bara händerna: en hjälte vars vapen gått sönder (eller saknas) slåss ändå,
+   * men svagt – halva STR utan Mt, låg träff, ingen crit, bara intill (räckvidd 1).
+   * Ingen vapen-EXP och inget slitage. Ett tappat vapen (fumble) räknas inte.
+   */
+  const UNARMED = Object.freeze({ type: 'unarmed', mt: 0, hit: 60, crit: 0, range: [1, 1] });
+
+  /**
+   * Härledda stridsvärden (utan terräng och motståndare): attack, träff, crit, undvikande.
+   * opts.unarmed: räkna med händerna när vapen saknas (striden avgör när det gäller).
+   */
+  function getDerived(unit, { unarmed = false } = {}) {
     const s = getStats(unit);
     const weaponItem = unit.equipment.weapon;
     const w = weaponItem ? weaponStats(weaponItem) : null;
+    const fist = !w && unarmed;
     const extra = { hit: 0, avoid: 0, crit: 0, damage: 0 };
     const addExtra = (bonus) => { if (bonus) for (const k of Object.keys(extra)) extra[k] += bonus[k] || 0; };
     for (const id of activeSkills(unit)) {
@@ -212,12 +223,12 @@
     return {
       stats: s,
       weapon: w,
-      attack: !w || isStaff ? null : (isMagic ? s.mag : s.str) + w.mt + extra.damage,
-      hit: !w || isStaff ? null : w.hit + s.skl * 2 + Math.floor(s.lck / 2) + extra.hit,
-      crit: !w || isStaff ? null : w.crit + Math.floor(s.skl / 2) + extra.crit,
+      attack: fist ? Math.floor(s.str / 2) + extra.damage : !w || isStaff ? null : (isMagic ? s.mag : s.str) + w.mt + extra.damage,
+      hit: fist ? UNARMED.hit + s.skl * 2 + Math.floor(s.lck / 2) + extra.hit : !w || isStaff ? null : w.hit + s.skl * 2 + Math.floor(s.lck / 2) + extra.hit,
+      crit: fist ? UNARMED.crit : !w || isStaff ? null : w.crit + Math.floor(s.skl / 2) + extra.crit,
       avoid: s.spd * 2 + s.lck + extra.avoid,
       critAvoid: s.lck,
-      range: w ? (w.rangeMagHalf ? [1, Math.max(1, Math.floor(s.mag / 2))] : w.range) : null,
+      range: fist ? UNARMED.range : w ? (w.rangeMagHalf ? [1, Math.max(1, Math.floor(s.mag / 2))] : w.range) : null,
       heal: isStaff && w.heal ? w.heal + Math.floor(s.mag / 2) : null,
     };
   }
@@ -848,7 +859,7 @@
 
   FOE.game = {
     SAVE_FORMAT, SAVE_VERSION, MODES, COMBATS, TIMES, WEATHERS, ELEMENT_SKILL_LEVEL, ELEMENTS,
-    makeItem, convoyAdd, convoyTake, addMaterial, weaponStats,
+    makeItem, convoyAdd, convoyTake, addMaterial, weaponStats, UNARMED,
     rankOf, rankProgress, addWeaponExp,
     createUnit, classOf, tierOf, activeSkills, getStats, getDerived,
     maxLevelFor, isLevelCapped, canGainXp, paragonOpen, paragonBonus, hasSlotC, skillSlots, gainXp, withXpBonus, xpToNext, xpScale, xpReward, rollGrowth, promotionOptions, promote,

@@ -1199,6 +1199,7 @@ window.FOE.locales.en = {
       "poisoned": "Poisoned ({dmg} per turn, {turns} turns)",
       "stunned": "stunned",
       "dropped": "has dropped their weapon",
+      "unarmed": "unarmed – fighting bare-handed",
       "loot": "carrying stolen goods",
       "done": "has acted",
       "captive": "captive – end your turn with a hero next to her to free her"

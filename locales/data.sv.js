@@ -15,7 +15,8 @@ Object.assign(window.FOE.locales.sv, {
   },
   "weaponTypes": {
     "sword": "Svärd", "lance": "Lans", "axe": "Yxa", "bow": "Båge",
-    "anima": "Anima", "light": "Ljus", "dark": "Mörker", "staff": "Stav"
+    "anima": "Anima", "light": "Ljus", "dark": "Mörker", "staff": "Stav",
+    "unarmed": "Händer"
   },
   "categories": {
     "weapon": "Vapen", "shield": "Sköld", "focus": "Fokus", "armor": "Rustning", "ring": "Ring",

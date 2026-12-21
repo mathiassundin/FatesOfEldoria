@@ -15,7 +15,8 @@ Object.assign(window.FOE.locales.en, {
   },
   "weaponTypes": {
     "sword": "Sword", "lance": "Lance", "axe": "Axe", "bow": "Bow",
-    "anima": "Anima", "light": "Light", "dark": "Dark", "staff": "Staff"
+    "anima": "Anima", "light": "Light", "dark": "Dark", "staff": "Staff",
+    "unarmed": "Fists"
   },
   "categories": {
     "weapon": "Weapon", "shield": "Shield", "focus": "Focus", "armor": "Armor", "ring": "Ring",

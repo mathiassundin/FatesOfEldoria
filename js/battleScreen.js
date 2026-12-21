@@ -447,6 +447,7 @@
     if (bu.boss) parts.push(t('battle.boss'));
     if (bu.stun) parts.push(t('battle.status.stunned'));
     if (bu.dropped) parts.push(t('battle.status.dropped'));
+    if (bu.kind === 'hero' && !bu.dropped && !bu.u.equipment.weapon) parts.push(t('battle.status.unarmed'));
     if (bu.loot) parts.push(t('battle.status.loot'));
     parts.push(...buffTexts(bu));
     if (bu.side === b.phase && bu.acted && bu.side === 'player') parts.push(t('battle.status.done'));
@@ -795,7 +796,7 @@
     const meter = $('#bu-hp');
     meter.setAttribute('aria-valuemax', String(max));
     meter.setAttribute('aria-valuenow', String(bu.u.hp));
-    const d = FOE.game.getDerived(bu.u);
+    const d = B.derivedOf(bu);
     const tb = B.terrainBonus(b, bu);
     const stats = [
       [t('stats.atk'), d.attack ?? '–'],
@@ -827,6 +828,7 @@
     if (bu.kind === 'hero') status.push(t('battle.fateLeft', { count: B.fatePool(b, bu) }));
     if (bu.stun) status.push(t('battle.status.stunned'));
     if (bu.dropped) status.push(t('battle.status.dropped'));
+    if (bu.kind === 'hero' && !bu.dropped && !bu.u.equipment.weapon) status.push(t('battle.status.unarmed'));
     if (bu.loot) status.push(t('battle.status.loot'));
     if (bu.side === 'enemy') status.push(t(`battle.ai.${AI.modeOf(b, bu)}`));
     if (bu.side === 'captive') status.push(t('battle.status.captive'));

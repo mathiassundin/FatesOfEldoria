@@ -140,11 +140,16 @@
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const keyOf = (x, y) => `${x},${y}`;
 
+  /** Vapnet enheten slåss med. En hjälte utan vapen slåss med händerna (G.UNARMED), ett tappat vapen ger inget. */
   function weaponOf(bu) {
     if (bu.dropped) return null;
     const item = bu.u.equipment.weapon;
-    return item ? G.weaponStats(item) : null;
+    if (item) return G.weaponStats(item);
+    return bu.kind === 'hero' ? G.UNARMED : null;
   }
+
+  /** Härledda värden i striden – med händerna när hjälten saknar vapen. */
+  const derivedOf = (bu) => G.getDerived(bu.u, { unarmed: weaponOf(bu) === G.UNARMED });
 
   /** Blöt ruta: vattenpöl/vatten, resonans eller regn utomhus. */
   function isWet(b, x, y) {
@@ -539,7 +544,7 @@
   function attackRange(b, bu) {
     const w = weaponOf(bu);
     if (!w || w.type === 'staff') return null;
-    let [min, max] = G.getDerived(bu.u).range;
+    let [min, max] = derivedOf(bu).range;
     if (w.type === 'bow') {
       const penalty = (b.timeOfDay === 'night' ? 1 : 0) + (b.weather === 'rain' ? 1 : 0);
       max = Math.max(Math.min(BOW_MIN_REACH, max), max - penalty);
@@ -903,8 +908,8 @@
   /** Värden för en sida (A slår B). ctx: { role, dist, choice, enemyCanCounter, aPos, bPos }. */
   function strikeCalc(b, A, B, ctx) {
     const w = weaponOf(A);
-    const aD = G.getDerived(A.u);
-    const bD = G.getDerived(B.u);
+    const aD = derivedOf(A);
+    const bD = derivedOf(B);
     const aS = aD.stats;
     const bS = bD.stats;
     const magic = MAGIC_TYPES.includes(w.type);
@@ -1017,7 +1022,7 @@
    */
   function grantXp(b, bu, units, weaponType, wexp, events) {
     if (bu.side !== 'player' || !onMap(bu)) return;
-    const rank = weaponType ? G.addWeaponExp(bu.u, weaponType, wexp) : null;
+    const rank = weaponType && weaponType !== 'unarmed' ? G.addWeaponExp(bu.u, weaponType, wexp) : null;
     const gained = units > 0 && G.canGainXp(bu.u) ? G.xpReward(bu.u, units) : 0;
     if (gained > 0) bu.xpEarned = (bu.xpEarned || 0) + gained;
     if (gained > 0 || rank) events.push({ type: 'xp', bid: bu.bid, gained, total: bu.xpEarned || 0, rank, weaponType });
@@ -1876,7 +1881,7 @@
     ATTACKS, FOLLOW_UP_SPEED, FATE_CRIT, XP,
     defOf, createBattle, deployable, setDeployed, swapStart, refreshDeployed, startBattle, startTiles, isStart, deployed,
     rand, trueHitChance, idxOf, posOf, inBounds, dist, sizeOf, at, cellsOf, tileId, terrainAt, fxAt, isWet, units, unitAt, byBid, isFoe, sideOf,
-    statsOf, maxHp, weaponOf, moveTypeOf, classMoveOf, abilityOf, effectsOf, movePoints, reachable, pathTo, moveUnit, undoMove,
+    statsOf, maxHp, weaponOf, derivedOf, moveTypeOf, classMoveOf, abilityOf, effectsOf, movePoints, reachable, pathTo, moveUnit, undoMove,
     attackRange, staffRange, inRange, tilesInRange, attackTargets, healTargets, tradePartners, attackChoices,
     AI_RULES, postOf, leashOf, bossStops, rouse, threatOf, threatMap, dangerZone, terrainBonus, triangleOf, forecast, fateCritMin, fatePool, supportPartners, supportBonus,
     resolveAttack, resolveHeal, staffKind, rescueSpot, warpTiles, warpReach, usableItems, useItem, buffList, tradeItem, chestAt, openChest, onEdge, escape, wait,
