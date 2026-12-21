@@ -12,6 +12,7 @@
  *   heroes/<id>_portrait      porträtt (dialoger, taverna, truppen, prognosen)
  *   enemies/<enemyId>_sprite  fiendens strids-sprite
  *   enemies/<enemyId>_<n>_sprite  bildvariant n (2, 3 …) av samma fiende (variants i mallen)
+ *   enemies/<enemyId>_<n>_portrait  porträtt till variant n (bara fiender med portrait: true)
  *   bosses/<bossId>_sprite    större sprite för bossar
  *   bosses/<bossId>_portrait  bossens porträtt (annars enemies/<id>_portrait, annars kod)
  *   tiles/<terrainId>         basmark 64x64 (grass, road, water …)
@@ -448,16 +449,19 @@
 
   /**
    * Bildvariant för en fiende i striden: 1 = huvudbilden, 2 … variants = enemies/<id>_<n>_sprite.
-   * Valet följer enhetens nummer i striden (bid), så samma fiende ser likadan ut hela
-   * striden och efter en omladdning, och fienderna i en grupp blandas.
+   * Striden sätter varianten när fienden skapas (bu.art, js/battle.js) och sparar den,
+   * så samma fiende ser likadan ut hela striden och efter en omladdning. Utan bu.art
+   * (strider sparade före varianterna) följer valet enhetens nummer (bid).
    */
-  function variantOf(ref, seed) {
+  function variantOf(ref, seed, art) {
     const n = FOE.data?.ENEMIES?.[ref]?.variants || 1;
-    return n > 1 && Number.isFinite(seed) ? 1 + (Math.abs(Math.trunc(seed)) % n) : 1;
+    if (n <= 1) return 1;
+    if (Number.isInteger(art)) return Math.min(Math.max(art, 1), n);
+    return Number.isFinite(seed) ? 1 + (Math.abs(Math.trunc(seed)) % n) : 1;
   }
 
-  /** Huvudbildens nyckel för en variantnyckel (enemies/bandit_2_sprite → enemies/bandit_sprite). */
-  const baseKey = (key) => (typeof key === 'string' ? key.replace(/_\d+_sprite$/, '_sprite') : key);
+  /** Huvudbildens nyckel för en variantnyckel (enemies/bandit_2_sprite → enemies/bandit_sprite, även _portrait). */
+  const baseKey = (key) => (typeof key === 'string' ? key.replace(/_\d+_(sprite|portrait)$/, '_$1') : key);
 
   /** Inpassning för en bild: egen post först, annars huvudbildens (tabell = FIT.sizes, FIT.feet …). */
   const fitOf = (table, key) => (key && (table[key] ?? table[baseKey(key)])) || undefined;
@@ -479,15 +483,19 @@
   /** Nyckeln till den bild unitSprite() använder (null om ingen finns). */
   function unitSpriteKey(kind, ref, variant = 1) { return unitSpriteKeys(kind, ref, variant).find(has) || null; }
 
-  /** Möjliga nycklar för en enhets porträtt (bossar: bosses/ före enemies/). */
-  function unitPortraitKeys(kind, ref) {
+  /**
+   * Möjliga nycklar för en enhets porträtt (bossar: bosses/ före enemies/).
+   * variant > 1 provar variantens porträtt först (enemies/<id>_<n>_portrait), som för spriten.
+   */
+  function unitPortraitKeys(kind, ref, variant = 1) {
     if (kind === 'hero') return [heroPortraitKey(ref)];
     const { tpl, names } = artNames(ref);
-    return names.flatMap((n) => (tpl?.boss ? [bossPortraitKey(n), enemyPortraitKey(n)] : [enemyPortraitKey(n)]));
+    const main = names.flatMap((n) => (tpl?.boss ? [bossPortraitKey(n), enemyPortraitKey(n)] : [enemyPortraitKey(n)]));
+    return variant > 1 && !tpl?.boss ? [enemyPortraitKey(`${ref}_${variant}`), ...main] : main;
   }
 
   /** Porträtt för en enhet (null om ingen bild finns – då ritas kodporträttet). */
-  function unitPortrait(kind, ref) { return first(unitPortraitKeys(kind, ref)); }
+  function unitPortrait(kind, ref, variant = 1) { return first(unitPortraitKeys(kind, ref, variant)); }
 
   /** Fotlinjen för en bild (FIT.feet eller standarden för sorten). */
   function footOf(key, fallback) { return fitOf(FIT.feet, key) || fallback; }
@@ -505,7 +513,10 @@
     for (const h of FOE.data?.ROSTER || []) keys.push(heroSpriteKey(h.id), heroPortraitKey(h.id));
     for (const [id, e] of Object.entries(FOE.data?.ENEMIES || {})) {
       keys.push(...unitSpriteKeys('enemy', id));
-      for (let v = 2; v <= (e.variants || 1); v++) keys.push(enemySpriteKey(`${id}_${v}`)); // bildvarianter
+      for (let v = 2; v <= (e.variants || 1); v++) { // bildvarianter (och porträtt när mallen har egna)
+        keys.push(enemySpriteKey(`${id}_${v}`));
+        if (e.portrait) keys.push(enemyPortraitKey(`${id}_${v}`));
+      }
       if (e.boss) keys.push(...artNames(id).names.map(bossPortraitKey));
       else if (e.portrait) keys.push(...artNames(id).names.map(enemyPortraitKey)); // egen porträttfil (portrait: true i mallen)
     }

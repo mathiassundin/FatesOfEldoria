@@ -225,6 +225,19 @@
     return bu;
   }
 
+  /**
+   * Bildvariant för en ny fiende (variants i mallen, js/assetLoader.js): fiender av
+   * samma sort turas om, så original och variant står i samma strid när det finns
+   * två eller fler. Vilken variant som kommer först beror på striden och sorten, så
+   * en ensam fiende ser olika ut i olika strider. Slumpgeneratorn rörs inte.
+   */
+  function artVariant(b, ref, n) {
+    let h = 0;
+    for (const ch of `${b.id || ''}:${ref}`) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    const k = b.units.filter((u) => u.kind === 'enemy' && u.ref === ref).length;
+    return 1 + ((h + k) % n);
+  }
+
   function addEnemy(b, e) {
     const tpl = ENEMIES[e.tpl];
     // storystrider: en starkare trupp möter starkare fiender (levelBoost i createBattle).
@@ -235,6 +248,7 @@
       side: 'enemy', kind: 'enemy', ref: e.tpl, u: makeEnemyUnit(e.tpl, level), x: e.x, y: e.y,
       ai: e.ai || 'aggressive', wake: e.wake || 0, ...(e.leash ? { leash: e.leash } : {}), boss: !!(tpl.boss || e.boss), ...(e.name ? { name: e.name } : {}), elite: !!(e.elite || tpl.elite), element: tpl.element, fate: 0,
       size: tpl.size || 1, ab: tpl.abilities ? clone(tpl.abilities) : null, ...(e.summoned ? { summoned: true } : {}),
+      ...(tpl.variants > 1 ? { art: artVariant(b, e.tpl, tpl.variants) } : {}),
     });
   }
 

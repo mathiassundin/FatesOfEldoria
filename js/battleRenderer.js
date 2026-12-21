@@ -1033,7 +1033,7 @@
   function portraitDef(bu) {
     if (bu.kind === 'hero') return D.ROSTER_BY_ID[bu.ref];
     // bildvariant (variants i fiendemallen): ansiktet i enhetskortet följer figuren på kartan
-    const variant = FOE.assets?.variantOf ? FOE.assets.variantOf(bu.ref, bu.bid) : 1;
+    const variant = FOE.assets?.variantOf ? FOE.assets.variantOf(bu.ref, bu.bid, bu.art) : 1;
     const key = variant > 1 ? `${bu.ref}#${variant}` : bu.ref;
     if (!enemyDefs.has(key)) {
       const tpl = D.ENEMIES[bu.ref];
@@ -1050,7 +1050,7 @@
    * w/h = storlek i logiska pixlar, image = true för bildfiler.
    */
   function spriteFor(bu, k = 1) {
-    const variant = bu.kind === 'enemy' && FOE.assets?.variantOf ? FOE.assets.variantOf(bu.ref, bu.bid) : 1;
+    const variant = bu.kind === 'enemy' && FOE.assets?.variantOf ? FOE.assets.variantOf(bu.ref, bu.bid, bu.art) : 1;
     const img = FOE.assets ? FOE.assets.unitSprite(bu.kind, bu.ref, variant) : null;
     if (img) {
       const A = FOE.assets;

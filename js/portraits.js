@@ -1360,7 +1360,7 @@
     if (isHero(def)) return FOE.assets.heroPortrait(def.id);
     // fiender: bara bossar och fiender med egen porträttfil (bosses/ eller enemies/)
     const enemyId = typeof def.id === 'string' && def.id.startsWith('enemy_') ? def.id.slice(6) : null;
-    return enemyId ? FOE.assets.unitPortrait('enemy', enemyId) : null;
+    return enemyId ? FOE.assets.unitPortrait('enemy', enemyId, def.variant || 1) : null;
   }
   function assetSprite(def) {
     if (!FOE.assets || !def) return null;
