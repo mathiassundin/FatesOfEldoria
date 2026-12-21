@@ -151,10 +151,11 @@
       look: { face: 'broad', skin: '#8a8478', hair: '#5a5448', hairStyle: 'bald', outfit: '#6a6458', outfitStyle: 'plate', accent: '#4ac0c0', eyes: '#60e0e0' },
     },
     skeleton_warrior: {
-      classId: 'myrmidon', element: 'dark', level: 1, tags: ['stoic'],
+      classId: 'myrmidon', element: 'dark', level: 1, tags: ['stoic'], variants: 2, // skeleton_warrior_2_sprite
       base: S(18, 7, 0, 5, 5, 0, 4, 1), growth: G(70, 50, 0, 40, 40, 0, 30, 10),
       equipment: { weapon: 'iron_sword' },
       look: { face: 'strong', skin: '#e0dcc8', hair: '#c0bca8', hairStyle: 'bald', outfit: '#5a5048', outfitStyle: 'plate', accent: '#3a3028', eyes: '#ff4030' },
+      variantLooks: { 2: { skin: '#c8b490', hair: '#9a968c', hairStyle: 'braids' } }, // pixelfiguren för bild 2 (saknas bilden)
     },
     skeleton_archer: {
       classId: 'archer', element: 'dark', level: 1, tags: ['stoic'],
