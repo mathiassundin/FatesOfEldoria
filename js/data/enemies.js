@@ -158,10 +158,11 @@
       variantLooks: { 2: { skin: '#c8b490', hair: '#9a968c', hairStyle: 'braids' } }, // pixelfiguren för bild 2 (saknas bilden)
     },
     skeleton_archer: {
-      classId: 'archer', element: 'dark', level: 1, tags: ['stoic'],
+      classId: 'archer', element: 'dark', level: 1, tags: ['stoic'], variants: 2, // skeleton_archer_2_sprite
       base: S(15, 6, 0, 6, 5, 0, 2, 1), growth: G(60, 45, 0, 45, 40, 0, 20, 10),
       equipment: { weapon: 'iron_bow' },
       look: { face: 'strong', skin: '#e0dcc8', hair: '#c0bca8', hairStyle: 'bald', outfit: '#4a4038', outfitStyle: 'leather', accent: '#3a3028', eyes: '#ff4030' },
+      variantLooks: { 2: { skin: '#d6d6ce', hair: '#1e1a18', hairStyle: 'long' } }, // pixelfiguren för bild 2 (saknas bilden)
     },
     cultist: {
       classId: 'cleric', element: 'dark', level: 1, tags: ['arrogant'],

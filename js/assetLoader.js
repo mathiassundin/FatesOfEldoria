@@ -149,6 +149,7 @@
       'enemies/troll_sprite': 0.963,
       'enemies/will_o_wisp_sprite': 0.83,
       'enemies/skeleton_archer_sprite': 0.928,
+      'enemies/skeleton_warrior_2_sprite': 0.93, // varianten står längre ned i bilden än originalet
       'enemies/stone_golem_sprite': 0.918,
       'enemies/fen_lurker_sprite': 0.916,
       'enemies/dark_mage_sprite': 0.916,
