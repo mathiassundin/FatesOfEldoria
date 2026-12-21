@@ -1314,7 +1314,7 @@
     if (img) { drawAssetPortrait(canvas, img, crop); return; }
     // fiender utan porträttfil: huvudet ur strids-spriten (FIT.spriteFaces / spriteFace)
     const sprite = isHero(def) ? null : assetSprite(def);
-    const face = sprite && (FOE.assets.FIT.spriteFaces[assetSpriteKey(def)] || FOE.assets.FIT.spriteFace);
+    const face = sprite && (FOE.assets.fitOf(FOE.assets.FIT.spriteFaces, assetSpriteKey(def)) || FOE.assets.FIT.spriteFace);
     if (face) {
       const [fx, fy, fs] = face;
       const side = Math.min(sprite.naturalWidth, sprite.naturalHeight);
@@ -1366,13 +1366,13 @@
     if (!FOE.assets || !def) return null;
     if (isHero(def)) return FOE.assets.heroSprite(def.id);
     const enemyId = typeof def.id === 'string' && def.id.startsWith('enemy_') ? def.id.slice(6) : null;
-    return enemyId ? FOE.assets.unitSprite('enemy', enemyId) : null;
+    return enemyId ? FOE.assets.unitSprite('enemy', enemyId, def.variant || 1) : null;
   }
 
   function assetSpriteKey(def) {
     if (isHero(def)) return FOE.assets.keys.heroSprite(def.id);
     const enemyId = typeof def.id === 'string' && def.id.startsWith('enemy_') ? def.id.slice(6) : null;
-    return enemyId ? FOE.assets.unitSpriteKey('enemy', enemyId) : null;
+    return enemyId ? FOE.assets.unitSpriteKey('enemy', enemyId, def.variant || 1) : null;
   }
 
   /** Största upplösning på canvasen (CSS skalar den sedan). */

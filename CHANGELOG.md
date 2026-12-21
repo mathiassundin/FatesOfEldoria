@@ -13,6 +13,7 @@ Första hela versionen: storyn går att spela från prologen till epilogen, alla
   - **Permadöd:** en gäst som faller (t.ex. Rowan i första striden) drar sig tillbaka och ansluter ändå. En hjälte som dött i Classic kan inte rekryteras igen och har inga repliker. Tre scener fick alternativa repliker.
   - **Butiken:** tydligare värden, jämförelse per hjälte med + och −, varning och en fråga när ingen i truppen kan använda varan.
   - **Kortare texter** i stridstipsen, spelguiden och prologen.
+  - **Mångfald:** tio hjältar har nya porträtt, sprites och bios: Rowan, Kaelen, Durnik, Isolde, Faelar, Seraphina, Brynja, Pip, Soren och Caelum. Nu finns fler hudtoner, hårtyper, åldrar och kroppsformer, och några hjältar har synliga särdrag som en protes, en hörapparat och ett blixtärr. Fiender kan ha flera bilder: banditen finns nu i två varianter som blandas i striderna.
 - **Spelguiden** har fått artiklar om stavarnas sorter, hjältarna med egna uppdrag, ädelstenar och sällsynta varor, vad som händer efter storyn och om bestiariet och krönikan.
 - **Fyra nya rykten** i tavernan leder mot hjältarna med egna uppdrag, och Duskvault-ryktet har fått en ledtråd.
 - **Bestiariet och krönikan** följer med en exporterad sparfil och slås ihop vid import. De kan nollställas under Inställningar → Sparfil.

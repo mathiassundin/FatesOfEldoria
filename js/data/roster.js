@@ -44,7 +44,7 @@
       base: S(18, 5, 0, 8, 7, 5, 3, 2), growth: G(65, 45, 5, 60, 55, 40, 20, 25),
       signature: 'falcon_eye', startSkills: ['fleet_foot'], ranks: { bow: 'D' },
       equipment: { weapon: 'yew_bow' }, consumables: ['potion'],
-      look: { face: 'young', skin: SKIN.fair, hair: '#d9b55a', hairStyle: 'long', ears: 'elf', outfit: '#3e6b3a', outfitStyle: 'leather', accent: '#8a5a2b', eyes: '#2f7a4a' } }),
+      look: { face: 'young', skin: SKIN.brown, hair: '#1e1612', hairStyle: 'long', ears: 'elf', outfit: '#3e6b3a', outfitStyle: 'leather', accent: '#8a5a2b', eyes: '#b8782a' } }),
 
     C({ id: 'elowen', name: 'Elowen', epithet: 'The Starsinger', classId: 'cleric', element: 'light', tags: ['kind', 'naive'],
       recruit: 'story', rarity: null, level: 1, partner: 'malakor', musician: true,
@@ -65,14 +65,14 @@
       base: S(19, 6, 2, 8, 11, 7, 5, 9), growth: G(55, 40, 15, 50, 60, 45, 20, 45),
       signature: 'air_supremacy', ranks: { lance: 'D' },
       equipment: { weapon: 'iron_lance' }, consumables: ['potion'],
-      look: { face: 'soft', skin: SKIN.fair, hair: '#ece4d0', hairStyle: 'ponytail', headgear: 'headband', outfit: '#4b6fa8', outfitStyle: 'plate', accent: '#e8e8f0', eyes: '#3b5dc9' } }),
+      look: { face: 'soft', skin: SKIN.dark, hair: '#3a2418', hairStyle: 'short', headgear: 'headband', outfit: '#4b6fa8', outfitStyle: 'plate', accent: '#e8e8f0', eyes: '#4a2a1a' } }),
 
     C({ id: 'pip', name: 'Pip', epithet: 'The Dice Thief', classId: 'thief', element: 'wind', tags: ['greedy', 'funny'],
       recruit: 'tavern', rarity: 'bronze', level: 3,
       base: S(18, 4, 0, 8, 12, 10, 3, 2), growth: G(55, 35, 5, 50, 70, 75, 20, 20),
       signature: 'dice_thief', ranks: { sword: 'D' },
       equipment: { weapon: 'iron_sword' }, consumables: ['potion'],
-      look: { face: 'young', skin: SKIN.light, hair: '#c06a2a', hairStyle: 'spiky', headgear: 'bandana', freckles: true, outfit: '#4a3a2a', outfitStyle: 'leather', accent: '#8a2a2a', eyes: '#2f7a4a' } }),
+      look: { face: 'young', skin: SKIN.tan, hair: '#16141a', hairStyle: 'spiky', headgear: 'bandana', outfit: '#6a4a2a', outfitStyle: 'leather', accent: '#8a2a2a', eyes: '#5a3020' } }),
 
     C({ id: 'morwen', name: 'Morwen', epithet: 'The Ash Witch', classId: 'shaman', element: 'dark', tags: ['mysterious', 'sarcastic'],
       recruit: 'side', rarity: null, level: 8,
@@ -93,14 +93,14 @@
       base: S(23, 8, 0, 7, 8, 5, 6, 2), growth: G(80, 55, 5, 45, 45, 35, 30, 15),
       signature: 'shield_breaker', ranks: { lance: 'D' },
       equipment: { weapon: 'iron_lance', shield: 'wooden_shield' }, consumables: ['potion'],
-      look: { face: 'soft', skin: SKIN.fair, hair: '#e0c070', hairStyle: 'braids', headgear: 'horned', outfit: '#7a5a3a', outfitStyle: 'fur', accent: '#9aa4ad', eyes: '#41a6f6' } }),
+      look: { face: 'broad', skin: SKIN.dark, hair: '#1a1414', hairStyle: 'braids', headgear: 'horned', outfit: '#7a5a3a', outfitStyle: 'fur', accent: '#9aa4ad', eyes: '#5a3020' } }),
 
     C({ id: 'faelar', name: 'Faelar', epithet: 'The Stormweaver', classId: 'mage', element: 'wind', tags: ['arrogant', 'smart'],
       recruit: 'tavern', rarity: 'silver', level: 6,
       base: S(20, 0, 9, 7, 8, 3, 3, 7), growth: G(50, 5, 65, 45, 50, 25, 15, 40),
       signature: 'elemental_precision', ranks: { anima: 'C' },
       equipment: { weapon: 'wind_tome' }, consumables: ['potion'],
-      look: { face: 'young', skin: SKIN.fair, hair: '#c8d8e8', hairStyle: 'long', ears: 'elf', headgear: 'circlet', outfit: '#2f6f7a', outfitStyle: 'robe', accent: '#e0e0e0', eyes: '#73eff7' } }),
+      look: { face: 'strong', skin: SKIN.tan, hair: '#d8dde4', hairStyle: 'long', ears: 'elf', headgear: 'circlet', outfit: '#2f6f7a', outfitStyle: 'robe', accent: '#c8d0d8', eyes: '#40c8d8' } }),
 
     C({ id: 'zara', name: 'Zara', epithet: 'The Desert Rose', classId: 'swordmaster', element: 'fire', tags: ['fierce', 'proud'],
       recruit: 'side', rarity: null, level: 22,
@@ -121,7 +121,7 @@
       base: S(42, 18, 0, 14, 10, 8, 15, 5), growth: G(65, 45, 0, 35, 20, 30, 35, 10),
       signature: 'masterwork', ranks: { axe: 'B', sword: 'D' },
       equipment: { weapon: 'steel_axe' }, consumables: ['potion'],
-      look: { face: 'broad', skin: SKIN.ruddy, hair: '#6b4423', hairStyle: 'bald', beard: 'full', outfit: '#5a3a22', outfitStyle: 'leather', accent: '#e0802a', eyes: '#3a2a1a' } }),
+      look: { face: 'broad', skin: SKIN.dark, hair: '#e8e4dc', hairStyle: 'bald', beard: 'braided', outfit: '#6a3e22', outfitStyle: 'leather', accent: '#e0802a', eyes: '#3a2a1a' } }),
 
     C({ id: 'lyra', name: 'Lyra', epithet: 'The Mossbearer', classId: 'ranger', element: 'earth', tags: ['calm', 'kind'],
       recruit: 'tavern', rarity: 'bronze', level: 4, musician: true,
@@ -135,14 +135,14 @@
       base: S(17, 0, 7, 5, 9, 4, 2, 4), growth: G(50, 5, 65, 40, 60, 35, 10, 30),
       signature: 'overcharge', ranks: { anima: 'D' },
       equipment: { weapon: 'thunder_tome' }, consumables: ['potion'],
-      look: { face: 'young', skin: SKIN.light, hair: '#f0e060', hairStyle: 'spiky', outfit: '#3a5aa8', outfitStyle: 'robe', accent: '#f0e060', eyes: '#73eff7' } }),
+      look: { face: 'young', skin: SKIN.brown, hair: '#1a1616', hairStyle: 'wild', outfit: '#3a5aa8', outfitStyle: 'robe', accent: '#f0e060', eyes: '#5a3020' } }),
 
     C({ id: 'soren', name: 'Soren', epithet: 'Shadowstep', classId: 'assassin', element: 'dark', tags: ['calm', 'sarcastic'],
       recruit: 'side', rarity: null, level: 24,
       base: S(36, 15, 0, 21, 23, 9, 10, 7), growth: G(50, 35, 5, 45, 50, 30, 15, 20),
       signature: 'ambush', ranks: { sword: 'A', bow: 'D' },
       equipment: { weapon: 'steel_sword' }, consumables: ['potion'],
-      look: { face: 'strong', skin: SKIN.light, hair: '#3a3a44', hairStyle: 'short', headgear: 'hood', outfit: '#22222a', outfitStyle: 'leather', accent: '#6a6a7a', eyes: '#94b0c2' } }),
+      look: { face: 'strong', skin: SKIN.brown, hair: '#18181e', hairStyle: 'short', headgear: 'hood', outfit: '#26262e', outfitStyle: 'leather', accent: '#5a3e2a', eyes: '#6aa0d0' } }),
 
     C({ id: 'aurelia', name: 'Aurelia', epithet: 'The Sunblade', classId: 'holy_knight', element: 'light', tags: ['noble', 'energetic'],
       recruit: 'story', rarity: null, level: 21, partner: 'aldric',
@@ -156,7 +156,7 @@
       base: S(40, 15, 0, 13, 12, 7, 15, 9), growth: G(65, 40, 5, 35, 30, 30, 35, 25),
       signature: 'cool_composure', ranks: { lance: 'B', sword: 'D' },
       equipment: { weapon: 'steel_lance' }, consumables: ['potion'],
-      look: { face: 'strong', skin: SKIN.tan, hair: '#cfe0ea', hairStyle: 'short', outfit: '#7fa6c0', outfitStyle: 'plate', accent: '#f0f4f8', eyes: '#73eff7' } }),
+      look: { face: 'broad', skin: SKIN.tan, hair: '#1e1a18', hairStyle: 'short', outfit: '#9aa8b4', outfitStyle: 'plate', accent: '#2f4f8f', eyes: '#3a2a1a' } }),
 
     C({ id: 'mirella', name: 'Mirella', epithet: 'The Bog Witch', classId: 'druid', element: 'water', tags: ['funny', 'mysterious'],
       recruit: 'side', rarity: null, level: 22,
@@ -191,7 +191,7 @@
       base: S(21, 0, 10, 8, 8, 6, 3, 8), growth: G(55, 5, 60, 45, 40, 40, 15, 45),
       signature: 'inner_glow', ranks: { anima: 'C' },
       equipment: { weapon: 'fire_tome' }, consumables: ['potion'],
-      look: { face: 'soft', skin: SKIN.fair, hair: '#e0602a', hairStyle: 'long', headgear: 'circlet', outfit: '#a83228', outfitStyle: 'robe', accent: '#f0c040', eyes: '#c08a2a' } }),
+      look: { face: 'soft', skin: SKIN.brown, hair: '#c8c8cc', hairStyle: 'wild', outfit: '#a83228', outfitStyle: 'robe', accent: '#e0b040', eyes: '#4a2a1a' } }),
 
     C({ id: 'orin', name: 'Orin', epithet: 'Stoneheart', classId: 'great_knight', element: 'earth', tags: ['stoic', 'loyal'],
       recruit: 'tavern', rarity: 'gold', level: 22,

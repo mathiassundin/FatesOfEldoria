@@ -1032,11 +1032,14 @@
   /** Porträtt-/figurdefinition för en enhet i striden (hjälte eller fiende). */
   function portraitDef(bu) {
     if (bu.kind === 'hero') return D.ROSTER_BY_ID[bu.ref];
-    if (!enemyDefs.has(bu.ref)) {
+    // bildvariant (variants i fiendemallen): ansiktet i enhetskortet följer figuren på kartan
+    const variant = FOE.assets?.variantOf ? FOE.assets.variantOf(bu.ref, bu.bid) : 1;
+    const key = variant > 1 ? `${bu.ref}#${variant}` : bu.ref;
+    if (!enemyDefs.has(key)) {
       const tpl = D.ENEMIES[bu.ref];
-      enemyDefs.set(bu.ref, { id: `enemy_${bu.ref}`, name: tpl.name || null, element: tpl.element, tags: tpl.tags, look: tpl.look, equipment: tpl.equipment });
+      enemyDefs.set(key, { id: `enemy_${bu.ref}`, name: tpl.name || null, element: tpl.element, tags: tpl.tags, look: tpl.look, equipment: tpl.equipment, ...(variant > 1 ? { variant } : {}) });
     }
-    return enemyDefs.get(bu.ref);
+    return enemyDefs.get(key);
   }
 
   const spriteCache = new Map();
@@ -1047,18 +1050,20 @@
    * w/h = storlek i logiska pixlar, image = true för bildfiler.
    */
   function spriteFor(bu, k = 1) {
-    const img = FOE.assets ? FOE.assets.unitSprite(bu.kind, bu.ref) : null;
+    const variant = bu.kind === 'enemy' && FOE.assets?.variantOf ? FOE.assets.variantOf(bu.ref, bu.bid) : 1;
+    const img = FOE.assets ? FOE.assets.unitSprite(bu.kind, bu.ref, variant) : null;
     if (img) {
       const A = FOE.assets;
       const boss = bu.kind === 'enemy' && D.ENEMIES[bu.ref]?.boss;
-      const artKey = A.unitSpriteKey(bu.kind, bu.ref);
+      const artKey = A.unitSpriteKey(bu.kind, bu.ref, variant);
       const base = boss ? A.FIT.boss : A.FIT.sprite;
-      const fit = A.FIT.sizes[artKey] ? { ...base, size: A.FIT.sizes[artKey] } : base;
+      const size = A.fitOf(A.FIT.sizes, artKey);
+      const fit = size ? { ...base, size } : base;
       const box = A.fitBox(img, fit, TS);
       if (!A.isSmall(img)) box.foot = A.footOf(artKey, box.foot);
       const pw = Math.max(1, Math.round(box.w * k));
       const ph = Math.max(1, Math.round(box.h * k));
-      const key = `img:${bu.kind}:${bu.ref}@${pw}x${ph}`;
+      const key = `img:${artKey}@${pw}x${ph}`;
       if (!spriteCache.has(key)) {
         const src = A.isSmall(img) ? img : A.scaled(img, pw, ph);
         spriteCache.set(key, imageSprite(src, box));

@@ -11,6 +11,7 @@
  *   heroes/<id>_sprite        strids-sprite, vänd åt höger, transparent
  *   heroes/<id>_portrait      porträtt (dialoger, taverna, truppen, prognosen)
  *   enemies/<enemyId>_sprite  fiendens strids-sprite
+ *   enemies/<enemyId>_<n>_sprite  bildvariant n (2, 3 …) av samma fiende (variants i mallen)
  *   bosses/<bossId>_sprite    större sprite för bossar
  *   bosses/<bossId>_portrait  bossens porträtt (annars enemies/<id>_portrait, annars kod)
  *   tiles/<terrainId>         basmark 64x64 (grass, road, water …)
@@ -445,18 +446,38 @@
     return { tpl, names: own ? [tpl.art] : [...new Set([ref, tpl?.art].filter(Boolean))] };
   }
 
-  /** Möjliga nycklar för en enhets strids-sprite (bossar: bosses/ före enemies/). */
-  function unitSpriteKeys(kind, ref) {
+  /**
+   * Bildvariant för en fiende i striden: 1 = huvudbilden, 2 … variants = enemies/<id>_<n>_sprite.
+   * Valet följer enhetens nummer i striden (bid), så samma fiende ser likadan ut hela
+   * striden och efter en omladdning, och fienderna i en grupp blandas.
+   */
+  function variantOf(ref, seed) {
+    const n = FOE.data?.ENEMIES?.[ref]?.variants || 1;
+    return n > 1 && Number.isFinite(seed) ? 1 + (Math.abs(Math.trunc(seed)) % n) : 1;
+  }
+
+  /** Huvudbildens nyckel för en variantnyckel (enemies/bandit_2_sprite → enemies/bandit_sprite). */
+  const baseKey = (key) => (typeof key === 'string' ? key.replace(/_\d+_sprite$/, '_sprite') : key);
+
+  /** Inpassning för en bild: egen post först, annars huvudbildens (tabell = FIT.sizes, FIT.feet …). */
+  const fitOf = (table, key) => (key && (table[key] ?? table[baseKey(key)])) || undefined;
+
+  /**
+   * Möjliga nycklar för en enhets strids-sprite (bossar: bosses/ före enemies/).
+   * variant > 1 provar bildvarianten först och faller tillbaka på huvudbilden.
+   */
+  function unitSpriteKeys(kind, ref, variant = 1) {
     if (kind === 'hero') return [heroSpriteKey(ref)];
     const { tpl, names } = artNames(ref);
-    return names.flatMap((n) => (tpl?.boss ? [bossSpriteKey(n), enemySpriteKey(n)] : [enemySpriteKey(n)]));
+    const main = names.flatMap((n) => (tpl?.boss ? [bossSpriteKey(n), enemySpriteKey(n)] : [enemySpriteKey(n)]));
+    return variant > 1 && !tpl?.boss ? [enemySpriteKey(`${ref}_${variant}`), ...main] : main;
   }
 
   /** Strids-sprite för en enhet: kind = hero | enemy, ref = roster-id eller fiendemall. */
-  function unitSprite(kind, ref) { return first(unitSpriteKeys(kind, ref)); }
+  function unitSprite(kind, ref, variant = 1) { return first(unitSpriteKeys(kind, ref, variant)); }
 
   /** Nyckeln till den bild unitSprite() använder (null om ingen finns). */
-  function unitSpriteKey(kind, ref) { return unitSpriteKeys(kind, ref).find(has) || null; }
+  function unitSpriteKey(kind, ref, variant = 1) { return unitSpriteKeys(kind, ref, variant).find(has) || null; }
 
   /** Möjliga nycklar för en enhets porträtt (bossar: bosses/ före enemies/). */
   function unitPortraitKeys(kind, ref) {
@@ -469,7 +490,7 @@
   function unitPortrait(kind, ref) { return first(unitPortraitKeys(kind, ref)); }
 
   /** Fotlinjen för en bild (FIT.feet eller standarden för sorten). */
-  function footOf(key, fallback) { return (key && FIT.feet[key]) || fallback; }
+  function footOf(key, fallback) { return fitOf(FIT.feet, key) || fallback; }
 
   /** Alla nycklar spelet känner till: katalogen plus hjältar, fiender och bossar. */
   function knownKeys() {
@@ -484,6 +505,7 @@
     for (const h of FOE.data?.ROSTER || []) keys.push(heroSpriteKey(h.id), heroPortraitKey(h.id));
     for (const [id, e] of Object.entries(FOE.data?.ENEMIES || {})) {
       keys.push(...unitSpriteKeys('enemy', id));
+      for (let v = 2; v <= (e.variants || 1); v++) keys.push(enemySpriteKey(`${id}_${v}`)); // bildvarianter
       if (e.boss) keys.push(...artNames(id).names.map(bossPortraitKey));
       else if (e.portrait) keys.push(...artNames(id).names.map(enemyPortraitKey)); // egen porträttfil (portrait: true i mallen)
     }
@@ -506,7 +528,7 @@
     load, get, first, has, status, preload, onChange, init, report, url,
     get version() { return version; },
     keys: { heroSprite: heroSpriteKey, heroPortrait: heroPortraitKey, enemySprite: enemySpriteKey, bossSprite: bossSpriteKey, enemyPortrait: enemyPortraitKey, bossPortrait: bossPortraitKey, tile: tileKey, prop: propKey, structure: structureKey, scene: sceneKey, npc: npcKey, map: mapKey, item: itemKey },
-    unitSprite, unitSpriteKey, unitPortrait, footOf,
+    unitSprite, unitSpriteKey, unitPortrait, footOf, variantOf, baseKey, fitOf,
     heroSprite: (id) => get(heroSpriteKey(id)),
     heroPortrait: (id) => get(heroPortraitKey(id)),
     tile: (id) => get(tileKey(id)),

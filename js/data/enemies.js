@@ -13,6 +13,9 @@
  *   name       egennamn för bossar (översätts aldrig), annars locales → enemies.<id>
  *   size       2 = jätte som täcker 2x2 rutor (raid-bossar, GDD: "tar upp 2x2 rutor")
  *   art        bildnamn i assets/ om det skiljer sig från id:t (t.ex. boss_ignis_dragon)
+ *   variants   antal bilder av strids-spriten, huvudbilden medräknad (standard 1). Bild n
+ *              heter enemies/<id>_<n>_sprite.png. Varje fiende i striden får en fast variant
+ *              efter sitt nummer i striden; saknas filen visas huvudbilden (js/assetLoader.js)
  *   abilities  monstrens och bossarnas förmågor (steg 8, js/battle.js):
  *                regen { pct }        läker pct % av max-HP i början av sin fas, tills den
  *                                     träffas av eld eller magi
@@ -40,6 +43,7 @@
       base: S(18, 6, 0, 2, 2, 0, 2, 0), growth: G(80, 50, 0, 30, 30, 10, 20, 5),
       equipment: { weapon: 'iron_axe' },
       look: { face: 'broad', skin: SKIN.tan, hair: '#3a2a1a', hairStyle: 'short', beard: 'stubble', headgear: 'bandana', outfit: '#6a4a2a', outfitStyle: 'leather', accent: '#8a2a2a', eyes: '#3a2a1a' },
+      variants: 2, // bandit_2_sprite: samma kläder och yxa, en annan person (designbeslut 3.18)
     },
     sellsword: {
       classId: 'soldier', element: 'earth', level: 1, tags: ['stoic'],
@@ -241,6 +245,8 @@
       if (!cls.weapons.includes(ITEMS[e.equipment.weapon].type)) throw new Error(`Fiende ${id}: klassen kan inte bära ${e.equipment.weapon}`);
       if (e.signature && !SKILLS[e.signature]) throw new Error(`Fiende ${id}: okänd skill ${e.signature}`);
       if (e.size && ![1, 2].includes(e.size)) throw new Error(`Fiende ${id}: storlek måste vara 1 eller 2`);
+      if (e.variants != null && !(Number.isInteger(e.variants) && e.variants >= 1 && e.variants <= 9)) throw new Error(`Fiende ${id}: variants måste vara 1–9`);
+      if (e.variants > 1 && e.boss) throw new Error(`Fiende ${id}: bossar har inga bildvarianter`);
       const ab = e.abilities || {};
       for (const k of Object.keys(ab)) if (!ABILITY_KEYS.includes(k)) throw new Error(`Fiende ${id}: okänd förmåga ${k}`);
       if (ab.summon && !ENEMIES[ab.summon.tpl]) throw new Error(`Fiende ${id}: okänd hjälp ${ab.summon.tpl}`);
