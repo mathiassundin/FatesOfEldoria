@@ -174,6 +174,9 @@
     const grid = $('#battle-grid');
     grid.textContent = '';
     cells = [];
+    cellsKey = null;
+    turnOrderKey = null;
+    cardFaceKey = null;
     grid.style.gridTemplateColumns = `repeat(${b.w}, 1fr)`;
     grid.style.gridTemplateRows = `repeat(${b.h}, 1fr)`;
     for (let y = 0; y < b.h; y++) {
@@ -454,10 +457,35 @@
     return parts.join(', ');
   }
 
+  /*
+   * Det mesta på skärmen beror inte på var markören står. Signaturerna nedan säger
+   * när rutornas etiketter, turordningen och kortets porträtt behöver göras om, så
+   * att en musrörelse över kartan inte bygger om allt (det gav hack på långsamma datorer).
+   */
+  let cellsKey = null;
+  let cellsThreatIdx = -1;
+  let turnOrderKey = null;
+  let cardFaceKey = null;
+  const unitSig = (u) => [u.bid, u.alive, u.x, u.y, u.u.hp, u.u.level, u.acted ? 1 : 0, u.stun ? 1 : 0, u.dropped ? 1 : 0, u.loot ? 1 : 0,
+    u.fate ?? '', u.u.equipment.weapon ? 1 : 0, JSON.stringify(u.buffs || {}), u.poison ? `${u.poison.damage}/${u.poison.turns}` : ''].join(':');
+  const setSig = (set) => (set ? [...set].join(',') : '');
+
   function updateCells(over) {
     const focusIdx = ui.cursor.y * b.w + ui.cursor.x;
+    const key = [FOE.i18n.getLanguage(), b.turn, b.phase, b.weather, ui.mode, ui.sel, b.units.map(unitSig).join(';'),
+      Object.entries(b.fx).map(([i, f]) => `${i}${f.type}`).join(','), Object.entries(b.chests).map(([k, c]) => `${k}${c.opened ? 1 : 0}`).join(','),
+      setSig(over.starts), setSig(over.move), setSig(over.targets), setSig(over.attack), setSig(over.heal), setSig(over.danger)].join('|');
+    const full = key !== cellsKey;
+    cellsKey = key;
+    // bara markören flyttad: etiketterna är desamma utom hottexten på förra och nya rutan
+    const threatIdx = ui.threat ? ui.threat.idx : -1;
+    const redo = full ? null : new Set([cellsThreatIdx, threatIdx]);
+    cellsThreatIdx = threatIdx;
     const reach = ui.mode === 'move' && sel() ? reachInfo(sel()) : null;
     cells.forEach((cell, i) => {
+      const tab = i === focusIdx ? 0 : -1;
+      if (cell.tabIndex !== tab) cell.tabIndex = tab;
+      if (redo && !redo.has(i)) return;
       const x = i % b.w;
       const y = Math.floor(i / b.w);
       const bu = B.unitAt(b, x, y);
@@ -477,7 +505,6 @@
       if (over.danger?.has(i)) parts.push(t('battle.cell.danger'));
       if (ui.threat?.idx === i) parts.push(threatText());
       cell.setAttribute('aria-label', parts.join('. '));
-      cell.tabIndex = i === focusIdx ? 0 : -1;
       cell.setAttribute('aria-selected', String(!!bu && bu.bid === ui.sel));
     });
   }
@@ -605,10 +632,18 @@
     return t('battle.threat.some', { count: th.bids.length, list: th.bids.map((bid) => unitName(B.byBid(b, bid))).join(', ') });
   }
 
+  /** Danger Zone: samma så länge fienderna står still (räknas inte om för varje musrörelse). */
+  let dangerCache = null;
+  function dangerCached() {
+    const key = `${b.turn}|${b.phase}|${b.timeOfDay}|${b.weather}|${b.units.map(unitSig).join(';')}`;
+    if (dangerCache?.key !== key) dangerCache = { key, set: B.dangerZone(b) };
+    return dangerCache.set;
+  }
+
   function overlays() {
     const o = { cursor: ui.mode === 'busy' || ui.mode === 'over' ? null : ui.cursor, selected: ui.sel, badges: new Map() };
     ui.threat = null;
-    if (ui.danger) o.danger = B.dangerZone(b);
+    if (ui.danger) o.danger = dangerCached();
     const reminded = remindUnits();
     if (reminded.length) o.remind = new Set(reminded.flatMap((u) => B.cellsOf(b, u)));
     if (b.phase === 'prep') o.starts = idxSet(B.startTiles(b).map((p) => B.idxOf(b, p.x, p.y)));
@@ -788,7 +823,11 @@
     card.hidden = !bu;
     if (!bu) return;
     card.dataset.side = bu.side;
-    drawFace($('#bu-face'), bu);
+    const faceKey = `${bu.bid}|${bu.art || ''}|${FOE.assets ? FOE.assets.version : 0}`;
+    if (faceKey !== cardFaceKey) {
+      cardFaceKey = faceKey;
+      drawFace($('#bu-face'), bu);
+    }
     $('#bu-name').textContent = unitName(bu);
     $('#bu-class').textContent = `${className(bu)} · ${t('battle.lv', { level: bu.u.level })} · ${t(`elements.${bu.element}`)}`;
     const max = B.maxHp(bu);
@@ -860,9 +899,13 @@
 
   function renderTurnOrder() {
     const list = $('#turn-order');
-    list.textContent = '';
     const side = b.phase === 'enemy' || b.phase === 'ally' ? b.phase : 'player';
     const units = B.units(b).filter((u) => u.side === side);
+    const reminded = remindUnits();
+    const key = [FOE.i18n.getLanguage(), b.phase, side, ui.sel, reminded.map((u) => u.bid).join(','), FOE.assets ? FOE.assets.version : 0, units.map(unitSig).join(';')].join('|');
+    if (key === turnOrderKey && list.childElementCount) return;
+    turnOrderKey = key;
+    list.textContent = '';
     $('#turn-order-label').textContent = t(`battle.turnOrder.${side}`);
     for (const u of units) {
       const li = document.createElement('li');
@@ -871,7 +914,7 @@
       btn.className = 'turn-order__btn';
       btn.dataset.bid = u.bid;
       if (u.acted && b.phase !== 'prep') btn.classList.add('is-done');
-      if (remindUnits().includes(u)) btn.classList.add('is-remind');
+      if (reminded.includes(u)) btn.classList.add('is-remind');
       if (u.bid === ui.sel) btn.setAttribute('aria-current', 'true');
       const cv = document.createElement('canvas');
       cv.setAttribute('aria-hidden', 'true');

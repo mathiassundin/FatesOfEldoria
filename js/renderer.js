@@ -1137,8 +1137,20 @@
       if (x !== it.x) it.flip = x < it.x;
       it.x = x;
       it.y = y;
-      it.node.style.transition = ms > 0 ? `left ${ms}ms ease-in-out, top ${ms}ms ease-in-out` : 'none';
-      this.place(it.node, x, y);
+      // FLIP: platsen sätts direkt och figuren glider dit med translate. Ett flyttat
+      // left/top räknar om layouten och ritar om kartan under figuren varje bildruta.
+      const node = it.node;
+      const before = ms > 0 ? node.getBoundingClientRect() : null;
+      node.style.transition = 'none';
+      node.style.translate = '';
+      this.place(node, x, y);
+      if (before) {
+        const after = node.getBoundingClientRect();
+        node.style.translate = `${before.left - after.left}px ${before.top - after.top}px`;
+        node.getBoundingClientRect(); // startläget gäller innan övergången börjar
+        node.style.transition = `translate ${ms}ms ease-in-out`;
+        node.style.translate = '0px 0px';
+      }
       it.node.querySelector('.scene-sprite__art')?.classList.toggle('is-flipped', !!it.flip);
       return new Promise((r) => setTimeout(r, Math.max(0, ms)));
     }

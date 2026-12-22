@@ -1277,6 +1277,13 @@
     constructor(canvas) {
       this.canvas = canvas;
       this.ctx = canvas.getContext('2d');
+      // marken, markeringarna och träden på en egen canvas under (ritas bara om när de ändras);
+      // den översta canvasen är genomskinlig och bär figurerna, märkena och vädret
+      this.base = document.createElement('canvas');
+      this.base.className = canvas.className;
+      this.base.setAttribute('aria-hidden', 'true');
+      canvas.before(this.base);
+      this.baseKey = null;
       this.b = null;
       this.seed = 1;
       this.bg = null;
@@ -1337,10 +1344,13 @@
       this.s = s;
       this.ox = Math.round(area.x + (area.width - lw * s) / 2);
       this.oy = Math.round(area.y + (area.height - lh * s) / 2);
-      this.canvas.width = Math.round(this.cssW * dpr);
-      this.canvas.height = Math.round(this.cssH * dpr);
-      this.canvas.style.width = `${this.cssW}px`;
-      this.canvas.style.height = `${this.cssH}px`;
+      for (const c of [this.canvas, this.base]) {
+        c.width = Math.round(this.cssW * dpr);
+        c.height = Math.round(this.cssH * dpr);
+        c.style.width = `${this.cssW}px`;
+        c.style.height = `${this.cssH}px`;
+      }
+      this.baseKey = null;
       const key = `${this.cssW}x${this.cssH}@${dpr}|${s.toFixed(4)}|${this.ox},${this.oy}|${this.highContrast}|${FOE.assets ? FOE.assets.version : 0}`;
       if (key !== this.bgKey) {
         this.bgKey = key;
@@ -1468,19 +1478,12 @@
       const { ctx: g, b } = this;
       if (!b || !this.bg) return;
       const now = performance.now();
-      g.setTransform(1, 0, 0, 1, 0, 0);
-      g.imageSmoothingEnabled = true;
-      // lager: basmark → markeringar → träd, ruiner och byggnader → enheter
-      g.drawImage(this.bg.ground, 0, 0);
+      // lager: basmark → markeringar → träd, ruiner och byggnader (en färdig bild) → enheter
+      this.drawBase(now);
       const k = this.dpr * this.s;
       const toMap = () => g.setTransform(k, 0, 0, k, this.dpr * this.ox, this.dpr * (this.oy + MT * this.s));
       toMap();
       g.imageSmoothingEnabled = false;
-      this.drawFx(now);
-      this.drawOverlays(now);
-      g.setTransform(1, 0, 0, 1, 0, 0);
-      g.drawImage(this.bg.props, 0, 0);
-      toMap();
       this.drawChests();
       this.drawPath();
       this.drawArrow(now);
@@ -1492,6 +1495,47 @@
       this.drawFloaters(now);
       g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
       this.drawWeather(now);
+    }
+
+    /**
+     * Marken, rutornas effekter, markeringarna och träden ändras sällan. De ritas
+     * på den undre canvasen bara när något i dem ändras (ny markering, ny effekt,
+     * vald enhet flyttad, ny storlek, inställningar). Brinnande rutor fladdrar i
+     * tre steg (var 120:e ms), så då ritas den om i takt med dem.
+     */
+    drawBase(now) {
+      const { b } = this;
+      const main = this.ctx;
+      const fx = Object.entries(b.fx);
+      const burning = !this.reducedMotion && fx.some(([, f]) => f.type === 'burning');
+      const sel = this.overlay.selected != null ? FOE.battle.byBid(b, this.overlay.selected) : null;
+      const key = [this.bgKey, fx.map(([i, f]) => `${i}${f.type}`).join(','), burning ? Math.floor(now / 120) % 3 : 0,
+        sel ? `${sel.x},${sel.y}` : '', this.patterns, this.highContrast, this.reducedMotion].join('|');
+      if (key !== this.baseKey || this.baseOverlay !== this.overlay) {
+        this.baseKey = key;
+        this.baseOverlay = this.overlay;
+        const g = this.base.getContext('2d');
+        this.ctx = g; // ritmetoderna läser this.ctx
+        try {
+          g.setTransform(1, 0, 0, 1, 0, 0);
+          g.clearRect(0, 0, this.base.width, this.base.height);
+          g.imageSmoothingEnabled = true;
+          g.drawImage(this.bg.ground, 0, 0);
+          const k = this.dpr * this.s;
+          g.setTransform(k, 0, 0, k, this.dpr * this.ox, this.dpr * (this.oy + MT * this.s));
+          g.imageSmoothingEnabled = false;
+          this.drawFx(now);
+          this.drawOverlays(now);
+          g.setTransform(1, 0, 0, 1, 0, 0);
+          g.imageSmoothingEnabled = true;
+          g.drawImage(this.bg.props, 0, 0);
+        } finally {
+          this.ctx = main;
+        }
+      }
+      // den översta canvasen töms; figurerna ritas på nytt varje bildruta
+      main.setTransform(1, 0, 0, 1, 0, 0);
+      main.clearRect(0, 0, this.canvas.width, this.canvas.height);
     }
 
     drawFx(now) {

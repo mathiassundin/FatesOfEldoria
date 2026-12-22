@@ -129,8 +129,10 @@ body[data-screen="world"] .topbar {
 }
 .world .scene-node.is-path .scene-node__mark { border: 2px dashed var(--gold-bright); box-shadow: 0 0 0 2px rgb(26 16 12 / 0.55); animation: none; }
 /* huvuduppdragets plats: en lysande guldring som andas */
-.world .scene-node[data-quest="story"] .scene-node__mark { border: 3px solid #ffd24a; box-shadow: 0 0 0 2px var(--outline), 0 0 18px 5px rgb(255 196 60 / 0.75); animation: quest-glow 1.6s ease-in-out infinite; }
-@keyframes quest-glow { 50% { box-shadow: 0 0 0 2px var(--outline), 0 0 8px 2px rgb(255 196 60 / 0.45); } }
+/* Glöden är ett eget lager som bara ändrar opacitet: grafikkortet sköter det utan att kartan ritas om */
+.world .scene-node[data-quest="story"] .scene-node__mark { border: 3px solid #ffd24a; box-shadow: 0 0 0 2px var(--outline), 0 0 8px 2px rgb(255 196 60 / 0.5); }
+.world .scene-node[data-quest="story"] .scene-node__mark::before { content: ""; position: absolute; inset: -4px; border-radius: 50%; box-shadow: 0 0 16px 6px rgb(255 196 60 / 0.8); pointer-events: none; will-change: opacity; animation: quest-glow 1.6s ease-in-out infinite; }
+@keyframes quest-glow { 50% { opacity: 0.25; } }
 .world .scene-node[data-state="here"] .scene-node__mark { border: 3px solid var(--gold-bright); box-shadow: 0 0 0 2px var(--outline), 0 0 16px rgb(255 214 120 / 0.85); animation: none; }
 .world .scene-node.is-selected .scene-node__mark { border: 3px solid #6fe3ff; box-shadow: 0 0 0 2px var(--outline), 0 0 14px rgb(111 227 255 / 0.85); animation: none; }
 .world .scene-node:hover .scene-node__mark,
@@ -169,11 +171,11 @@ body[data-screen="world"] .topbar {
 /* Vägarna: osynliga tills de är aktuella (bilden har redan målade streck) */
 .scene-route--world { stroke: var(--gold-bright); stroke-width: 3; stroke-dasharray: 3 7; opacity: 0; transition: opacity 0.2s; }
 .scene-route--world.is-near { opacity: 0.5; }
-/* huvuduppdragets väg: tätare guldprickar som vandrar mot målet */
-.scene-route--world.is-quest { opacity: 1; stroke: #ffd24a; stroke-width: 5; stroke-dasharray: 0.1 9; animation: world-march-quest 1.4s linear infinite; }
-@keyframes world-march-quest { to { stroke-dashoffset: -18.2; } }
+/* huvuduppdragets väg: täta guldprickar (stilla: en animerad väg ritar om hela kartlagret varje bildruta) */
+.scene-route--world.is-quest { opacity: 1; stroke: #ffd24a; stroke-width: 5; stroke-dasharray: 0.1 9; }
 .scene-route--world.is-path { opacity: 1; stroke-width: 4; stroke: #fff0c0; }
-.scene-route--world.is-active { opacity: 1; stroke-width: 5; stroke: #ffffff; stroke-dasharray: 6 6; animation: world-march 0.6s linear infinite; }
+/* resvägen marscherar i små steg: vägarnas lager ritas om några gånger i sekunden, inte varje bildruta */
+.scene-route--world.is-active { opacity: 1; stroke-width: 5; stroke: #ffffff; stroke-dasharray: 6 6; animation: world-march 0.6s steps(4) infinite; }
 @keyframes world-march { to { stroke-dashoffset: -12; } }
 
 /* Ledarens figur */
@@ -429,13 +431,11 @@ body[data-screen="world"] .topbar {
 @keyframes quest-bob { 50% { transform: translate(-50%, -3px); } }
 @media (prefers-reduced-motion: reduce) {
   :root[data-reduce-motion="system"] .world .scene-node[data-quest]::after,
-  :root[data-reduce-motion="system"] .world .scene-node[data-quest="story"] .scene-node__mark,
-  :root[data-reduce-motion="system"] .scene-route--world.is-quest,
+  :root[data-reduce-motion="system"] .world .scene-node[data-quest="story"] .scene-node__mark::before,
   :root[data-reduce-motion="system"] .world-quest-arrow { animation: none; }
 }
 :root[data-reduce-motion="true"] .world .scene-node[data-quest]::after,
-:root[data-reduce-motion="true"] .world .scene-node[data-quest="story"] .scene-node__mark,
-:root[data-reduce-motion="true"] .scene-route--world.is-quest,
+:root[data-reduce-motion="true"] .world .scene-node[data-quest="story"] .scene-node__mark::before,
 :root[data-reduce-motion="true"] .world-quest-arrow { animation: none; }
 
 /* Kantpilen: målet ligger utanför bild på en panorerad karta */
