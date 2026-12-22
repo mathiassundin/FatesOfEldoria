@@ -1636,6 +1636,9 @@ window.FOE.locales.sv = {
     "quest": {
       "title": "Kapitel {n}: {name}",
       "goTo": "Mål: res till {place}",
+      "goToStage": "Mål: res till {place} · 1 etapp",
+      "goToStages": "Mål: res till {place} · {n} etapper",
+      "arrow": "Huvuduppdraget: {place}. Visa platsen på kartan.",
       "fightHere": "Mål: {battle}",
       "show": "Visa platsen på kartan.",
       "doneTitle": "De fem sigillen",

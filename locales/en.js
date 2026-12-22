@@ -1636,6 +1636,9 @@ window.FOE.locales.en = {
     "quest": {
       "title": "Chapter {n}: {name}",
       "goTo": "Goal: travel to {place}",
+      "goToStage": "Goal: travel to {place} · 1 stage",
+      "goToStages": "Goal: travel to {place} · {n} stages",
+      "arrow": "Main quest: {place}. Show the place on the map.",
       "fightHere": "Goal: {battle}",
       "show": "Show the place on the map.",
       "doneTitle": "The Five Seals",

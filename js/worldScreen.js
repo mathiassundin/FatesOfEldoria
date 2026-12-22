@@ -152,6 +152,7 @@
     const frameW = pan ? ch * ar : containW;
     $('#world-root').dataset.labels = frameW >= 980 ? 'all' : frameW >= 620 ? 'major' : 'none';
     if (pan) panTo(selected || game().location);
+    renderQuestArrow();
   }
 
   /* ---------- Visning ---------- */
@@ -165,6 +166,8 @@
     const onPath = new Set(path);
     const storyAt = FOE.story.next(g) ? D.BATTLES[FOE.story.next(g)].at : null;
     const bountyAt = FOE.bounty?.target(g);
+    // huvuduppdragets väg: guldprickar från truppen till målet, etapp för etapp
+    const questPath = storyAt && storyAt !== here ? route(storyAt) || [] : [];
 
     for (const id of Object.keys(NODES)) {
       const btn = stage.items.get(id).node;
@@ -178,6 +181,8 @@
       btn.dataset.sealed = String(sealed);
       // huvuduppdraget och ett antaget sidouppdrag syns som märken på platsen
       btn.dataset.quest = id === storyAt ? 'story' : id === bountyAt ? 'bounty' : '';
+      // på en liten karta står målets skylt bredvid platsen (inte under, där målrutan ligger)
+      if (id === storyAt) btn.dataset.questSide = NODES[id].x > 70 ? 'left' : 'right';
       btn.classList.toggle('is-selected', id === selected);
       btn.classList.toggle('is-path', onPath.has(id));
       btn.querySelector('.scene-node__label').textContent = nodeName(id);
@@ -196,17 +201,24 @@
       btn.setAttribute('aria-pressed', String(id === selected));
     }
     // vägarna: grannarna svagt, vägen till vald plats tydligt
-    const pathPairs = new Set();
-    [here, ...path].forEach((a, i, arr) => { if (arr[i + 1]) pathPairs.add([a, arr[i + 1]].sort().join('|')); });
+    const pairsOf = (list) => {
+      const out = new Set();
+      [here, ...list].forEach((a, i, arr) => { if (arr[i + 1]) out.add([a, arr[i + 1]].sort().join('|')); });
+      return out;
+    };
+    const pathPairs = pairsOf(path);
+    const questPairs = pairsOf(questPath);
     for (const [a, b] of ROUTES) {
       const el = routeEl(a, b);
       const key = [a, b].sort().join('|');
       el.classList.toggle('is-path', pathPairs.has(key));
       el.classList.toggle('is-near', !pathPairs.has(key) && (a === here || b === here));
+      el.classList.toggle('is-quest', questPairs.has(key));
     }
     stage.setTint(g.timeOfDay, g.currentWeather);
     renderBar();
     renderQuest();
+    renderQuestArrow();
     renderPanel();
     renderParty();
     $('#world-root').dataset.busy = String(busy);
@@ -273,10 +285,33 @@
     const at = D.BATTLES[nextId].at;
     box.dataset.target = at;
     const title = t('world.quest.title', { n: p.chapter, name: t(`story.chapters.${p.chapter}.name`) });
-    const goal = at === g.location ? t('world.quest.fightHere', { battle: t(`story.battles.${nextId}.name`) }) : t('world.quest.goTo', { place: nodeName(at) });
+    const n = at === g.location ? 0 : route(at)?.length || 0;
+    const goal = at === g.location ? t('world.quest.fightHere', { battle: t(`story.battles.${nextId}.name`) })
+      : n ? t(n === 1 ? 'world.quest.goToStage' : 'world.quest.goToStages', { place: nodeName(at), n }) : t('world.quest.goTo', { place: nodeName(at) });
     $('#world-quest-title').textContent = title;
     $('#world-quest-goal').textContent = goal;
     box.setAttribute('aria-label', `${title}. ${goal}. ${t('world.quest.show')}`);
+  }
+
+  /**
+   * Kantpilen: på en panorerad karta (smala skärmar) pekar en "!" mot målet när
+   * det ligger utanför bild. Ett klick panorerar dit, som målrutan.
+   */
+  function renderQuestArrow() {
+    const arrow = $('#world-quest-arrow');
+    const root = $('#world-map');
+    const at = $('#world-quest').dataset.target;
+    let side = '';
+    const frame = root.querySelector('.scene-stage__frame');
+    if (at && frame && root.dataset.pan === 'true') {
+      const x = (NODES[at].x / 100) * frame.offsetWidth - root.scrollLeft;
+      const pad = 16;
+      if (x < pad) side = 'left';
+      else if (x > root.clientWidth - pad) side = 'right';
+    }
+    arrow.hidden = !side;
+    arrow.dataset.side = side;
+    if (side) arrow.setAttribute('aria-label', t('world.quest.arrow', { place: nodeName(at) }));
   }
 
   function onQuest() {
@@ -921,6 +956,11 @@
     ctx = c;
     $('#world-party').addEventListener('click', () => ctx.openParty());
     $('#world-quest').addEventListener('click', onQuest);
+    $('#world-quest-arrow').addEventListener('click', onQuest);
+    let arrowFrame = 0;
+    $('#world-map').addEventListener('scroll', () => {
+      if (!arrowFrame) arrowFrame = requestAnimationFrame(() => { arrowFrame = 0; if (ctx.isOpen()) renderQuestArrow(); });
+    }, { passive: true });
     // Esc mitt i en händelse: valet måste göras (bakhåll och händelser går inte att avbryta)
     dialog().addEventListener('cancel', (e) => e.preventDefault());
     $('#world-roll').addEventListener('click', () => { $('#world-roll').hidden = true; });

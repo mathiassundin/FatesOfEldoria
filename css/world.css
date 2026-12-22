@@ -128,6 +128,9 @@ body[data-screen="world"] .topbar {
   animation: world-pulse 1.8s ease-in-out infinite;
 }
 .world .scene-node.is-path .scene-node__mark { border: 2px dashed var(--gold-bright); box-shadow: 0 0 0 2px rgb(26 16 12 / 0.55); animation: none; }
+/* huvuduppdragets plats: en lysande guldring som andas */
+.world .scene-node[data-quest="story"] .scene-node__mark { border: 3px solid #ffd24a; box-shadow: 0 0 0 2px var(--outline), 0 0 18px 5px rgb(255 196 60 / 0.75); animation: quest-glow 1.6s ease-in-out infinite; }
+@keyframes quest-glow { 50% { box-shadow: 0 0 0 2px var(--outline), 0 0 8px 2px rgb(255 196 60 / 0.45); } }
 .world .scene-node[data-state="here"] .scene-node__mark { border: 3px solid var(--gold-bright); box-shadow: 0 0 0 2px var(--outline), 0 0 16px rgb(255 214 120 / 0.85); animation: none; }
 .world .scene-node.is-selected .scene-node__mark { border: 3px solid #6fe3ff; box-shadow: 0 0 0 2px var(--outline), 0 0 14px rgb(111 227 255 / 0.85); animation: none; }
 .world .scene-node:hover .scene-node__mark,
@@ -146,7 +149,15 @@ body[data-screen="world"] .topbar {
 .world .scene-node.is-selected .scene-node__label,
 .world .scene-node[data-state="here"] .scene-node__label,
 .world .scene-node:hover .scene-node__label,
-.world .scene-node:focus-visible .scene-node__label { display: block; }
+.world .scene-node:focus-visible .scene-node__label,
+.world .scene-node[data-quest="story"] .scene-node__label { display: block; }
+/* huvuduppdragets namnskylt syns alltid, i guld; på en liten karta bredvid platsen.
+   Målet ligger över grannarna; vald plats, hovring och fokus ligger överst. */
+.world .scene-node[data-quest="story"] { z-index: 1; }
+.world .scene-node.is-selected, .world .scene-node:hover, .world .scene-node:focus-visible { z-index: 3; }
+.world[data-labels="none"] .scene-node[data-quest="story"][data-quest-side="right"] .scene-node__label { top: 50%; left: calc(100% + 4px); right: auto; transform: translateY(-50%); }
+.world[data-labels="none"] .scene-node[data-quest="story"][data-quest-side="left"] .scene-node__label { top: 50%; left: auto; right: calc(100% + 4px); transform: translateY(-50%); }
+.world .scene-node[data-quest="story"] .scene-node__label { z-index: 4; border-color: var(--outline); background: linear-gradient(#ffe7a0, #e8b84a); color: #2a1a0c; font-weight: 700; box-shadow: 0 2px 0 rgb(0 0 0 / 0.45); }
 .world .scene-node.is-selected .scene-node__label,
 .world .scene-node:focus-visible .scene-node__label { z-index: 4; border-color: #6fe3ff; }
 .world .scene-node[data-label="left"] .scene-node__label { top: 50%; left: auto; right: calc(100% + 2px); transform: translateY(-50%); }
@@ -158,6 +169,9 @@ body[data-screen="world"] .topbar {
 /* Vägarna: osynliga tills de är aktuella (bilden har redan målade streck) */
 .scene-route--world { stroke: var(--gold-bright); stroke-width: 3; stroke-dasharray: 3 7; opacity: 0; transition: opacity 0.2s; }
 .scene-route--world.is-near { opacity: 0.5; }
+/* huvuduppdragets väg: tätare guldprickar som vandrar mot målet */
+.scene-route--world.is-quest { opacity: 1; stroke: #ffd24a; stroke-width: 5; stroke-dasharray: 0.1 9; animation: world-march-quest 1.4s linear infinite; }
+@keyframes world-march-quest { to { stroke-dashoffset: -18.2; } }
 .scene-route--world.is-path { opacity: 1; stroke-width: 4; stroke: #fff0c0; }
 .scene-route--world.is-active { opacity: 1; stroke-width: 5; stroke: #ffffff; stroke-dasharray: 6 6; animation: world-march 0.6s linear infinite; }
 @keyframes world-march { to { stroke-dashoffset: -12; } }
@@ -278,7 +292,11 @@ body[data-screen="world"] .topbar {
 :root[data-contrast="high"] .world-panel__meta .is-here,
 :root[data-contrast="high"] .world-panel__meta .is-warn { color: #fff; }
 :root[data-contrast="high"] .scene-route--world.is-near,
-:root[data-contrast="high"] .scene-route--world.is-path { stroke: #ffe14d; }
+:root[data-contrast="high"] .scene-route--world.is-path,
+:root[data-contrast="high"] .scene-route--world.is-quest { stroke: #ffe14d; }
+:root[data-contrast="high"] .world-quest-arrow, :root[data-contrast="high"] .world .scene-node[data-quest="story"] .scene-node__label { background: #000; color: #ffd84a; border-color: #fff; box-shadow: none; }
+:root[data-contrast="high"] .world-quest-arrow[data-side="left"]::before { border-right-color: #ffd84a; }
+:root[data-contrast="high"] .world-quest-arrow[data-side="right"]::before { border-left-color: #ffd84a; }
 
 /* ---------- Händelsedialogen (konceptbild 17) ---------- */
 .event__kicker { font-size: 0.8rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }
@@ -406,9 +424,50 @@ body[data-screen="world"] .topbar {
   animation: quest-bob 1.6s ease-in-out infinite;
 }
 .world .scene-node[data-quest="bounty"]::after { content: "?"; background: #8fd0ff; }
+/* huvuduppdragets "!" är större än sidouppdragets "?" */
+.world .scene-node[data-quest="story"]::after { width: 1.7em; height: 1.7em; font-size: clamp(0.8rem, 1.4vw, 1.1rem); border-width: 3px; }
 @keyframes quest-bob { 50% { transform: translate(-50%, -3px); } }
-@media (prefers-reduced-motion: reduce) { :root[data-reduce-motion="system"] .world .scene-node[data-quest]::after { animation: none; } }
-:root[data-reduce-motion="true"] .world .scene-node[data-quest]::after { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  :root[data-reduce-motion="system"] .world .scene-node[data-quest]::after,
+  :root[data-reduce-motion="system"] .world .scene-node[data-quest="story"] .scene-node__mark,
+  :root[data-reduce-motion="system"] .scene-route--world.is-quest,
+  :root[data-reduce-motion="system"] .world-quest-arrow { animation: none; }
+}
+:root[data-reduce-motion="true"] .world .scene-node[data-quest]::after,
+:root[data-reduce-motion="true"] .world .scene-node[data-quest="story"] .scene-node__mark,
+:root[data-reduce-motion="true"] .scene-route--world.is-quest,
+:root[data-reduce-motion="true"] .world-quest-arrow { animation: none; }
+
+/* Kantpilen: målet ligger utanför bild på en panorerad karta */
+.world-quest-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px 6px;
+  border: 2px solid var(--outline);
+  border-radius: 22px;
+  background: linear-gradient(#ffe7a0, #e8b84a);
+  color: #2a1a0c;
+  font: 900 1.1rem/1 var(--font-display);
+  box-shadow: 0 3px 0 rgb(0 0 0 / 0.45), 0 0 14px rgb(255 196 60 / 0.7);
+  cursor: pointer;
+  transform: translateY(-50%);
+  animation: quest-nudge 1.2s ease-in-out infinite;
+}
+.world-quest-arrow[hidden] { display: none; }
+.world-quest-arrow[data-side="left"] { left: 6px; --nudge: -4px; }
+.world-quest-arrow[data-side="right"] { right: 6px; flex-direction: row-reverse; --nudge: 4px; }
+.world-quest-arrow::before { content: ""; border: 7px solid transparent; }
+.world-quest-arrow[data-side="left"]::before { border-right: 9px solid #2a1a0c; border-left-width: 0; }
+.world-quest-arrow[data-side="right"]::before { border-left: 9px solid #2a1a0c; border-right-width: 0; }
+.world-quest-arrow__mark { display: grid; place-items: center; width: 1.4em; height: 1.4em; border: 2px solid var(--outline); border-radius: 50%; background: var(--gold-bright); }
+.world-quest-arrow:hover, .world-quest-arrow:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+@keyframes quest-nudge { 50% { transform: translate(var(--nudge, 0), -50%); } }
 
 /* Huvuduppdraget i kartans nedre vänstra hörn (konceptbild 3) */
 .world-quest {
@@ -436,7 +495,7 @@ body[data-screen="world"] .topbar {
 :root[data-contrast="high"] .world-quest__title, :root[data-contrast="high"] .world-panel__meta .is-quest { color: #ffd84a; }
 /* Små skärmar: bara målet, på en rad */
 @media (max-height: 480px) and (orientation: landscape), (max-width: 420px) {
-  .world-quest { left: 4px; bottom: 4px; padding: 3px 7px; max-width: 60%; }
+  .world-quest { left: 4px; bottom: 4px; padding: 3px 7px; max-width: calc(100% - 16px); }
   .world-quest__title { display: none; }
   .world-quest__goal { font-size: 0.75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
