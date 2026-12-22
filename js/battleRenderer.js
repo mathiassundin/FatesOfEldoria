@@ -1145,7 +1145,7 @@
     } else g.drawImage(im, left, top, w, h);
   }
 
-  /* ---------- Ikoner (svärd, båge, magi, läkning) ---------- */
+  /* ---------- Ikoner (svärd, båge, magi, läkning, knuten näve) ---------- */
   function iconSword(g, cx, cy, s, color = '#f2f4f8') {
     const tri = (x1, y1, x2, y2, x3, y3) => { g.beginPath(); g.moveTo(x1 * s, y1 * s); g.lineTo(x2 * s, y2 * s); g.lineTo(x3 * s, y3 * s); g.closePath(); g.fill(); };
     g.save();
@@ -1233,7 +1233,42 @@
     g.fillRect(cx - 5 * s, cy - 1.4 * s, 10 * s, 2.8 * s);
   }
 
-  const ICONS = { sword: iconSword, bow: iconBow, magic: iconMagic, heal: iconHeal };
+  /** Knuten näve: hjälten slåss med bara händerna (vapnet har gått sönder). */
+  function iconFist(g, cx, cy, s) {
+    const r = (x, y, w, h) => g.fillRect(x * s, y * s, w * s, h * s);
+    g.save();
+    g.translate(cx, cy + 0.2 * s);
+    // kontur: fyra rundade knogar, handen och handleden
+    g.fillStyle = PAL.outline;
+    for (const x of [-6, -3, 0, 3]) { r(x + 0.5, -6.4, 2, 1); r(x, -5.6, 3, 4); }
+    r(-6.6, -2.4, 13.2, 5.4);
+    r(-5.8, 3, 11.6, 1);
+    r(-3.6, 3.6, 7.2, 3.8);
+    // fingrarna, med ljus överst och skugga nederst på varje knoge
+    for (const x of [-6, -3, 0, 3]) {
+      g.fillStyle = '#f0c08a'; r(x + 0.7, -5.6, 1.6, 0.8); r(x + 0.4, -4.9, 2.2, 3.2);
+      g.fillStyle = '#ffe0b8'; r(x + 0.8, -5, 1, 0.8);
+      g.fillStyle = '#c8935a'; r(x + 0.4, -2.3, 2.2, 0.6);
+    }
+    // handflatan och tummen som ligger över fingrarna
+    g.fillStyle = '#e8b47c';
+    r(-5.8, -1.7, 11.6, 4.7);
+    g.fillStyle = PAL.outline;
+    r(-5.8, -1.1, 7.6, 0.7);
+    r(1.8, -1.1, 0.7, 2.8);
+    g.fillStyle = '#f0c08a';
+    r(-5.8, -0.4, 7.6, 2.1);
+    g.fillStyle = '#ffe0b8';
+    r(-5.2, -0.2, 5, 0.6);
+    // ärmens läderkant vid handleden
+    g.fillStyle = '#a06a3e';
+    r(-2.8, 4, 5.6, 2.8);
+    g.fillStyle = '#c8935a';
+    r(-2.8, 4, 5.6, 0.8);
+    g.restore();
+  }
+
+  const ICONS = { sword: iconSword, bow: iconBow, magic: iconMagic, heal: iconHeal, fist: iconFist };
 
   /* ======================================================================
      Vyn

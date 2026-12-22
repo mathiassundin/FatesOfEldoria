@@ -507,10 +507,11 @@
   /** Knappens namn: Läk, Bota, Rädda eller Förflytta. */
   const staffCmdKey = (s) => { const k = staffKindOf(s); return k && k !== 'heal' ? `battle.cmd.staff.${k}` : 'battle.cmd.heal'; };
 
-  /** Ikon över mål: svärd (närstrid), båge, magi eller läkning. */
+  /** Ikon över mål: svärd (närstrid), båge, magi, läkning eller knuten näve (bara händerna). */
   function badgeKind(bu) {
     const w = B.weaponOf(bu);
     if (!w) return 'sword';
+    if (w.type === 'unarmed') return 'fist';
     if (w.type === 'bow') return 'bow';
     if (D.MAGIC_TYPES.includes(w.type)) return 'magic';
     if (w.type === 'staff') return 'heal';
@@ -896,6 +897,14 @@
   }
 
   const CMD_ICON = { attack: '⚔\uFE0E', heal: '✚', item: '◆', trade: '⇄', chest: '▣', wait: '◷', undo: '↶', stay: '●', back: '↩' };
+  /** Knuten näve (currentColor) för Anfall när hjälten slåss med bara händerna: knogar, skåror, tumme och ärmkant. */
+  const FIST_ICON = { svg: '<svg viewBox="0 0 16 16" width="1em" height="1em" aria-hidden="true" focusable="false" fill="currentColor" fill-rule="evenodd">'
+    + '<path d="M1.2 4A1.7 1.7 0 0 1 4.6 4A1.7 1.7 0 0 1 8 4A1.7 1.7 0 0 1 11.4 4A1.6 1.6 0 0 1 14.6 4V10.4Q14.6 12.6 12.4 12.8V15.2H4.6V12.8Q1.2 12.6 1.2 10Z'
+    + 'M4.25 4.7H4.95V7.1H4.25ZM7.65 4.7H8.35V7.1H7.65ZM11.05 4.7H11.75V7.1H11.05Z'
+    + 'M2.2 7.9H10.9V10.5H10.1V8.7H2.2Z'
+    + 'M5.4 13.4H11.6V14H5.4Z"/></svg>' };
+  /** Anfallets ikon: svärden, eller näven när hjälten saknar vapen. */
+  const attackIcon = (s) => (badgeKind(s) === 'fist' ? FIST_ICON : CMD_ICON.attack);
 
   function actionButton(label, onClick, { kbd, primary, disabled, danger, icon, key, id } = {}) {
     const btn = document.createElement('button');
@@ -907,7 +916,8 @@
       const i = document.createElement('span');
       i.className = 'cmd-btn__icon';
       i.setAttribute('aria-hidden', 'true');
-      i.textContent = icon;
+      if (icon.svg) i.innerHTML = icon.svg; // fast sträng i koden, ingen data från spelaren
+      else i.textContent = icon;
       btn.appendChild(i);
     }
     const l = document.createElement('span');
@@ -985,7 +995,7 @@
         const cmds = commandsFor(s);
         const g = group(t('battle.actions.commands'));
         cmds.forEach((c, i) => {
-          g.appendChild(actionButton(t(c === 'heal' ? staffCmdKey(s) : `battle.cmd.${c}`), () => runCommand(c), { primary: i === 0, icon: CMD_ICON[c], key: c }));
+          g.appendChild(actionButton(t(c === 'heal' ? staffCmdKey(s) : `battle.cmd.${c}`), () => runCommand(c), { primary: i === 0, icon: c === 'attack' ? attackIcon(s) : CMD_ICON[c], key: c }));
         });
         if (!s.traded) g.appendChild(actionButton(t('battle.cmd.undo'), cancel, { kbd: 'Esc', icon: CMD_ICON.undo, danger: true, key: 'undo' }));
         if (!cmds.includes('attack') && B.attackRange(b, s)) hint(t('battle.hud.noTargets'));
@@ -1125,7 +1135,7 @@
 
     const row = document.createElement('div');
     row.className = 'cmd-list battle-actions__confirm';
-    row.appendChild(actionButton(t('battle.hud.attackWith', { name: choiceName(s, ui.choice) }) + (ui.fate ? ` + ${t('battle.hud.fateShort')}` : ''), confirmAttack, { kbd: 'Enter', primary: true, icon: CMD_ICON.attack, key: 'confirm', id: 'fc-confirm' }));
+    row.appendChild(actionButton(t('battle.hud.attackWith', { name: choiceName(s, ui.choice) }) + (ui.fate ? ` + ${t('battle.hud.fateShort')}` : ''), confirmAttack, { kbd: 'Enter', primary: true, icon: attackIcon(s), key: 'confirm', id: 'fc-confirm' }));
     row.appendChild(actionButton(t('common.back'), cancel, { kbd: 'Esc', icon: CMD_ICON.back, key: 'back', id: 'fc-cancel' }));
     body.appendChild(row);
   }
